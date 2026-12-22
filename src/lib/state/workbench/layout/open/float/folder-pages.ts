@@ -3,17 +3,15 @@
 // and answers new pages, or the pages it was given when it names nothing to change.
 //
 // A folder page is a page with a `folder`. At most one page belongs to a folder. When it is closed
-// its arrangement is kept by the folder (`KeptWorkbench`), at most `KEPT_MAX` of them, the one
-// closed longest ago dropped first. A kept layout is not a holder of a unique view: the page made
-// from it leaves out each unique view another page or a float holds, as a page made from the
-// default does (`withoutHeld`), and makes no copy of it. A kept layout whose tab ids a page or a
-// float holds is given ids of its own (`withFreshIds`) and then makes its page, so a kept layout
-// leaves only by a reader's Forget, by a reset of its folder or as the oldest of twenty.
+// its arrangement is kept by the folder (`KeptWorkbench`). A kept layout is not a holder of a
+// unique view: the page made from it leaves out each unique view another page or a float holds, as
+// a page made from the default does (`withoutHeld`), and makes no copy of it. A kept layout whose
+// tab ids a page or a float holds is given ids of its own (`withFreshIds`) and then makes its page,
+// so a kept layout leaves only by a reader's Forget or by a reset of its folder.
 
 import { emptyTab, TERMINAL_VIEW } from '../../../../sessions/terminal/terminal-tabs.ts';
 import { tabsOf } from '../../instance.ts';
 import {
-    KEPT_MAX,
     hostsOf,
     sameFolder,
     type FolderRef,
@@ -38,13 +36,10 @@ export function keptFor(held: Pages, folder: FolderRef): KeptWorkbench | null {
     return held.kept?.find((one) => sameFolder(one.folder, folder)) ?? null;
 }
 
-/**
- * The pages with a layout kept: the newest, replacing any kept for the same folder, and only the
- * last `KEPT_MAX` held.
- */
+/** The pages with a layout kept: the newest, replacing any kept for the same folder. */
 export function withKept(held: Pages, entry: KeptWorkbench): Pages {
     const others = (held.kept ?? []).filter((one) => !sameFolder(one.folder, entry.folder));
-    return { ...held, kept: [...others, entry].slice(-KEPT_MAX) };
+    return { ...held, kept: [...others, entry] };
 }
 
 /** The pages with the layout kept for a folder dropped; the pages given when none is kept. */

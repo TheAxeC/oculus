@@ -7,7 +7,7 @@
 // (`configuredLook`): the theme, the theme a page in the desktop app's window starts on, the text
 // size, the terminal themes' three settings, the wallpaper's and the CRT overlay's switches and the
 // status bar's three values. It is installed the way the tone vocabulary is: the server ships these
-// keys as the page's data at first load, and every later edit of oculus's defaults, the hub's
+// keys as the page's data at first load, and every later edit of Oculus's defaults, the hub's
 // settings file or the workspace file's `settings:` arrives on the `config` channel, so a theme is
 // added by editing YAML and nothing else.
 //
@@ -32,7 +32,7 @@
 // one of these options is written by state/workbench/ui.svelte.ts through the Settings write path,
 // which holds the value it sent until the push that carries it arrives.
 //
-// Each key is read through a schema below and invents no value: the merged config holds oculus's
+// Each key is read through a schema below and invents no value: the merged config holds Oculus's
 // defaults and keeps a default where a file sets a value the option refuses, with a finding naming
 // the key and the value, so a key that does not read is a config the page has not been given. Until
 // then the store holds nothing for it, and what it draws (the pane's top row, the wallpaper, the
@@ -179,7 +179,7 @@ let terminal: {
     agent: AgentId | null;
 } = { fontPx: null, transcriptFontPx: null, options: {}, agent: null };
 
-/** The `terminal.default_agent` key: one of the agents oculus starts. */
+/** The `terminal.default_agent` key: one of the agents Oculus starts. */
 const startAgentShape = z
     .object({ default_agent: z.string() })
     .transform((node) => AGENT_IDS.find((one) => one === node.default_agent) ?? null);
@@ -585,7 +585,7 @@ export function themeFor(saved: unknown, inApp: boolean, offers: AppOffers): str
 /**
  * The look the merged config sets: the `theme`, `text_size`, `rice`, `wallpaper.show` and `crt.on`
  * options of the appearance defaults and the `status_bar` options of the behavior defaults, as the
- * open workspace file or oculus's defaults hold them. Null before a config is installed and for one
+ * open workspace file or Oculus's defaults hold them. Null before a config is installed and for one
  * that lacks a key of it.
  */
 export function configuredLook(): Look | null {

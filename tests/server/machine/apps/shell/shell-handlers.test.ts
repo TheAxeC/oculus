@@ -1,4 +1,4 @@
-// Layer 4, server test. What oculus answers to the shell requests of one host
+// Layer 4, server test. What Oculus answers to the shell requests of one host
 // (lib/server/machine/apps/shell/host-calls.ts): the settings a host reads, the ids it may register
 // and the views it may fill, the rate of its messages, and the host of an app that is not approved
 // or is disabled. These are the settings-read rows of G77 and the registry's refusals.
@@ -138,7 +138,7 @@ describe('what a host registers', () => {
 
     it.each([
         ['a command of another app', { kind: 'command', id: 'other.hello' }, 'refused:id'],
-        ['a command of oculus', { kind: 'command', id: 'oculus.hello' }, 'refused:id'],
+        ['a command of Oculus', { kind: 'command', id: 'oculus.hello' }, 'refused:id'],
         [
             'a tree for a view the app does not declare',
             { kind: 'tree', id: 'notes.ghost' },

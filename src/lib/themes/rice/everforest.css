@@ -1,6 +1,6 @@
 /* Everforest (sainnhe/everforest, MIT), medium contrast: dark, then light. The teal and the pink of
-   the dark palette and the pink of the light one are oculus's own, chosen to read apart from the
-   theme's other status hues. The `--c-mauve` and `--c-blue` of the dark palette are oculus's own as
+   the dark palette and the pink of the light one are Oculus's own, chosen to read apart from the
+   theme's other status hues. The `--c-mauve` and `--c-blue` of the dark palette are Oculus's own as
    well: each brings the Focus headers drawn in it that touch with every cluster open to a CIEDE2000
    of 10 or more from each other and from the panel, and stays 10 or more from every other status
    hue of the theme, on the hue and on its `-txt`. Each was picked as the nearest to the palette's

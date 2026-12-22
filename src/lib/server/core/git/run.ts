@@ -71,16 +71,16 @@
 //
 // Nothing here may ever change a repository. Every writing subcommand belongs to the user alone,
 // and a dashboard watcher must never be the thing that runs one. compare.ts lists its own forms in
-// its head. Each command is given, before `-C`, the `-c` arguments that name oculus's credential
+// its head. Each command is given, before `-C`, the `-c` arguments that name Oculus's credential
 // helper for the git hosts the reader signed in to, from the `GitCredentials` (credentials.ts) the
-// caller passes, as every git oculus starts is; none of these commands reaches a remote, so the
+// caller passes, as every git Oculus starts is; none of these commands reaches a remote, so the
 // helper is never asked here.
 //
 // A repository on a slow mount must not stall the server, so each of the two call sites runs git as
 // a child process and answers a promise: the event loop goes on serving requests while git works,
 // which a read held on the loop would not let it do. It takes a list argument (never a shell
-// string), carries a timeout, and collapses any failure into an outcome with a short reason. A
-// failure with no reason of git's own is carried as `failure`, a code the reader words from the
+// string), carries a timeout, and collapses any failure into an outcome with a reason of one line.
+// A failure with no reason of git's own is carried as `failure`, a code the reader words from the
 // text catalog (`reasonOf`).
 //
 // The status read is the one read whose output grows with the repository rather than with a page a
@@ -100,14 +100,10 @@ import { isAbsolute, join } from 'node:path';
 import { inside } from '../paths.ts';
 import type { GitCredentials } from './credentials.ts';
 import { failureLine } from './failure.ts';
-import { classifyFailure, shortReason, type CommandFailure } from './parse.ts';
+import { classifyFailure, reasonLine, type CommandFailure } from './parse.ts';
 import { readRecords, type RecordError, type RecordVisit } from './records.ts';
 
 export const GIT = 'git';
-/** The most output one read takes, which a whole version of a large file read by `show` needs. */
-const MAX_OUTPUT = 32 * 1024 * 1024;
-/** How many characters of git's reason the channel carries. */
-const REASON_WIDTH = 120;
 /** Milliseconds one git command is given before it is given up on. */
 export const TIMEOUT_MS = 5000;
 /** A commit named on a request: a whole or abbreviated hash and nothing a revision could mean. */
@@ -186,10 +182,10 @@ export function reasonOf(done: Outcome, text: Record<string, string>): string {
 
 /**
  * One finished git process read into an outcome. The ends are: exit 0, ok with the bytes; a git
- * that cannot start (`ENOENT` and any other text code) or that wrote past the output limit, not ok,
- * answered, not run, with a short reason; the time limit, not ok, not answered, not run; a non-zero
- * exit, or a signal nothing here sent, not ok, answered and run, with git's stderr or, where it
- * wrote none, the failure `classifyFailure` names.
+ * that cannot start (`ENOENT` and any other text code), not ok, answered, not run, with the first
+ * line of its error; the time limit, not ok, not answered, not run; a non-zero exit, or a signal
+ * nothing here sent, not ok, answered and run, with git's stderr or, where it wrote none, the
+ * failure `classifyFailure` names.
  */
 function outcomeOf(
     error: RecordError | null,
@@ -207,21 +203,14 @@ function outcomeOf(
         };
     }
     if (typeof error.code === 'string') {
-        const text = short(error);
+        const text = reasonLine(error);
         return { ok: false, answered: true, ran: false, text, utf8: true };
     }
-    const failure = classifyFailure(
-        error,
-        '',
-        '',
-        { timeoutMs: timeout, maxBytes: MAX_OUTPUT },
-        REASON_WIDTH,
-        'git'
-    ).failure;
+    const { failure } = classifyFailure(error, '', '', { timeoutMs: timeout }, 'git');
     if (error.killed === true && failure !== undefined) {
         return { ok: false, answered: false, ran: false, text: '', utf8: true, failure };
     }
-    const own = short(stderr.toString('utf8'));
+    const own = reasonLine(stderr.toString('utf8'));
     if (own !== '' || failure === undefined) {
         return { ok: false, answered: true, ran: true, text: own, utf8: true };
     }
@@ -254,7 +243,7 @@ export function run(
             [...credentials.args(), '-C', root, '--no-optional-locks', ...args],
             {
                 timeout,
-                maxBuffer: MAX_OUTPUT,
+                maxBuffer: Number.POSITIVE_INFINITY,
                 encoding: 'buffer',
                 ...(env === undefined ? {} : { env: { ...process.env, ...env } })
             },
@@ -346,9 +335,4 @@ export function whole(token: string): number {
 /** What a spawned process wrote, as bytes; nothing when it wrote nothing. */
 function bytesOf(output: unknown): Buffer {
     return Buffer.isBuffer(output) ? output : Buffer.alloc(0);
-}
-
-/** A one-line reason fit for a tooltip. */
-export function short(value: unknown): string {
-    return shortReason(value, REASON_WIDTH);
 }

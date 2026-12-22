@@ -34,7 +34,7 @@ export type RequestsDeps = {
     post: WritesStore['postCommand'];
     notices: NoticeSink;
     pageId: string;
-    /** Run one of oculus's own commands, `oculus.<name>`, on this page. */
+    /** Run one of Oculus's own commands, `oculus.<name>`, on this page. */
     pageCommand: (id: string, args: unknown[]) => Promise<CommandResult>;
     /** Run a command only an open tab of the app registered; null when no tab held it. */
     runInTab: (app: string, command: string, args: unknown[]) => Promise<CommandResult | null>;

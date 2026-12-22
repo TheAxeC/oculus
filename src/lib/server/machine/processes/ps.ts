@@ -1,12 +1,12 @@
 // Layer 2, server. The process table of the machine, and the processes of one terminal, from one
-// run of `ps` that oculus starts itself.
+// run of `ps` that Oculus starts itself.
 //
 // This module has one subprocess call site for `ps`, as server/files/search/search.ts has for
 // ripgrep: one list argument vector and no shell, an environment whose `LC_ALL` is `C` so `lstart`
-// is in its fixed English form, a time limit, and a read that is bounded and folded as the output
-// arrives. At the limit, on abort and when the output passes the bound the child is killed, so no
-// `ps` outlives its read; a read that fails says why through a ReadFailure and starts nothing else.
-// One call starts one child, and the watcher starts a call only when none is unsettled.
+// is in its fixed English form, a time limit, and a read that is folded as the output arrives. At
+// the limit and on abort the child is killed, so no `ps` outlives its read; a read that fails says
+// why through a ReadFailure and starts nothing else. One call starts one child, and the watcher
+// starts a call only when none is unsettled.
 
 import { spawn } from 'node:child_process';
 import { ReadFailure } from './failure.ts';
@@ -22,15 +22,6 @@ const PS_ARGS = ['-axww', '-o', 'pid=,ppid=,user=,pcpu=,rss=,lstart=,command='];
 function ttyArgs(tty: string): string[] {
     return ['-ww', '-t', tty, '-o', 'pgid=,tpgid=,command='];
 }
-
-/**
- * How much output is read, counted in characters of the decoded stream. A table is a few hundred
- * kilobytes; this ends a run that prints without end.
- */
-const MAX_OUTPUT = 32 * 1024 * 1024;
-
-/** How much of the error stream is kept for the failure's sentence, in characters. */
-const MAX_SAID = 2000;
 
 /** One stream of the child, read as text. */
 type PsStream = {
@@ -62,8 +53,6 @@ type PsOptions = {
     env?: NodeJS.ProcessEnv;
     /** Milliseconds the child is given. */
     timeoutMs?: number;
-    /** The most characters of output read. */
-    maxOutput?: number;
     /** Aborting kills the child and fails the read. */
     signal?: AbortSignal;
 };
@@ -87,7 +76,7 @@ function readRows<Row>(
     row: (line: string) => Row | null,
     options: PsOptions
 ): Promise<Row[]> {
-    const { signal, timeoutMs = PS_TIMEOUT_MS, maxOutput = MAX_OUTPUT } = options;
+    const { signal, timeoutMs = PS_TIMEOUT_MS } = options;
     return new Promise<Row[]>((resolve, reject) => {
         if (signal?.aborted === true) {
             reject(new ReadFailure('cancelled'));
@@ -144,13 +133,11 @@ function readRows<Row>(
                 fold(rest.slice(0, at));
                 rest = rest.slice(at + 1);
             }
-            // The tail is a line being written; a tail past the bound is a line nobody sent.
-            if (read > maxOutput) fail(new ReadFailure('output'));
         });
         child.stdout.on('error', () => fail(new ReadFailure('output')));
         child.stderr.setEncoding('utf8');
         child.stderr.on('data', (chunk: string) => {
-            if (said.length < MAX_SAID) said = (said + chunk).slice(0, MAX_SAID);
+            said += chunk;
         });
         // A failed error stream leaves the sentence without what ps said; the status still names
         // it.

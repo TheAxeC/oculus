@@ -1,4 +1,4 @@
-// The endpoint that gives the Settings view oculus's own `config/` folder, read-only. A route
+// The endpoint that gives the Settings view Oculus's own `config/` folder, read-only. A route
 // module may export only its verbs, so everything it does lives in
 // lib/server/files/workspace/oculus-config.ts and this is the few lines that join them. The listing
 // is asked for with `?list=1` and the bytes of a file without it; the listing leaves out the

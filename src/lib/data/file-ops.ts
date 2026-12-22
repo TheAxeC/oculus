@@ -30,31 +30,10 @@
 import type { SearchHit } from './model/files/model-search.ts';
 import type { TextEdit } from './prose/text-edits.ts';
 
-/** The largest text a code window draws, and the largest file a comparison reads. */
-export const TEXT_LIMIT = 2 * 1024 * 1024;
-
-/**
- * The largest file whose copy the local history keeps before a delete or a language server's edit
- * changes it, and the largest a language server's edit reads and writes, in bytes.
- */
-export const WRITE_MAX_BYTES = 5 * 1024 * 1024;
-
-/** The same limit in megabytes, which the sentences that name it say. */
-export const WRITE_MAX_MEGABYTES = WRITE_MAX_BYTES / (1024 * 1024);
-
-/** The largest file one upload carries, in bytes, which the Memories wall's pictures share. */
-export const MAX_UPLOAD_BYTES = 32 * 1024 * 1024;
-
-/** The same limit in MB, as the sentences that refuse a larger file name it. */
-export const MAX_UPLOAD_MB = MAX_UPLOAD_BYTES / (1024 * 1024);
-
 /**
  * How long the desktop host waits for a deck's print route to say it is ready, loading included.
  */
 export const READY_WAIT_MS = 60_000;
-
-/** The largest text one unsaved draft carries to the deck route, in bytes. */
-export const MAX_DRAFT_BYTES = 1024 * 1024;
 
 /**
  * The extensions a picture folder is filtered to, and the only ones a folder's route serves: the
@@ -88,7 +67,6 @@ export type OpsRefusal =
     | 'not_a_folder'
     | 'denied'
     | 'trash_failed'
-    | 'too_large'
     | 'not_base64'
     | 'bad-query'
     | 'binary'
@@ -113,7 +91,6 @@ export const OPS_REFUSALS: readonly OpsRefusal[] = [
     'not_a_folder',
     'denied',
     'trash_failed',
-    'too_large',
     'not_base64',
     'bad-query',
     'binary',
@@ -171,8 +148,20 @@ export type OpsRequest =
           root: string;
           path: string;
           name: string;
+          /** The file's bytes as base64, empty when the pieces of `staged` carry them. */
           data: string;
           replace: boolean;
+          /** The id of the upload whose pieces (`upload-part`) the server gathered, if any. */
+          staged?: string;
+      }
+    | {
+          op: 'upload-part';
+          /** The id the page made for the upload, a UUID. */
+          id: string;
+          /** Where in the file the piece starts, in bytes. */
+          at: number;
+          /** The piece's bytes as base64. */
+          data: string;
       }
     | {
           op: 'replace';

@@ -22,10 +22,10 @@ function present(docs: DocPresence[]): string[] {
     return docs.filter((d) => d.present).map((d) => d.name);
 }
 
-/** The config oculus ships, read as the server reads it. */
+/** The config Oculus ships, read as the server reads it. */
 const CONFIG = loadConfig(engineDir()).config;
 
-/** The catalog the findings are worded from: the one oculus ships. */
+/** The catalog the findings are worded from: the one Oculus ships. */
 const CATALOG = textCatalog(CONFIG);
 
 describe('readDoc', () => {

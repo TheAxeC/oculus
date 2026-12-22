@@ -2,7 +2,7 @@
 // undo that takes it out again byte for byte.
 //
 // The file is the one of the entry of the hub's `collections:` list that names the `literature`
-// registry, else the path of oculus's entry of it when the hub holds a file there. The paper's text
+// registry, else the path of Oculus's entry of it when the hub holds a file there. The paper's text
 // is cleaned to plain text as Lit Watch cleans it (data/prose/literature.ts), its key is made by
 // literature-key.ts from the file as it is read here, and a paper the file holds already is
 // refused: the same DOI, or, when either has no DOI, the same title, and for a paper saved from an
@@ -88,7 +88,7 @@ type Read = { schema: unknown; entries: Record<string, unknown>[]; listed: boole
 /**
  * A Literature file's text as it reads, or null when it is no map or its entries are no list of
  * maps. An `entries:` with nothing under it, or no `entries:` at all, holds no entry. Its schema
- * is the one oculus ships for the `literature` registry with the file's own rows added
+ * is the one Oculus ships for the `literature` registry with the file's own rows added
  * (`mergedSchemaRows`), as the collection reader reads it.
  */
 function readText(text: string, config: PortfolioConfig): Read | null {

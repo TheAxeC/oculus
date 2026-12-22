@@ -4,7 +4,7 @@
 // editor's JSON Schema of `app.yml` is made from, so a key the editor marks is a key this reader
 // refuses.
 //
-// A manifest that names anything this oculus does not have, or anything closed to the app, refuses
+// A manifest that names anything this Oculus does not have, or anything closed to the app, refuses
 // the app when its folder is read, before there is anything to approve, so the reader never
 // approves something other than what runs. A refused folder is not offered, registered or served.
 // The rules of what an app may name (the name pattern, the channels, the write kinds, the path
@@ -37,7 +37,7 @@ import { DEBUG_COMMAND, DEFAULT_ACTIVATION, TASKS_COMMAND, parseEvent } from './
 import { declaredIds, readContributes } from './contributes/reader.ts';
 import { contributesShape } from './contributes/shape.ts';
 
-/** The version of the bridge this oculus speaks, the only value `bridge` may hold. */
+/** The version of the bridge this Oculus speaks, the only value `bridge` may hold. */
 const BRIDGE = 1;
 
 /** The glyph an app is drawn with when its manifest names none that it may use. */
@@ -46,8 +46,6 @@ const DEFAULT_GLYPH = 'app_view';
 /** The glyph name the group heading draws, which no app may take. */
 const RESERVED_GLYPH = 'app';
 
-const TITLE_MAX = 40;
-const DESCRIPTION_MAX = 200;
 const DEFAULT_ENTRY = 'index.html';
 
 /** Whether a text holds a control character, which a title may not. */
@@ -59,10 +57,10 @@ function hasControl(text: string): boolean {
     return false;
 }
 
-/** Whether a title, trimmed, is one to forty characters and holds no control character. */
+/** Whether a title, trimmed, holds a character and no control character. */
 function fitsTitle(title: string): boolean {
     const trimmed = title.trim();
-    return trimmed.length >= 1 && trimmed.length <= TITLE_MAX && !hasControl(trimmed);
+    return trimmed.length >= 1 && !hasControl(trimmed);
 }
 
 /**
@@ -73,7 +71,7 @@ function fitsTitle(title: string): boolean {
 export const appShape = z.strictObject({
     name: z.string().regex(APP_NAME),
     title: z.string().refine(fitsTitle),
-    description: z.string().max(DESCRIPTION_MAX).optional(),
+    description: z.string().optional(),
     glyph: z.string().optional(),
     bridge: z.literal(BRIDGE),
     entry: z
@@ -150,7 +148,7 @@ export type ManifestInput = {
     closedPaths: readonly string[] | null;
     /** The glyph names of config/catalogs/glyphs.yml. */
     glyphs: ReadonlySet<string>;
-    /** The port oculus listens on, which an `http:` origin may not name. */
+    /** The port Oculus listens on, which an `http:` origin may not name. */
     port: number;
     catalog: TextCatalog;
 };
@@ -170,7 +168,7 @@ export function findingKey(root: string, name: string): string {
 /**
  * The origin an `connects` entry stands for, written without a trailing slash, or null when the
  * entry is not an origin of the allowed form: `https://host` or `https://host:port`, or `http:` to
- * `localhost` or `127.0.0.1` on a port other than oculus's own, with no user name, path, query,
+ * `localhost` or `127.0.0.1` on a port other than Oculus's own, with no user name, path, query,
  * fragment or wildcard.
  */
 function originOf(text: string, ownPort: number): string | null {

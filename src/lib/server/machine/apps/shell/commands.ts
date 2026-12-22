@@ -2,7 +2,7 @@
 // chose an app's command in Cmd-K.
 //
 // An id is one of four things. `setContext` sets a context key of the asking host, which must start
-// with the host's app name and a dot. An id of the `oculus.` namespace is one of oculus's own
+// with the host's app name and a dot. An id of the `oculus.` namespace is one of Oculus's own
 // palette commands: those that change only what a page shows are run by the page that has the
 // focus, the others answer `closed`, and any other id answers `missing`. Every other id belongs to
 // an approved, enabled app whose name and a dot start it: the app's host runs it through

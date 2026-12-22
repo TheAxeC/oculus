@@ -10,10 +10,10 @@ import { parseEngineArgs, type ArgsReader } from '../../lib/server/root/process/
 /** What the command line asks for. */
 export type AppArgs = { engine: string };
 
-/** The flags of oculus's own, which take the next argument as their value when no `=` gives it. */
+/** The flags of Oculus's own, which take the next argument as their value when no `=` gives it. */
 const OWN_FLAGS: readonly string[] = ['--engine', '--default-port', '--handler'];
 
-/** Whether an argument is a switch of the form `--name` or `--name=value` that is not oculus's. */
+/** Whether an argument is a switch of the form `--name` or `--name=value` that is not Oculus's. */
 function chromium(arg: string): boolean {
     const name = /^--([^=\s]+)/.exec(arg)?.[1];
     return name !== undefined && !OWN_FLAGS.includes(`--${name}`);

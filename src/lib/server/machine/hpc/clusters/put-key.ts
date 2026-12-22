@@ -1,7 +1,7 @@
-// Layer 2, server. Put the key on the cluster: the one ssh of oculus that logs in with a password.
+// Layer 2, server. Put the key on the cluster: the one ssh of Oculus that logs in with a password.
 // It runs with password login alone (`PubkeyAuthentication=no`, `PreferredAuthentications=password,
 // keyboard-interactive`, one prompt), `StrictHostKeyChecking=yes`, so a host whose key the reader
-// has not trusted is refused, and with `BatchMode=no`, since a `BatchMode yes` of the oculus ssh
+// has not trusted is refused, and with `BatchMode=no`, since a `BatchMode yes` of the Oculus ssh
 // options or of the reader's ssh config would forbid the prompt. The password reaches it through
 // the one-shot helper of askpass.ts and nothing else.
 //

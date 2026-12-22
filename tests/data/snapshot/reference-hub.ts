@@ -28,7 +28,7 @@ import { plantScratch } from '../../fixtures/scratch.ts';
 import { join } from 'node:path';
 
 /**
- * The names the planted workspace gives its two folders: the hub and the folder of oculus's config.
+ * The names the planted workspace gives its two folders: the hub and the folder of Oculus's config.
  */
 const HUB_FOLDER = 'hub';
 const CONFIG_FOLDER = 'engine';
@@ -39,13 +39,13 @@ const LAB_FOLDER = 'lab';
 /** The roots a row names a file of. */
 export type PlantedRoot = 'hub' | 'engine' | 'lab';
 
-/** Where the config folder lies inside the hub when oculus's folder is inside the hub folder. */
+/** Where the config folder lies inside the hub when Oculus's folder is inside the hub folder. */
 const CONFIG_IN_HUB = 'tools/oculus/config';
 
-/** The settings the hub is built with: oculus's defaults. */
+/** The settings the hub is built with: Oculus's defaults. */
 export const CONFIG = portfolioConfigFrom(loadConfig(engineDir()).config);
 
-/** The planted hub's files by their path under the hub root, the data at oculus's own paths. */
+/** The planted hub's files by their path under the hub root, the data at Oculus's own paths. */
 export const HUB_FILES: Record<string, string> = {
     '.oculus/data/research/venues.yml': [
         'schema:',

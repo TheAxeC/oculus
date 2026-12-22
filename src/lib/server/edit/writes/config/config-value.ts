@@ -1,4 +1,4 @@
-// Layer 2, server. One list option or one family of oculus's defaults files set to a value: the
+// Layer 2, server. One list option or one family of Oculus's defaults files set to a value: the
 // Settings view's write for the editors of a list, a multi, a parked list, a key/value table and a
 // form of records, and the write the rail's list and the audit's mute list go through.
 //
@@ -14,14 +14,14 @@
 // The value lands where config-place.ts places the key: a key of the hub list in the settings file
 // of the hub whose layers config-write.ts hands it, the primary's unless the write names another
 // hub, and any other in the `settings:` map of the open workspace file. There the value
-// the reader sees is written as what makes the merge give it back. A key laid over oculus's value
-// in oculus's place (data/sources/config/merge/in-place.ts), a vocab key of the hub's file and a
+// the reader sees is written as what makes the merge give it back. A key laid over Oculus's value
+// in Oculus's place (data/sources/config/merge/in-place.ts), a vocab key of the hub's file and a
 // catalog of the workspace file, is written as the inverse of that merge: the words or rows the
-// reader changed or added, `<word>: null` or `{ <field>: x, removed: true }` for each of oculus's
-// the reader took out, and nothing for one left as oculus ships it. Any other key of the hub's
+// reader changed or added, `<word>: null` or `{ <field>: x, removed: true }` for each of Oculus's
+// the reader took out, and nothing for one left as Oculus ships it. Any other key of the hub's
 // file is written whole. In the workspace file a list of records whose option names a `key:` field
-// is written as every entry of it then one `{ <key>: x, removed: true }` for each of oculus's
-// entries it does not hold, a map family as every key of it then `x: null` for each of oculus's
+// is written as every entry of it then one `{ <key>: x, removed: true }` for each of Oculus's
+// entries it does not hold, a map family as every key of it then `x: null` for each of Oculus's
 // keys it does not hold (data/sources/config/merge/keyed.ts), and any other value whole.
 //
 // The write is refused, with nothing written, unless the merged configuration still holds `base`
@@ -171,8 +171,8 @@ function valueAt(parsed: unknown, key: string): unknown {
 
 /**
  * What the file at a place holds for the value the reader sees, so the merge reads it back: a key
- * merged in oculus's place as the inverse of that merge over oculus's value (oculus's alone for a
- * key of the hub's file, oculus's with the hub's file for a catalog of the workspace file), any
+ * merged in Oculus's place as the inverse of that merge over Oculus's value (Oculus's alone for a
+ * key of the hub's file, Oculus's with the hub's file for a catalog of the workspace file), any
  * other key of the hub's file whole, and any other key of the workspace file over the hub's value
  * (a keyed list or a map family entry by entry, any other value whole).
  */

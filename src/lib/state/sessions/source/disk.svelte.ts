@@ -17,12 +17,6 @@
 // A tab whose file is renamed or moved is followed at its new place: the draft names the new
 // file, the old channel is dropped and the new one followed, with the text and the unsaved mark
 // kept.
-//
-// A cut read of a file over the read limit has no hash of its own to compare, since the server's
-// message for such a file is the hash of its stat signature. The first message a tab holding one
-// hears after its load is taken as the state the read was made at and reads nothing; a later
-// message that differs from the last one it heard reads the file again, once per message and not
-// once per repeat of it.
 
 import { untrack } from 'svelte';
 import { z } from 'zod';
@@ -42,6 +36,8 @@ export type DiskHost = {
     fileOf: (id: string) => string | null;
     /** Whether the page has read its served roots and the root key is not among them. */
     unserved: (root: string) => boolean;
+    /** The tabs over a file whose bytes another page has read or saved since this one read it. */
+    behind: () => string[];
 };
 
 /**
@@ -89,8 +85,6 @@ export function createDisk(
     const places = new Map<string, { name: string; file: string; root: string }>();
     /** The tabs whose save is out, with the newest message heard meanwhile. */
     const saving = new Map<string, { held: Heard | undefined }>();
-    /** The newest message each cut read heard, which a message that differs reads again for. */
-    const readFor = new Map<string, string>();
 
     /** What a message for a channel does to one tab. */
     function hear(id: string, heard: Heard): void {
@@ -114,15 +108,6 @@ export function createDisk(
                 host.update(id, { disk: 'same', conflict: false });
             return;
         }
-        if (draft.truncated) {
-            const known = readFor.get(id);
-            // The first message after the load is the state the read was taken at.
-            if (known === undefined || known === hash) {
-                readFor.set(id, hash);
-                return;
-            }
-            readFor.set(id, hash);
-        }
         if (draft.text === draft.saved) void host.reread(id);
         else if (draft.disk !== 'changed') host.update(id, { disk: 'changed' });
     }
@@ -142,7 +127,6 @@ export function createDisk(
         if (place === undefined) return;
         places.delete(id);
         saving.delete(id);
-        readFor.delete(id);
         const channel = channels.get(place.name);
         if (channel === undefined) return;
         channel.ids.delete(id);
@@ -206,6 +190,17 @@ export function createDisk(
                     if (moved !== null && host.draft(id).loaded) track(id, moved.root, moved.path);
                 });
             }
+        });
+    });
+
+    // A tab open in two windows has one state, which either window writes; the other then reads the
+    // file.
+    $effect.root(() => {
+        $effect(() => {
+            const ids = host.behind();
+            untrack(() => {
+                for (const id of ids) void host.reread(id);
+            });
         });
     });
 

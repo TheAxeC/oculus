@@ -19,7 +19,7 @@
     // wrapped, `stderr` and errors in the error tone. An expression the reader evaluated starts
     // with the `chevron` glyph as its prompt. A run of identical lines of one kind is one row with
     // its count; the console holds each line. The rows are drawn through
-    // ui/tree/list/VirtualRows.svelte, so a console of 10,000 lines draws only the rows in view,
+    // ui/frame/list/VirtualRows.svelte, so a console of any length draws only the rows in view,
     // and the view follows the end of the console while the reader has not scrolled away from it.
     //
     // The input under the rows evaluates what is typed in the selected frame while the program is
@@ -36,7 +36,7 @@
     import Pane from '$lib/ui/frame/Pane.svelte';
     import SuggestInput from '$lib/ui/forms/choice/SuggestInput.svelte';
     import TextInput from '$lib/ui/forms/TextInput.svelte';
-    import VirtualRows from '$lib/ui/tree/list/VirtualRows.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import type { Attachment } from 'svelte/attachments';
     import { consoleRows, historyMatches } from '$lib/state/system/machine/debug/debug';
     import { terminalFontPx } from '$lib/state/shared/words/appearance';
@@ -52,8 +52,6 @@
     let { instance }: ViewProps = $props();
 
     const rows = $derived(consoleRows(debug.console().lines));
-    /** How many earlier lines the held console has let go, which is the number of its first. */
-    const dropped = $derived(debug.console().first);
     const size = $derived(terminalFont() ?? terminalFontPx());
 
     /** What was sent, oldest first. */
@@ -185,9 +183,6 @@
         bind:this={host}
         style:font-size={size === null ? undefined : `${size}px`}
     >
-        {#if dropped > 0}
-            <p class="dropped">{t('debug.console_dropped', dropped)}</p>
-        {/if}
         {#if rows.length === 0}
             <Empty message={t('debug.console_empty')} glyph={t('views.debug_console_glyph')} />
         {/if}
@@ -284,12 +279,6 @@
         border-radius: var(--radius-sm);
         background: var(--chip);
         text-align: center;
-        color: var(--muted-txt, var(--muted));
-    }
-
-    .dropped {
-        margin: 0;
-        padding: 0 8px;
         color: var(--muted-txt, var(--muted));
     }
 

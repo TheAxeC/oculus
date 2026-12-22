@@ -29,20 +29,18 @@ import {
 
 /** What a read of a file's bytes came to. */
 export type BytesRead =
-    | { ok: true; bytes: Buffer; hash: string }
-    | { ok: false; word: 'missing' | 'outside' | 'too_large' };
+    { ok: true; bytes: Buffer; hash: string } | { ok: false; word: 'missing' | 'outside' };
 
 /** What a save of a file's bytes came to. */
 export type BytesSaved =
     | { ok: true; hash: string; unkept: string | null }
     | { ok: false; word: 'missing' | 'outside' | 'readonly' | 'changed' };
 
-/** The bytes of a file of a root and their hash; `too_large` above `limit` bytes. */
-export function readBytes(rootList: Root[], root: string, path: string, limit: number): BytesRead {
+/** The bytes of a file of a root, whole, and their hash. */
+export function readBytes(rootList: Root[], root: string, path: string): BytesRead {
     const found = resolveRootFileResult(rootList, root, path);
     if ('error' in found) return { ok: false, word: found.error };
     try {
-        if (statSync(found.path).size > limit) return { ok: false, word: 'too_large' };
         const bytes = readFileSync(found.path);
         return { ok: true, bytes, hash: hashOf(bytes) };
     } catch {

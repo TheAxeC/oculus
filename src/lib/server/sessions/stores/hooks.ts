@@ -2,10 +2,11 @@
 // has parsed it: one event per session, merged back into the sessions payload two ways.
 //
 // A rescan rebuilds every SessionRecord from the transcript stores, which know nothing of hooks, so
-// server/sessions/index.ts's sessions() calls mergeHooks() on the fresh records before they are
-// grouped; that is how a permission prompt survives past the rescan that happens moments after it
-// (a hook usually fires right when the assistant turn that triggered it is appended). The 24 hour
-// expiry is what stops a Stop event from a session nobody reopens turning into a permanent chip.
+// server/sessions/index.ts's sessionBatches() calls mergeHooks() on the fresh records before they
+// are grouped; that is how a permission prompt survives past the rescan that happens moments after
+// it (a hook usually fires right when the assistant turn that triggered it is appended). The 24
+// hour expiry is what stops a Stop event from a session nobody reopens turning into a permanent
+// chip.
 //
 // The immediate half, patchPayload(), is pure: given the payload already published and the new
 // event, it answers a payload with only the matching record changed, so the caller can push it
@@ -16,7 +17,7 @@
 // as `waiting` and counted by the browser tab's heading. The page tells the server a session was
 // shown (handleShown in server/root/hooks.ts, patchShown here), so what the reader has seen holds
 // across a reload and on every page. It keeps as well which sessions with an event were found
-// running in an oculus terminal (`markTerminals`, by data/model/machine/session-link.ts's rules),
+// running in an Oculus terminal (`markTerminals`, by data/model/machine/session-link.ts's rules),
 // carried as `ranInTerminal` while the event lasts, so the heading counts such a session by its
 // terminal after the terminal closed or its Claude exited.
 
@@ -45,7 +46,7 @@ export class HookStore {
     #events = new Map<string, HookEvent>();
     /** The sessions that asked for permission or ended a turn since the reader last showed them. */
     #waiting = new Set<string>();
-    /** The sessions with an event that were found running in an oculus terminal. */
+    /** The sessions with an event that were found running in an Oculus terminal. */
     #inTerminal = new Set<string>();
 
     /**
@@ -69,11 +70,11 @@ export class HookStore {
     }
 
     /**
-     * Mark the sessions of `records` that hold an event and run in an oculus terminal of
+     * Mark the sessions of `records` that hold an event and run in an Oculus terminal of
      * `terminals`, by the rules the page links a session to its terminal by (`sessionTerminal`).
      * A mark is kept after the terminal closes or the session's Claude exits, for as long as the
      * event, so the page counts such a session by its terminal and never as one of a session that
-     * runs in no oculus terminal.
+     * runs in no Oculus terminal.
      */
     markTerminals(records: readonly SessionRecord[], terminals: readonly Terminal[] | null): void {
         if (terminals === null || terminals.length === 0) return;
@@ -85,7 +86,7 @@ export class HookStore {
         }
     }
 
-    /** Whether the session ran in an oculus terminal, while its latest event has not expired. */
+    /** Whether the session ran in an Oculus terminal, while its latest event has not expired. */
     ranInTerminal(session: string, now: number): boolean {
         return this.#inTerminal.has(session) && this.latest(session, now) !== null;
     }
@@ -132,7 +133,7 @@ export function mergeHooks(
 
 /**
  * One record with the fields the store keeps for its session: its latest hook, whether it waits
- * on the reader and whether it ran in an oculus terminal.
+ * on the reader and whether it ran in an Oculus terminal.
  */
 export function hookFields<T extends SessionRecord>(record: T, store: HookStore, now: number): T {
     return {

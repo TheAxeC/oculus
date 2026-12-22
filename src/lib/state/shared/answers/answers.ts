@@ -43,8 +43,6 @@ export function refusalSentence(word: OpsRefusal, t: Say = catalogText): string 
             return t('files.refused_denied');
         case 'trash_failed':
             return t('files.refused_trash_failed');
-        case 'too_large':
-            return t('files.refused_too_large');
         case 'not_base64':
             return t('files.refused_not_base64');
         case 'token':

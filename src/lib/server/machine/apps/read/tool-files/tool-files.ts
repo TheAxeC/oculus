@@ -5,7 +5,7 @@
 // A grammar file that is no JSON object refuses the app, with a finding that names the file. A
 // grammar whose scope name a shipped grammar has is left out with a finding, and the shipped one is
 // kept. A language configuration, a snippet file and a schema that do not read, and the
-// configuration of a language oculus ships, are left out with a finding and the app is offered.
+// configuration of a language Oculus ships, are left out with a finding and the app is offered.
 // The scan runs `checkToolFiles` after the manifest was read, as it runs `checkThemes`, so the
 // page is offered only files that read.
 

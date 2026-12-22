@@ -1,7 +1,7 @@
 <script lang="ts">
     // Layer 3, primitive. A control's mark: the dot drawn at the top right of its glyph's box. A
     // marked tool button (ui/controls/tool-button/ToolFace.svelte) and a marked menu item, the same
-    // button folded into a menu (ui/menu/MenuList.svelte), both draw this dot, so the two
+    // button folded into a menu (ui/menu/list/MenuFace.svelte), both draw this dot, so the two
     // cannot differ; the name a screen reader hears for a marked control is marked-name.ts.
     //
     // The dot is placed against the nearest positioned box around it, which the caller makes the

@@ -7,7 +7,7 @@
 //
 // The hub, its funding file and the change log are the fixture of tests/routes/edit/write-fixture
 // .ts, all under the system temporary directory, so no case reaches ~/.oculus or the checkout. The
-// case of oculus's own folder sets HOME to the hub's folder for its one write, so `~/.oculus` is
+// case of Oculus's own folder sets HOME to the hub's folder for its one write, so `~/.oculus` is
 // the hub's own `.oculus` there. A detach is handed a Trash that removes the file and names it, so
 // no case reaches the reader's own Trash.
 
@@ -221,13 +221,13 @@ describe('Add with the box "Give it a folder" (G134)', () => {
             name: 'a folder under a dot folder',
             plant: null,
             path: '.hidden/idea',
-            reason: 'hub/.hidden/idea lies under a folder whose name starts with a dot, where oculus never looks'
+            reason: 'hub/.hidden/idea lies under a folder whose name starts with a dot, where Oculus never looks'
         },
         {
             name: 'a folder under node_modules',
             plant: null,
             path: 'node_modules/idea',
-            reason: 'hub/node_modules/idea lies under node_modules, where oculus never looks'
+            reason: 'hub/node_modules/idea lies under node_modules, where Oculus never looks'
         },
         {
             name: 'a folder of a workspace folder the workspace does not hold',
@@ -264,7 +264,7 @@ describe('Add with the box "Give it a folder" (G134)', () => {
             refused: [
                 {
                     field: 'folder',
-                    reason: 'hub/link/linked passes a link, which oculus never follows'
+                    reason: 'hub/link/linked passes a link, which Oculus never follows'
                 }
             ]
         });
@@ -342,7 +342,7 @@ describe('Make Folder for Entry (G8, G9)', () => {
         {
             name: "a folder under the hub's .oculus folder",
             folder: { root: 'hub', path: '.oculus/ecf' },
-            reason: 'hub/.oculus/ecf lies under a folder whose name starts with a dot, where oculus never looks'
+            reason: 'hub/.oculus/ecf lies under a folder whose name starts with a dot, where Oculus never looks'
         }
     ])('refuses $name and leaves the row', async (row) => {
         const into = fundingTarget('funding');
@@ -353,7 +353,7 @@ describe('Make Folder for Entry (G8, G9)', () => {
         expect(textIn(into, FUNDING_FILE)).toBe(FUNDING);
     });
 
-    it("refuses a folder in oculus's own folder ~/.oculus by that name, the home folder being the hub's here, and leaves the row", async () => {
+    it("refuses a folder in Oculus's own folder ~/.oculus by that name, the home folder being the hub's here, and leaves the row", async () => {
         const into = fundingTarget('funding');
         vi.stubEnv('HOME', into.hub);
         try {
@@ -367,7 +367,7 @@ describe('Make Folder for Entry (G8, G9)', () => {
                 refused: [
                     {
                         field: 'folder',
-                        reason: "hub/.oculus/ecf lies in oculus's own folder ~/.oculus"
+                        reason: "hub/.oculus/ecf lies in Oculus's own folder ~/.oculus"
                     }
                 ]
             });

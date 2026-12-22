@@ -1,16 +1,16 @@
 // Layer 2, client state. A comment on a line of a session's diff, from the words a reader writes to
 // the prompt the session receives: the prompt's text, the refusal that holds on both ways of
-// sending it, the send itself (typed into the session's oculus terminal when it runs in one,
+// sending it, the send itself (typed into the session's Oculus terminal when it runs in one,
 // copied to the clipboard otherwise), the guard that keeps one box from sending twice, the line
 // each outcome says, and the keys the comment box takes. The diff view draws the box and presses;
 // every rule of what is sent and said lives here, with each dependency of a send handed in, so the
 // page, the terminal and the clipboard are never reached by a test.
 //
 // The prompt is `<path>:<line>: <text>`, the form a compiler and an agent both read as a place. The
-// refusal is the steer's own (data/model's STEER_MAX and STEER_CONTROL, which the server checks the
-// same text against), so the clipboard is never handed what the terminal would refuse.
+// refusal is the steer's own (data/model's STEER_CONTROL, which the server checks the same text
+// against), so the clipboard is never handed what the terminal would refuse.
 
-import { STEER_CONTROL, STEER_MAX } from '../../../data/model/index.ts';
+import { STEER_CONTROL } from '../../../data/model/index.ts';
 import { t } from '../../shared/words/text.ts';
 
 /** The side of a diff a comment is on: the version being changed to, or the one before. */
@@ -58,8 +58,8 @@ export function commentPrompt(comment: ReviewComment): string {
     return `${path}:${String(comment.line)}${mark}: ${text}`;
 }
 
-/** What makes a prompt unsendable: no words in it, a character the steer refuses, or too long. */
-type Refusal = 'empty' | 'control' | 'long';
+/** What makes a prompt unsendable: no words in it, or a character the steer refuses. */
+type Refusal = 'empty' | 'control';
 
 /**
  * Why a prompt is not sent, or null when it may be, on the terminal path and the clipboard path.
@@ -67,14 +67,12 @@ type Refusal = 'empty' | 'control' | 'long';
 export function commentRefusal(prompt: string): Refusal | null {
     if (prompt.trim() === '') return 'empty';
     if (STEER_CONTROL.test(prompt)) return 'control';
-    if (prompt.length > STEER_MAX) return 'long';
     return null;
 }
 
 /** The sentence for a refusal that leaves the box open; the empty one says nothing. */
 export function refusalLine(refusal: Refusal): string {
     if (refusal === 'control') return t('sessions.comment_control');
-    if (refusal === 'long') return t('sessions.comment_long', STEER_MAX);
     return '';
 }
 
@@ -83,7 +81,7 @@ type SteerAnswer = { ok: boolean; error: string };
 
 /** What a send needs of the page, each a function so a case can pass its own. */
 export type SendDeps = {
-    /** The oculus terminal the session runs in now, or null when it runs elsewhere. */
+    /** The Oculus terminal the session runs in now, or null when it runs elsewhere. */
     terminal: () => { id: string } | null;
     /** Type a message into a terminal and press Enter. */
     steer: (id: string, text: string) => Promise<SteerAnswer>;

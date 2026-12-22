@@ -505,6 +505,14 @@ describe('the Archival band, the real projects and the Orphans card', () => {
         expect(realProjects(one, row.config).length === 1).toBe(row.real);
         expect(orphans(NO_PILLARS, one, row.config).length === 1).toBe(row.orphan);
     });
+
+    it('leave a stopped project of a tier skip_tiers names out of the Archival band', () => {
+        const stopped = [project('c4'), project('own', { ...CASES.c4, tier: 'personal' })];
+        const ids = archival(stopped, CONFIG).flatMap((group) =>
+            group.projects.map((one) => one.id)
+        );
+        expect(ids).toEqual(['c4']);
+    });
 });
 
 describe('the Focus lanes', () => {
@@ -755,7 +763,7 @@ describe('a saved slice filter', () => {
 
 describe('the roles of a collection', () => {
     /**
-     * A tasks file with the entries given, read with the schema oculus ships for tasks, which
+     * A tasks file with the entries given, read with the schema Oculus ships for tasks, which
      * declares `lead`.
      */
     function tasks(entries: string[]): string {

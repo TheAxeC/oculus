@@ -103,8 +103,7 @@ async function fsRead(setup: ReturnType<typeof world>, root: string, path: strin
             configDir: join(setup.fixture.base, 'engine'),
             closedPaths: [],
             privateReal: closed(setup.fixture.base),
-            fs: diskFs,
-            scanEntries: 100
+            fs: diskFs
         })
     });
     return [answer.status, await answer.text()];

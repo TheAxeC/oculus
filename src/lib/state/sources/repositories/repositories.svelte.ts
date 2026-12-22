@@ -29,7 +29,7 @@
 import { BRANCH_NOT_MERGED, type AgentId } from '../../../data/model/index.ts';
 import { diffState, type DiffSubject } from './diff/subject.ts';
 import { createRootRoutes, type RootRoutes } from './changes/root-routes.svelte.ts';
-import { repositoriesViewOf } from './repositories.ts';
+import { repositoriesViewOf, runningWords } from './repositories.ts';
 import { plannedPath } from './worktrees.ts';
 import { isFolderPath, withoutClosedCommits } from './change-tree.ts';
 import { headTabState, tabOfFile, type ServedRoot, type TabFile } from './file-git.ts';
@@ -76,28 +76,6 @@ export type RunningAction = { action: string; words: string };
 
 /** The name a read a write waits on holds a root under (`holding`), which says Working. */
 const HOLDING = 'read';
-
-/**
- * The words an action says while it runs, by the name the page sends it under: the ones a reader
- * waits on for long enough to ask what is happening, a commit message being written among them.
- * Every other action says Working.
- */
-const RUNNING_WORDS: Record<string, () => string> = {
-    commit: () => t('git.running_commit'),
-    push: () => t('git.running_push'),
-    pull: () => t('git.running_pull'),
-    fetch: () => t('git.running_fetch'),
-    sync: () => t('git.running_sync'),
-    publish: () => t('git.running_publish'),
-    switchBranch: () => t('git.running_checkout'),
-    checkoutDetached: () => t('git.running_checkout'),
-    merge: () => t('git.running_merge'),
-    stash: () => t('git.running_stash'),
-    stashApply: () => t('git.running_stash_apply'),
-    stashPop: () => t('git.running_stash_pop'),
-    stashDrop: () => t('git.running_stash_drop'),
-    suggest: () => t('git.running_suggest')
-};
 
 /** What a write answered, as the store hands it back. */
 type Written = { ok: boolean; output: string; error: string; code?: string };
@@ -150,15 +128,15 @@ export type RepositoriesStore = {
     /** Say a sentence where a write's answer is said, for a read a write waits on that failed. */
     say: (root: string, sentence: string) => void;
     /**
-     * Run a read a write waits on (Discard All's uncut read of the change lists) with the root
-     * marked busy as a write marks it, so the root's controls wait and a second press starts
-     * nothing; answers null, with nothing run, while another action holds the root, and null when
-     * a Cancel on the root ended the read (its signal aborted).
+     * Run a read a write waits on (Push's read of the commits ahead) with the root marked busy as a
+     * write marks it, so the root's controls wait and a second press starts nothing; answers null,
+     * with nothing run, while another action holds the root, and null when a Cancel on the root
+     * ended the read (its signal aborted).
      */
     holding: <T>(root: string, read: (signal: AbortSignal) => Promise<T>) => Promise<T | null>;
     /**
      * Have the server read this root's state again and publish it, running no git write, so the
-     * counts the views draw catch up with a change made outside oculus before its watcher sees it;
+     * counts the views draw catch up with a change made outside Oculus before its watcher sees it;
      * settles once the read has landed.
      */
     reread: (root: string) => Promise<void>;
@@ -417,9 +395,9 @@ export function createRepositories(
     function running(roots: readonly string[], among?: readonly string[]): RunningAction | null {
         for (const root of roots) {
             const action = busy(root) ? state.acting[root] : undefined;
-            const words = action === undefined ? undefined : RUNNING_WORDS[action];
+            const words = action === undefined ? undefined : runningWords(action);
             if (action === undefined || words === undefined) continue;
-            if (among === undefined || among.includes(action)) return { action, words: words() };
+            if (among === undefined || among.includes(action)) return { action, words };
         }
         return null;
     }

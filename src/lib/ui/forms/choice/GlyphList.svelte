@@ -8,12 +8,12 @@
     // each item's text. So each item holds its words first and draws its icon before them by the
     // flex order, and the text of an item begins with its words; the glyph's name, which is what a
     // manifest holds, is drawn dimmed after the words. Where the list is placed is bits-ui's.
-    // The box is ui/frame/FloatingList.svelte, the menus' own, and the items sit in bits-ui's
+    // The box is ui/frame/list/FloatingList.svelte, the menus' own, and the items sit in bits-ui's
     // viewport inside it, which scrolls and which bits-ui scrolls to keep the keys' item in view.
 
     import { Select } from 'bits-ui';
     import Glyph from '../../display/Glyph.svelte';
-    import FloatingList from '../../frame/FloatingList.svelte';
+    import FloatingList from '../../frame/list/FloatingList.svelte';
     import type { GlyphItem } from './choices';
 
     type Props = {

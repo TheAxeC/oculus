@@ -117,7 +117,7 @@ export type AppsDeps = {
     showTerminal: (terminal: string, preserveFocus: boolean) => void;
     /** Take a terminal out of the Terminal tabs without ending it. */
     hideTerminal: (terminal: string) => void;
-    /** Run one of oculus's own page commands, `oculus.<name>`, on this page. */
+    /** Run one of Oculus's own page commands, `oculus.<name>`, on this page. */
     pageCommand: (id: string, args: unknown[]) => Promise<CommandResult>;
     registry: { viewFor: (view: string) => { listed?: boolean } | undefined };
     layout: {

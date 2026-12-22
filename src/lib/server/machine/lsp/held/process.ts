@@ -26,9 +26,6 @@ const INITIALIZE_MS = 30_000;
 const TERM_MS = 2_000;
 const KILL_MS = 5_000;
 
-/** The most lines of a server's output that are kept. */
-export const OUTPUT_LINES = 2000;
-
 /** What the process needs of a child: its streams, its pid, a kill and its two events. */
 export type Child = {
     pid: number | undefined;

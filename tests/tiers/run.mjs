@@ -10,7 +10,7 @@ import { spawn } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** The oculus folder: the working directory of every command, whatever the caller's. */
+/** The Oculus folder: the working directory of every command, whatever the caller's. */
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /** The folder of the installed tools' launchers. */

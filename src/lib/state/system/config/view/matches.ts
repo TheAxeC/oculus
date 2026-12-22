@@ -1,11 +1,11 @@
 // Layer 2, client state, pure. What a row's editor draws while a query with plain words stands: the
-// row's draft is walked in order and the entries the query is found in are picked, at most
-// SEARCH_DRAWN per row however deep they stand, since a cap per list would multiply through the
-// nesting. A list holding a picked entry draws its picked entries and the entries above it, and the
-// count of the matches drawn nowhere is a line under the row's list. A list whose matches all fall
-// past the cap is filtered with no place to draw: a press on its line shows no entry, the line
-// under the row counts them, and a narrower search draws them. An entry stays at its real index in
-// the draft, which is what an edit of it addresses (editors/draft.ts).
+// row's draft is walked in order and every entry the query is found in is picked, however deep it
+// stands. A list holding a picked entry draws its picked entries and the entries above it, every
+// one of them (`drawnEntries`). An entry stays at its real index in the draft, which is what an
+// edit of it addresses (editors/draft.ts).
+//
+// A list mounts the cards in view alone (editors/Cards.svelte), and `keptDrawn` names the ones it
+// keeps mounted wherever it is scrolled.
 //
 // An entry matches when a plain word occurs in its own values or in the map keys the file wrote, a
 // `kept` or `unread` field included; a nested list's entries are entries of their own and are
@@ -14,27 +14,22 @@
 // `order`.
 //
 // An entry the reader edits under the filter (`Editor.svelte` holds the set, for the standing
-// query) stays drawn whether or not it matches, so its input is not destroyed under the caret. One
-// the query is found in takes its pick as any match does, so an edit changes no other list's picks;
-// one the query is not found in is drawn beside the picks and takes none.
+// query) stays drawn whether or not it matches, so its input is not destroyed under the caret; one
+// the query is not found in is drawn beside the picks.
 
 import type { Edit, Step } from '../editors/draft.ts';
 import { cardsOf, type Card } from '../editors/fields.ts';
 import { readQuery } from '../typed.ts';
 import { entryTexts, stepsKey, wordFound } from './fold.ts';
 
-/** The most entries a search picks in a row. */
-const SEARCH_DRAWN = 25;
-
 /** One entry of a draft: the list it is in, by its path, and its place there. */
 export type Entry = { path: Step[]; index: number };
 
 /**
- * What a search draws of a row: the places each list draws, by its path's text, an empty list of
- * places for a list whose matches all fall past the cap (a list it does not name is not filtered),
- * and how many matching entries are drawn nowhere.
+ * What a search draws of a row: the places each list draws, by its path's text; a list it does not
+ * name is not filtered.
  */
-export type Drawn = { lists: Map<string, number[]>; more: number };
+export type Drawn = { lists: Map<string, number[]> };
 
 /** The words a card holds of its own: not those of the entries of its nested lists. */
 function ownTexts(card: Card): string[] {
@@ -60,37 +55,24 @@ function entryKey(path: readonly Step[], index: number): string {
     return `${stepsKey(path)}#${index}`;
 }
 
-/** The walk over a draft: the words, the entries edited and what has been found so far. */
+/** The walk over a draft: the words, the entries edited and the places found so far. */
 type Walk = {
     words: string[];
     edited: Set<string>;
     lists: Map<string, number[]>;
-    picked: number;
-    more: number;
 };
 
 /** Pick in one list and the lists under it; whether the list draws anything. */
 function walkList(cards: Card[], path: Step[], walk: Walk): boolean {
     const places: number[] = [];
-    let capped = false;
     for (const [index, card] of cards.entries()) {
-        const edited = walk.edited.has(entryKey(path, index));
-        const found = wordFound(walk.words, ownTexts(card));
-        const picked = found && walk.picked < SEARCH_DRAWN;
-        if (picked) walk.picked += 1;
-        let drawn = edited || picked;
+        let drawn = walk.edited.has(entryKey(path, index)) || wordFound(walk.words, ownTexts(card));
         for (const [field, nested] of nestedLists(card)) {
-            const under = [...path, { index, field }];
-            if (walkList(nested, under, walk)) drawn = true;
-            else if (walk.lists.has(stepsKey(under))) capped = true;
-        }
-        if (found && !drawn) {
-            walk.more += 1;
-            capped = true;
+            if (walkList(nested, [...path, { index, field }], walk)) drawn = true;
         }
         if (drawn) places.push(index);
     }
-    if (places.length > 0 || capped) walk.lists.set(stepsKey(path), places);
+    if (places.length > 0) walk.lists.set(stepsKey(path), places);
     return places.length > 0;
 }
 
@@ -106,9 +88,43 @@ export function searchDrawn(
     const { words } = readQuery(query);
     if (words.length === 0) return null;
     const keys = new Set(edited.map((one) => entryKey(one.path, one.index)));
-    const walk: Walk = { words, edited: keys, lists: new Map(), picked: 0, more: 0 };
+    const walk: Walk = { words, edited: keys, lists: new Map() };
     walkList(cards, [], walk);
-    return walk.lists.size === 0 ? null : { lists: walk.lists, more: walk.more };
+    return walk.lists.size === 0 ? null : { lists: walk.lists };
+}
+
+/**
+ * The entries a list draws, each with its real place: every entry of the list, or under a search
+ * every one of the places it picks (`places`).
+ */
+export function drawnEntries<T>(
+    cards: readonly T[],
+    places: readonly number[] | undefined
+): [T, number][] {
+    if (places === undefined) return cards.map((card, at) => [card, at]);
+    return places.filter((at) => at < cards.length).map((at) => [cards[at], at]);
+}
+
+/**
+ * The positions among the entries a list draws whose cards stay mounted wherever it is scrolled:
+ * the first and the last, which a Tab or the card cursor enters the list by, and each entry held
+ * (`held`, by its real place) with the ones before and after it, so a Tab or a step of the cursor
+ * from it lands on a mounted card.
+ */
+export function keptDrawn(
+    entries: readonly (readonly [unknown, number])[],
+    held: readonly (number | null)[]
+): number[] {
+    if (entries.length === 0) return [];
+    const kept = new Set([0, entries.length - 1]);
+    for (const place of new Set(held)) {
+        const at = place === null ? -1 : entries.findIndex(([, one]) => one === place);
+        if (at < 0) continue;
+        for (const near of [at - 1, at, at + 1]) {
+            if (near >= 0 && near < entries.length) kept.add(near);
+        }
+    }
+    return [...kept];
 }
 
 /**

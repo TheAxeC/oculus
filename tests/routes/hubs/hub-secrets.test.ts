@@ -266,7 +266,7 @@ describe('the secrets folder of a hub', () => {
             ]);
             const roots = servedOf(state);
             const listed = async (root: string): Promise<string[]> => {
-                const response = await handleSearch(
+                const response = handleSearch(
                     new Request(`http://${HOST}/api/search?list=names&root=${root}`, {
                         headers: {
                             host: HOST,
@@ -276,18 +276,14 @@ describe('the secrets folder of a hub', () => {
                         }
                     }),
                     TOKEN,
-                    {
-                        roots,
-                        cap: 500,
-                        maxNames: 100,
-                        timeout: 10000,
-                        skipFolders: [],
-                        now: () => 0
-                    }
+                    { roots, skipFolders: [], now: () => 0 }
                 );
                 expect(response.status).toBe(200);
-                const answer = (await response.json()) as { roots: { paths: string[] }[] };
-                return answer.roots.flatMap((one) => one.paths).sort();
+                const lines = (await response.text()).split('\n').filter((one) => one !== '');
+                const events = lines.map(
+                    (one) => JSON.parse(one) as { names?: { paths: string[] } }
+                );
+                return events.flatMap((one) => one.names?.paths ?? []).sort();
             };
             const names = ['.oculus/config.yml', '.oculus/project.yml', 'open.yml'];
             expect(await listed('lab')).toEqual(names);
@@ -320,7 +316,7 @@ describe('the secrets folder of a hub', () => {
     it('is left out of the names a search lists for the hub root', async () => {
         const { roots } = hubs();
         const ran: string[][] = [];
-        const response = await handleSearch(
+        const response = handleSearch(
             new Request(`http://${HOST}/api/search?list=names&root=lab`, {
                 headers: {
                     host: HOST,
@@ -332,23 +328,16 @@ describe('the secrets folder of a hub', () => {
             TOKEN,
             {
                 roots,
-                cap: 500,
-                maxNames: 100,
-                timeout: 10000,
                 skipFolders: [],
                 now: () => 0,
                 run: (_dir, args) => {
                     ran.push(args);
-                    return Promise.resolve({
-                        code: 0,
-                        stderr: '',
-                        timedOut: false,
-                        stopped: false
-                    });
+                    return Promise.resolve({ code: 0, stderr: '', stopped: false });
                 }
             }
         );
         expect(response.status).toBe(200);
+        await response.text();
         expect(ran).toHaveLength(1);
         expect(ran[0]).toContain('!/secrets');
     });

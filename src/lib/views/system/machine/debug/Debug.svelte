@@ -19,7 +19,7 @@
     // reports them, Loaded Sources. The repository is the one of the source tab on screen, else of
     // the one focused last; its configurations are those of `.oculus/launch.yml`, and a repository
     // with none runs the open file with its debugger's first configuration. Add Configuration lists
-    // what the acting debuggers offer beside oculus's own when there is any debugger of an app, and
+    // what the acting debuggers offer beside Oculus's own when there is any debugger of an app, and
     // the one picked is written into the file. The configuration the picker shows, while the file
     // holds it, is edited in a form of its fields and deleted (LaunchEdit.svelte); there is no
     // need to open the file for either. Start stays drawn while a session runs and answers

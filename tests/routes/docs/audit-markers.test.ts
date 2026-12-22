@@ -4,8 +4,9 @@
 // too. Each row is a hub in a scratch folder holding the setting and the project's README
 // (audit-fixture.ts).
 
+import { join } from 'node:path';
 import { describe, expect } from 'vitest';
-import { it } from '../../fixtures/scratch.ts';
+import { it, plantScratch } from '../../fixtures/scratch.ts';
 import { findingsOf, hubOf, projectAt, said } from './audit-fixture.ts';
 
 describe('the open markers of the audit', () => {
@@ -29,6 +30,19 @@ describe('the open markers of the audit', () => {
         const todo = found.filter((one) => one.kind === 'todo');
         expect(todo.map((one) => one.where)).toEqual(['README.md']);
         expect(todo[0].message).toBe(said('audit.msg_markers.other', '2', '%TODO'));
+    });
+
+    it('names the file of a project deeper in a workspace folder by its path in that folder', () => {
+        const folder = plantScratch('oculus-audit-repo-', { 'tools/one/README.md': README });
+        const outside = projectAt('', {
+            stage: 'exploring',
+            workspaceFolder: { root: 'work', dir: join(folder, 'tools/one'), path: 'tools/one' }
+        });
+        const found = findingsOf(hubOf("audit:\n  markers: ['%VERIFY']\n"), [outside]);
+        const todo = found.filter((one) => one.kind === 'todo');
+        expect(todo.map(({ root, file }) => ({ root, file }))).toEqual([
+            { root: 'work', file: 'tools/one/README.md' }
+        ]);
     });
 
     it('finds no marker in a hub whose settings name none (G125)', () => {

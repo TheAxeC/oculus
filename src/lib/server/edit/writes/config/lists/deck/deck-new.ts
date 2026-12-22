@@ -13,7 +13,6 @@
 
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, posix } from 'node:path';
-import { TEXT_LIMIT } from '../../../../../../data/file-ops.ts';
 import { DECK_FILE } from '../../../../../../data/sources/deck/read.ts';
 import { dropUnder } from '../../../../../../data/sources/documents/folder-globs.ts';
 import { outlineOf } from '../../../../../../data/sources/deck/outline.ts';
@@ -99,8 +98,6 @@ export function outlineDeck(
     if (!/\.md$/i.test(at.path) || !statSync(at.path).isFile()) {
         return refused(file, words(into.config.text, 'server.deck_edit.not_markdown', file));
     }
-    if (statSync(at.path).size > TEXT_LIMIT)
-        return refused(file, words(into.config.text, 'server.deck_edit.file_large', file));
     const stem = basename(at.path).replace(/\.md$/i, '');
     const outline = outlineOf(readFileSync(at.path, 'utf8'), stem);
     const title = oneLine(outline.title) === '' ? stem : oneLine(outline.title);

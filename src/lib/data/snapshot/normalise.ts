@@ -76,7 +76,7 @@ function cardLists(list: readonly ListedCollection[]): ListedCollection[] {
 
 /**
  * The collection views the page registers, each entry with the place, label and glyph it gives,
- * the keys of oculus's own entries a page places (`placedKeys`), whose tabs a pane keeps while the
+ * the keys of Oculus's own entries a page places (`placedKeys`), whose tabs a pane keeps while the
  * views are gone, and the group a view whose entry names no `group:` is placed in: the page of the
  * rail entry carrying `unplaced_collections`, or null when none does.
  */
@@ -88,7 +88,7 @@ export type CollectionViews = {
 
 /**
  * The collection views of the `collections:` list of a merged config, in the list's order: each
- * entry with a card-list view of its own, each key once. A registry one of oculus's views draws and
+ * entry with a card-list view of its own, each key once. A registry one of Oculus's views draws and
  * a feed have none. The placed keys are the list's own. `unplaced` is the group the merged
  * config's rail places the other views in (data/sources/config/rail.ts `unplacedGroup`, a folder
  * above this one), handed through as it is given.
@@ -108,7 +108,7 @@ export function collectionViews(
  * config's order (`collectionViews`) and then each hub's. A collection only a hub other than the
  * primary lists has its view, and a collection of the engine's list that no hub lists has none, so
  * the catalogue and the palette offer no view whose tab its pane would leave out. The placed keys
- * are those of oculus's own list, the merged config's with no hubs read, and `unplaced` is handed
+ * are those of Oculus's own list, the merged config's with no hubs read, and `unplaced` is handed
  * through as `collectionViews` hands it.
  */
 export function workspaceCollectionViews(

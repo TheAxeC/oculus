@@ -122,9 +122,7 @@ export function formRefusal(form: LiteratureForm, now: number): ReturnType<typeo
             q: form.q,
             from: form.from.trim() === '' ? null : form.from.trim(),
             to: form.to.trim() === '' ? null : form.to.trim(),
-            minCites: form.minCites.trim() === '' ? null : form.minCites.trim(),
-            venue: form.venue,
-            author: form.author
+            minCites: form.minCites.trim() === '' ? null : form.minCites.trim()
         },
         now
     );

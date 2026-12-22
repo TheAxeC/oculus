@@ -72,10 +72,7 @@ export type KeptEdit = {
     then: { command: string; arguments?: unknown[] } | null;
 };
 
-/** How many kept edits the transport remembers. */
-const KEPT = 200;
-
-/** The tokens of the edits the transport keeps, oldest dropped first. */
+/** The tokens of the edits the transport keeps, every one until the transport closes. */
 export class EditTokens {
     #kept = new Map<string, KeptEdit>();
     #next = 0;
@@ -93,10 +90,6 @@ export class EditTokens {
         this.#next += 1;
         const token = `${this.#prefix}:${String(this.#next)}`;
         this.#kept.set(token, kept);
-        if (this.#kept.size > KEPT) {
-            const oldest = this.#kept.keys().next();
-            if (oldest.done !== true) this.#kept.delete(oldest.value);
-        }
         return { title, command: APPLY_COMMAND, arguments: [token] };
     }
 

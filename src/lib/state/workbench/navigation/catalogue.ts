@@ -2,7 +2,7 @@
 // document under the heading of the group it belongs to, which is the rail page it sits on (headed
 // by the page's rail button), the Help page's included, or the float of `nav_groups`, and the key
 // order the chords count into. A document of
-// oculus's own folder that a rail page's arrangement shows is listed in that page's group too.
+// Oculus's own folder that a rail page's arrangement shows is listed in that page's group too.
 // The Views view on the System page draws the sections and the shell's keyboard counts
 // the chords over the same sections, so a key and the entry it opens are read from one fold.
 //
@@ -11,7 +11,7 @@
 // Views view's tree: a section's runs of views under one title, the ids of its rows and the rows
 // in the order its keyboard walks them (`catalogueRows`), which hold no state of their own.
 //
-// The paths of a document of oculus's own folder are here as well, since the doc view, the prose
+// The paths of a document of Oculus's own folder are here as well, since the doc view, the prose
 // links and the tab rules all read them: the state of an engine document tab (`engineDocState`),
 // whether the engine read serves a path (`engineServes`, never through a dot folder or
 // `node_modules`), and a path moved between the engine folder's space and the hub's at the
@@ -33,7 +33,7 @@ export type NavGroup = { id: string; label: string; glyph?: string; chord?: stri
  * One entry of the `docs:` list of config/defaults/layout.yml: a Markdown document of a workspace
  * folder, the folder named by `root` and the document by its `path` there, listed inside the group
  * it names and opened by the `doc` view over api/docs. An entry with `engine` is a document of
- * oculus's own folder that a rail page's arrangement shows as a tab, listed in that page's group
+ * Oculus's own folder that a rail page's arrangement shows as a tab, listed in that page's group
  * (arrangement.ts `arrangedDocs`), its path relative to the engine folder and no `root`.
  */
 export type DocEntry = { label: string; path: string; group: string; root?: string; engine?: true };
@@ -57,11 +57,11 @@ export function docState(entry: DocEntry): {
     return { id: `${root}/${path}`, path, label, root };
 }
 
-/** What the id of a tab over a document of oculus's own folder starts with, then its path. */
+/** What the id of a tab over a document of Oculus's own folder starts with, then its path. */
 const ENGINE_ID = 'engine:';
 
 /**
- * What openView is handed for a document of oculus's own folder, which the page reads wherever that
+ * What openView is handed for a document of Oculus's own folder, which the page reads wherever that
  * folder sits and which no `docs:` entry lists; a rail page's arrangement that shows one has it
  * listed in the page's group (`DocEntry.engine`). The `path` is relative to the engine folder, and
  * the `id` is that path under a prefix a hub path never carries, so one document is one tab
@@ -78,7 +78,7 @@ export function engineDocState(
 
 /**
  * What openView is handed for a document row whose document some page or float already shows: the
- * state of that tab, which is the one over the entry's place or, for a path inside oculus's own
+ * state of that tab, which is the one over the entry's place or, for a path inside Oculus's own
  * folder at `engineAt` in the entry's workspace folder, the engine document tab. Null when no tab
  * (`holds` says which ids are held) shows it.
  */
@@ -105,7 +105,7 @@ export function engineServes(path: string): boolean {
 }
 
 /**
- * A hub path as the path relative to the engine folder, for a document of oculus's own that the
+ * A hub path as the path relative to the engine folder, for a document of Oculus's own that the
  * folder holds at `engineAt` in the hub; null for a path outside it, the folder itself, a hub
  * whose engine folder lies elsewhere (the empty `engineAt`) and a path the engine read never
  * serves.
@@ -146,7 +146,7 @@ export const DOC_PICK = 'doc:';
 
 /**
  * One document's entry in a chord's list: the prefix and the id of the document's tab, which is
- * the path of a hub document and the engine id of a document of oculus's own folder.
+ * the path of a hub document and the engine id of a document of Oculus's own folder.
  */
 export function docPick(entry: DocEntry): string {
     return `${DOC_PICK}${docState(entry).id}`;

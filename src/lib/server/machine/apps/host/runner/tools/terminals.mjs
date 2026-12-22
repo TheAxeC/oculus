@@ -2,14 +2,14 @@
 // `terminals`, `activeTerminal` and the three events, as VS Code's `window` names them.
 //
 // A terminal made with `{ name, shellPath, shellArgs, cwd, env, message }` is a tmux terminal of
-// oculus (`oculus/terminals/create`); oculus holds it, and it outlives the host. One made with
+// Oculus (`oculus/terminals/create`); Oculus holds it, and it outlives the host. One made with
 // `{ name, pty }` is a `terminal` stream the host opens: what the `Pseudoterminal` writes
 // (`onDidWrite`) goes out as the stream's bytes, what the pages type reaches `handleInput`, the
 // pages' size reaches `setDimensions`, and a close of its tab calls `close()`. The tmux terminals
 // an earlier host of the app created are told again at activation (`oculus/terminals/list`), so
 // `window.terminals` holds them once the answer is in.
 //
-// A `Terminal` answers its calls once oculus has made the terminal: the calls wait for it.
+// A `Terminal` answers its calls once Oculus has made the terminal: the calls wait for it.
 
 import { EventEmitter } from '../values/events.mjs';
 
@@ -34,7 +34,7 @@ export function createTerminals(link) {
     const activeChanged = new EventEmitter(report);
     let active;
 
-    /** The `Terminal` object of the API over a ready promise and the calls that reach oculus. */
+    /** The `Terminal` object of the API over a ready promise and the calls that reach Oculus. */
     function make(options, ready, calls) {
         const state = { isInteractedWith: false };
         const terminal = {
@@ -60,7 +60,7 @@ export function createTerminals(link) {
         return terminal;
     }
 
-    /** Hold a terminal under its oculus id and tell the open event. */
+    /** Hold a terminal under its Oculus id and tell the open event. */
     function hold(id, terminal) {
         all.set(id, terminal);
         opened.fire(terminal);
@@ -106,7 +106,7 @@ export function createTerminals(link) {
         return terminal;
     }
 
-    /** The calls a tmux terminal and a stream terminal share: they reach oculus by id. */
+    /** The calls a tmux terminal and a stream terminal share: they reach Oculus by id. */
     function oculusCalls() {
         const call = (method, params) => connection.sendRequest(method, params).catch(report);
         return {

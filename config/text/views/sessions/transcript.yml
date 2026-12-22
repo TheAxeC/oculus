@@ -7,7 +7,6 @@ text:
         turn_assistant: Agent
         turn_brief: Brief
         turn_coordinator: From the coordinator
-        turn_cut: (cut at 20000 characters)
         turn_end: Jump to the last turn
         turn_end_glyph: disclosure
         turn_error: error

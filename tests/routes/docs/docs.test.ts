@@ -1,4 +1,4 @@
-// Layer 2, route tests. What the /api/docs route answers for a document of oculus's own, named by
+// Layer 2, route tests. What the /api/docs route answers for a document of Oculus's own, named by
 // `engine=<path>`. The route itself joins Kit's request to lib/server/content/docs.ts, which this
 // calls.
 //

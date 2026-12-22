@@ -31,7 +31,7 @@ const REGISTRY_NAMES = Object.keys(REGISTRY_SHAPES) as RegistryName[];
 
 /**
  * The path of each registry: the file of the entry of `listed` whose `registry:` names it, else
- * the file of oculus's own entry of it in `defaults` (config/defaults/sources.yml, asked only when
+ * the file of Oculus's own entry of it in `defaults` (config/defaults/sources.yml, asked only when
  * `listed` names no entry of a registry), else the empty text.
  */
 export function registryFiles(
@@ -152,7 +152,7 @@ function readRegistry(
  * list and one finding; nothing here throws and no entry is repaired. A registry in `unnamed`, one
  * the hub's own config does not name, raises no finding when its file is absent. `keys` holds the
  * primary key each registry's `collections:` entry names (`registryKeys`). A registry's schema is
- * the one oculus ships for it (`shipped`) with the file's own rows added, as a collection's is;
+ * the one Oculus ships for it (`shipped`) with the file's own rows added, as a collection's is;
  * the collection reader reports a row that restates a shipped field. `collected` holds the paths,
  * against the hub, of the files the collection reader reads as well.
  */

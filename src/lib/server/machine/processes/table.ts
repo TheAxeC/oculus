@@ -31,9 +31,6 @@ export type TtyProcess = {
 /** pgid and tpgid, which is negative off a terminal on some systems, then the command. */
 const TTY_LINE = /^\s*(\d+)\s+(-?\d+)\s+(\S.*)$/;
 
-/** The longest command line a row carries, the ellipsis included. */
-const COMMAND_LIMIT = 1000;
-
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /**
@@ -55,11 +52,6 @@ function instantOf(fields: number[]): string {
         date.getMinutes() === minute &&
         date.getSeconds() === second;
     return same ? date.toISOString() : '';
-}
-
-/** The command line cut at the limit. */
-function cut(line: string): string {
-    return line.length > COMMAND_LIMIT ? `${line.slice(0, COMMAND_LIMIT - 3)}...` : line;
 }
 
 /** The last segment of a path. */
@@ -95,7 +87,7 @@ export function isShell(command: string, shells: ReadonlySet<string>): boolean {
 export function ttyProcessOf(line: string): TtyProcess | null {
     const found = TTY_LINE.exec(line);
     if (found === null) return null;
-    return { pgid: Number(found[1]), tpgid: Number(found[2]), command: cut(found[3]) };
+    return { pgid: Number(found[1]), tpgid: Number(found[2]), command: found[3] };
 }
 
 /** The row of one line of `ps` output, or null when the line does not read. */
@@ -122,6 +114,6 @@ export function entryOf(line: string): Entry | null {
         started,
         cpu: Number(found[4]),
         memory: Number(found[5]) * 1024,
-        command: cut(found[12])
+        command: found[12]
     };
 }

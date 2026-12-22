@@ -37,7 +37,7 @@
     import { ContextMenu } from 'bits-ui';
     import type { Snippet } from 'svelte';
     import { menuClosing, type MenuGroup, type MenuItem } from '$lib/ui/menu/menu-items';
-    import MenuList from './MenuList.svelte';
+    import MenuList from './list/MenuList.svelte';
     import TriggerProps from './trigger/TriggerProps.svelte';
     import { lazyTrigger } from './trigger/lazy-trigger.svelte';
 

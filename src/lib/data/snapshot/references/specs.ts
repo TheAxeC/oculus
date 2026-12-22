@@ -5,7 +5,7 @@
 // The hub's data files, the manifests and the decks come from the
 // `SchemaField`s of their schemas (`records` fields nested at any depth, a `map` field as a map
 // from a name to a record, a dotted manifest name such as `status.chips` as a key inside a map).
-// The files of oculus's own configuration come from the options catalog, read by
+// The files of Oculus's own configuration come from the options catalog, read by
 // data/sources/config/catalog/schemas/references.ts into the same nodes.
 //
 // A source is the name the index gives a target: a registry (`venues`), the key of a collection

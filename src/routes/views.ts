@@ -153,7 +153,7 @@ export function pushedCollections(pushed: unknown, hubs: HubVocabs | null): Coll
  * Register the generic Collection view once per collection view given, and drop the views of
  * every key they no longer hold, so a collection taken out of config/defaults/sources.yml leaves
  * the rail and the palette with the keys that took it out rather than at the next reload. The
- * tabs of a key oculus's pages place (`placed`, the keys of oculus's entries with a `group:`) stay
+ * tabs of a key Oculus's pages place (`placed`, the keys of Oculus's entries with a `group:`) stay
  * in their panes, which leave them out while no hub lists the key and draw them again when one
  * does (state/workbench/layout/tabs/left-out.ts); the tabs of any other key close with its view.
  *

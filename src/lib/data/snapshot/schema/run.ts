@@ -1,5 +1,5 @@
 // Layer 1, data. One build of the schemas and the checks over them: the hub's files are read, each
-// schema is generated from the files' own `schema:` blocks and the oculus schema files, every
+// schema is generated from the files' own `schema:` blocks and the Oculus schema files, every
 // document the hub's findings cover is checked against its schema, and the set of schemas with the
 // rules that match them to files is handed back for the editor, the reader's bookmarks file among
 // them.
@@ -99,7 +99,7 @@ type HubFile = {
     collection: boolean;
     named?: string;
     sort?: string[];
-    /** The registry word its `collections:` entry carries, which finds the schema oculus ships. */
+    /** The registry word its `collections:` entry carries, which finds the schema Oculus ships. */
     word?: string;
     /**
      * The collection a finding about one of its entries names: the key of its `collections:`
@@ -167,7 +167,7 @@ function hubFiles(config: PortfolioConfig): HubFile[] {
 
 /**
  * The reader's bookmarks file as a path against the hub's folder, from the merged config's
- * `bookmarks`, a place (data/helpers/keys/setting-place.ts `hubRelative`): oculus's text a path in
+ * `bookmarks`, a place (data/helpers/keys/setting-place.ts `hubRelative`): Oculus's text a path in
  * the hub, a place with a `root` under that workspace folder. Null for a value that names no file.
  */
 function bookmarksFile(config: PortfolioConfig, hub: string): string | null {
@@ -547,7 +547,7 @@ export function runSchemas(
         ),
         hubNames(config)
     );
-    // A file's schema is the one oculus ships for its registry word with the file's own rows added,
+    // A file's schema is the one Oculus ships for its registry word with the file's own rows added,
     // as the collection reader reads it (`mergedSchemaRows`).
     const files = hubFiles(config).flatMap((file) => {
         const text = readText(join(hub, file.path));

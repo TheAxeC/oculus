@@ -52,7 +52,7 @@ export type ScopeFiles = {
 };
 
 /** The text of a file that is not read. */
-const UNREAD: FileText = { text: '', truncated: false, error: '', loading: false };
+const UNREAD: FileText = { text: '', error: '', loading: false };
 
 /** The listing of a folder no root holds: empty, read. */
 const NO_LISTING: Listing = { entries: [], error: '', loading: false };

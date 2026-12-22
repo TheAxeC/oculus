@@ -6,7 +6,7 @@
 // approved, and what it runs is its own.
 //
 // A run asks the host to prepare the task (`oculus/tasks/prepare`). A shell or process execution
-// comes back as a program and its arguments, which oculus runs in a tmux terminal of the kind
+// comes back as a program and its arguments, which Oculus runs in a tmux terminal of the kind
 // `app` that prints the marker the page reads the output by; a custom execution comes back as the
 // `terminal` stream its pseudoterminal opened, which is a stream terminal (stream-terminals.ts).
 // Rerun and Restart prepare the task again, so a host that was restarted since, and a task whose
@@ -51,9 +51,6 @@ const PROVIDE_MS = 5000;
 
 /** How long a custom execution may take to open its pseudoterminal's stream. */
 const OPEN_MS = 5000;
-
-/** The most tasks one provider is listed with. */
-const TASKS_MAX = 500;
 
 const typeShape = z.object({ type: z.string().min(1).max(200) });
 
@@ -145,7 +142,7 @@ function within(path: string, folder: string): boolean {
     return way === '' || (!way.startsWith('..') && !isAbsolute(way));
 }
 
-/** The tasks part of one host: its provider registrations and what it asks of oculus. */
+/** The tasks part of one host: its provider registrations and what it asks of Oculus. */
 export function taskHost(host: HostTools, service: () => AppTasks): TaskHost {
     const types = new Set<string>();
     const handlers: Record<string, HostHandler> = {
@@ -351,7 +348,7 @@ export class AppTasks {
                     });
                     continue;
                 }
-                for (const one of given.slice(0, TASKS_MAX)) {
+                for (const one of given) {
                     const folder = this.#folderOf(one.scope);
                     if (folder !== '' && !within(repoReal, ToolsScope.pathOf(folder) ?? ''))
                         continue;

@@ -3,7 +3,7 @@
 // `project_docs`, each read by the shipped options entry of sources.yml with its default replaced
 // by one that differs from the shipped default, so a default written in code instead of read from
 // the entry fails a row. One row per input that gives a different outcome: what the reader answers
-// and the problems it found, as key and kind. Over oculus's shipped configuration, the findings of
+// and the problems it found, as key and kind. Over Oculus's shipped configuration, the findings of
 // a field that leaves its row unread say so, and the layout holds the cluster folder and the
 // audit's skipped folders to their forms.
 
@@ -19,7 +19,7 @@ import { hubRowFindings } from '../../../../../src/lib/data/sources/config/catal
 import { engineDir, loadConfig } from '../../../../../src/lib/data/sources/config.ts';
 import { outcome, SOURCES } from './synthetic.ts';
 
-/** oculus's shipped merged map, whose options entries and text catalog the findings read. */
+/** Oculus's shipped merged map, whose options entries and text catalog the findings read. */
 const SHIPPED = loadConfig(engineDir()).config;
 
 /** The default each synthetic entry answers, every one different from the shipped default. */

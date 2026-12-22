@@ -56,9 +56,6 @@ export type LiteratureOptions = {
 /** What every answer of this route carries besides its type: nothing of it is cached. */
 const NO_STORE = { 'cache-control': 'no-store' };
 
-/** The most bytes of one answer that are read. */
-const ANSWER_MAX = 5 * 1024 * 1024;
-
 /** A refusal: 400 and its word. */
 function refuse(word: LiteratureRefusal): Response {
     return json({ error: word }, { status: 400, headers: NO_STORE });
@@ -103,7 +100,6 @@ function senderOf(options: LiteratureOptions, signal: AbortSignal): Sender {
         fetcher: options.fetcher,
         agent: options.agent,
         timeoutMs: options.settings.timeoutS * 1000,
-        maxBytes: ANSWER_MAX,
         signal
     };
 }

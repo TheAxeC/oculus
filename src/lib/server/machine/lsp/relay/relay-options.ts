@@ -16,9 +16,9 @@ import type { AppServersFeed } from './relay-apps.ts';
 
 /** What the relay needs of the machine. */
 export type RelayOptions = {
-    /** The oculus folder, which holds `node_modules/pyright`. */
+    /** The Oculus folder, which holds `node_modules/pyright`. */
     oculus: string;
-    /** The node that runs oculus. */
+    /** The node that runs Oculus. */
     node: string;
     /** The roots the file browser serves now. */
     roots: () => Root[];
@@ -68,7 +68,7 @@ export type RelayOptions = {
      * path, read at each answer of the TypeScript server's `formattingOptions`.
      */
     indent: ServersOptions['indent'];
-    /** oculus's own environment, whose PATH finds a server's program; `process.env` by default. */
+    /** Oculus's own environment, whose PATH finds a server's program; `process.env` by default. */
     env?: NodeJS.ProcessEnv;
     now?: () => number;
     watchFolder?: typeof watch;

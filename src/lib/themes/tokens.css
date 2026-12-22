@@ -368,6 +368,13 @@ body {
     --titlebar-line: var(--line);
 }
 
+/* A word wider than the box it is in breaks inside it, so a sentence holding a long path or an
+   address, as a failed command's reason does, stays in its row, its notice or its dialog. A part
+   drawn on one line has a rule of its own for what does not fit. */
+body {
+    overflow-wrap: break-word;
+}
+
 /* A link is underlined under the pointer and with the focus, and not at rest, as VS Code draws a
    link, and ringed on focus with the application's one ring, drawn outside since it has no box.
    The colour is the view's. */

@@ -11,7 +11,7 @@
 // `owner:<root>:...`; then the heads of the five sections of the repository's body, `graph`,
 // `stashes`, `tags`, `branches` and `worktrees`, with their rows (change-tree.ts `sectionKeyRows`);
 // then `unchanged`, over the files the session edited that hold no change now (`file:<path>`),
-// drawn while there is one or a file the section lists nowhere. A group row folds under an id of
+// drawn while there is one. A group row folds under an id of
 // its own, which starts with `changes:` so it meets no fold of the session list (a workspace's
 // absolute path, `list`, `terminals`, `tasks:open` or the empty key) and no row id of the tree:
 // `changes:repository`, `changes:group:<group>` and `changes:folder:<group>:<path>`; a kind or a
@@ -41,7 +41,6 @@ import {
     type GroupFolds
 } from '$lib/state/sources/repositories/change-tree';
 import { ownerChangeRows } from '$lib/state/sources/repositories/changes/owner-rows';
-import { wantsUncut } from '$lib/state/sources/repositories/changes/limited';
 import type { OwnerIndex } from '$lib/state/sources/repositories/changes/owners';
 import { pathUnder } from '$lib/state/sources/fs';
 import {
@@ -174,17 +173,13 @@ function repositoryPath(file: SessionFile, top: string): string | null {
     return path === '' ? null : path;
 }
 
-/**
- * An agent as the section counts its edits: the name a row says it by, the files it edited and
- * how many more the server's cap left out of them (`left`).
- */
-type AgentEdits = { name: string; files: readonly SessionFile[]; left: number };
+/** An agent as the section counts its edits: the name a row says it by and the files it edited. */
+type AgentEdits = { name: string; files: readonly SessionFile[] };
 
 /**
  * The agents of a session in the order they started, each named by its description, else its
- * type, else the generic word, with the files it edited and the count the cap left out: a Claude
- * agent's from its record, a Codex agent's from its own session record, none where `recordOf`
- * holds no such record.
+ * type, else the generic word, with the files it edited: a Claude agent's from its record, a Codex
+ * agent's from its own session record, none where `recordOf` holds no such record.
  */
 export function agentEdits(
     record: GroupedSession,
@@ -194,25 +189,18 @@ export function agentEdits(
     // list reversed is the order they started in.
     return [...record.agents].reverse().map((agent) => {
         const name = agent.description || agent.subagentType || t('sessions.ag_type');
-        if (record.tool !== 'codex') {
-            return { name, files: agent.files ?? [], left: agent.filesLeftOut ?? 0 };
-        }
-        const own = codexAgentRecord(record, agent, recordOf);
-        return { name, files: own?.files ?? [], left: own?.filesLeftOut ?? 0 };
+        if (record.tool !== 'codex') return { name, files: agent.files ?? [] };
+        return { name, files: codexAgentRecord(record, agent, recordOf)?.files ?? [] };
     });
 }
 
 /**
- * The files the session and its agents edited, each once by its real path, the newest first and
- * at most MAX_SESSION_FILES of them (selectors `newestFiles`, the cap the server holds a session's
- * files to), the older ones the cap leaves out (`past`), how many more the server's caps left
- * out of the records (`left`, the session's own and its agents'), and the names of the agents that
- * edited each, by the file's real path, in the order the agents started.
+ * The files the session and its agents edited, every one, each once by its real path, the newest
+ * first (selectors `newestFiles`), and the names of the agents that edited each, by the file's real
+ * path, in the order the agents started.
  */
 type SessionEdits = {
     files: SessionFile[];
-    past: SessionFile[];
-    left: number;
     agents: ReadonlyMap<string, readonly string[]>;
 };
 
@@ -223,7 +211,7 @@ function realOf(file: SessionFile): string {
 
 /**
  * Whether an agent's file is the repository's: under its top, under no linked worktree of it and
- * not in the folder that holds the worktrees oculus makes (`worktreesDir`), where a removed
+ * not in the folder that holds the worktrees Oculus makes (`worktreesDir`), where a removed
  * worktree's files were.
  */
 function inRepository(file: SessionFile, git: GitState): boolean {
@@ -238,17 +226,15 @@ function inRepository(file: SessionFile, git: GitState): boolean {
  * The files the session edited and those its agents edited in the repository `git` is the state
  * of, one entry per real path: the first path met, the counts added and the tool and the time of
  * the latest touch. An agent's file counts only once git has read the repository, since until then
- * no file can be told to be in it, and so does the count of an agent's files the cap left out.
- * `own` is the session's record, its files and the count of its edited files the cap left out.
+ * no file can be told to be in it. `own` is the session's record, its files.
  */
 export function sessionEdits(
-    own: Pick<GroupedSession, 'files' | 'filesLeftOut'>,
+    own: Pick<GroupedSession, 'files'>,
     agents: readonly AgentEdits[],
     git: GitState | null
 ): SessionEdits {
     const files = new Map<string, SessionFile>();
     const names = new Map<string, string[]>();
-    let left = own.filesLeftOut;
     const take = (file: SessionFile): string => {
         const key = realOf(file);
         const held = files.get(key);
@@ -266,7 +252,6 @@ export function sessionEdits(
     for (const file of editedFiles(own.files)) take({ ...file, gone: false });
     if (git !== null) {
         for (const agent of agents) {
-            left += agent.left;
             const counted = new Set<string>();
             for (const file of editedFiles(agent.files)) {
                 if (!inRepository(file, git)) continue;
@@ -277,10 +262,7 @@ export function sessionEdits(
             }
         }
     }
-    const all = [...files.values()];
-    const kept = newestFiles(all);
-    const held = new Set(kept);
-    return { files: kept, past: all.filter((file) => !held.has(file)), left, agents: names };
+    return { files: newestFiles([...files.values()]), agents: names };
 }
 
 /**
@@ -303,15 +285,12 @@ export function sessionPaths(files: readonly SessionFile[], top: string): Set<st
 
 /**
  * The edited files whose path is among none of the repository's changes, in the order given: every
- * one while git has not read the repository (`git` null), and none while a list of `git` is the one
- * the channel cut and its uncut read has not landed (limited.ts `wantsUncut`), since a file whose
- * change is past the cut is missing from it. An agent's file that was not on the disk (`gone`) is
- * never one of them: it is the session's only while git holds a change of it.
+ * one while git has not read the repository (`git` null). An agent's file that was not on the disk
+ * (`gone`) is never one of them: it is the session's only while git holds a change of it.
  */
 export function unchangedFiles(files: readonly SessionFile[], git: GitState | null): SessionFile[] {
     const there = files.filter((file) => file.gone !== true);
     if (git === null) return there;
-    if (wantsUncut(git)) return [];
     const changed = new Set<string>();
     for (const entry of [...git.staged, ...git.unstaged, ...git.untracked, ...git.conflicted]) {
         changed.add(entry.path);
@@ -327,8 +306,6 @@ export function unchangedFiles(files: readonly SessionFile[], git: GitState | nu
 type ChangesInput = {
     /** The paths of the files with no change now, in the order they are drawn. */
     unchanged: readonly string[];
-    /** How many edited files the section lists nowhere, counted on a line of that group. */
-    notListed: number;
     /**
      * The repository's state while git has read it, as the change groups show it under
      * `git.untracked_changes` (state/sources/repositories/changes/untracked.ts) and the scope, else
@@ -349,13 +326,13 @@ type ChangesInput = {
 /**
  * The section's rows under its head as the keyboard reads them: the repository's row and, while it
  * is open and readable, its change groups and the heads of the five sections of its body with the
- * rows of each one open; then, when there is a file with no change now or a file listed nowhere,
- * its group row and, while it is open, those files. The row of commands, the commit box, the lines
- * of a failed fetch, of a rebase or a merge, of the files not shown and of the files not listed are
- * not rows, so the arrows pass them by and Tab reaches the controls among them.
+ * rows of each one open; then, when there is a file with no change now, its group row and, while
+ * it is open, those files. The row of commands, the commit box, the lines of a failed fetch, of a
+ * rebase or a merge and of the files not shown are not rows, so the arrows pass them by and Tab
+ * reaches the controls among them.
  */
 export function changesRows(input: ChangesInput): KeyRow[] {
-    const { unchanged, notListed, git, root, mode, folded, owners, collapsed, graph } = input;
+    const { unchanged, git, root, mode, folded, owners, collapsed, graph } = input;
     const repository = repositoryOpen(folded);
     const rows: KeyRow[] = [{ id: REPOSITORY_ROW, parent: 'head', open: repository }];
     if (repository && git !== null) {
@@ -367,7 +344,7 @@ export function changesRows(input: ChangesInput): KeyRow[] {
             ...sectionKeyRows(git, collapsed, graph, REPOSITORY_ROW)
         );
     }
-    if (unchanged.length === 0 && notListed === 0) return rows;
+    if (unchanged.length === 0) return rows;
     const open = unchangedOpen(folded);
     rows.push({ id: UNCHANGED_ROW, parent: 'head', open });
     if (open) {

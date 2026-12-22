@@ -62,16 +62,13 @@ function locate(roots: readonly Root[], path: string, from: string): Located {
     return { root: best.root, path: relative(best.dir, real) };
 }
 
-/** The most paths one locate request may name: a terminal line's candidates or one query. */
-const LOCATE_MOST = 16;
-
 /** The longest path a locate request may name. */
 const PATH_LONGEST = 4096;
 
 /** A locate request: the terminal whose pane's folder a relative path is read from, the paths. */
 const locateShape = z.object({
     terminal: z.string().max(200).optional(),
-    paths: z.array(z.string().min(1).max(PATH_LONGEST)).max(LOCATE_MOST)
+    paths: z.array(z.string().min(1).max(PATH_LONGEST))
 });
 
 /**

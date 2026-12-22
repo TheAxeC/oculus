@@ -18,9 +18,10 @@ import {
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { it, scratchDir, test } from '../../fixtures/scratch.ts';
-import { foldFrom, scan } from '../../../src/lib/server/sessions/stores/transcripts.ts';
+import { scanBatches } from '../../../src/lib/server/sessions/stores/transcripts.ts';
 import { readerDigest } from '../../../src/lib/server/sessions/cache.ts';
 import { readTurns } from '../../../src/lib/server/sessions/stores/turns.ts';
+import { foldFrom } from '../../../src/lib/server/transcripts/pieces.ts';
 
 let DIR = '';
 
@@ -218,9 +219,10 @@ describe('readTurns', () => {
         expect(session.turns.map((turn) => turn.role)).toEqual(['tool']);
     });
 
-    it('keeps the text of each result on its tool turn, and a result of a later read in results', async () => {
+    it('keeps the whole text of each result on its tool turn, and a result of a later read in results', async () => {
         const path = join(DIR, 'results.jsonl');
-        const many = Array.from({ length: 42 }, (_, at) => `line ${String(at)}`).join('\n');
+        const long = 'x'.repeat(30000);
+        const many = Array.from({ length: 42 }, (_, at) => `line ${String(at)} ${long}`).join('\n');
         const image = { type: 'image', source: { type: 'base64', media_type: 'image/png' } };
         const first = [
             call(1, 'tmany'),
@@ -234,25 +236,28 @@ describe('readTurns', () => {
             call(9, 'ttwice'),
             result(10, 'ttwice', 'first'),
             result(11, 'ttwice', 'second'),
-            call(12, 'tlate')
+            call(12, 'tlate'),
+            user(13, long, { origin: { kind: 'human' } })
         ];
         writeFileSync(path, first.join('\n') + '\n');
-        const read = await readTurns(path, 'claude', 0, { cap: 20 });
+        const read = await readTurns(path, 'claude', 0);
         expect(read.turns.map((turn) => [turn.tool?.id, turn.tool?.ok, turn.tool?.result])).toEqual(
             [
-                ['tmany', true, { text: many.slice(0, 20), lines: 42, cut: true }],
-                ['tfail', false, { text: 'boom', lines: 1, cut: false }],
-                ['timage', true, { text: 'seen\ntwice', lines: 2, cut: false }],
-                ['tempty', true, { text: '', lines: 0, cut: false }],
-                ['ttwice', true, { text: 'second', lines: 1, cut: false }],
-                ['tlate', null, null]
+                ['tmany', true, { text: many, lines: 42 }],
+                ['tfail', false, { text: 'boom', lines: 1 }],
+                ['timage', true, { text: 'seen\ntwice', lines: 2 }],
+                ['tempty', true, { text: '', lines: 0 }],
+                ['ttwice', true, { text: 'second', lines: 1 }],
+                ['tlate', null, null],
+                [undefined, undefined, undefined]
             ]
         );
-        appendFileSync(path, `${result(13, 'tlate', 'at last')}\n`);
+        expect(read.turns.at(-1)?.text).toBe(long);
+        appendFileSync(path, `${result(14, 'tlate', 'at last')}\n`);
         const next = await readTurns(path, 'claude', read.offset);
         expect([next.turns, next.results]).toEqual([
             [],
-            { tlate: { ok: true, result: { text: 'at last', lines: 1, cut: false } } }
+            { tlate: { ok: true, result: { text: 'at last', lines: 1 } } }
         ]);
     });
 });
@@ -331,7 +336,7 @@ const INTERACTIVE = lines([
 
 /** One scan of a store holding `transcript`, with the cache at `cachePath`. */
 function scanned(store: string, cachePath: string) {
-    return scan({
+    return scanBatches({
         stores: [store],
         codexStores: [],
         registries: [],
@@ -339,7 +344,7 @@ function scanned(store: string, cachePath: string) {
         overridesPath: join(DIR, 'overrides.json'),
         probe: { running: () => false, starts: () => new Map() },
         windowDays: 0
-    });
+    }).records;
 }
 
 describe('a headless session', () => {

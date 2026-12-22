@@ -1,8 +1,8 @@
 // Layer 4, test. The button a Focus board row keeps drawn when the pointer is elsewhere: a
 // subtask's done, and on an entry's row the button of the status carrying `task_done` in the words
-// of the entry's own hub, which is oculus's `done` unless the hub names another word; an entry of a
+// of the entry's own hub, which is Oculus's `done` unless the hub names another word; an entry of a
 // hub in which two words carry the flag keeps none. The words are installed as the page installs
-// them, oculus's own and one hub's, built in the case, so no file is read for them.
+// them, Oculus's own and one hub's, built in the case, so no file is read for them.
 
 import { describe, expect, it } from 'vitest';
 import { hubVocabs } from '../../../../src/lib/data/index.ts';

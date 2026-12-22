@@ -114,7 +114,6 @@ export async function readLaunches(repo: string): Promise<DebugLaunches | { erro
 
 const consoleShape: z.ZodType<DebugConsole> = z.object({
     session: z.number(),
-    first: z.number(),
     lines: rowsShape(z.object({ kind: z.enum(DEBUG_CONSOLE_KINDS), text: z.string() }))
 });
 

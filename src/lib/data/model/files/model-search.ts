@@ -14,7 +14,9 @@
 //
 // A names answer is the other thing the search route answers: the paths ripgrep lists under each
 // served root, with no match in them, which the palette's file mode matches on the page as the
-// reader types.
+// reader types. Both answers are streamed: a search sends each file with its hits as ripgrep finds
+// it and then the end of the run, and a list of names sends the names of a root as they are listed
+// and then the end.
 
 /** One match: where its line is, where the match sits in the line and in the text, and the text. */
 export type SearchHit = {
@@ -49,45 +51,40 @@ export type SearchFile = {
     rereadFailed?: boolean;
 };
 
-/** A root whose search did not run, and why, so a missing directory is never silence. */
+/** A root whose search ripgrep could not run, so a missing directory is never silence. */
 export type SearchFailure = {
     root: string;
-    /** Whether the root's search ran out of time or ripgrep could not run it. */
-    why: 'timed-out' | 'failed';
-    /** ripgrep's own one-line reason, or that the root's search ran out of time. */
+    /** ripgrep's own one-line reason. */
     reason: string;
 };
 
-/** One run's whole answer. */
+/** One run's whole answer: every hit of every file. */
 export type SearchAnswer = {
     files: SearchFile[];
     /** How many hits the files carry. */
     total: number;
-    /** Whether the run stopped at the cap, so the file list is not every hit there is. */
-    truncated: boolean;
     /** How long the run took, in milliseconds. */
     ms: number;
-    /** The roots that answered nothing because their search failed or timed out. */
+    /** The roots that answered nothing because ripgrep could not run their search. */
     failed: SearchFailure[];
 };
 
-/** Why a root's list of names stopped before it was whole. */
-type NamesFailure = 'timed_out' | 'failed';
+/** The end of a streamed search: the hits it sent, its time and the roots it could not run. */
+export type SearchEnd = Omit<SearchAnswer, 'files'>;
 
-/** The names under one served root: each path inside that root, and why the list is not whole. */
+/**
+ * The names under one served root: each path inside that root, and `error` when the list is not
+ * whole because ripgrep failed on it.
+ */
 export type NamesRoot = {
     root: string;
     paths: string[];
-    error?: NamesFailure;
+    error?: 'failed';
 };
 
-/**
- * What `GET /api/search?list=names` answers: the names of each root asked, and whether the list
- * was cut at the configured number of names in all.
- */
+/** What `GET /api/search?list=names` answers, read whole: the names of each root asked. */
 export type NamesAnswer = {
     roots: NamesRoot[];
-    cut: boolean;
 };
 
 /** One scholarly source: the `key` of a row of `literature.sources` of the primary hub. */
@@ -128,24 +125,15 @@ export const SOURCE_STATES = [
 /** One state a source answers in. */
 export type SourceState = (typeof SOURCE_STATES)[number];
 
-/** The longest query, in characters. */
-export const QUERY_MAX = 1000;
-
-/** The longest venue or author, in characters. */
-export const FIELD_MAX = 200;
-
 /** Why the literature route refused a request before any source was asked. */
 export const LITERATURE_REFUSALS = [
     'token',
     'query_empty',
-    'query_long',
     'source',
     'year',
     'cites',
     'type',
     'oa',
-    'venue_long',
-    'author_long',
     'page',
     'doi',
     'id'
@@ -261,7 +249,6 @@ export const BROWSER_REFUSALS = [
     'token',
     'hub',
     'query_empty',
-    'query_long',
     'issn',
     'filter',
     'sort',

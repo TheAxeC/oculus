@@ -1,4 +1,4 @@
-// Layer 2, server. What oculus answers to the workspace requests a host makes: the files and
+// Layer 2, server. What Oculus answers to the workspace requests a host makes: the files and
 // folders of the app's scope (`oculus/workspace/fs`), the files a glob finds (`findFiles`), the
 // edit a `WorkspaceEdit` asks for (`applyEdit`), the file system watchers (`watch`, `unwatch` and
 // the `watched` notice back), the schemes the host serves text for (`content/register`) and the
@@ -10,7 +10,7 @@
 // runs in the write chain, is recorded in the change log, keeps the file it replaces in the local
 // history and is followed by a tab that holds the file; the text edits of `applyEdit` are written
 // by the chain a language server's edit uses (files/fs/lsp-edit.ts). A glob is read as
-// every glob of oculus is (data/helpers/search/glob.ts).
+// every glob of Oculus is (data/helpers/search/glob.ts).
 
 import { type Stats, existsSync, lstatSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { z } from 'zod';
@@ -88,9 +88,6 @@ const editShape = z.object({
         .default([])
 });
 
-/** The most entries a `findFiles` walk visits. */
-const WALK_LIMIT = 200_000;
-
 /** The type of a path as VS Code's `FileType`, 64 added for a link. */
 function typeOf(path: string): number {
     let own;
@@ -149,7 +146,6 @@ export function workspaceHandlers(host: HostTools): {
         }
         if (info.isDirectory()) throw new Refused('is_a_folder');
         if (!info.isFile()) throw new Refused('closed');
-        if (info.size > scope.env.maxBytes()) throw new Refused('too_large');
         try {
             return readFileSync(target.real);
         } catch {
@@ -184,7 +180,6 @@ export function workspaceHandlers(host: HostTools): {
             if (!statSync(target.real).isDirectory()) throw new Refused('not_a_folder');
             const names: [string, number][] = [];
             for (const entry of readdirSync(target.real, { withFileTypes: true })) {
-                if (names.length >= scope.env.scanEntries()) break;
                 if (entry.name.startsWith('.')) continue;
                 const child = scope.resolve(
                     host.app(),
@@ -198,7 +193,6 @@ export function workspaceHandlers(host: HostTools): {
         writeFile: async (params) => {
             const target = file(params.uri, true);
             const bytes = Buffer.from(params.bytes ?? '', 'base64');
-            if (bytes.length > scope.env.maxBytes()) throw new Refused('too_large');
             if (existsSync(target.real) && hashOf(read(target)) === hashOf(bytes)) return null;
             await writes.writeFile(target, bytes);
             return null;
@@ -232,7 +226,6 @@ export function workspaceHandlers(host: HostTools): {
         if (params.include === null) return [];
         const limit = params.maxResults === 0 ? Infinity : params.maxResults;
         const out: string[] = [];
-        let visited = 0;
         const walk = (
             root: string,
             folder: string,
@@ -240,7 +233,7 @@ export function workspaceHandlers(host: HostTools): {
             included: (whole: string) => boolean,
             excluded: (whole: string, name: string) => boolean
         ): void => {
-            if (out.length >= limit || visited > WALK_LIMIT) return;
+            if (out.length >= limit) return;
             let entries;
             try {
                 entries = readdirSync(folder, { withFileTypes: true });
@@ -248,8 +241,7 @@ export function workspaceHandlers(host: HostTools): {
                 return;
             }
             for (const entry of entries) {
-                visited += 1;
-                if (out.length >= limit || visited > WALK_LIMIT) return;
+                if (out.length >= limit) return;
                 if (entry.name.startsWith('.')) continue;
                 const here = relative === '' ? entry.name : `${relative}/${entry.name}`;
                 const whole = `${folder}/${entry.name}`;

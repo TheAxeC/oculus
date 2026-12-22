@@ -202,7 +202,7 @@ export function unpackVector(input: UnpackInput, sevenZip: string = sevenZipFold
     ];
 }
 
-/** Starts the unpack child: oculus's own Node, run as Node, with a vector and no shell. */
+/** Starts the unpack child: Oculus's own Node, run as Node, with a vector and no shell. */
 export type UnpackStart = (vector: string[]) => ChildProcess;
 
 export const startUnpack: UnpackStart = (vector) =>

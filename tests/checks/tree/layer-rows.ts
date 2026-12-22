@@ -146,6 +146,10 @@
 // `data/sources/config/sections/command-center` holds the reading of the layout's
 // `command_center:`, the lines of the Focus command center's groups: the Focus board draws its
 // groups by it and the config check words its findings from it, so the two read the map one way.
+// `data/sources/config/sections/status-groups` holds the status bar's item ids and the reading of
+// `status_groups:`: the bar draws its items and groups by it, through
+// state/workbench/navigation/status.ts, and the config check words its findings from it, so the two
+// read the list one way.
 // `data/shapes/project-facts` holds the words a project's records are drawn by (a person's name
 // else key, a pillar's or a domain's title else key, a venue's short name else name, a vocabulary
 // word's label else the word, a code-deposit state's words): the project card, the boards' filter
@@ -218,7 +222,7 @@
 // key resolver, the palette's keys, the debugger's keys, the editor's presses and the desktop
 // menu's accelerators. The workbench, the terminal grid, the editor and the menu answer a press
 // through it, and the audit of an app's keybindings (the rest of `data/helpers/keys/`, in the state
-// row) resolves a key through the same code, so the keys oculus takes are written once.
+// row) resolves a key through the same code, so the keys Oculus takes are written once.
 //
 // `data/helpers/files/apps/choices` and `data/helpers/files/languages` are in the ui row because
 // the app colour theme's class and the file icon theme's `languageIds` rules are drawn by
@@ -378,6 +382,7 @@ export const ALLOWED: Record<string, string[]> = {
         'data/sources/config/settings/hub-slice',
         'data/sources/config/sections/focus',
         'data/sources/config/sections/command-center',
+        'data/sources/config/sections/status-groups',
         'data/places/hub-address',
         'data/prose/languages',
         'data/prose/literature',

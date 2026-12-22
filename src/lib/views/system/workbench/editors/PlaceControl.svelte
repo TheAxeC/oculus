@@ -13,7 +13,7 @@
     // caller reads back whole (editors/fields.ts, `commitValue`, and a card's `fromText`): a
     // keystroke in the path box hands that text on (`ontext`), Enter and the loss of focus hand it
     // to be held (`onsettle`), and a pick of a folder or a panel's pick hands it on and has it held
-    // at once. A value written with no folder, oculus's own default, is shown as the place it comes
+    // at once. A value written with no folder, Oculus's own default, is shown as the place it comes
     // to in the scope's hub; a card hands its text of the place (`value`), read by `cardHeld`.
 
     import { offerFor } from '$lib/state/system/config/editors/offers';

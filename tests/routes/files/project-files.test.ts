@@ -48,7 +48,7 @@ function target(files: string[] = ['README.md', 'code/run.py']): FilesTarget {
         config: real,
         settings: {
             ...shipped,
-            file_index: { enabled: true, max_per_project: 400, ext: ['.md', '.py'] }
+            file_index: { enabled: true, ext: ['.md', '.py'] }
         }
     };
 }
@@ -97,11 +97,20 @@ describe('the walk of a project folder', () => {
             writeFileSync(path, 'a body\n');
         }
         const shipped = loadConfig(engineDir()).config;
-        const index = { enabled: true, max_per_project: 400, ext: ['.md'] };
+        const index = { enabled: true, ext: ['.md'] };
         const listed = projectFiles(folder, {
             ...shipped,
             file_index: { ...index, skip_folders: ['vendor'] }
         });
         expect(listed.rows.map((row) => row.path).sort()).toEqual(['a.md', 'node_modules/p/x.md']);
+    });
+
+    it('lists every file of its extensions, 450 of them, as the shipped settings read them', () => {
+        const folder = scratchDir('oculus-pfiles-all-');
+        for (let at = 0; at < 450; at += 1) {
+            writeFileSync(join(folder, `n${String(at)}.md`), 'a body\n');
+        }
+        const listed = projectFiles(folder, loadConfig(engineDir()).config);
+        expect([listed.rows.length, 'truncated' in listed]).toEqual([450, false]);
     });
 });

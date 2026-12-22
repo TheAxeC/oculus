@@ -15,7 +15,6 @@ import type { ListingOf } from './folders.ts';
 function noText(state: { loading?: boolean; error?: string }): FileText {
     return {
         text: '',
-        truncated: false,
         error: state.error ?? '',
         loading: state.loading === true
     };

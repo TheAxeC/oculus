@@ -36,6 +36,7 @@ export function record(id: string, over: Partial<GroupedSession> = {}): GroupedS
         path: `/store/${id}.jsonl`,
         slug: 'store',
         tool: 'claude',
+        account: null,
         cwd: '/ws',
         firstCwd: '/ws',
         branch: 'main',
@@ -64,7 +65,6 @@ export function record(id: string, over: Partial<GroupedSession> = {}): GroupedS
         cache: { ttl: null, lastCreation: null, lastRead: null, busts: 0 },
         tools: {},
         files: [],
-        filesLeftOut: 0,
         agents: [],
         turns: [],
         truncated: false,
@@ -127,12 +127,9 @@ export function payload(workspaces: Workspace[]): SessionsPayload {
     return { records, workspaces, terminals: [] };
 }
 
-/**
- * One workspace's git state, clean unless the case says otherwise. The counts git held before the
- * 200-entry cut are those of the lists given, unless the case names its own `held`.
- */
+/** One workspace's git state, clean unless the case says otherwise. */
 export function git(over: Partial<GitState> = {}): GitState {
-    const state: GitState = {
+    return {
         branch: 'main',
         ahead: 0,
         behind: 0,
@@ -141,8 +138,6 @@ export function git(over: Partial<GitState> = {}): GitState {
         unstaged: [],
         untracked: [],
         conflicted: [],
-        held: { staged: 0, changes: 0, untracked: 0, merge: 0 },
-        untrackedByFolder: [],
         sequence: '',
         mergeMessage: '',
         remotes: [],
@@ -161,15 +156,5 @@ export function git(over: Partial<GitState> = {}): GitState {
         repository: true,
         error: null,
         ...over
-    };
-    if (over.held !== undefined) return state;
-    return {
-        ...state,
-        held: {
-            staged: state.staged.length,
-            changes: state.unstaged.length,
-            untracked: state.untracked.length,
-            merge: state.conflicted.length
-        }
     };
 }

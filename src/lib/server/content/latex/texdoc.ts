@@ -6,7 +6,7 @@
 // page offers for the name (`packagesOf`).
 
 import { isTexSource, usedPackages } from '../../../data/prose/latex.ts';
-import { readBounded } from './reader.ts';
+import { readText } from './reader.ts';
 import { closureOf } from './root.ts';
 import { run, type Run, type Tools } from '../../core/program.ts';
 
@@ -32,7 +32,7 @@ export function packagesOf(bound: string, main: string, folders: string[] = []):
     const names: string[] = [];
     for (const path of closureOf(bound, main, folders)) {
         if (!isTexSource(path)) continue;
-        const text = readBounded(path);
+        const text = readText(path);
         if (text === null) continue;
         for (const name of usedPackages(text)) {
             if (!names.includes(name)) names.push(name);

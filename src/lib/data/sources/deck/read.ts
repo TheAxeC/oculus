@@ -272,11 +272,17 @@ export function createReader(context: DeckContext): DeckReader {
     const decks = new Set<string>([context.deck]);
     for (const project of context.projects) {
         if (project.deckDir === undefined) continue;
+        const { workspaceFolder } = project;
+        // The root is the workspace folder that holds the project, which `path` steps down from, so
+        // a deck's path under it opens as `{ root, path }`.
         const root =
-            project.workspaceFolder === undefined
+            workspaceFolder === undefined
                 ? context.hub
-                : { key: project.workspaceFolder.root, dir: project.workspaceFolder.dir };
-        const folder = join(root.dir, project.workspaceFolder === undefined ? project.folder : '');
+                : {
+                      key: workspaceFolder.root,
+                      dir: join(workspaceFolder.dir, relative(workspaceFolder.path ?? '', ''))
+                  };
+        const folder = workspaceFolder?.dir ?? join(root.dir, project.folder);
         const place = join(folder, project.deckDir);
         const name = basename(folder);
         places.set(place, name);

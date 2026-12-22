@@ -7,7 +7,7 @@
 
 import { t } from '../../../shared/words/text.ts';
 import type { WritesStore } from '../../../shared/stores/shapes.ts';
-import { fromBase64, toBase64 } from './bytes.ts';
+import { fromBase64, toBase64 } from '../../../shared/bytes/bytes.ts';
 import type { ServerAnswer } from './methods.ts';
 import { REFUSED, failedWith, refusedWith } from './rules.ts';
 

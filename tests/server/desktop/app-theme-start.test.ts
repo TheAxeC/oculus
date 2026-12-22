@@ -448,7 +448,7 @@ describe('the theme a page is sent with', () => {
         drawnBy?: 'workbench' | 'find';
     }[])('starts on $row', async (row) => {
         const { options, settings, held: as, marked, crt, classes, file, drawnBy } = row;
-        // An option that is a map is laid over oculus's map, as the merge lays a file's keys.
+        // An option that is a map is laid over Oculus's map, as the merge lays a file's keys.
         const named = Object.fromEntries(
             Object.entries(options).map(([key, value]) => [
                 key,

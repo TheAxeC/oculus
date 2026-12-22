@@ -6,7 +6,7 @@
 // Every case runs over a scratch engine, a copy of the checkout's config/ folder
 // (tests/routes/edit/write-fixture.ts), and a scratch hub with a saved workspace file
 // (tests/fixtures/hubs/workspace.ts `plantSaved`), so the writer reads the options and the text
-// from the copy and writes the scratch files; every case proves oculus's defaults file is left
+// from the copy and writes the scratch files; every case proves Oculus's defaults file is left
 // byte for byte. What this does NOT cover: the route that carries the writer
 // (tests/routes/edit/config-key.test.ts) and the page's call of it.
 //
@@ -57,8 +57,9 @@ function why(key: string, ...args: string[]): string {
     return words(CATALOG, `server.config_key.${key}`, ...args);
 }
 
-/** The `settings:` block a case starts from: a comment above `keep` and one after its value. */
-const KEEP_HELD = 'settings:\n  changes:\n    # how long the log is\n    keep: 200  # how many\n';
+/** The `settings:` block a case starts from: a comment above `autosave_ms`, one after its value. */
+const WAIT_HELD =
+    'settings:\n  notes:\n    # how long the wait is\n    autosave_ms: 200  # in ms\n';
 
 /** What one write left behind: its answer, the files it may touch, and its records. */
 type Left = {
@@ -91,7 +92,7 @@ function textOf(path: string | null): string | null {
 /**
  * The writes of one value, one row per place the value goes: the row names the workspace file's
  * `settings:` block (null for the unsaved workspace), the hub's settings file (none when left out),
- * the file, key and value written, and what the write leaves in oculus's defaults file, the
+ * the file, key and value written, and what the write leaves in Oculus's defaults file, the
  * workspace file, the hub's settings file and the records.
  */
 const ROWS: {
@@ -135,24 +136,24 @@ const ROWS: {
     },
     {
         row: 'an option the workspace file holds is replaced over its own bytes, its comments kept',
-        settings: KEEP_HELD,
+        settings: WAIT_HELD,
         file: 'behavior.yml',
-        key: 'changes.keep',
+        key: 'notes.autosave_ms',
         value: 300,
         left: (before, at) => ({
-            changed: ['behavior.yml:changes.keep'],
+            changed: ['behavior.yml:notes.autosave_ms'],
             refused: [],
             defaults: before.defaults,
             workspace: (before.workspace ?? '').replace(
-                'keep: 200  # how many',
-                'keep: 300  # how many'
+                'autosave_ms: 200  # in ms',
+                'autosave_ms: 300  # in ms'
             ),
             layer: null,
             records: [
                 {
                     file: at.workspace,
                     key: 'behavior.yml',
-                    field: 'changes.keep',
+                    field: 'notes.autosave_ms',
                     before: 200,
                     after: 300,
                     undo: 'field'
@@ -263,7 +264,7 @@ const ROWS: {
 
 describe('one value written at its place', { tags: ['slow'] }, () => {
     it.each(ROWS)(
-        "writes the option where it belongs and leaves oculus's defaults file as it was: $row",
+        "writes the option where it belongs and leaves Oculus's defaults file as it was: $row",
         ({ settings, hubSettings, file, key, value, left }) => {
             const at = world(settings, hubSettings);
             const before = {
@@ -302,23 +303,23 @@ describe('one value written at its place', { tags: ['slow'] }, () => {
         const at = world('');
         const workspace = at.workspace ?? '';
         const before = readFileSync(workspace, 'utf8');
-        const plain = writeConfigKey(at.engine, 'behavior.yml', 'changes.keep', 500, {
+        const plain = writeConfigKey(at.engine, 'behavior.yml', 'notes.autosave_ms', 800, {
             workspace
         });
         expect(plain).toEqual({ changed: [], refused: [] });
         const copied = writeConfigKey(
             at.engine,
             'behavior.yml',
-            'changes.keep',
-            500,
+            'notes.autosave_ms',
+            800,
             { workspace },
             undefined,
             [],
             true
         );
-        expect(copied.changed).toEqual(['behavior.yml:changes.keep']);
+        expect(copied.changed).toEqual(['behavior.yml:notes.autosave_ms']);
         expect(readFileSync(workspace, 'utf8')).toBe(
-            `${before}settings:\n  changes: { keep: 500 }\n`
+            `${before}settings:\n  notes: { autosave_ms: 800 }\n`
         );
     });
 });

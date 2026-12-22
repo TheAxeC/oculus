@@ -1,6 +1,6 @@
 // Layer 4, server test. The reader of the apps folders, for the contribution points that reach the
 // tools: `languages`, `grammars`, `snippets`, `jsonValidation`, `configurationDefaults`,
-// `debuggers`, `taskDefinitions`, `problemPatterns`, `problemMatchers`, and the points oculus does
+// `debuggers`, `taskDefinitions`, `problemPatterns`, `problemMatchers`, and the points Oculus does
 // not read. A shape or a name that breaks a rule refuses the app, a file or a rule that cannot act
 // is left out with a finding and the app is offered, and two apps that name one ending give it to
 // the app that comes first. These are the manifest reader's rows of G49 for the tools' points.
@@ -154,7 +154,7 @@ const SHAPE_ROWS: Row[] = [
         offeredWith(words('contributes_validation_dropped', 'absent.json'))
     ],
     [
-        'a debugger of the type oculus ships',
+        'a debugger of the type Oculus ships',
         () =>
             outcome({
                 machine: contributing(
@@ -220,7 +220,7 @@ const SHAPE_ROWS: Row[] = [
 
 const UNKNOWN_ROWS: Row[] = [
     [
-        'a point oculus does not read: notebooks',
+        'a point Oculus does not read: notebooks',
         () =>
             outcome({
                 machine: contributing('  notebooks:\n    - type: x\n      displayName: X\n')
@@ -228,7 +228,7 @@ const UNKNOWN_ROWS: Row[] = [
         refused(words('key_unknown', 'contributes.notebooks'))
     ],
     [
-        'a menu oculus does not draw: scm/inputBox',
+        'a menu Oculus does not draw: scm/inputBox',
         () =>
             outcome({
                 machine: contributing(
@@ -342,7 +342,7 @@ describe('reads the points of contributes that reach the tools', () => {
     });
 });
 
-describe('refuses or leaves out what oculus does not read', () => {
+describe('refuses or leaves out what Oculus does not read', () => {
     it.each(UNKNOWN_ROWS)('%s', (_row, observe, expected) => {
         expect(observe()).toEqual(expected);
     });

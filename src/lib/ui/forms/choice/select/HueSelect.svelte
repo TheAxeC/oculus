@@ -14,7 +14,7 @@
     // The trigger is named by the field's label and the chosen hue after it.
 
     import { Select } from 'bits-ui';
-    import FloatingList from '../../../frame/FloatingList.svelte';
+    import FloatingList from '../../../frame/list/FloatingList.svelte';
     import FieldSelect from './FieldSelect.svelte';
     import { isStray } from '../choices';
 

@@ -10,8 +10,12 @@
 // `loop` stays the last pattern for the lines that follow, each of which completes another problem
 // with the fields of the earlier patterns. A line that does not match the pattern a matcher waits
 // for drops what it held and is tried against the first pattern. A background matcher also reads
-// the lines that begin and end one round of its task's output. A line of more than `LINE_MAX`
-// characters is not read, and a pattern whose expression does not compile never matches.
+// the lines that begin and end one round of its task's output. A pattern whose expression does not
+// compile never matches.
+//
+// `readChunk` makes the lines out of the output as it arrives. A line is given once it ends,
+// whatever its length and however many chunks it came in, and what is held of it is only joined to
+// the next chunk until then, so a long line costs what arrives.
 
 import { appViewId } from '../../../../data/helpers/files/apps/apps.ts';
 import type {
@@ -20,18 +24,61 @@ import type {
     CommandSeverity
 } from '../../../../data/model/index.ts';
 
-/** The longest line a matcher reads. */
-const LINE_MAX = 10_000;
-
 /** A line of output that names a place and a severity; the severity is read in any letter case. */
 const ERROR_LINE =
     /^(?<file>[^\s:][^:]*):(?<line>\d+)(?::(?<column>\d+))?:\s*(?<severity>error|warning)\b:?\s*(?<message>.*)$/i;
 
-/** Colour and cursor codes of the terminal, which are no part of a line's text. */
 /* eslint-disable no-control-regex -- the codes are the control characters of the terminal. */
-export const ESCAPES =
-    /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b\][^\u0007]*(?:\u0007|\u001b\\)|\u001b[@-Z\\-_]/g;
+/** Colour, cursor and link codes of the terminal, which are no part of a line's text. */
+const ESCAPES =
+    /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)|\u001b[@-Z\\-_78]/g;
+
+/**
+ * What ends a line of output: a line break, a carriage return, and every other move of the cursor
+ * but one forward along the line, a backspace among them. The moves are how a program draws one
+ * line or one screen again and again, so what is redrawn without end is a line each time and what
+ * is held of it does not grow.
+ */
+const LINE_END = /\r\n|\r|\n|\u0008|\u001b8|\u001b\[[0-9;]*[ABD-Hdfu`]/g;
+
+/** A code at the end of a chunk that the next chunk may finish as one that ends a line. */
+const CUT_CODE = /\u001b(?:\[[0-9;]*)?$/;
 /* eslint-enable no-control-regex */
+
+/** The output after the last line that ended, as it came, codes included. */
+export type OpenLine = {
+    text: string;
+    /** The start of a code the last chunk was cut in, which is read with the next. */
+    code: string;
+    /** The last chunk ended in a carriage return, so a newline opening the next belongs to it. */
+    returned: boolean;
+};
+
+/** The open line of an output nothing was read of. */
+export const NO_LINE: OpenLine = { text: '', code: '', returned: false };
+
+/**
+ * Read the next chunk of an output: the lines that ended in it, without their codes, and the line
+ * that is open after it. The codes are taken out once the line has ended, since a chunk may end
+ * inside one. Moves of the cursor with nothing written between them end no line.
+ */
+export function readChunk(open: OpenLine, chunk: string): { lines: string[]; open: OpenLine } {
+    if (chunk === '') return { lines: [], open };
+    const read = open.code + (open.returned && chunk.startsWith('\n') ? chunk.slice(1) : chunk);
+    const lines: string[] = [];
+    let held = open.text;
+    let from = 0;
+    for (const end of read.matchAll(LINE_END)) {
+        const line = (held + read.slice(from, end.index)).replace(ESCAPES, '');
+        if (line !== '' || /[\r\n]/.test(end[0])) lines.push(line);
+        held = '';
+        from = end.index + end[0].length;
+    }
+    const rest = read.slice(from);
+    const code = CUT_CODE.exec(rest)?.[0] ?? '';
+    const text = held + rest.slice(0, rest.length - code.length);
+    return { lines, open: { text, code, returned: read.endsWith('\r') } };
+}
 
 /** One matched line, and the span of its `file:line[:column]` in the line. */
 export type ErrorMatch = {
@@ -186,7 +233,6 @@ function holds(text: string, line: string): boolean {
 
 /** Read one line of output with one matcher. */
 export function stepMatcher(matcher: AppProblemMatcher, run: MatcherRun, line: string): Step {
-    if (line.length > LINE_MAX) return { run, hit: null, begin: false };
     const begin = matcher.background !== null && holds(matcher.background.beginsPattern, line);
     const patterns = matcher.patterns;
     if (patterns.length === 0) return { run: begin ? FRESH : run, hit: null, begin };

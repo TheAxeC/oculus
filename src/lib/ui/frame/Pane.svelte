@@ -63,6 +63,12 @@
          * terminal reaches the pane's edges, as VS Code's editors and terminals do.
          */
         flush?: boolean;
+        /**
+         * Whether files dragged in from outside the page and dropped anywhere on the box are the
+         * view's, marked `data-takes-drop`, so the pane under it opens none of them as a tab (the
+         * Files view, whose rows upload them).
+         */
+        takesDrop?: boolean;
         /** The body. */
         children?: Snippet;
     };
@@ -76,6 +82,7 @@
         tinted = false,
         share,
         flush = false,
+        takesDrop = false,
         children
     }: Props = $props();
 
@@ -97,6 +104,7 @@
     class="pane"
     class:tinted
     data-surface={tinted ? '' : undefined}
+    data-takes-drop={takesDrop ? '' : undefined}
     style:--panel-on-wall={share === undefined ? undefined : `var(--${share}-on-wall)`}
 >
     {#if !named && (titled || toolbar)}

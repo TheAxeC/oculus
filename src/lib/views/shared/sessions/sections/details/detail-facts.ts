@@ -121,8 +121,10 @@ function joined(parts: string[]): string {
 }
 
 /**
- * The Session group's facts. The runs-in fact names the oculus terminal the session runs in, as the
- * Terminals list names it, and says the session runs outside oculus when no terminal holds it.
+ * The Session group's facts. The account is the label of the account the session ran under, as the
+ * Usage view names it, and has no value while none is known. The runs-in fact names the Oculus
+ * terminal the session runs in, as the Terminals list names it, and says the session runs outside
+ * Oculus when no terminal holds it.
  */
 function sessionFacts(session: GroupedSession, now: number, terminal: string | null): Fact[] {
     const hook = hookLabel(session);
@@ -130,6 +132,7 @@ function sessionFacts(session: GroupedSession, now: number, terminal: string | n
     return [
         fact(TITLE_FACT, t('sessions.f_title'), session.title),
         fact('id', t('sessions.f_id'), session.id),
+        fact('account', t('sessions.f_account'), session.account ?? ''),
         fact('cwd', t('sessions.f_cwd'), session.cwd ?? ''),
         fact('branch', t('sessions.f_branch'), session.branch ?? ''),
         fact('runs_in', t('sessions.f_runs_in'), terminal ?? t('sessions.runs_outside')),
@@ -192,7 +195,7 @@ type DetailsInput = {
     /** Whether the title row is drawn as the field, which it is with a title or without one. */
     renaming: boolean;
     /**
-     * The name of the oculus terminal the session runs in, as the Terminals list names it, or null
+     * The name of the Oculus terminal the session runs in, as the Terminals list names it, or null
      * when it runs in none.
      */
     terminal: string | null;

@@ -155,7 +155,7 @@ export type PortfolioConfig = {
     /** The career file, hub-relative, or null for a hub whose career is not read. */
     career: string | null;
     /**
-     * The project form: the projects schema oculus ships with the `schema:` rows of the hub's
+     * The project form: the projects schema Oculus ships with the `schema:` rows of the hub's
      * projects file laid in (`projectForm` of data/shapes/vocab-keys.ts), the form the manifest's
      * JSON Schema is made from and the manifest write reads.
      */
@@ -163,7 +163,7 @@ export type PortfolioConfig = {
     vocab: Vocabulary;
     /**
      * The merged configuration. The schemas of the decks, the C++ file and
-     * oculus's own files, and the lists a `vocab.<key>` reads, are made from it.
+     * Oculus's own files, and the lists a `vocab.<key>` reads, are made from it.
      */
     merged: Record<string, unknown>;
     /** The hub folder of the portfolio deck, `portfolio_deck:` of sources.yml, or null. */
@@ -185,7 +185,7 @@ export type PortfolioConfig = {
         feeds: FeedKind[];
         collections: boolean;
         /**
-         * Whether its list names no entry of the `literature` registry, so oculus's own entry of it
+         * Whether its list names no entry of the `literature` registry, so Oculus's own entry of it
          * is read.
          */
         literature: boolean;
@@ -274,7 +274,7 @@ export type Message = {
 };
 
 /**
- * The source line a PDF window asks one main page of oculus to open: the `jump` message a page
+ * The source line a PDF window asks one main page of Oculus to open: the `jump` message a page
  * that carried the write token sends, and the payload of the Hub's `jump` channel it becomes. The
  * `owner` is the id of the main page that opened the window, and only that page acts on the jump.
  */
@@ -380,10 +380,7 @@ export type AuditFinding = Rooted & {
     /** The path of an existing file below the folder the `root` names, else the empty text. */
     file: string;
     kind: AuditKind;
-    /**
-     * The catalog key the message is worded from (`audit.msg_deposit_behind`), by which Focus's To
-     * fix group tells the kinds of work it lists apart.
-     */
+    /** The catalog key the message is worded from (`audit.msg_deposit_behind`). */
     key: string;
     message: string;
     signature: string;
@@ -551,11 +548,11 @@ export type {
     CalendarStatus
 } from './accounts/model-calendar.ts';
 
+export type { FilesPayload, OpenFileMessage } from './files/model-files-channel.ts';
 export type {
     Area,
     DiffAttributes,
     DiffSides,
-    FilesPayload,
     GitBranch,
     GitCommit,
     GitBlameLine,
@@ -580,7 +577,7 @@ export type {
     GroupedSession,
     HookEvent,
     LiveEntry,
-    OpenFileMessage,
+    OlderAsk,
     PlacedWorkspace,
     SecondaryArea,
     SessionAgent,
@@ -689,6 +686,7 @@ export type {
     NamesAnswer,
     NamesRoot,
     SearchAnswer,
+    SearchEnd,
     SearchFailure,
     SearchFile,
     SearchHit,
@@ -700,9 +698,7 @@ export type {
 export {
     BROWSER_REFUSALS,
     DOC_TYPES,
-    FIELD_MAX,
     LITERATURE_REFUSALS,
-    QUERY_MAX,
     SOURCE_STATES
 } from './files/model-search.ts';
 export {
@@ -712,8 +708,6 @@ export {
     lintersOf,
     SCHEDULE_WORDS,
     STEER_CONTROL,
-    SCROLLBACK_LINES,
-    STEER_MAX,
     TERMINAL_COLORS,
     TERMINAL_REFUSALS,
     WEBSITE_REFUSALS
@@ -733,7 +727,7 @@ export {
     TERMINAL_ID,
     type TerminalAgent
 } from './machine/terminal-ids.ts';
-export { DEBUG_CONSOLE_KINDS, DEBUG_CONSOLE_MAX, DEBUG_STATUSES } from './machine/model-debug.ts';
+export { DEBUG_CONSOLE_KINDS, DEBUG_STATUSES } from './machine/model-debug.ts';
 export { profileWords, TERMINAL_PROFILES, type TerminalProfile } from './machine/terminal-kinds.ts';
 export { sessionTerminal, terminalSession } from './machine/session-link.ts';
 export type {

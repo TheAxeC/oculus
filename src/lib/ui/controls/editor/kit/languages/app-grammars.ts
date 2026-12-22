@@ -4,7 +4,7 @@
 // `embeddedLanguages` name come with it, loaded first in the same call: another app's grammar by
 // its registration, a shipped language by its Shiki id. A grammar that names no language, with
 // `injectTo`, is loaded on its own into every highlighter (`injectionsOf`), and a failure of one
-// leaves the others. A grammar that names a language oculus ships a grammar for is not used: the
+// leaves the others. A grammar that names a language Oculus ships a grammar for is not used: the
 // shipped grammar is kept for it, and its `injectTo` grammar still injects. The grammar's own
 // `name` is the human name TextMate files carry; Shiki's name for it is the language id (or the
 // scope name for an injection).

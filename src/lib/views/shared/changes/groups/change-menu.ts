@@ -32,9 +32,7 @@
 // changed paths alone get the restore question, new paths alone the Trash question, and both one
 // question naming how many of each, whose yes reverts the changed paths and, once git took that,
 // trashes the new ones. A group head's Stage All and Discard All (`stageHead`, `discardHead`) send
-// one write per kind of path git holds, the second after the first answered; Discard All reads the
-// lists uncut first when the channel cut a list it acts on, so its question and its Trash cover
-// every new file.
+// one write per kind of path git holds, the second after the first answered.
 //
 // On a deposit's mirror (the Deposits view routes its root, and the store's `takes` says so) Take
 // into Code Folder stands where Discard stands, on a row, a selection, a folder row and a group
@@ -50,7 +48,6 @@ import { grouped, type MenuItem } from '$lib/ui/menu/menu-items';
 import { plural } from '$lib/state/shared/words/text';
 import type { GitEntry, GitState } from '$lib/state/client/selectors.svelte';
 import type { DiffSubject } from '$lib/state/sources/repositories/diff/subject';
-import { cutGroups } from '$lib/state/sources/repositories/repositories';
 import { entryPaths, type ChangeLists } from '$lib/state/sources/repositories/changes/limited';
 import { rowGroup, type UntrackedChanges } from '$lib/state/sources/repositories/changes/untracked';
 import { takeWords } from '$lib/state/system/deposit-words';
@@ -421,9 +418,9 @@ export async function stageHead(target: HeadTarget, deps: StageHeadDeps): Promis
               ? ['changed', 'untracked']
               : ['changed'];
     for (const kind of kinds) {
-        const held = kind === 'changed' ? git.held.changes : git.held.untracked;
-        if (held === 0) continue;
-        const listed = entryPaths(kind === 'changed' ? git.unstaged : git.untracked);
+        const entries = kind === 'changed' ? git.unstaged : git.untracked;
+        if (entries.length === 0) continue;
+        const listed = entryPaths(entries);
         const took = await headWrite(target, {
             all: () => deps.stageAll(root, kind),
             folder: () => deps.stageListed(root, kind, folder, listed),
@@ -433,37 +430,23 @@ export async function stageHead(target: HeadTarget, deps: StageHeadDeps): Promis
     }
 }
 
-/** The calls of a head's Discard All: the writes, the question, the uncut read and its refusal. */
+/** The calls of a head's Discard All: the writes and the question. */
 export type DiscardHeadDeps = {
     ask: Ask;
     discardAll: (root: string) => Promise<boolean>;
     discardListed: (root: string, folder: string, paths: readonly string[]) => Promise<boolean>;
     discardPaths: (root: string, paths: readonly string[]) => Promise<boolean>;
     trash: PathsWrite;
-    /**
-     * The repository's change lists uncut under the folder, the sentence of a failed read, or null
-     * when another action holds the repository and nothing was read.
-     */
-    uncut: (root: string, folder: string) => Promise<ChangeLists | string | null>;
-    /** Say why the uncut read failed, in place of a question. */
-    fail: (sentence: string) => void;
 };
 
 /**
  * Discard All of a group head. On Changes under separate and hidden: the revert of every changed
  * path behind the question naming how many git holds. On Untracked, and on Changes under mixed:
- * the lists read uncut first when the channel cut the untracked one, so the question names and the
- * Trash takes every new path; then the restore question for changed files alone, the Trash
- * question for new files alone, or one question naming both counts, whose yes reverts and then,
- * once git took that, trashes. Under mixed the restore question says new files go to the Trash. A
- * read that failed is said (`fail`) in place of a question, and one that did not run because
- * another action held the repository asks nothing.
+ * the restore question for changed files alone, the Trash question for new files alone, or one
+ * question naming both counts, whose yes reverts and then, once git took that, trashes. Under
+ * mixed the restore question says new files go to the Trash.
  */
-export async function discardHead(
-    target: HeadTarget,
-    deps: DiscardHeadDeps,
-    t: Words
-): Promise<void> {
+export function discardHead(target: HeadTarget, deps: DiscardHeadDeps, t: Words): void {
     const { root, folder, git, group, untracked } = target;
     const mixed = group === 'changed' && untracked === 'mixed';
     const revert = (lists: ChangeLists): Promise<boolean> =>
@@ -476,25 +459,14 @@ export async function discardHead(
         const question = plural('git.discard_all_confirm', count, count);
         deps.ask(question, detail, () => void revert(lists));
     };
-    const acted =
-        group === 'untracked' ? ['untracked'] : mixed ? ['changed', 'untracked'] : ['changed'];
-    let lists: ChangeLists = git;
-    if (cutGroups(git).some((cut) => acted.includes(cut))) {
-        const read = await deps.uncut(root, folder);
-        if (read === null) return;
-        if (typeof read === 'string') {
-            deps.fail(read);
-            return;
-        }
-        lists = read;
-    }
+    const lists: ChangeLists = git;
     // A file added with `add -N` is a new file here as on its row (`newOnDiscard`): the revert
     // un-adds it and keeps it, and the Trash write that follows moves it.
     const intended = group === 'untracked' ? [] : lists.unstaged.filter(newOnDiscard);
     const renamed = intended.filter((entry) => entry.status === 'R').length;
     const loose = group === 'untracked' || mixed ? entryPaths(lists.untracked) : [];
     const added = [...loose, ...intended.map((entry) => entry.path)];
-    const files = group === 'untracked' ? 0 : lists.held.changes - intended.length + renamed;
+    const files = group === 'untracked' ? 0 : lists.unstaged.length - intended.length + renamed;
     if (files === 0) {
         askTrash(root, added, deps, t);
         return;
@@ -553,8 +525,8 @@ function askTrash(
 /**
  * The subject of the diff pane a group head's Open Changes opens over the staged or the changed
  * group of `root`. In the Repositories view (no `session`) it names the folder the tab lists, the
- * empty folder for the whole repository, so the pane reads the group uncut where the channel cut
- * it (views/sources/repositories/diff/diff-read.ts); a session's names no folder, and its pane
+ * empty folder for the whole repository, so the pane reads the group under it
+ * (views/sources/repositories/diff/diff-read.ts); a session's names no folder, and its pane
  * reads the paths the section lists, under the `session` scope those among the session's paths
  * (`listed`), the pane then one per session.
  */

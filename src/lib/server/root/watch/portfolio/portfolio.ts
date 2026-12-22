@@ -92,7 +92,7 @@ import type {
 import type { Hub } from '../../../core/channels.ts';
 
 export type WatchPaths = {
-    /** Absolute path of the oculus engine directory, whose `config/` is watched with the hubs. */
+    /** Absolute path of the Oculus engine directory, whose `config/` is watched with the hubs. */
     engine: string;
     /** The icon drawings the server holds, replaced by every config push published here. */
     icons: IconMemory;

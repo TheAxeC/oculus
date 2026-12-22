@@ -1,4 +1,4 @@
-// Layer 1, data. The keys oculus takes, which no app's keybinding may bind. Each is read from the
+// Layer 1, data. The keys Oculus takes, which no app's keybinding may bind. Each is read from the
 // code that takes it, so no list of keys is kept here:
 //
 // - the workbench's keys, by resolving the press with the workbench's own resolver
@@ -51,7 +51,7 @@ function holds(chords: readonly Chord[], chord: Chord): boolean {
 }
 
 /**
- * What takes the chord on the platform, or null for a chord oculus leaves to apps. `letters` are
+ * What takes the chord on the platform, or null for a chord Oculus leaves to apps. `letters` are
  * the rail's chord letters, which the workbench holds as the start of a chord.
  */
 export function takenBy(

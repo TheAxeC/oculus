@@ -251,11 +251,11 @@ export function makeRelay(options: {
     lspFolder?: () => string;
     /** What decides which files outside every root may be named to a page; none by default. */
     library?: () => LibraryRules;
-    /** The oculus folder and the node program the servers are found under; stubs by default. */
+    /** The Oculus folder and the node program the servers are found under; stubs by default. */
     own?: { oculus: string; node: string };
     /** The LaTeX settings; the shipped ones by default. */
     latex?: () => LatexBuilding;
-    /** oculus's own environment, whose PATH finds a server's program; empty by default. */
+    /** Oculus's own environment, whose PATH finds a server's program; empty by default. */
     env?: NodeJS.ProcessEnv;
     /** The servers the apps' hosts register; none by default. */
     appServers?: AppServersFeed;

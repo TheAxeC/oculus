@@ -8,7 +8,7 @@
 // An entry is found by its place in the list and the value it held when the form was filled,
 // since a configuration that does not read may have no name or a repeated one. A write is refused
 // when the configuration it leaves would be a finding of the file's reader (cpp-file.ts): a name
-// another configuration or a compile database oculus found holds, a `compile_commands` that is no
+// another configuration or a compile database Oculus found holds, a `compile_commands` that is no
 // folder of the repository holding a database, flags that are no list of text; the refusal names
 // the field and why. The write itself is server/files/source/list-entries.ts's, recorded in the
 // History and taken back by its Undo, as the Debug view's writes of launch.yml are.
@@ -62,7 +62,7 @@ function cppEntries(repo: string): unknown[] {
     return list.items.map((one) => (isNode(one) ? one.toJS(document) : one) as unknown);
 }
 
-/** The keys of the compile databases oculus found in the repository, which no name may take. */
+/** The keys of the compile databases Oculus found in the repository, which no name may take. */
 function foundKeys(repo: string): string[] {
     return databasePlan(repo)
         .databases.filter((one) => !one.configuration)

@@ -8,7 +8,7 @@
 // must have listed a folder of its manifest's `files` that holds the path (`not_declared`), and a
 // root app reads its own root alone (`closed`); then the checks of `open({ file })` in their order
 // (reach/open.ts `locate`): the segment rule and `closed_paths`, a shown root, the real path inside
-// the root and outside oculus's own config folder. A refusal is the word as plain text with its
+// the root and outside Oculus's own config folder. A refusal is the word as plain text with its
 // status; an address with a wrong key, an app that is not approved or is disabled, or a dot-led
 // segment before the root key is the empty 404 the app files answer.
 //
@@ -16,9 +16,8 @@
 // the descriptor must be a regular file: a FIFO, socket or device file answers `closed` and is
 // never read. The body is `application/octet-stream` and `Content-Disposition: attachment` under
 // the app's sandbox policy, so an `.html` or `.svg` file of a root is never drawn as a document on
-// oculus's origin. A folder lists at most `apps.scan_entries` names, the first the disk gives, and
-// never a dot-led name, a name `closed_paths` closes, oculus's own config folder or a private
-// folder.
+// Oculus's origin. A folder lists every name the disk gives, but never a dot-led name, a name
+// `closed_paths` closes, Oculus's own config folder or a private folder.
 
 import {
     closeSync,
@@ -50,11 +49,8 @@ const FILE = 1;
 const FOLDER = 2;
 const LINK = 64;
 
-/** What a read of a root needs beyond the checks of `open`. */
-export type FsContext = OpenContext & {
-    /** The most names a folder lists. */
-    scanEntries: number;
-};
+/** What a read of a root needs: the checks of `open`. */
+export type FsContext = OpenContext;
 
 /** One request for a read of a root: the app, the decoded root key and path, and the policy. */
 export type FsRequest = {
@@ -139,9 +135,7 @@ function listing(
     const names: [string, number][] = [];
     const folder = opendirSync(real);
     try {
-        for (let read = 0; read < context.scanEntries; read += 1) {
-            const entry = folder.readSync();
-            if (entry === null) break;
+        for (let entry = folder.readSync(); entry !== null; entry = folder.readSync()) {
             const hidden =
                 entry.name.startsWith('.') ||
                 inClosedPaths(relativeName(real, rootReal, entry.name), closed);

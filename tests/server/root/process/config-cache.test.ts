@@ -80,7 +80,7 @@ function serving(files: Record<string, string>, hubFiles: Record<string, string>
     return { engine, hub, state, read, ask, close: () => context.close() };
 }
 
-/** oculus's own file of the config folder at `rel`, which a scratch engine is given a copy of. */
+/** Oculus's own file of the config folder at `rel`, which a scratch engine is given a copy of. */
 function shippedFile(rel: string): string {
     return readFileSync(join(config.engineDir(), 'config', rel), 'utf8');
 }
@@ -89,7 +89,7 @@ function shippedFile(rel: string): string {
  * A server context over a scratch engine and a workspace of two hubs, the primary `hub` and `lab`,
  * each with its own `.oculus/config.yml`, and what one request that builds a write target reads of
  * the other hubs. `parsesOf` counts the parses made of a folder's settings since the context was
- * built. The engine holds oculus's sources.yml and behavior.yml, their defaults and their options,
+ * built. The engine holds Oculus's sources.yml and behavior.yml, their defaults and their options,
  * since a write target reads the feed registries, the project documents and each hub's layout by
  * their rules, and its behavior.yml adds the key `one`.
  */

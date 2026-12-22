@@ -8,7 +8,7 @@
 // The adapter is a node program that speaks the debug protocol and records every request
 // (tests/server/machine/apps/world/debug-app.ts). Every folder is under the system temporary
 // directory. What this does NOT cover: the pages' Debug view, Call Stack and Variables, which draw
-// the state this test reads; the oculus adapter itself, which tests/server/machine/debug covers.
+// the state this test reads; the Oculus adapter itself, which tests/server/machine/debug covers.
 // @module-tag slow: each case starts a node process for the host and one for the adapter.
 
 import { realpathSync, watch } from 'node:fs';
@@ -463,7 +463,7 @@ describe('what an adapter declares', () => {
 });
 
 describe('the launch file', () => {
-    it('reads an entry with no type as the oculus adapter and leaves out the type no app declares, with its finding', async () => {
+    it('reads an entry with no type as the Oculus adapter and leaves out the type no app declares, with its finding', async () => {
         const s = setup('executable', { supportsConfigurationDoneRequest: true });
         await s.call('active');
         const read = readLaunch(

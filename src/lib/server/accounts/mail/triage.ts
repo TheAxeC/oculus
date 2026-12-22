@@ -6,9 +6,9 @@
 // credential files rather than in the hub, because they are private and because the plate they
 // describe is read live from the mailbox.
 //
-// A note whose thread has left the plate is kept for thirty days and then dropped, so a thread that
-// comes back inside a month finds its note again and the file does not grow without end. A note
-// carries no part of a message: what the skill writes is its own sentence and its own draft.
+// A note whose thread has left the plate stays in the file, so a thread that comes back finds its
+// note again however long it was away. A note carries no part of a message: what the skill writes
+// is its own sentence and its own draft.
 //
 // The folder is resolved by the caller, as the credential store's is, so a test and a served test
 // run write a directory of their own.
@@ -25,9 +25,6 @@ const MODE = 0o600;
 
 /** The mode the mail folder is created at. */
 const DIR_MODE = 0o700;
-
-/** How long a note outlives the thread it is about, in days. */
-export const KEEP_DAYS = 30;
 
 /** The file the notes live in, inside the folder the machine's own configuration names. */
 export function triageFile(dir: string): string {
@@ -147,23 +144,4 @@ export function writeNote(
     };
     writeTriage(dir, held);
     return held.notes[thread];
-}
-
-/**
- * Drop every note whose thread is not on the plate and whose last write is more than thirty days
- * old, and answer what is left. The file is rewritten only when something went, so a poll over an
- * unchanged file writes nothing and the watcher does not see its own write.
- */
-export function pruneNotes(dir: string, onPlate: Set<string>, now: number): TriageFile {
-    const held = readTriage(dir);
-    const cutoff = now - KEEP_DAYS * 86400000;
-    const keeping = Object.entries(held.notes).filter(([id, note]) => {
-        if (onPlate.has(id)) return true;
-        const written = Date.parse(note.written);
-        return Number.isFinite(written) && written > cutoff;
-    });
-    if (keeping.length === Object.keys(held.notes).length) return held;
-    const left: TriageFile = { run: held.run, notes: Object.fromEntries(keeping) };
-    writeTriage(dir, left);
-    return left;
 }

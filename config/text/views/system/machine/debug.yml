@@ -29,7 +29,6 @@ text:
         breakpoints: Breakpoints
         call_stack: Call Stack
         configuration: Debug configuration
-        console_dropped: '{0} earlier lines were dropped'
         console_empty: 'The console is empty: it fills when a debug session starts.'
         console_input: Evaluate in the selected frame
         console_input_off: Evaluation needs a paused program

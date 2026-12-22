@@ -1,5 +1,5 @@
 // Layer 2, server. The dependencies of a Processes read on the machine itself: the process table
-// from one `ps` run (ps.ts), the panes of oculus's tmux sessions, `lsof` for the folders, and the
+// from one `ps` run (ps.ts), the panes of Oculus's tmux sessions, `lsof` for the folders, and the
 // machine's shells list (`/etc/shells`), read once for the reads these dependencies serve; a list
 // that cannot be read names no shell.
 

@@ -19,7 +19,7 @@
     // terminal started anywhere in the tab that owns it or in the page's Terminal tab, and takes an
     // ended terminal out of its tab, closing a tab left with none unless it is pinned, shows the
     // composer or reads that terminal's session. Closing the tab, its pane or its page ends the
-    // terminals oculus started that it owns (the layout asks the ui store, which asks the terminals
+    // terminals Oculus started that it owns (the layout asks the ui store, which asks the terminals
     // store); moving the tab ends none.
     //
     // A tab reads a session as well: the session of the terminal it shows, or one it holds with no

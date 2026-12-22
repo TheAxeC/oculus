@@ -1,9 +1,9 @@
 // Layer 2, server. Oculus's git credential helper, run by git, never by the server: every git
-// oculus starts and every terminal it opens names it for the credential address of each git host
+// Oculus starts and every terminal it opens names it for the credential address of each git host
 // the reader signed in to in Account setup whose `sign_in` row names that address
 // (server/core/git/credentials.ts), as
 // `!ELECTRON_RUN_AS_NODE=1 '<program>' '<this file>' '<key>' '<address>' <action>`. It is plain
-// node with no import of oculus's own, since git runs it with the program alone, and it ships with
+// node with no import of Oculus's own, since git runs it with the program alone, and it ships with
 // `src`.
 //
 // It reads git's request from standard input (`protocol`, `host` and `port`, one `key=value` a

@@ -184,7 +184,7 @@ export async function postTerminal(body: unknown, writes: TokenSource): Promise<
 }
 
 /**
- * Every terminal oculus owns with the exit status of its task line, from a fresh read of the
+ * Every terminal Oculus owns with the exit status of its task line, from a fresh read of the
  * server, or null when there is no fetch, the read failed or its answer could not be read.
  */
 export async function readListed(): Promise<ListedTerminal[] | null> {

@@ -224,7 +224,6 @@ export const LSP_EDIT_NOTICES = [
     'lsp_edit_readonly',
     'lsp_edit_refused',
     'lsp_edit_structure',
-    'lsp_edit_too_large',
     'lsp_edit_typed',
     'lsp_rename_refused_empty'
 ] as const;

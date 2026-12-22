@@ -1,9 +1,9 @@
 // Layer 2, server. The bookmark message of the `files` channel: the reader's own bookmarks file,
-// watched so a bookmark added or taken away outside oculus reaches an open page.
+// watched so a bookmark added or taken away outside Oculus reaches an open page.
 //
 // The page holds the bookmarks as a query answer and marks it stale when a write from the page
 // changes them (state/sources/fs.svelte.ts). A write from anywhere else marks nothing, so without
-// this handle a bookmark added by hand, by another tool or by a second oculus page waits for the
+// this handle a bookmark added by hand, by another tool or by a second Oculus page waits for the
 // next write this page happens to make.
 //
 // It is the `files` channel rather than one of its own because that channel already carries what

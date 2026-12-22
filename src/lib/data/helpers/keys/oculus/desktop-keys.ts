@@ -6,7 +6,7 @@
 // written here: on macOS only a key that holds Cmd or Ctrl, which the menu then takes whenever the
 // page leaves the press to it, and off macOS every such key, drawn and not registered. So
 // ACCELERATORS is every key the menu takes on macOS, and the audit of an app's keybindings reads
-// it as keys oculus takes there.
+// it as keys Oculus takes there.
 
 import { MENU_COMMANDS, type MenuCommand } from './menu-commands.ts';
 import {

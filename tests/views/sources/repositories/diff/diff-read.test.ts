@@ -8,8 +8,8 @@
 // with no change of the file on disk.
 //
 // The pane a group head's Open Changes opens reads the paths of the group: a session's pane the
-// paths its section lists, and the Repositories view's pane the group read uncut where the channel
-// cut it. A session's pane that read uncut would open hundreds of diffs its section never listed.
+// paths its section lists, and the Repositories view's pane every path of the group, 409 of them
+// one read each. A pane that read fewer would hide changes its group lists.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GitEntry } from '../../../../../src/lib/data/model/index.ts';
@@ -70,32 +70,24 @@ function changed(path: string): GitEntry {
     return { path, status: 'M', added: 1, deleted: 0 };
 }
 
-/** A repository whose changed list the channel cut: two paths listed of 409. */
-const CUT = git({
-    unstaged: [changed('a.txt'), changed('b.txt')],
-    held: { staged: 0, changes: 409, untracked: 0, merge: 0 }
+/** A repository with 409 changed paths, every one listed. */
+const MANY = git({
+    unstaged: Array.from({ length: 409 }, (_, at) => changed(`f-${String(at)}.txt`))
 });
 
-/** The uncut read's answer: three changed paths. */
-const UNCUT = {
-    lists: {
-        staged: [],
-        unstaged: [changed('a.txt'), changed('b.txt'), changed('c.txt')],
-        untracked: [],
-        conflicted: [],
-        held: { staged: 0, changes: 3, untracked: 0, merge: 0 }
-    }
-};
-
-/** Every URL the pane's read asked for, answering the uncut read with UNCUT. */
+/** Every URL the pane's read asked for, each answered with no files. */
 function asked(): string[] {
     const urls: string[] = [];
     vi.stubGlobal('fetch', (url: string) => {
         urls.push(url);
-        const body = url.includes('status=') ? UNCUT : { files: [] };
-        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+        return Promise.resolve(new Response(JSON.stringify({ files: [] }), { status: 200 }));
     });
     return urls;
+}
+
+/** The path each URL asked for. */
+function pathsOf(urls: string[]): (string | null)[] {
+    return urls.map((url) => new URL(url, 'http://x').searchParams.get('path'));
 }
 
 describe("the paths a group head's Open Changes reads", () => {
@@ -103,24 +95,17 @@ describe("the paths a group head's Open Changes reads", () => {
 
     const noSides = () => null;
 
-    it('reads the paths a session lists, never the group uncut', async () => {
+    it('reads every path a session lists', async () => {
         const urls = asked();
         const state = diffState(groupSubject('/w/hub', 'changed', '', 's1'), 'Changes');
-        await readPaneDiff(state, CUT, '', noSides);
-        expect(urls.some((url) => url.includes('status='))).toBe(false);
-        expect(urls.map((url) => new URL(url, 'http://x').searchParams.get('path'))).toEqual([
-            'a.txt',
-            'b.txt'
-        ]);
+        await readPaneDiff(state, MANY, '', noSides);
+        expect(pathsOf(urls)).toEqual(MANY.unstaged.map((one) => one.path));
     });
 
-    it("reads the Repositories view's group uncut where the channel cut it", async () => {
+    it("reads every path of the Repositories view's group, one read each", async () => {
         const urls = asked();
         const state = diffState(groupSubject('/w/hub', 'changed', '', undefined), 'Changes');
-        await readPaneDiff(state, CUT, '', noSides);
-        expect(urls[0]).toContain('status=');
-        expect(
-            urls.slice(1).map((url) => new URL(url, 'http://x').searchParams.get('path'))
-        ).toEqual(['a.txt', 'b.txt', 'c.txt']);
+        await readPaneDiff(state, MANY, '', noSides);
+        expect(pathsOf(urls)).toEqual(MANY.unstaged.map((one) => one.path));
     });
 });

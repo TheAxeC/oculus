@@ -15,7 +15,7 @@ import { sourceKeys } from '../../../../src/lib/shell/window/source-keys.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
 import { createClientState } from '../../../../src/lib/state/client/context.ts';
 import { setCatalog } from '../../../../src/lib/state/shared/words/text.ts';
-import { documentGlobals } from '../../../ui/tree/list/mini-dom.ts';
+import { documentGlobals } from '../../../ui/frame/list/mini-dom.ts';
 import { server } from '../../../state/sessions/source/source-server.ts';
 import SaveKeyHost from './SaveKeyHost.svelte';
 

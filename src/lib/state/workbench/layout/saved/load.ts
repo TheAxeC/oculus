@@ -11,6 +11,7 @@ import { t } from '../../../shared/words/text.ts';
 import type { LayoutAccess } from '../access.ts';
 import { defaultPages, type Pages } from '../model.ts';
 import { parseLayout } from './saved.ts';
+import { keepTransient } from './transient.ts';
 import { UNSAVED, type LayoutStorage } from './storage.ts';
 
 /** What the factory lets the load set: the pages without a save, and the flags. */
@@ -83,16 +84,21 @@ export function createLoad(access: LayoutAccess, storage: LayoutStorage, set: Lo
      * Make an envelope's pages current. Its pages replace this page's; the page on screen stays the
      * one shown while it is still a page, since which page a browser tab is looking at is its own.
      * Nothing is written back, so the save that reached this page does not travel on to the page it
-     * came from. A value that does not parse changes nothing.
+     * came from. The tabs of this page that live only as long as it, which no saved envelope holds,
+     * stay where they were (transient.ts `keepTransient`). A value that does not parse changes
+     * nothing.
      */
     function adopt(raw: string | null): void {
-        const saved = raw === null ? null : parseLayout(raw);
-        if (saved === null) return;
-        const shown = access.held().current;
+        const parsed = raw === null ? null : parseLayout(raw);
+        if (parsed === null) return;
+        const held = access.held();
+        const saved = keepTransient(held, parsed);
         set.setFresh(false);
         set.replace({
             ...saved,
-            current: saved.pages.some((page) => page.id === shown) ? shown : saved.current
+            current: saved.pages.some((page) => page.id === held.current)
+                ? held.current
+                : saved.current
         });
     }
 

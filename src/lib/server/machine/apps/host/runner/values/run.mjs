@@ -2,7 +2,7 @@
 // breakpoints as the host's object offers them: `Task` with its executions and groups, the three
 // descriptors a debug adapter factory answers, `FileDecoration`, and the breakpoint classes. They
 // hold the fields the API names and nothing else; the namespaces that take them read the fields
-// when they cross to oculus. The runner imports it before it installs its import guard.
+// when they cross to Oculus. The runner imports it before it installs its import guard.
 
 /** Where a task belongs when it has no workspace folder. */
 export const TaskScope = Object.freeze({ Global: 1, Workspace: 2 });

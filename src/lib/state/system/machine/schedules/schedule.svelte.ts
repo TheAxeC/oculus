@@ -44,9 +44,6 @@ import { t } from '../../../shared/words/text.ts';
 import { whenOf, patternOf, WEEK_DAYS, WHEN_CHOICES, type WhenChoice } from './schedule-when.ts';
 import { hubTaskLabel, pairLabel, wordSentence, type TaskOfHub } from './schedule-words.ts';
 
-/** How many of an entry's latest runs a row lists. */
-const RUNS_SHOWN = 5;
-
 /** How many characters of a prompt's first line a row shows. */
 const PROMPT_SHOWN = 60;
 
@@ -439,7 +436,7 @@ export function createSchedule(
             paused: row.entry?.paused === true,
             problem,
             next: row.next === null ? '' : t('app.schedules.next', ahead(row.next)),
-            runs: row.runs.slice(0, RUNS_SHOWN).map(runView)
+            runs: row.runs.map(runView)
         };
     }
 

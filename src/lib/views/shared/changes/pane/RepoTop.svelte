@@ -17,6 +17,7 @@
     // spaces them as it spaces its sections.
 
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
+    import Tooltip from '$lib/ui/menu/Tooltip.svelte';
     import CommandBar from '$lib/views/shared/sessions/CommandBar.svelte';
     import CommitBox from '$lib/views/shared/changes/CommitBox.svelte';
     import type { GitState } from '$lib/state/client/selectors.svelte';
@@ -83,11 +84,12 @@
     <CommitBox {root} {git} {folder} {held} {listed} {hidden} />
 </div>
 {#if git.fetchFailure !== undefined}
-    <!-- The line ssh or git wrote as the hover words, the attribute the failed read's row
-         carries git's reason on. -->
-    <p class="fetch-failed" data-fetch-failure title={git.fetchFailure.line}>
-        {fetchFailureWords(git.fetchFailure)}
-    </p>
+    <!-- The line ssh or git wrote, whole, as the hover words. -->
+    <div class="fetch-failed" data-fetch-failure>
+        <Tooltip text={git.fetchFailure.line} block>
+            <span>{fetchFailureWords(git.fetchFailure)}</span>
+        </Tooltip>
+    </div>
 {/if}
 {#if git.sequence !== ''}
     <div class="sequence" data-sequence={git.sequence}>

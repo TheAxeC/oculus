@@ -8,7 +8,7 @@
 // request with the rule the route refuses it by.
 
 import { decodeHTML } from 'entities';
-import { FIELD_MAX, QUERY_MAX, type LiteratureRefusal } from '../model/index.ts';
+import type { LiteratureRefusal } from '../model/index.ts';
 
 /** A tag, a comment or a declaration, and no lone `<` standing in a sentence (`p < 0.05`). */
 const MARKUP = /<\/?[A-Za-z][^>]*>|<![^>]*>/g;
@@ -181,18 +181,13 @@ export type RequestFields = {
     to: string | null;
     /** The citation minimum text, null when it is not given. */
     minCites: string | null;
-    venue: string;
-    author: string;
 };
 
 /** The first bound a request breaks, in the order the route checks them, or null for none. */
 export function boundsRefusal(fields: RequestFields, now: number): LiteratureRefusal | null {
     const q = fields.q.trim();
     if (q === '') return 'query_empty';
-    if (q.length > QUERY_MAX) return 'query_long';
     if (yearRange(fields.from, fields.to, now) === 'wrong') return 'year';
     if (fields.minCites !== null && wholeNumber(fields.minCites) === null) return 'cites';
-    if (fields.venue.trim().length > FIELD_MAX) return 'venue_long';
-    if (fields.author.trim().length > FIELD_MAX) return 'author_long';
     return null;
 }

@@ -20,7 +20,7 @@ export function appActive(row: { disabled: boolean; hashApproved: boolean }): bo
 }
 
 /**
- * Whether oculus starts a program for an app: its host file, or, with no host file, the runner that
+ * Whether Oculus starts a program for an app: its host file, or, with no host file, the runner that
  * starts the adapters of its debuggers.
  */
 export function runsHost(row: {
@@ -113,7 +113,7 @@ type ClosedChannel = (typeof CLOSED_CHANNELS)[number];
 /**
  * How a channel name stands for an app: open to every app, open to a machine app alone, closed to
  * every app with the name its reason is kept under, or no channel the section names. A channel
- * added to oculus is `unknown` here, and so closed to apps, until it is named in this module.
+ * added to Oculus is `unknown` here, and so closed to apps, until it is named in this module.
  */
 export type ChannelAccess =
     { access: 'open' | 'machine' | 'unknown' } | { access: 'closed'; carries: ClosedChannel };
@@ -307,6 +307,3 @@ export function inFilesEntry(
 
 /** The pattern a secret's key matches: 1 to 64 letters, digits, dots, underscores and hyphens. */
 export const SECRET_KEY = /^[A-Za-z0-9._-]{1,64}$/;
-
-/** The most bytes a secret's value may hold, as UTF-8. */
-export const SECRET_MAX_BYTES = 2048;

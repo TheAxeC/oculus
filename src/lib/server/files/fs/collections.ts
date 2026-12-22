@@ -82,7 +82,7 @@ export type Collection = {
      * with again (`collectionText`).
      */
     named?: string;
-    /** The rows of the schema oculus ships for the collection, which `schema` holds first. */
+    /** The rows of the schema Oculus ships for the collection, which `schema` holds first. */
     shipped?: readonly unknown[];
 };
 
@@ -111,7 +111,7 @@ export function readCollection(
  * One collection file's text read as readCollection reads the file, or null when it does not parse:
  * what an undo that puts text back reads its result through before it writes it. `named` is the
  * primary key the file's `collections:` entry names, which a file with no schema is addressed by,
- * and `shipped` the rows of the schema oculus ships for the collection, which the file's own
+ * and `shipped` the rows of the schema Oculus ships for the collection, which the file's own
  * `schema:` rows are added to (`mergedSchemaRows`), as the reader of the hub reads them.
  */
 export function collectionText(

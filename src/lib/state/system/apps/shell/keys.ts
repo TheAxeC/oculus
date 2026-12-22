@@ -1,6 +1,6 @@
 // Layer 2, client state. The resolver of the apps' keybindings: which bound binding a press (or the
 // second press of a chord) stands for. The bindings are the ones bound on the platform
-// (data/helpers/files/apps/bound-keys.ts), so a key oculus takes never reaches here. A chord of two
+// (data/helpers/files/apps/bound-keys.ts), so a key Oculus takes never reaches here. A chord of two
 // presses waits for its second press for `CHORD_MS`; a press that is no start of a binding drops
 // the wait. The resolver judges the `when` of a binding against the context the caller hands it and
 // knows nothing of the DOM.

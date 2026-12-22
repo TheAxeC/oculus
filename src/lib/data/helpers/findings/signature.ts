@@ -5,7 +5,7 @@
 // so a mute holds in every display language, else its message.
 //
 // Where the file is, is read by name and never by the absolute path, so a mute holds on another
-// machine that serves the same folders: a file under oculus's own `config/` folder by its path
+// machine that serves the same folders: a file under Oculus's own `config/` folder by its path
 // there under the name `config/`, a file under a folder of the workspace by that folder's name and
 // its path in it, and any other file by its path from the home folder under the name `~`. The same
 // finding in two hubs' files has two signatures.
@@ -19,7 +19,7 @@ import { fileUnder, pathUnder, type PrimaryPlace, type RootFolder } from '../fil
 /** How many hex characters a signature has, the length of an audit finding's. */
 const SIGNATURE_LENGTH = 12;
 
-/** The name a file under oculus's own `config/` folder is signed under. */
+/** The name a file under Oculus's own `config/` folder is signed under. */
 const CONFIG_NAME = 'config/';
 
 /** The name a file under no folder of the workspace is signed under, its path from the home. */
@@ -41,7 +41,7 @@ export type SignedFinding = {
 
 /**
  * The folders a file is named under: the folders of the workspace, the primary hub's place in
- * one of them, the home folder and oculus's own `config/` folder, each as the page holds it.
+ * one of them, the home folder and Oculus's own `config/` folder, each as the page holds it.
  */
 export type SignaturePlaces = {
     roots: readonly RootFolder[];

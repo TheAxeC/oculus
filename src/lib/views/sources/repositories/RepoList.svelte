@@ -17,9 +17,8 @@
     // (views/shared/changes/pane/RepoMessage.svelte) says them too.
     //
     // The badge counts the changes the tab lists (`stateOf`), as `git.untracked_changes` shows
-    // them, so a new file counts only where a group lists it; in a tab limited to a folder
-    // (`folderOf`) a repository draws none while a change list of the folder is cut and not yet
-    // read uncut (state/sources/repositories/changes/limited.ts `listedCount`).
+    // them, so a new file counts only where a group lists it, and in a tab limited to a folder the
+    // changes under the folder alone (state/sources/repositories/changes/limited.ts `listedCount`).
     //
     // A row opens a right-click menu (views/shared/changes/refs/repo-menu.ts) of a shell in the
     // repository and Reveal in Finder, Open Containing Folder off macOS, then Add Command... (each
@@ -56,8 +55,6 @@
         shown: string;
         /** A repository's state as its change groups show it, or null before git read it. */
         stateOf: (root: string) => GitState | null;
-        /** The folder of a repository the tab lists the changes of; empty for all of them. */
-        folderOf: (root: string) => string;
         collapsed: string[];
         ontoggle: (id: string) => void;
         onpick: (root: string) => void;
@@ -86,7 +83,6 @@
         labels,
         shown,
         stateOf,
-        folderOf,
         collapsed,
         ontoggle,
         onpick,
@@ -155,8 +151,7 @@
                     {@const git = stateOf(root)}
                     {@const shape = repoShape(root, git)}
                     {@const readable = shape === 'readable' && git !== null}
-                    {@const count =
-                        git === null || !readable ? 0 : listedCount(git, folderOf(root))}
+                    {@const count = git === null || !readable ? 0 : listedCount(git)}
                     <RepoRow
                         {root}
                         id={`repo:${root}`}
@@ -165,8 +160,8 @@
                         {nav}
                         {git}
                         {shape}
-                        count={count ?? 0}
-                        countTitle={plural('repositories.list_changes', count ?? 0, count ?? 0)}
+                        {count}
+                        countTitle={plural('repositories.list_changes', count, count)}
                         current={root === shown}
                         running={runningOn(root)}
                         menu={repoRowMenu(

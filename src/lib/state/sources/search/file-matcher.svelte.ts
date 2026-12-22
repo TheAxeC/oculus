@@ -1,18 +1,18 @@
-// Layer 2, client state. The page's end of the palette file mode's matching: one matcher per names
-// answer, which hands the answer to a web worker (file-match.worker.ts) once, posts each query with
-// a number, and keeps the rows of the newest query's answer. The worker prepares and matches the
-// names, so the page's own thread does neither.
+// Layer 2, client state. The page's end of the palette file mode's matching: one matcher per list
+// of names, which hands each part of the list to a web worker (file-match.worker.ts) as it arrives,
+// posts each query with a number, and keeps the rows of the newest query's answer. The worker
+// prepares and matches the names, so the page's own thread does neither.
 //
 // An answer to an older query that arrives after a newer query was posted is dropped, and the rows
 // of the last answer stay until the newest query is answered, so the list does not blank or flicker
-// between keystrokes. A matcher is ended when the palette's file mode closes or a later answer
-// replaces it: the worker stops, and what it answers afterwards is not read. The worker starts
-// through a dynamic import, so no server bundle and no page that never opens the file mode
+// between keystrokes. A part that arrives after a query was answered asks the newest query again,
+// so the rows grow as the names do. A matcher is ended when the palette's file mode closes or a
+// later list replaces it: the worker stops, and what it answers afterwards is not read. The worker
+// starts through a dynamic import, so no server bundle and no page that never opens the file mode
 // carries it.
 
-import type { NamesAnswer } from '../../../data/model/index.ts';
+import type { NamesRoot } from '../../../data/model/index.ts';
 import {
-    fileSummary,
     type FileMatch,
     type FileSummary,
     type FileWorkerIn,
@@ -27,10 +27,16 @@ export type MatcherPort = {
     end: () => void;
 };
 
-/** The names of one answer, matched in a worker. */
+/** The names of one list, matched in a worker as they arrive. */
 export type FileMatcher = {
-    /** What the answer holds. */
-    summary: FileSummary;
+    /** What the names that have arrived hold. */
+    summary: () => FileSummary;
+    /** Whether names may still arrive. */
+    listing: () => boolean;
+    /** Hand the matcher a part of the names. */
+    add: (part: NamesRoot) => void;
+    /** Say the list has ended, with the roots whose list failed. */
+    done: (failed: string[]) => void;
     /** The rows of the newest query that has been answered, none before the first answer. */
     rows: () => FileMatch[];
     /** The text of the query the rows answer, or null before the first answer. */
@@ -58,20 +64,33 @@ async function startFileWorker(): Promise<MatcherPort> {
 }
 
 /**
- * A matcher for a names answer. `spawn` starts the worker, which is asynchronous; a query asked
- * before it has started is posted, newest only, when it has.
+ * A matcher for a list of names that arrives in parts. `spawn` starts the worker, which is
+ * asynchronous; the parts that arrive before it has started, and the newest query asked by then,
+ * are posted when it has.
  */
 export function createFileMatcher(
-    answer: NamesAnswer,
     spawn: () => Promise<MatcherPort> = startFileWorker
 ): FileMatcher {
     let rows = $state.raw<FileMatch[]>([]);
     let answered = $state<string | null>(null);
     let failed = $state(false);
+    let count = $state(0);
+    let listing = $state(true);
+    let partial = $state.raw<string[]>([]);
+    let rootCount = $state(0);
+    const named = new Set<string>();
     let newest = 0;
     let wanted: string | null = null;
     let port: MatcherPort | null = null;
     let ended = false;
+    let early: NamesRoot[] = [];
+
+    /** Post the newest query again under a new number, for names that arrived after it. */
+    function askAgain(): void {
+        if (wanted === null || port === null) return;
+        newest += 1;
+        port.post({ kind: 'query', id: newest, query: wanted });
+    }
 
     spawn().then(
         (made) => {
@@ -90,7 +109,8 @@ export function createFileMatcher(
                     failed = true;
                 }
             );
-            made.post({ kind: 'names', answer });
+            if (early.length > 0) made.post({ kind: 'more', roots: early });
+            early = [];
             if (wanted !== null) made.post({ kind: 'query', id: newest, query: wanted });
         },
         () => {
@@ -99,7 +119,24 @@ export function createFileMatcher(
     );
 
     return {
-        summary: fileSummary(answer),
+        summary: () => ({ count, roots: rootCount, partial }),
+        listing: () => listing,
+        add(part) {
+            if (ended || part.paths.length === 0) return;
+            count += part.paths.length;
+            named.add(part.root);
+            rootCount = named.size;
+            if (port === null) {
+                early.push(part);
+                return;
+            }
+            port.post({ kind: 'more', roots: [part] });
+            askAgain();
+        },
+        done(roots) {
+            listing = false;
+            partial = roots;
+        },
         rows: () => rows,
         answered: () => answered,
         failed: () => failed,

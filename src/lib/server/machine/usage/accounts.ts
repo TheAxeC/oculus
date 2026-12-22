@@ -14,7 +14,6 @@ import {
     readFileSync,
     readdirSync,
     readSync,
-    realpathSync,
     statSync
 } from 'node:fs';
 import { homedir } from 'node:os';
@@ -30,6 +29,7 @@ import type {
 import { hubMark } from '../../../data/accounts/connect.ts';
 import { isMap } from '../../../data/helpers/guards.ts';
 import { mapShape } from '../../../data/shapes/shapes.ts';
+import { claudeAccountFile } from '../../transcripts/account-file.ts';
 import { codexRollouts } from '../../transcripts/stores.ts';
 import { USAGE_PREFIX } from '../../transcripts/names.ts';
 
@@ -88,23 +88,6 @@ function unixSeconds(value: string): number | null {
 
 function tierLabel(tier: string, tiers: UsageTiers): string {
     return tiers[tier] ?? tier;
-}
-
-/**
- * Whether a folder is Claude Code's default one, whose account file sits beside it in the home
- * folder.
- */
-export function isDefaultClaudeDir(dir: string): boolean {
-    try {
-        return realpathSync(dir) === realpathSync(join(homedir(), '.claude'));
-    } catch {
-        // An unresolved folder has no established home-folder identity.
-        return false;
-    }
-}
-
-export function claudeAccountFile(dir: string): string {
-    return isDefaultClaudeDir(dir) ? join(homedir(), '.claude.json') : join(dir, '.claude.json');
 }
 
 /** The five fields of `oauthAccount` this module reads; nothing else of the account is. */

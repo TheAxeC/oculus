@@ -27,7 +27,7 @@ import type { AgentAccount } from '../../../data/model/index.ts';
 import { usageAccountLabel, type LocalConfig } from '../../../data/sources/config.ts';
 import { words } from '../../core/words.ts';
 import { accountEnv, agentAccounts } from '../../machine/pty/start/compose.ts';
-import { allowedRoots, MAX_OUTPUT, type GitAt, type Outcome } from '../git-write.ts';
+import { allowedRoots, type GitAt, type Outcome } from '../git-write.ts';
 import { commitDiff } from '../git-diffs.ts';
 
 /** Milliseconds the CLI is given to answer. */
@@ -157,7 +157,7 @@ function run(
             {
                 encoding: 'utf8',
                 timeout: TIMEOUT_MS,
-                maxBuffer: MAX_OUTPUT,
+                maxBuffer: Number.POSITIVE_INFINITY,
                 env: { ...process.env, ...env }
             },
             (error, stdout, stderr) => {
@@ -166,7 +166,7 @@ function run(
                     settle({
                         ok: false,
                         output: '',
-                        error: first.slice(0, 200) || words(text, 'server.git.claude_failed')
+                        error: first || words(text, 'server.git.claude_failed')
                     });
                     return;
                 }

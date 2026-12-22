@@ -25,11 +25,10 @@
     // its path unfolded, so an entry added past the fifth does not fold the editor being typed in;
     // an edit under a query keeps the fold kept for an empty search as it was.
     //
-    // While a query with plain words stands the entries it is found in are drawn, at most
-    // SEARCH_DRAWN of the row (state/system/config/view/matches.ts), read from the draft, so what a
-    // part finds is what it draws, and a line under the list says how many more match. An entry
-    // edited in a list so filtered stays drawn while the query stands, even when it stops matching;
-    // that set is this editor's own state and goes when the query's words change.
+    // While a query with plain words stands every entry it is found in is drawn
+    // (state/system/config/view/matches.ts), read from the draft, so what a part finds is what it
+    // draws. An entry edited in a list so filtered stays drawn while the query stands, even when it
+    // stops matching; that set is this editor's own state and goes when the query's words change.
     //
     // A row draws its picks only while the search keeps it (`kept`) and it stands at what the list
     // shows or just past it (`near`), since one letter is found in hundreds of entries across the
@@ -38,7 +37,7 @@
     // ends a row's picks wherever it stands.
 
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
-    import { plural, t } from '$lib/state/shared/words/text';
+    import { t } from '$lib/state/shared/words/text';
     import {
         applyEdit,
         draftOf,
@@ -227,11 +226,6 @@
                 {discards}
                 onedit={edit}
             />
-            {#if search !== null && search.more > 0}
-                <p class="more" data-search-more>
-                    {plural('settings.fold_more', search.more, search.more)}
-                </p>
-            {/if}
         </Fold>
         {#if problems.length > 0}
             <ul class="problems">
@@ -285,13 +279,11 @@
 
     .problem,
     .empty,
-    .more,
     .done {
         margin: 0;
     }
 
     .empty,
-    .more,
     .done {
         color: var(--muted-txt, var(--muted));
         font-size: var(--fs-md);

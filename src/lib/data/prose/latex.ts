@@ -194,15 +194,26 @@ const MAGIC = /^\s*!\s*(?:TEX|LW)\s+([A-Za-z][\w-]*)\s*=\s*(.*?)\s*$/i;
 const HEAD_LINE = /^\s*(%.*)?$/;
 
 /**
- * The magic comments of a file's leading comment block, by lower-cased key. The block is the lines
- * before the first line that is neither blank nor a comment; a comment after code is not read. The
- * value is trimmed, and the first comment naming a key wins.
+ * The leading comment block of a file, from its lines: the ones before the first line that is
+ * neither blank nor a comment. No line after that one is asked for.
+ */
+export function leadingComments(lines: Iterable<string>): string {
+    const block: string[] = [];
+    for (const line of lines) {
+        const bare = line.endsWith('\r') ? line.slice(0, -1) : line;
+        if (!HEAD_LINE.test(bare)) break;
+        block.push(bare);
+    }
+    return block.join('\n');
+}
+
+/**
+ * The magic comments of a file's leading comment block, by lower-cased key; a comment after code
+ * is not read. The value is trimmed, and the first comment naming a key wins.
  */
 export function magicCommentsWith(parse: Parse, text: string): ReadonlyMap<string, string> {
     const found = new Map<string, string>();
-    const lines = text.split(/\r?\n/);
-    const end = lines.findIndex((line) => !HEAD_LINE.test(line));
-    const block = lines.slice(0, end < 0 ? lines.length : end).join('\n');
+    const block = leadingComments(text.split('\n'));
     if (!block.includes('%')) return found;
     try {
         const ast = parse(block, { enableComment: true });

@@ -4,8 +4,8 @@
 //
 // An include is resolved from the folder of the main file, which is where LaTeX runs, with `.tex`
 // added when the name has no extension. Each file is read once, so an include of a file already
-// read, itself among them, stops there. A file that is missing or outside the root is left out. A
-// file past the size limit, or one that cannot be read, is named in `unread` and read no further.
+// read, itself among them, stops there. A file that is missing or outside the root is left out.
+// Every file is read whole; one that cannot be read is named in `unread` and read no further.
 // A file the parser refuses is named in `partial`: its sectioning commands are listed from the line
 // scan the reader falls back to, and its includes are not followed, so the sections of the files
 // it includes are unknown rather than absent.
@@ -22,7 +22,7 @@ import {
 } from '../../../data/prose/latex.ts';
 import { inside, realPath } from '../../core/paths.ts';
 import { isFile } from '../latex.ts';
-import { readBounded, readTex } from './reader.ts';
+import { readTex, readText } from './reader.ts';
 
 /** One section of the outline: its level, title, the file it is in and its line. */
 export type OutlineEntry = { level: number; title: string; file: string; line: number };
@@ -35,7 +35,7 @@ type FloatEntry = Float & { file: string; number: string };
 
 /**
  * The outline of a main file: its sections, labels and floats, the files read only in part (the
- * parser refused them) and the files not read at all (too large or unreadable).
+ * parser refused them) and the files not read at all (unreadable).
  */
 export type Outline = {
     sections: OutlineEntry[];
@@ -58,29 +58,27 @@ function inOrder(sections: Section[], includes: Include[]): (Section | Include)[
     return kept.sort((left, right) => left.line - right.line);
 }
 
-/** How deep an `.aux` file's own inputs are followed. */
-const AUX_DEPTH = 8;
-
 /**
  * The numbers the build gave the document's labels, from its `.aux` file and the ones that file
- * reads in turn (a `\include` writes one each). Every file is read once, none outside the folder
- * of the first or beyond the size limit; none at all gives no numbers.
+ * reads in turn (a `\include` writes one each), however deep. Every file is read once and whole,
+ * which ends files that read each other, and none outside the folder of the first; none at all
+ * gives no numbers.
  */
 function numbersFrom(aux: string): Map<string, string> {
     const numbers = new Map<string, string>();
     const seen = new Set<string>();
-    const read = (file: string, depth: number): void => {
-        if (seen.has(file) || depth > AUX_DEPTH) return;
+    /** The files still to read, the next one last. */
+    const left = [aux];
+    for (let file = left.pop(); file !== undefined; file = left.pop()) {
+        if (seen.has(file)) continue;
         seen.add(file);
-        const text = readBounded(file);
-        if (text === null) return;
+        const text = readText(file);
+        if (text === null) continue;
         for (const [name, number] of numbersOf(text)) numbers.set(name, number);
-        for (const input of auxInputs(text)) {
-            const next = resolve(dirname(file), input);
-            if (inside(next, dirname(aux))) read(next, depth + 1);
-        }
-    };
-    read(aux, 0);
+        const folder = dirname(file);
+        const inputs = auxInputs(text).map((input) => resolve(folder, input));
+        left.push(...inputs.filter((next) => inside(next, dirname(aux))).reverse());
+    }
     return numbers;
 }
 
@@ -108,7 +106,7 @@ export function outlineOf(
     const visit = (file: string): void => {
         if (seen.has(file)) return;
         seen.add(file);
-        const text = readBounded(file);
+        const text = readText(file);
         if (text === null) {
             unread.push(name(file));
             return;

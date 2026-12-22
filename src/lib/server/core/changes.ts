@@ -12,7 +12,7 @@
 // puts back while the file still holds the lines the write left.
 //
 // The log is this machine's and not the researcher's data: git already holds the hub's history, and
-// what this answers is what oculus did here. It lives beside the other files under ~/.oculus, or
+// what this answers is what Oculus did here. It lives beside the other files under ~/.oculus, or
 // wherever local.yml's `changes` key puts it.
 //
 // An append goes behind the process's write chain, the one the file browser's writes use, so two
@@ -29,16 +29,21 @@
 // A last line cut off by an interrupted write is closed with a newline before the next record, so
 // that record is read back.
 //
+// Every change stays, so the log grows without end, and nothing here deletes a line or a file of
+// kept values. An append, a page, the look-up of one change and the records of its act read the log
+// from its end (`linesBack`), no further than they need, so none of them costs more for a longer
+// log; `writtenWith`, whose question is about the whole log, reads all of it.
+//
 // A record whose values are too large for a line (an app's store) holds their byte sizes as
 // `before` and `after` and hands the values themselves as `kept`. Append writes `kept` to
-// `<undoDir>/<at>.json`, never to the log, and deletes that file when the record leaves the window
-// the log keeps.
+// `<undoDir>/<at>.json`, never to the log.
 
 import { json } from '@sveltejs/kit';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
+import { linesBack } from './files/lines-back.ts';
 import { chained, writeTextAtomic } from './json.ts';
 import type { FsWrites } from './json.ts';
 import type { Hub } from './channels.ts';
@@ -155,10 +160,9 @@ export type Change = ChangeRecord & {
     undoes?: string;
 };
 
-/** Where the log is, how much of it is kept, and the chain an append waits behind. */
+/** Where the log is and the chain an append waits behind. */
 export type ChangeLog = {
     file: string;
-    keep: number;
     writes: FsWrites;
     /** The folder the values of a record's `kept` are written to, one `<at>.json` each. */
     undoDir?: string;
@@ -224,29 +228,9 @@ export function keptValues(log: ChangeLog, at: string): { before: unknown; after
     }
 }
 
-/** The text of the log, or the empty string for a file that is not there yet or cannot be read. */
-function textOf(file: string): string {
-    if (!existsSync(file)) return '';
-    try {
-        return readFileSync(file, 'utf8');
-    } catch {
-        return '';
-    }
-}
-
-/** The lines of a log's text, blank ones dropped. */
-function linesIn(text: string): string[] {
-    return text.split('\n').filter((one) => one.trim() !== '');
-}
-
-/** The lines of the log, blank ones dropped. A file that is not there yet holds none. */
-function linesOf(file: string): string[] {
-    return linesIn(textOf(file));
-}
-
 /**
  * The four fields a line must carry to be a change. Any other field, and any of the rest of a
- * `Change`, is read as the line holds it: a line oculus did not write may lack them.
+ * `Change`, is read as the line holds it: a line Oculus did not write may lack them.
  */
 const changeLineShape = z.looseObject({
     at: z.string(),
@@ -270,43 +254,44 @@ function parseLine(line: string): Change | null {
     return changeLineShape.safeParse(parsed).success ? (parsed as Change) : null;
 }
 
-/** Every change the file holds, oldest first. */
-function allOf(log: ChangeLog): Change[] {
-    return linesOf(log.file).flatMap((line) => {
-        const one = parseLine(line);
-        return one === null ? [] : [one];
-    });
+/**
+ * The changes the file holds, newest first, read from its end as the caller asks for them. A line
+ * that is no change is passed over.
+ */
+function* newestFirst(log: ChangeLog): Generator<Change, void> {
+    for (const line of linesBack(log.file)) {
+        const one = line.trim() === '' ? null : parseLine(line);
+        if (one !== null) yield one;
+    }
 }
 
 /**
  * One page of the log, newest first. `before` walks back: it is the `at` of the oldest row a page
- * already shows, and the answer is the page before that one.
- *
- * The page is PAGE rows whatever the cap is. `keep` bounds the file and not the read: the file
- * holds up to twice it, and a page cut to the cap would leave the rows past it unreachable.
+ * already shows, and the answer is the page before that one, down to the first change of the file.
  */
 export function readChanges(log: ChangeLog, before?: string): Change[] {
-    const rows = allOf(log).reverse();
-    const older =
-        before === undefined || before === '' ? rows : rows.filter((one) => one.at < before);
-    return older.slice(0, PAGE);
+    const rows: Change[] = [];
+    for (const one of newestFirst(log)) {
+        if (before !== undefined && before !== '' && one.at >= before) continue;
+        rows.push(one);
+        if (rows.length === PAGE) break;
+    }
+    return rows;
 }
 
-/** The change one moment names, or undefined when the log no longer holds it. */
+/** The change one moment names, or undefined when the log holds none. */
 export function changeAt(log: ChangeLog, at: string): Change | undefined {
-    return allOf(log).find((one) => one.at === at);
+    for (const one of newestFirst(log)) if (one.at === at) return one;
+    return undefined;
 }
 
 /**
- * The changes one write made, the one given included: those of the log of the same kind and key
- * that took back the same change (or none). A write that changes several files files each under one
- * key, so taking one back can take the others back with it. The log prunes whole acts of that
- * kind, so every record of a kept act is among them.
+ * The changes one write made, the one given included, in the order they were written: those of the
+ * log of the same kind and key that took back the same change (or none). A write that changes
+ * several files files each under one key, so taking one back can take the others back with it.
  */
 export function writtenWith(log: ChangeLog, change: Change): Change[] {
-    return allOf(log).filter(
-        (one) => one.kind === change.kind && one.key === change.key && one.undoes === change.undoes
-    );
+    return [...newestFirst(log)].filter((one) => oneAct(one, change)).reverse();
 }
 
 /** Whether two lines are records of one act: the same kind and key, taking back the same change. */
@@ -315,78 +300,50 @@ function oneAct(left: Change, right: Change): boolean {
 }
 
 /**
- * The records of the one write `change` is a record of, in the order they were written: the run
- * of lines around it of its kind and key that took back the same change, which one write appends
+ * The records of the one write `change` is a record of, in the order they were written: the run of
+ * lines around it of its kind and key that took back the same change, which one write appends
  * together. Two writes of one kind and key are told apart by a line of another write between them.
  */
 export function actWith(log: ChangeLog, change: Change): Change[] {
-    const all = allOf(log);
-    const at = all.findIndex((one) => one.at === change.at);
-    if (at < 0) return [change];
-    let first = at;
-    while (first > 0 && oneAct(all[first - 1], change)) first -= 1;
-    let last = at;
-    while (last + 1 < all.length && oneAct(all[last + 1], change)) last += 1;
-    return all.slice(first, last + 1);
+    /** The run of the act's lines being read, newest first, and whether it holds the change. */
+    let run: Change[] = [];
+    let found = false;
+    for (const one of newestFirst(log)) {
+        if (oneAct(one, change)) {
+            run.push(one);
+            found ||= one.at === change.at;
+        } else if (found) {
+            break;
+        } else {
+            run = [];
+        }
+    }
+    return found ? run.reverse() : [change];
 }
 
-/** The time of the last line, as milliseconds, or zero when the file holds none. */
-function lastMoment(lines: string[]): number {
-    for (let at = lines.length - 1; at >= 0; at -= 1) {
-        const one = parseLine(lines[at]);
-        if (one === null) continue;
+/** The time of the newest change of the log, as milliseconds, or zero when it holds none. */
+function lastMoment(log: ChangeLog): number {
+    for (const one of newestFirst(log)) {
         const moment = Date.parse(one.at);
         return Number.isFinite(moment) ? moment : 0;
     }
     return 0;
 }
 
-/**
- * The kinds whose records of one write share a key and are taken back together: the acts on a
- * deck's files, and the writes that move a record between a row and a folder of its own
- * (server/edit/records/records.ts). A new entry in a folder is of the kind `new-entry`, whose
- * other writes are one record each, so its acts are kept whole as well.
- */
-const ACT_KINDS: readonly string[] = [
-    'deck-edit',
-    'new-entry',
-    'make-folder',
-    'attach-folder',
-    'detach-folder'
-];
-
-/**
- * Where a cut of the lines at `cut` keeps whole acts: the cut itself, or the first line of the act
- * it falls inside. An act is the run of lines of one kind of `ACT_KINDS` with one key and
- * `undoes`, as `actWith` takes it, so a kept act is never missing its first records.
- */
-function actStart(lines: string[], cut: number): number {
-    let at = Math.max(0, cut);
-    while (at > 0 && at < lines.length) {
-        const before = parseLine(lines[at - 1]);
-        const after = parseLine(lines[at]);
-        const inside =
-            before !== null &&
-            after !== null &&
-            ACT_KINDS.includes(before.kind) &&
-            oneAct(before, after);
-        if (!inside) break;
-        at -= 1;
-    }
-    return at;
+/** Whether the log ends inside a line, as an interrupted write leaves it. */
+function cutOff(log: ChangeLog): boolean {
+    for (const line of linesBack(log.file)) return line !== '';
+    return false;
 }
 
 /**
  * Append the records of one write, behind the chain, and answer the moment of the last one. The
  * stamp rises past the last line's, so two records of one request and two requests in one
- * millisecond each get their own moment; the file is rewritten to `keep` lines once it has grown
- * past twice that, so a rewrite is rare and the read never walks an unbounded file.
+ * millisecond each get their own moment.
  */
 function append(log: ChangeLog, kind: string, records: ChangeRecord[], undoes?: string): string {
-    const text = textOf(log.file);
-    const lines = linesIn(text);
-    const closing = text !== '' && !text.endsWith('\n') ? '\n' : '';
-    let moment = Math.max(Date.now(), lastMoment(lines) + 1);
+    const closing = cutOff(log) ? '\n' : '';
+    let moment = Math.max(Date.now(), lastMoment(log) + 1);
     const written = records.map((record) => {
         const { kept, ...line } = record;
         const one: Change = {
@@ -401,21 +358,7 @@ function append(log: ChangeLog, kind: string, records: ChangeRecord[], undoes?: 
         return JSON.stringify(one);
     });
     mkdirSync(dirname(log.file), { recursive: true });
-    if (lines.length + written.length > log.keep * 2) {
-        const all = [...lines, ...written];
-        const kept = all.slice(actStart(all, all.length - log.keep));
-        for (const gone of all.slice(0, all.length - kept.length)) {
-            const old = parseLine(gone);
-            const file = old === null || log.undoDir === undefined ? null : keptFile(log, old.at);
-            if (file !== null) rmSync(file, { force: true });
-        }
-        writeTextAtomic(log.file, `${kept.join('\n')}\n`, MODE);
-    } else {
-        appendFileSync(log.file, `${closing}${written.join('\n')}\n`, {
-            encoding: 'utf8',
-            mode: MODE
-        });
-    }
+    appendFileSync(log.file, `${closing}${written.join('\n')}\n`, { encoding: 'utf8', mode: MODE });
     return new Date(moment - 1).toISOString();
 }
 

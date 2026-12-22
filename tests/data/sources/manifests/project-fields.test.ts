@@ -1,6 +1,6 @@
 // Layer 1, data tests, under G168. The fields a hub's projects file adds to the project form under
 // its `schema:`, read and checked as every collection file's `schema:` is (`mergedSchemaRows` and
-// the schema run): each row's field is drawn in the form of that hub's projects after oculus's
+// the schema run): each row's field is drawn in the form of that hub's projects after Oculus's
 // fields of its section, and is a known key of that hub's project.yml files and of no other hub's;
 // a row restating a shipped field or an earlier row is a finding on the projects file and is left
 // out; a type no widget is, a key a row may not hold (`from`) and a `foreign_key` naming no
@@ -21,10 +21,10 @@ import { formFields } from '../../../../src/lib/state/forms/schema.ts';
 import { buildOneHub } from '../../../fixtures/hubs/hub-build.ts';
 import { it, plantScratch } from '../../../fixtures/scratch.ts';
 
-/** oculus's own merged values, with no hub. */
+/** Oculus's own merged values, with no hub. */
 const OCULUS = loadConfig(engineDir()).config;
 
-/** The projects file of a hub, at the path oculus's collections list gives it. */
+/** The projects file of a hub, at the path Oculus's collections list gives it. */
 const PROJECTS_FILE = '.oculus/data/projects/projects.yml';
 
 /** A text field `grant_id` added to the Core section. */
@@ -53,7 +53,7 @@ function configOf(hub: string): ReturnType<typeof portfolioConfigFrom> {
 }
 
 /**
- * The fields the form of a planted hub's projects draws beyond oculus's, in the form's order, the
+ * The fields the form of a planted hub's projects draws beyond Oculus's, in the form's order, the
  * rows of its projects file as written, and the findings on that file as `key | message`.
  */
 function rowsOf(
@@ -86,7 +86,7 @@ function manifestSaid(rows: readonly string[], manifest: string, key: string): s
 }
 
 describe("the fields a hub's projects file adds to the project form (G168)", () => {
-    it("draws the added field after oculus's fields of its section in that hub's form only", () => {
+    it("draws the added field after Oculus's fields of its section in that hub's form only", () => {
         const read = rowsOf([GRANT]);
         expect(read.said).toEqual([]);
         const own = formFields(OCULUS);
@@ -120,7 +120,7 @@ describe("the fields a hub's projects file adds to the project form (G168)", () 
             '  - { field: grant_id, label: Again, type: text, section: Core }'
         ]);
         expect(read.said).toEqual([
-            `schema[1] | title already in oculus's schema`,
+            `schema[1] | title already in Oculus's schema`,
             `schema[3].type | schema[3].type: slider not allowed`,
             `schema[4] | grant_id added twice`
         ]);

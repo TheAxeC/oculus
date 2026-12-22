@@ -88,16 +88,20 @@ export function textParts(result: Result | undefined, text: string): TextPart[] 
     return parts.length === 0 ? [{ text, hit: false }] : parts;
 }
 
-/** One row an index search found: the key it matched first, and that key's text in runs. */
-type FuzzyHit<T> = { row: T; key: number; parts: TextPart[] };
+/**
+ * One row an index search found: the key it matched first, how well, and that key's text in runs.
+ */
+type FuzzyHit<T> = { row: T; key: number; score: number; parts: TextPart[] };
 
 /** Rows prepared once for repeated searches. */
 export type FuzzyIndex<T> = {
     /**
-     * The best `limit` rows every word of the query matches. Rows that match the first key come
-     * first, best score first, then rows that match only the second, and so on.
+     * Every row every word of the query matches. Rows that match the first key come first, best
+     * score first and rows of the same score in the order they were given, then rows that match
+     * only the second, and so on. A score depends on the row and the query alone, so the hits of
+     * two indexes can be ranked together.
      */
-    search: (query: string, limit: number) => FuzzyHit<T>[];
+    search: (query: string) => FuzzyHit<T>[];
 };
 
 /** A text cut into the runs of the letters at these places and the runs between them. */
@@ -127,30 +131,33 @@ export function fuzzyIndex<T>(
     keys: readonly ((row: T) => string)[],
     threshold = 0
 ): FuzzyIndex<T> {
-    const snapshots = keys.map((key) => fuzzysort.snapshot(rows, { key }));
+    const placed = rows.map((row, at) => ({ row, at }));
+    const snapshots = keys.map((key) =>
+        fuzzysort.snapshot(placed, { key: (one: { row: T; at: number }) => key(one.row) })
+    );
     for (const snapshot of snapshots) fuzzysort.go('a', snapshot, { limit: 1, threshold: 0 });
     return {
-        search(query, limit) {
+        search(query) {
             const wanted = query.trim();
-            if (wanted === '' || limit < 1) return [];
+            if (wanted === '') return [];
             const found: FuzzyHit<T>[] = [];
-            const listed = new Set<T>();
+            const listed = new Set<number>();
             for (const [key, snapshot] of snapshots.entries()) {
-                if (found.length >= limit) break;
-                // Rows listed under an earlier key come back here too, so the key is asked for as
-                // many as the caller wants, which leaves that many new ones whatever the repeats.
+                // A limit of 0 is fuzzysort's "every match"; a row listed under an earlier key
+                // comes back here too and is passed over. fuzzysort answers rows of one score in no
+                // set order, so they are put in the order they were given.
                 const results = fuzzysort.go(wanted, snapshot, {
-                    limit,
+                    limit: 0,
                     threshold: /\s/.test(wanted) ? threshold : 0
                 });
-                for (const result of results) {
-                    if (listed.has(result.obj) || found.length >= limit) continue;
-                    listed.add(result.obj);
-                    found.push({
-                        row: result.obj,
-                        key,
-                        parts: partsAt(keys[key](result.obj), result.indexes)
-                    });
+                const hits = results
+                    .map((result) => ({ result, score: result.score, at: result.obj.at }))
+                    .filter((hit) => !listed.has(hit.at))
+                    .sort((left, right) => right.score - left.score || left.at - right.at);
+                for (const { result, score, at } of hits) {
+                    listed.add(at);
+                    const { row } = result.obj;
+                    found.push({ row, key, score, parts: partsAt(keys[key](row), result.indexes) });
                 }
             }
             return found;

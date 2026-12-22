@@ -66,8 +66,6 @@ export function reasonOf(catalog: Record<string, string>, failure: CommentFailur
             return words(catalog, 'lint.writing_reason_grammar', failure.detail ?? '');
         case 'ended':
             return words(catalog, 'lint.writing_reason_ended');
-        case 'timeout':
-            return words(catalog, 'lint.writing_reason_timeout');
         case 'closed':
             return words(catalog, 'lint.writing_reason_closed');
         case 'stopped':

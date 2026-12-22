@@ -470,7 +470,7 @@ export default defineConfig(({ mode }) => {
             // A worktree is a whole checkout with its own tsconfig.json and .svelte-kit folders; a
             // file written or removed there would make the dev server reload the page or restart.
             // Two folders hold them in this checkout: `PLAN_WORKTREES`, where the plan's builders
-            // work (`worktree_root` of .agents/plan.yaml), and the folder oculus's
+            // work (`worktree_root` of .agents/plan.yaml), and the folder Oculus's
             // `git.worktrees_dir` names, where the composer makes them. A function matches the
             // path as it is, where a glob string would read a bracket or a star in the checkout's
             // path as a pattern.

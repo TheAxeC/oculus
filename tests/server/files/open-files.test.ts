@@ -9,19 +9,16 @@
 import { createHash } from 'node:crypto';
 import {
     appendFileSync,
-    chmodSync,
     mkdirSync,
     readFileSync,
     realpathSync,
     rmSync,
     symlinkSync,
-    truncateSync,
     writeFileSync
 } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { Hub, type Sink } from '../../../src/lib/server/core/channels.ts';
-import { TEXT_LIMIT } from '../../../src/lib/data/file-ops.ts';
 import type { Root } from '../../../src/lib/server/files/files.ts';
 import { createOpenFiles } from '../../../src/lib/server/files/fs/open-files.ts';
 import { withLocalRoot } from '../../../src/lib/server/files/source/local-root.ts';
@@ -31,10 +28,6 @@ import { it, scratchDir } from '../../fixtures/scratch.ts';
 
 /** The paths the server read the bytes of, recorded by the reader the test hands it. */
 const read = { paths: [] as string[] };
-
-/** The bounds of the poll: names one socket may hold, and files polled over the whole server. */
-const PER_SOCKET = 200;
-const PER_SERVER = 1000;
 
 const hashOf = (content: string): string => createHash('sha256').update(content).digest('hex');
 
@@ -89,12 +82,10 @@ type Step =
           latest: string;
           payload?: { hash: string | null; served: boolean };
           version?: number;
-          /** The hash starts with this, as a `stat:` signature does. */
-          starts?: string;
       }
-    /** A file of the root over the read limit, which nobody may read. */
+    /** A file of the root of three megabytes of text. */
     | { big: string }
-    /** The big file grows, and nobody may read it again. */
+    /** The big file grows by four bytes. */
     | { grow: string }
     /** No file at all was read since the row began or since the last read step. */
     | { readNothing: true }
@@ -121,6 +112,9 @@ const OUT_OF_ROOTS = [
 ];
 
 const BIG = 'source:fixture/big.md';
+
+/** Three megabytes of text, which the poll reads and hashes whole. */
+const BIG_TEXT = 'b'.repeat(3 * 1024 * 1024);
 
 const rows: Row[] = [
     {
@@ -173,37 +167,34 @@ const rows: Row[] = [
         ]
     },
     {
-        title: 'publishes a stat signature for a file over the read limit that nobody may read, and a new one when it grows',
+        title: 'publishes the hash of the bytes of a file of three megabytes, and a new one when it grows',
         steps: [
             { big: 'big.md' },
             { subscribe: [BIG], refused: [] },
             { tick: true },
-            { latest: BIG, starts: 'stat:', version: 1 },
+            { latest: BIG, payload: { hash: hashOf(BIG_TEXT), served: true }, version: 1 },
             { grow: 'big.md' },
             { tick: true },
-            { latest: BIG, starts: 'stat:', version: 2 },
-            { readNothing: true }
+            {
+                latest: BIG,
+                payload: { hash: hashOf(`${BIG_TEXT}more`), served: true },
+                version: 2
+            },
+            { readSomeOf: 'big.md' }
         ]
     },
     {
-        title: 'polls 200 names for one socket and 1,000 over the server, and no more',
+        title: 'polls every name a socket holds, past 200 for one socket and 1,000 over the server',
         steps: [
-            {
-                subscribe: names('n', PER_SOCKET + 1),
-                as: 's0',
-                refused: [names('n', PER_SOCKET + 1)[PER_SOCKET]]
-            },
-            ...Array.from({ length: PER_SERVER / PER_SOCKET - 1 }, (_, at): Step => ({
-                subscribe: names(`s${String(at + 1)}-`, PER_SOCKET),
-                as: `s${String(at + 1)}`,
-                refused: []
-            })),
-            { due: PER_SERVER },
+            { subscribe: names('n', 1100), as: 's0', refused: [] },
+            { subscribe: names('m', 300), as: 's1', refused: [] },
+            { due: 1400 },
             {
                 subscribe: ['source:fixture/one-more.md'],
                 as: 'late',
-                refused: ['source:fixture/one-more.md']
-            }
+                refused: []
+            },
+            { due: 1401 }
         ]
     },
     {
@@ -276,23 +267,12 @@ describe('the open files', () => {
             } else if ('due' in step) {
                 expect(one.clock.due()).toBe(step.due);
             } else if ('big' in step) {
-                const file = join(one.rootDir, step.big);
-                writeFileSync(file, '');
-                truncateSync(file, TEXT_LIMIT + 1);
-                chmodSync(file, 0o000);
+                writeFileSync(join(one.rootDir, step.big), BIG_TEXT);
             } else if ('grow' in step) {
-                const file = join(one.rootDir, step.grow);
-                chmodSync(file, 0o600);
-                appendFileSync(file, 'more');
-                chmodSync(file, 0o000);
+                appendFileSync(join(one.rootDir, step.grow), 'more');
             } else if ('latest' in step) {
                 const message = one.hub.latest(step.latest);
                 if ('payload' in step) expect(message?.payload).toEqual(step.payload);
-                if (step.starts !== undefined) {
-                    expect((message?.payload as { hash: string }).hash).toMatch(
-                        new RegExp(`^${step.starts}`)
-                    );
-                }
                 if (step.version !== undefined) expect(message?.version).toBe(step.version);
             } else if ('readNothing' in step) {
                 expect(read.paths).toEqual([]);

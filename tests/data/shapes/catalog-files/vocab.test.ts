@@ -1,5 +1,5 @@
 // Layer 1, data tests. The words of config/catalogs/vocab.yml past the shape of each file, as a
-// hub's `.oculus/config.yml` lays them over oculus's: a single-use flag carried by two words, a row
+// hub's `.oculus/config.yml` lays them over Oculus's: a single-use flag carried by two words, a row
 // of `focus_clusters` the shape refuses or whose words the text catalog lacks, a Focus lane naming
 // no cluster or one no readable row has, and a lane's `move_writes` naming a word the lane does not
 // list or the field of the other kind of lane. In the describe of the primary hub, each finding
@@ -7,7 +7,7 @@
 // readers give no word for a flag two words carry. The hub's file is given as text, so no file is
 // read for it, save in the describe of a hub that is not the primary, which plants that hub's file
 // on disk and reads it as the build does: every finding of such a hub names its settings file, one
-// on a lane of oculus's that the hub's clusters leave out included, and the hub's whole list of
+// on a lane of Oculus's that the hub's clusters leave out included, and the hub's whole list of
 // findings is compared in order.
 
 import { join } from 'node:path';
@@ -30,7 +30,7 @@ import {
 } from '../../sources/config/layers/layers-fixture.ts';
 import { it, plantScratch } from '../../../fixtures/scratch.ts';
 
-/** Oculus's own vocabulary file, where a finding on a value of oculus's is filed. */
+/** Oculus's own vocabulary file, where a finding on a value of Oculus's is filed. */
 const OCULUS_VOCAB = `${engineDir()}/config/catalogs/vocab.yml`;
 
 /** The findings of the merge and of the config's readers over a hub file holding `text`. */
@@ -44,7 +44,7 @@ function cluster(key: string, words: string): string {
     return `{ key: ${key}, ${words}muted: false, layout: columns }`;
 }
 
-/** oculus's five clusters as a hub file writes them, `incubate` given `words` for its label. */
+/** Oculus's five clusters as a hub file writes them, `incubate` given `words` for its label. */
 function clustersWith(words: string): string {
     return [
         'focus_clusters:',
@@ -63,7 +63,7 @@ function laneWith(fields: string): string {
 }
 
 describe("the vocabulary's words past its shape", () => {
-    it('reads oculus alone with no finding of the vocabulary', () => {
+    it('reads Oculus alone with no finding of the vocabulary', () => {
         const findings = vocabFindings(OCULUS, () => 'vocab.yml', textCatalog(OCULUS));
         expect(findings).toEqual([]);
     });
@@ -131,7 +131,7 @@ describe("the vocabulary's words past its shape", () => {
         ]);
     });
 
-    it("words each lane of a cluster whose row does not read, and of oculus's clusters the hub's list leaves out", () => {
+    it("words each lane of a cluster whose row does not read, and of Oculus's clusters the hub's list leaves out", () => {
         const text =
             'focus_clusters: [ { key: now, label: focus.cluster_now, muted: false, layout: grid } ]\n';
         const lanes = [
@@ -283,7 +283,7 @@ describe("the vocabulary's words past its shape", () => {
         expect(appliedWord(read.config)).toBe('');
     });
 
-    it("files a flag carried by a word of oculus's file and one of a hub's in the hub's file", () => {
+    it("files a flag carried by a word of Oculus's file and one of a hub's in the hub's file", () => {
         const read = withHub(
             'stages: { scoping: { label: Scoping, idea: true, new_idea: true } }\n'
         );
@@ -295,13 +295,13 @@ describe("the vocabulary's words past its shape", () => {
     });
 });
 
-/** A hub file whose tier `personal` carries `default` beside oculus's `research`. */
+/** A hub file whose tier `personal` carries `default` beside Oculus's `research`. */
 const TIERS = 'tiers: { personal: { label: Personal, default: true } }\n';
 
 /** The finding of the two tiers carrying `default`, as its key and sentence. */
 const TIERS_SAID: [string, string] = ['tiers.personal', 'default on more than one word'];
 
-/** The lanes of oculus's whose cluster a hub's list holding only `now` leaves out, by index. */
+/** The lanes of Oculus's whose cluster a hub's list holding only `now` leaves out, by index. */
 const LEFT_OUT = [
     ['review', 'parked'],
     ['blocked', 'parked'],
@@ -353,7 +353,7 @@ const OTHER_HUB_ROWS: OtherHubRow[] = [
         [['focus_lanes[0].move_writes', 'lane s: move_writes nosuch not in stages']]
     ],
     [
-        "a cluster whose label names no catalog word, the list leaving oculus's other clusters out",
+        "a cluster whose label names no catalog word, the list leaving Oculus's other clusters out",
         `focus_clusters: [ ${cluster('now', 'label: nosuch.word, ')} ]\n`,
         [['focus_clusters[0].label', 'cluster now label: no word nosuch.word'], ...LEFT_OUT]
     ],

@@ -74,6 +74,12 @@
     // writes the ask into this instance's state; shared/explorer/tree/ShowPath.svelte reads the
     // folders on the way, opens them, selects the path (or the nearest folder of it that is there,
     // and says so) and scrolls it into view.
+    //
+    // Files dragged in from Finder and dropped anywhere on the view are the view's (Pane's
+    // `takesDrop`), so the pane under it opens none of them as a tab: a folder row uploads them
+    // into its folder, the workspace header into the top of the last folder, and a section that is
+    // no folder (Open Editors and the others) or the space around them does nothing and says
+    // nothing.
 
     import { untrack } from 'svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
@@ -414,7 +420,7 @@
     {/if}
 {/snippet}
 
-<Pane title={t('views.files')} toolbar={tools} {bar} tinted>
+<Pane title={t('views.files')} toolbar={tools} {bar} tinted takesDrop>
     <!-- Escape bubbles up from the tree and the sections; the view only reads what they left. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="files" data-instance={instance.id} onkeydown={escaped}>

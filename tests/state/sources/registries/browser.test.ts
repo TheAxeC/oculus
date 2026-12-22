@@ -179,6 +179,18 @@ describe('the journal browser', () => {
         expect(READER_AGENT).toMatch(/^oculus\/\d+\.\d+\.\d+/);
     });
 
+    it('sends words of 1500 characters and a filter value of 300 as they are', async () => {
+        const { sent, ask } = routeOf(() => WORDS_PAGE);
+        const words = 'w'.repeat(1500);
+        const value = 'g'.repeat(300);
+        await ask(searchUrl({ ...SEARCH, words, value }));
+        const asked = sent.map(({ url }) => [
+            url.searchParams.get('title'),
+            url.searchParams.get('wq_val')
+        ]);
+        expect(asked).toEqual([[words, value]]);
+    });
+
     it('reads each hit of the recorded page: title, ISSNs, publisher, fee and open-access status', async () => {
         const { ask } = routeOf(() => WORDS_PAGE);
         const read = browserRead(await ask(searchUrl(SEARCH)));

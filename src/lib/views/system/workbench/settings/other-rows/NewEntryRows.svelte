@@ -3,7 +3,7 @@
     // section New entries: one line per collection the hub lists, its feeds left out, and for the
     // projects one per tier ("Projects, research"), each with its name, its Folder (the workspace
     // folder, the one holding the hub first, and the path inside it, as every place is named; a
-    // line oculus's defaults set shows the hub's own folder that way), in the app Choose, which
+    // line Oculus's defaults set shows the hub's own folder that way), in the app Choose, which
     // opens the panel of POST /api/folders/pick at the line's folder as a place row's Choose does
     // (editors/PlaceControl.svelte), a pick outside every folder of the workspace filling in
     // nothing and saying so under the line until the line's place changes, and the box "Give it a

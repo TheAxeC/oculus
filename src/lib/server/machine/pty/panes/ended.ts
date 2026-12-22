@@ -1,12 +1,12 @@
 // Layer 2, server. The task terminals whose line has ended, held in memory by the server that
 // started them. tmux holds a task's pane once its line ends (`remain-on-exit`, panes/task-mark.ts)
-// only until that server lists it: the server then reads the pane's output (the last OUTPUT_BYTES
-// of its scrollback and screen), its listed record and what a run again needs (the line the pane
-// was started with, its folder and the task's placeholder values), keeps them here and ends the
-// tmux session. From then on the record is listed from here, with its status, until its tab is
-// closed; nothing here outlives the server, so after a restart the record is gone.
+// only until that server lists it: the server then reads the pane's output (its whole scrollback
+// and screen), its listed record and what a run again needs (the line the pane was started with,
+// its folder and the task's placeholder values), keeps them here and ends the tmux session. From
+// then on the record is listed from here, with its status, until its tab is closed; nothing here
+// outlives the server, so after a restart the record is gone.
 //
-// A server ends only a session whose task mark names it, that oculus minted and whose line has
+// A server ends only a session whose task mark names it, that Oculus minted and whose line has
 // ended, and only while its pane is the one the list saw: the end and a run again of one id take
 // turns, the end reads the pane again in its turn, and tmux kills the session only while that pane
 // is still dead and has the pid the end read, so a session started again after the list was read,
@@ -36,7 +36,7 @@ export type StreamTerminals = {
     has(id: string): boolean;
     onChange(listener: () => void): void;
     onOutput(listener: (id: string, bytes: Buffer) => void | Promise<void>): void;
-    /** The last bytes the terminal wrote, which the page's terminal is painted from. */
+    /** Every byte the terminal wrote, which the page's terminal is painted from. */
     replay(id: string): Buffer;
     input(id: string, bytes: Buffer): void;
     /** Give the terminal a size; true when that changed its size. */
@@ -52,9 +52,6 @@ export function heldTerminals(
 ): (id: string) => StreamTerminals | null {
     return (id) => (streams?.has(id) === true ? streams : ended.has(id) ? ended : null);
 }
-
-/** The most bytes of an ended task's output that are held. */
-const OUTPUT_BYTES = 1024 * 1024;
 
 /** An ended task as held: its record, its output and what a run again starts it with. */
 export type HeldTask = {
@@ -160,15 +157,10 @@ function taskEnv(text: string): Record<string, string> {
 
 /**
  * The output a pane held as the bytes a page is painted from: the blank rows under the last line
- * dropped, each line ended by CRLF as a screen is, and no more than the last OUTPUT_BYTES, cut at
- * the start of a line.
+ * dropped and each line ended by CRLF as a screen is.
  */
 function heldOutput(text: string): Buffer {
-    const bytes = Buffer.from(text.trimEnd().replaceAll('\n', '\r\n'), 'utf8');
-    if (bytes.length <= OUTPUT_BYTES) return bytes;
-    const tail = bytes.subarray(bytes.length - OUTPUT_BYTES);
-    const line = tail.indexOf('\n');
-    return line < 0 ? tail : tail.subarray(line + 1);
+    return Buffer.from(text.trimEnd().replaceAll('\n', '\r\n'), 'utf8');
 }
 
 /**
@@ -209,7 +201,7 @@ export class EndedTasks implements StreamTerminals {
     #screens = new Set<(id: string, terminal: Terminal | null) => void>();
     #closed = false;
 
-    /** `server` names this server in a task mark; the folder oculus runs from when absent. */
+    /** `server` names this server in a task mark; the folder Oculus runs from when absent. */
     constructor(server: string | undefined, run: (args: string[]) => Promise<string>) {
         this.server = server ?? engineDir();
         this.#run = run;
@@ -334,7 +326,7 @@ export class EndedTasks implements StreamTerminals {
 
     /**
      * Queue the end of each task of a list read whose line has ended, that this server started and
-     * that oculus minted. `text` is the list as tmux answered it (panes/listing.ts).
+     * that Oculus minted. `text` is the list as tmux answered it (panes/listing.ts).
      */
     endFrom(text: string): void {
         if (this.#closed) return;

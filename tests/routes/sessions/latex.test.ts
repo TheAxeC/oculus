@@ -46,7 +46,7 @@ function newBin(): string {
     return realpathSync(scratchDir('oculus-latex-bin-'));
 }
 
-/** oculus's own places, which every project of the case keeps. */
+/** Oculus's own places, which every project of the case keeps. */
 const PLACES = (() => {
     const config = loadConfig(engineDir()).config;
     const { docs, ...folders } = hubPlaces(portfolioConfigFrom(config).layout, config);

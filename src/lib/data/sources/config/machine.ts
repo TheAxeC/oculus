@@ -5,7 +5,7 @@
 // naming the later row, which is left out. The cluster accounts (`clusters`) are joined the same
 // way by the cluster they are for, the primary hub's rows first, so the primary's row of a cluster
 // is the one used and another hub's row of it is a problem. Every other key is one value per
-// oculus, read from the primary hub's file alone: a hub that is not the primary and sets such a key
+// Oculus, read from the primary hub's file alone: a hub that is not the primary and sets such a key
 // is a problem naming the hub and the key, and its value is not used. A workspace with no primary
 // holds the defaults. `commit_message_account` is read from the primary's file and checked against
 // the joined accounts: a label no `claude` row holds, compared reduced, is a problem naming the
@@ -127,7 +127,7 @@ function checkMessageAccount(config: LocalConfig, file: string, problems: Machin
 
 /**
  * Read the `.oculus/local.yml` of every hub in `hubs` (in the workspace's folder order) and join
- * them. `primary` is the key of the hub whose file gives the one-per-oculus keys, or null. Nothing
+ * them. `primary` is the key of the hub whose file gives the one-per-Oculus keys, or null. Nothing
  * throws, and an unknown key is warned of on stderr when `warn` is true.
  */
 export function readMachine(

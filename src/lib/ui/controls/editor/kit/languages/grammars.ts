@@ -1,5 +1,5 @@
 // Layer 3, primitive. The editor's languages: the Shiki grammar each of the highlighter's names is
-// coloured with. The editor takes oculus's name for a language, the one the status bar shows, the
+// coloured with. The editor takes Oculus's name for a language, the one the status bar shows, the
 // code window paints with and the map of config/defaults/sources.yml gives a file, and a model's
 // Monaco language is the Shiki id this table answers, so the tokens provider `shikiToMonaco` sets
 // finds the language registered under that same id.
@@ -81,7 +81,7 @@ const FIRST_NAMES: readonly string[] = [
 /** The language Monaco draws uncoloured text in, which needs no grammar. */
 export const PLAINTEXT = 'plaintext';
 
-/** Every name of oculus's the editor colours, plaintext apart. */
+/** Every name of Oculus's the editor colours, plaintext apart. */
 export const SHIKI_NAMES: readonly string[] = Object.keys(SHIKI_IDS);
 
 /** Every grammar the editor can load, by its Shiki id. */
@@ -90,13 +90,13 @@ export const SHIKI_LANGUAGES: readonly string[] = Object.values(SHIKI_IDS);
 /** The grammars the first editor of the page loads. */
 export const FIRST_LANGUAGES: readonly string[] = FIRST_NAMES.map((name) => SHIKI_IDS[name]);
 
-/** The Shiki id of one of oculus's language names, or null for a name no shipped grammar has. */
+/** The Shiki id of one of Oculus's language names, or null for a name no shipped grammar has. */
 export function bundledId(name: string): string | null {
     return Object.hasOwn(SHIKI_IDS, name) ? SHIKI_IDS[name] : null;
 }
 
 /**
- * The Shiki id, and the editor's language id, of one of oculus's language names: the shipped
+ * The Shiki id, and the editor's language id, of one of Oculus's language names: the shipped
  * grammar's, else the name itself for a language an app added, else plaintext.
  */
 export function shikiId(name: string): string {

@@ -2,8 +2,8 @@
 // file the scope reads and writes. A scope draws the rows whose key its file takes (scope.ts
 // `takes`) under today's headings, a heading with none left out and a heading's file lines kept
 // only for the files it still draws rows from; the settings the apps declare in the primary hub's
-// file alone; and the Catalogs, Schemas and Texts groups, which list oculus's own files, each
-// opened to read and, where a folder of the workspace holds oculus's config/ folder, to edit, in
+// file alone; and the Catalogs, Schemas and Texts groups, which list Oculus's own files, each
+// opened to read and, where a folder of the workspace holds Oculus's config/ folder, to edit, in
 // every scope. The Repository scope draws its folder's row of `editor.languages` in the place of
 // the workspace's.
 //
@@ -30,7 +30,7 @@ export type ScopeFile = {
     digest: string | null;
 };
 
-/** The groups every scope draws whole: those of oculus's own files. */
+/** The groups every scope draws whole: those of Oculus's own files. */
 const FOLDER_GROUPS: readonly string[] = [CATALOGS_GROUP, SCHEMAS_GROUP, TEXTS_GROUP];
 
 /** A file of a folder the scope reads through the file browser, named `name`. */

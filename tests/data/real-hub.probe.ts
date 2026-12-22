@@ -3,7 +3,7 @@
 // found, so the counts and the findings can be compared against the real tree. It opens files for
 // reading only, and prints one line and stops when the variable is unset.
 //
-// Run it from oculus's folder with `OCULUS_TEST_HUB=<hub> node tests/data/real-hub.probe.ts`.
+// Run it from Oculus's folder with `OCULUS_TEST_HUB=<hub> node tests/data/real-hub.probe.ts`.
 
 import {
     engineDir,
@@ -19,7 +19,7 @@ import { projectDocList } from '../../src/lib/data/sources/config/settings/hub-r
 import { portfolioConfigFrom } from '../../src/lib/data/index.ts';
 import { buildOneHub } from '../fixtures/hubs/hub-build.ts';
 import { ENTITY_KINDS } from '../../src/lib/data/snapshot/normalise.ts';
-import { sessions } from '../../src/lib/server/sessions/index.ts';
+import { sessionBatches } from '../../src/lib/server/sessions/index.ts';
 import { sessionFolders } from '../../src/lib/server/sessions/folders.ts';
 import { readState } from '../../src/lib/server/core/git/state.ts';
 import { noCredentials } from '../fixtures/doubles.ts';
@@ -128,10 +128,10 @@ const options = {
     overridesPath: join(scratch, 'sessions.json')
 };
 const cold = Date.now();
-const first = sessions(options);
+const first = sessionBatches(options).payload;
 const coldMs = Date.now() - cold;
 const warm = Date.now();
-const second = sessions(options);
+const second = sessionBatches(options).payload;
 const warmMs = Date.now() - warm;
 
 const count = (tool: string): number => first.records.filter((r) => r.tool === tool).length;

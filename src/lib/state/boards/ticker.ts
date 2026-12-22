@@ -125,7 +125,7 @@ export function venueWarn(config: Record<string, unknown>): number | null {
 }
 
 /**
- * The hubs' `collections:` lists and oculus's own, by which the ticker finds the entry a hub reads
+ * The hubs' `collections:` lists and Oculus's own, by which the ticker finds the entry a hub reads
  * a registry by (`registryEntryOf`): its key, and the `ticker:` its lines carry.
  */
 export type TickerLists = Pick<HubVocabs, 'lists' | 'ownCollections'> | null;
@@ -350,7 +350,7 @@ export function ticker(
      * rather than the Deadlines window. A closed status is left out here as well as where the
      * snapshot is built, so the line the reader sees never outlives the lead's own status. The
      * category is the one the `ticker:` of the entry the lead's hub reads the leads registry by
-     * gives, `lead` on oculus's own list, so the leads stand in a command center group of their own
+     * gives, `lead` on Oculus's own list, so the leads stand in a command center group of their own
      * beside the applications the entry loop above found.
      */
     const leadsWindow = windows.leads;
@@ -719,7 +719,7 @@ export function hasTasks(groups: TaskGroups): boolean {
  * whatever a view draws a row as is a list here.
  */
 export type CommandGroups = Record<
-    'overdue' | 'categories' | 'snoozed' | 'attention' | 'fix' | 'glance' | 'refresh',
+    'overdue' | 'categories' | 'snoozed' | 'attention' | 'glance' | 'refresh',
     readonly unknown[]
 >;
 

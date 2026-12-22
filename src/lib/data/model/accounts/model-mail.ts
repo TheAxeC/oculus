@@ -54,8 +54,8 @@ export type MailAccount = {
 export type InboxKind = 'reply' | 'action' | 'info';
 
 /**
- * One thread's note, as the triage file holds it. `written` is when the note was last changed,
- * which is what the thirty-day prune reads; the page and the triage skill both write it.
+ * One thread's note, as the triage file holds it, kept however long ago it was written. `written`
+ * is when the note was last changed; the page and the triage skill both write it.
  */
 export type TriageNote = {
     kind?: InboxKind;

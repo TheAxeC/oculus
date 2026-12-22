@@ -38,7 +38,7 @@ export function createStreams(link) {
     const fill = (template, args) =>
         String(template ?? '{0}').replace(/\{(\d+)\}/g, (found, at) => args[Number(at)] ?? found);
 
-    /** A stream of a kind, made by the host and announced to oculus. */
+    /** A stream of a kind, made by the host and announced to Oculus. */
     async function make(kind, purpose = {}) {
         counter += 1;
         const id = `s${counter}`;
@@ -48,7 +48,7 @@ export function createStreams(link) {
             kind,
             bytes,
             window: bytes ? BYTE_WINDOW : MESSAGE_WINDOW,
-            /** What the host may still send oculus. */
+            /** What the host may still send Oculus. */
             sendCredit: bytes ? BYTE_WINDOW : MESSAGE_WINDOW,
             queue: [],
             owed: 0,
@@ -94,7 +94,7 @@ export function createStreams(link) {
         if (stream.queue.length === 0) stream.resume?.();
     }
 
-    /** Count what the host finished with and grant oculus more once half the window is owed. */
+    /** Count what the host finished with and grant Oculus more once half the window is owed. */
     function consumed(stream, count) {
         stream.owed += count;
         if (stream.owed < stream.window / 2 || stream.ended) return;
@@ -177,7 +177,7 @@ export function createStreams(link) {
         };
     }
 
-    /** End a stream; tell oculus when the host ends it. */
+    /** End a stream; tell Oculus when the host ends it. */
     function finish(stream, tell) {
         if (stream.ended) return;
         stream.ended = true;
@@ -254,7 +254,7 @@ export function createStreams(link) {
     });
 
     connection.onNotification('oculus/stream/close', (params) => {
-        // A close from oculus that crosses the close the host sent for the same stream is no fault.
+        // A close from Oculus that crosses the close the host sent for the same stream is no fault.
         if (closed.has(params?.id)) return;
         const stream = held(params, 'close');
         if (stream !== null) finish(stream, false);

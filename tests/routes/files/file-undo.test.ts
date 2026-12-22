@@ -19,7 +19,6 @@ import { handleWrite } from '../../../src/lib/server/edit/writes.ts';
 import type { PrimaryTarget } from '../../../src/lib/server/edit/writes.ts';
 import { fsWrites } from '../../../src/lib/server/core/json.ts';
 import { handleOps, type OpsTarget } from '../../../src/lib/server/files/fs/ops.ts';
-import { DELETE_MAX_BYTES } from '../../../src/lib/server/files/fs/history.ts';
 import { it, test } from '../../fixtures/scratch.ts';
 import { TOKEN as OPS_TOKEN, spy } from '../../server/files/ops-fixture.ts';
 import { TOKEN, changesOf, request, target, warmConfig } from '../edit/write-fixture.ts';
@@ -146,9 +145,9 @@ describe('what an operation records', () => {
         expect(stamps(one.after)[0]).toMatchObject({ kind: 'file', size: 5 });
     });
 
-    it('keeps the content of a trashed file of 1 KB, and none of a folder or a file over 5 MB', async () => {
+    it('keeps the content of a trashed file of 1 KB and of one of 6 MB, and none of a folder', async () => {
         const w = world({ 'small.txt': 'x'.repeat(1024) }, ['folder']);
-        writeFileSync(join(w.hub, 'big.bin'), Buffer.alloc(DELETE_MAX_BYTES + 1, 1));
+        writeFileSync(join(w.hub, 'big.bin'), Buffer.alloc(6 * 1024 * 1024, 1));
         await post(w, { op: 'trash', root: 'hub', paths: ['small.txt', 'folder', 'big.bin'] });
         const [one] = records(w);
         expect(one.field).toBe('trash');
@@ -157,7 +156,7 @@ describe('what an operation records', () => {
             [
                 ['small.txt', 'file', true],
                 ['folder', 'dir', false],
-                ['big.bin', 'file', false]
+                ['big.bin', 'file', true]
             ]
         );
         expect(one.after).toEqual([]);

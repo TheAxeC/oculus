@@ -1,5 +1,5 @@
 // Layer 1, data. The schemas that do not describe a hub data file: the decks, a repository's
-// `.oculus/cpp.yml`, and the files of oculus's own configuration. Each is made from a schema file
+// `.oculus/cpp.yml`, and the files of Oculus's own configuration. Each is made from a schema file
 // under config/schemas/ (written in the hub's `schema:` vocabulary) or from the reader of the file,
 // and each is matched to files by a rule: the globs of the files it governs, relative to the root
 // they are served from.
@@ -30,7 +30,7 @@ import { manifestGroupProblems, manifestSchema } from './manifest.ts';
 import type { Context, Lists, SchemaProblem } from './record.ts';
 import type { NamedSchema } from './set.ts';
 
-/** The folder of a repository that holds oculus's own files. */
+/** The folder of a repository that holds Oculus's own files. */
 const OCULUS = '.oculus';
 
 /** The schema of a file whose top-level keys are the fields of a schema file, or none. */

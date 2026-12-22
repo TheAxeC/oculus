@@ -9,7 +9,7 @@
 // last segment: that name itself for a segment with no glob character, and for a segment holding
 // one only `present.yml` when the segment matches it, since a matched file is a deck only by that
 // name. A save drops a key only when the file it renames into place is named by the pattern's last
-// segment, as a `present.yml` saved under `projects/*/present.yml` or `slides/*` is: oculus writes
+// segment, as a `present.yml` saved under `projects/*/present.yml` or `slides/*` is: Oculus writes
 // a file through a temporary name renamed over it, and the temporary name is gone and no match,
 // while a slide file renamed into place is no folder and no last segment names it. A `change` event
 // never drops, and neither does a path inside a folder the hubs' settings leave out of the watch

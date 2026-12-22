@@ -2,11 +2,11 @@
 // endpoint's programs (texcount, the formatters, synctex, texdoc) and the process linters (ChkTeX,
 // Ruff, ShellCheck) share; the writing rules run no program.
 //
-// A program runs with no shell and its arguments as a list, under a time limit and an output limit,
-// with standard input fed. A run ends in one of six ways, each its own answer because the pages
-// word each differently: `done` (the exit code, standard output and standard error), `missing` (no
-// such program), `timeout`, `overflow` (more output than the limit), `stopped` (the caller's signal
-// ended it) and `failed` (a non-zero exit, with the first line of standard error and all of it).
+// A program runs with no shell and its arguments as a list, under a time limit, with standard input
+// fed, and its whole output is read. A run ends in one of five ways, each its own answer because
+// the pages word each differently: `done` (the exit code, standard output and standard error),
+// `missing` (no such program), `timeout`, `stopped` (the caller's signal ended it) and `failed` (a
+// non-zero exit, with the first line of standard error and all of it).
 //
 // A non-zero exit is `failed` unless its code is one the caller names as `findings`: a linter exits
 // non-zero when it reports something, and its standard output is then the answer.
@@ -22,9 +22,6 @@ import { delimiter, isAbsolute, resolve } from 'node:path';
 /** Milliseconds a program is given before it is stopped. */
 export const TOOL_TIMEOUT_MS = 20000;
 
-/** The most output a program may write before it is stopped. */
-const MAX_OUTPUT = 16 * 1024 * 1024;
-
 /** How a run is set up when a caller needs it other than the machine's own. */
 export type Tools = { env?: NodeJS.ProcessEnv; timeoutMs?: number };
 
@@ -33,7 +30,6 @@ export type Run =
     | { kind: 'done'; stdout: string; stderr: string; code: number }
     | { kind: 'missing' }
     | { kind: 'timeout' }
-    | { kind: 'overflow' }
     | { kind: 'stopped' }
     | { kind: 'failed'; reason: string; stderr: string };
 
@@ -67,7 +63,7 @@ export function run(
                 cwd: options.cwd,
                 env: tools.env,
                 timeout: tools.timeoutMs ?? TOOL_TIMEOUT_MS,
-                maxBuffer: MAX_OUTPUT,
+                maxBuffer: Number.POSITIVE_INFINITY,
                 encoding: 'utf8',
                 ...(options.signal === undefined ? {} : { signal: options.signal })
             },
@@ -79,7 +75,6 @@ export function run(
                 const code: unknown = 'code' in error ? error.code : undefined;
                 if (code === 'ENOENT') done({ kind: 'missing' });
                 else if (error.name === 'AbortError') done({ kind: 'stopped' });
-                else if (code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') done({ kind: 'overflow' });
                 else if ('killed' in error && error.killed === true) done({ kind: 'timeout' });
                 else if (typeof code === 'number' && options.findings?.includes(code) === true) {
                     done({ kind: 'done', stdout, stderr, code });

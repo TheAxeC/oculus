@@ -105,7 +105,6 @@ export function serveInput(request: Request, held: AppsHeld): ServeInput {
     return {
         request,
         held,
-        limits: () => ({ files: settings.maxFiles, bytes: settings.maxMb * 1024 * 1024 }),
         penpal: () => Buffer.from('export const penpal = 1;\n'),
         oculus: 'export const oculus = 1;\n',
         reach: () => ({
@@ -113,8 +112,7 @@ export function serveInput(request: Request, held: AppsHeld): ServeInput {
             configDir: '',
             closedPaths: null,
             privateReal: [],
-            fs: diskFs,
-            scanEntries: settings.scanEntries
+            fs: diskFs
         })
     };
 }
@@ -163,8 +161,6 @@ export function routeSetup(planted: Planted, over: Partial<AppsRouteOptions> = {
         closedPaths: () => ['secrets'],
         privateReal: () => planted.privateFolders?.(fixture.base) ?? [],
         fs: diskFs,
-        scanEntries: () => settings.scanEntries,
-        limits: () => ({ files: settings.maxFiles, bytes: settings.maxMb * 1024 * 1024 }),
         history: () => join(fixture.base, 'history'),
         hosts,
         secrets,

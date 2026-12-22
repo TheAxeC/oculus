@@ -62,10 +62,10 @@ const rows: Row[] = [
                 'must be text that is not empty'
             ],
             [
-                'a name of a database oculus found',
+                'a name of a database Oculus found',
                 '- name: build/debug',
                 'configurations[0].name',
-                'is the folder of a compile database oculus found'
+                'is the folder of a compile database Oculus found'
             ],
             [
                 'a compile_commands above the repository',

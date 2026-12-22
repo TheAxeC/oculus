@@ -10,13 +10,13 @@
 // file at a place may not hold the key yet, and the primary's settings file may not be there at
 // all; the write then adds the key (config-checks.ts). A hub is a folder whose project.yml is a
 // record of the hubs collection (data/sources/records/hub-list.ts), named by its key; one with no
-// settings file reads oculus's defaults, and its first Settings write makes the file.
+// settings file reads Oculus's defaults, and its first Settings write makes the file.
 //
 // The machine's own file, a hub's `.oculus/local.yml`, takes one key from a Settings write: the
 // user's key `self`, in the primary hub's file (`isUserKey`), which may not be there yet either.
 // With no primary it has no place. Every other key of the file is the machine's own and has none.
 //
-// The merged configuration a write starts from is read over both layers (`loadLayers`): oculus's
+// The merged configuration a write starts from is read over both layers (`loadLayers`): Oculus's
 // files, the hub's settings file and the workspace file's `settings:`, as the server reads them.
 
 import { readFileSync, rmSync, rmdirSync } from 'node:fs';
@@ -88,8 +88,8 @@ export function layersOf(into: { hub: string | null; workspace?: OpenWorkspace }
 }
 
 /**
- * The merged configuration over the layers, as the server reads it: oculus's files, the hub's
- * settings file and the workspace file's `settings:`. `instead` reads one file of oculus's folder
+ * The merged configuration over the layers, as the server reads it: Oculus's files, the hub's
+ * settings file and the workspace file's `settings:`. `instead` reads one file of Oculus's folder
  * or the hub's settings file from a given text, and `workspaceText` the workspace file.
  */
 export function loadLayers(
@@ -158,7 +158,7 @@ export function placeOf(layers: ConfigLayers, file: string, key: string): Place 
 
 /**
  * How many leading segments of a place's key path an added key keeps as block maps: the workspace
- * file's `settings:` holds one option a line, the hub's settings file adds a key as oculus's files
+ * file's `settings:` holds one option a line, the hub's settings file adds a key as Oculus's files
  * hold one.
  */
 export function blockLevels(place: Place): number {

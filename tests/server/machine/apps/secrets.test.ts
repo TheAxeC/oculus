@@ -72,15 +72,13 @@ describe('answers a secret only to an app that declared secrets, from its own en
     });
 });
 
-describe('takes a key of 1 to 64 letters, digits, dots, underscores and hyphens and a value of 2048 bytes at most', () => {
+describe('takes a key of 1 to 64 letters, digits, dots, underscores and hyphens and a value of any size', () => {
     const ROWS: [string, unknown, unknown, string][] = [
         ['a key holding a space', 'a b', 'x', 'refused:key'],
         ['a key of 65 characters', 'k'.repeat(65), 'x', 'refused:key'],
         ['an empty key', '', 'x', 'refused:key'],
         ['a key that is not text', 5, 'x', 'refused:key'],
-        ['a value that is not text', 'k', 5, 'refused:value'],
-        ['a value of 2049 bytes', 'k', 'x'.repeat(2049), 'too_large'],
-        ['a value of 1025 two-byte letters', 'k', '\u00e9'.repeat(1025), 'too_large']
+        ['a value that is not text', 'k', 5, 'refused:value']
     ];
 
     it.each(ROWS)('refuses %s with %s', async (_row, key, value, word) => {
@@ -91,22 +89,30 @@ describe('takes a key of 1 to 64 letters, digits, dots, underscores and hyphens 
 
     it.each([
         ['a key of 64 characters', 'k'.repeat(64), 'x'],
-        ['2048 bytes of ASCII', 'k', 'x'.repeat(2048)],
-        ['1024 two-byte letters, which are 2048 bytes', 'k', '\u00e9'.repeat(1024)]
+        ['a value of 8000 bytes of ASCII', 'k', 'x'.repeat(8000)],
+        ['a value of 4000 two-byte letters, which are 8000 bytes', 'k', '\u00e9'.repeat(4000)]
     ])('stores %s and reads it back whole', async (_row, key, value) => {
         const secrets = secretsOf(memoryKeyring());
         const app = held(true);
-        await secrets.store(app, key, value);
+        expect(await secrets.store(app, key, value)).toEqual({ ok: true, value: null });
         expect(await secrets.get(app, key)).toEqual({ ok: true, value });
+    });
+
+    it('says that the keyring did not take a value it refuses, which is not that it is away', async () => {
+        const secrets = secretsOf({
+            ...memoryKeyring(),
+            set: () => Promise.reject(new Error(`too long for this keyring: ${VALUE}`))
+        });
+        const answer = await secrets.store(held(true), 'token', VALUE);
+        expect(answer).toEqual({ ok: false, word: 'refused:the keyring did not take the value' });
     });
 });
 
 describe('says the keyring is not available without the value, and writes the value nowhere else', () => {
     it('rejects a store with the one line of the catalog when the keyring cannot be used', async () => {
-        const secrets = secretsOf({
-            ...memoryKeyring(),
-            set: () => Promise.reject(new Error(`the keyring failed for ${VALUE}`))
-        });
+        const failed = (): Promise<never> =>
+            Promise.reject(new Error(`the keyring failed for ${VALUE}`));
+        const secrets = secretsOf({ ...memoryKeyring(), get: failed, set: failed });
         const answer = await secrets.store(held(true), 'token', VALUE);
         expect(answer).toEqual({ ok: false, word: 'refused:the keyring is not available' });
         expect(JSON.stringify(answer)).not.toContain(VALUE);

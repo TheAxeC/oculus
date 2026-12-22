@@ -72,7 +72,7 @@ const SIGN_IN = [
     `    credential_address: ${ADDRESS}`
 ];
 
-/** The hub's row that takes oculus's GitHub row of `sign_in` out. */
+/** The hub's row that takes Oculus's GitHub row of `sign_in` out. */
 const REMOVED = ['sign_in:', '  - { key: github, removed: true }'];
 
 /** The two states of the hub's settings a case runs in. */

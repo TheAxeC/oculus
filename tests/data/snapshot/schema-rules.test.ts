@@ -40,8 +40,8 @@ const ENGINE = loadConfig(engineDir()).config;
 
 /**
  * The engine's configuration under a hub that reads its leads and radar registries as feeds, with
- * the projects schema the only one oculus ships, so each planted file's `schema:` is the whole
- * schema of its collection, as for a collection oculus ships nothing for, and the rules this file
+ * the projects schema the only one Oculus ships, so each planted file's `schema:` is the whole
+ * schema of its collection, as for a collection Oculus ships nothing for, and the rules this file
  * checks are the ones that block states (the merge with a shipped schema is G168's).
  */
 const LOADED: Record<string, unknown> = {
@@ -561,7 +561,7 @@ const DEADLINE = '{ field: deadline, type: date }';
 
 /**
  * A tasks file whose schema is the lines given and the `status` and `deadline` fields its entry of
- * oculus's list sorts by, holding one task.
+ * Oculus's list sorts by, holding one task.
  */
 function tasks(schema: string[], entries = ['  - { key: t1, title: One }']): string {
     const sorted = [...schema, STATUS, DEADLINE];
@@ -813,7 +813,7 @@ describe('the primary key, the foreign keys, the display ranks and the sort fiel
         expect(named('only-here')).toEqual([]);
     });
 
-    it("gives no finding on oculus's own collections list, the hubs collection keyed hubs among them", () => {
+    it("gives no finding on Oculus's own collections list, the hubs collection keyed hubs among them", () => {
         const hub = plantScratch('oculus-schema-shipped-', {}, ['projects/active']);
         const found = buildOneHub(hub, CONFIG).snapshot.findings.filter((one) =>
             one.key.startsWith('collections[')

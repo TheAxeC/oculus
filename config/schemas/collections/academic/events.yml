@@ -1,6 +1,6 @@
 # ===========================================================================
 # schemas/collections/academic/events.yml
-# oculus's own configuration, the schema of every collection whose collections: entry carries `registry: events`, whatever its key. A hub file's own `schema:` adds fields after these; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below. `folder:` names the entries that are each to have a folder of their own, those whose fields hold, for every field its `when` names, one of the words it gives: an event you present that is upcoming or planned keeps its slides and notes in its folder, and one without a folder is a finding. A hub file of these events does not change it.
+# Oculus's own configuration, the schema of every collection whose collections: entry carries `registry: events`, whatever its key. A hub file's own `schema:` adds fields after these; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below. `folder:` names the entries that are each to have a folder of their own, those whose fields hold, for every field its `when` names, one of the words it gives: an event you present that is upcoming or planned keeps its slides and notes in its folder, and one without a folder is a finding. A hub file of these events does not change it.
 # ===========================================================================
 
 events:

@@ -395,7 +395,7 @@ export { byScore, fuzzyMatches, textParts, type TextPart };
 export type PaletteMatch = { item: PaletteItem; title: TextPart[] };
 
 /**
- * The items every query word matches, fuzzily over each item's title, label and text, as VS
+ * Every item every query word matches, fuzzily over each item's title, label and text, as VS
  * Code's Quick Open matches: an item whose title the query matched ranks above one it matched only
  * elsewhere, then the better score, and ties keep index order. With no word the list is the views
  * alone: every project, collection entry and feed entry together is a list no reader scans, and a

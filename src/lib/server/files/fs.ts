@@ -48,9 +48,9 @@ import { lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { z } from 'zod';
-import { TEXT_LIMIT } from '../../data/file-ops.ts';
 import { REPO_SETTINGS } from '../../data/helpers/editor/editor.ts';
 import { explorerOrder } from '../../data/helpers/files/paths.ts';
+import { LANDING_PREFIX } from '../../data/helpers/search/query.ts';
 import { isWholeText } from '../../data/helpers/files/text-kind.ts';
 import { isMap } from '../../data/helpers/guards.ts';
 import type { FolderMarks } from '../../data/helpers/hub-names.ts';
@@ -144,13 +144,13 @@ export type WorkspacesAnswer = {
     /** The key of the primary hub, or null with no primary. */
     primary: string | null;
     /**
-     * Where oculus's own `config/` folder lies among the folders: the name of the folder holding it
+     * Where Oculus's own `config/` folder lies among the folders: the name of the folder holding it
      * and its path under that folder, or null when no folder holds it.
      */
     engine: { root: string; path: string } | null;
     /**
-     * The absolute path of oculus's own `config/` folder, as the findings of the configuration name
-     * their files under it, so the page owns such a finding by oculus and signs it from there.
+     * The absolute path of Oculus's own `config/` folder, as the findings of the configuration name
+     * their files under it, so the page owns such a finding by Oculus and signs it from there.
      */
     config: string;
     recent: { path: string; name: string; hub: string; missing: boolean }[];
@@ -237,7 +237,7 @@ export async function cachedIgnored(
  * bookmarks file (null while the workspace has no primary), the chain and the ignored-names cache.
  */
 export type FsTarget = {
-    /** The folder of oculus itself. */
+    /** The folder of Oculus itself. */
     engine: string;
     /** The open workspace, as the server holds it. */
     workspace: { open(): OpenWorkspace; stateFolder: string };
@@ -295,7 +295,7 @@ function described(dir: string, name: string): Entry | null {
  * and the directory's own path. A path that leaves the root, a root nothing names and a path that
  * is not a directory are all the same refusal to the caller, which is what the route answers 404
  * for. Dotfiles and the folders `folders` names (`files.hidden_folders`) are listed only when
- * `hidden` is true.
+ * `hidden` is true, and the copy an upload lands by (`LANDING_PREFIX`) never.
  *
  * An entry is kept only when its real path is still inside the root, which is the check the file
  * route applies before serving one: a link out of the root is not offered, since pressing it would
@@ -316,6 +316,7 @@ export function listDir(
     try {
         if (!statSync(found.path).isDirectory()) return { error: 'missing' };
         entries = readdirSync(found.path, { withFileTypes: true })
+            .filter((entry) => !entry.name.startsWith(LANDING_PREFIX))
             .filter((entry) => shown.hidden || !skipped(entry.name, shown.folders))
             .filter((entry) => {
                 if (!entry.isSymbolicLink()) return true;
@@ -390,7 +391,7 @@ const NO_STORE = { 'cache-control': 'no-store' };
 const textShape = z.string().catch('');
 
 /**
- * The folder of the workspace that holds oculus's own `config/` folder, found by real paths, and
+ * The folder of the workspace that holds Oculus's own `config/` folder, found by real paths, and
  * the path of `config/` under it. The innermost folder wins when several hold it.
  */
 function configPlace(open: OpenWorkspace, engine: string): { root: string; path: string } | null {
@@ -410,16 +411,15 @@ function configPlace(open: OpenWorkspace, engine: string): { root: string; path:
 /**
  * The text of a folder's `.oculus/settings.yml`, read under the file route's guards: resolved by
  * `resolveRootFileResult`, so a missing file and a link out of the folder give null, and read as
- * the page reads a text, so a file over TEXT_LIMIT and one that is not whole UTF-8 text give null.
- * The language servers' formatting answer reads a served root's file by the same guards.
+ * the page reads a text, whole, so a file that is not whole UTF-8 text gives null. The language
+ * servers' formatting answer reads a served root's file by the same guards.
  */
 export function settingsText(roots: Root[], name: string): string | null {
     const found = resolveRootFileResult(roots, name, REPO_SETTINGS);
     if ('error' in found) return null;
     try {
-        if (statSync(found.path).size > TEXT_LIMIT) return null;
         const bytes = readFileSync(found.path);
-        if (bytes.length > TEXT_LIMIT || !isWholeText(bytes)) return null;
+        if (!isWholeText(bytes)) return null;
         return new TextDecoder().decode(bytes);
     } catch {
         return null;

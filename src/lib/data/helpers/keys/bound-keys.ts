@@ -1,5 +1,5 @@
 // Layer 1, data. Which keybindings of the apps are bound on a platform. An app's binding is bound
-// when its first chord is no key oculus takes (oculus-keys.ts, over the rail's chord letters) and
+// when its first chord is no key Oculus takes (oculus-keys.ts, over the rail's chord letters) and
 // no app before it in the Views list's order binds the same chords under the same `when`. The
 // page resolves only the bound bindings, and the apps watcher gives a finding for each one that is
 // not, so the two cannot disagree about which bindings are left out.
@@ -20,7 +20,7 @@ export type KeyApp = { id: string; title: string; keybindings: AppKeybinding[] }
 /** A binding that is bound: its app, the chords it is pressed with and the clause it needs. */
 export type BoundKey = { app: string; binding: AppKeybinding; chords: Chord[] };
 
-/** Why a binding is not bound: oculus takes its key, or an earlier app binds it. */
+/** Why a binding is not bound: Oculus takes its key, or an earlier app binds it. */
 export type KeyNote = {
     app: string;
     appTitle: string;

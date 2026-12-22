@@ -27,7 +27,7 @@ export type Listed = {
 /**
  * One file listed in a group: its path and its description when it has one. The view draws the
  * path with Show File, the open that only reads it, and with Open file where a folder of the
- * workspace holds oculus's config/ folder.
+ * workspace holds Oculus's config/ folder.
  */
 export type FileRow = RowBase & { kind: 'file'; file: string };
 

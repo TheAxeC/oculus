@@ -1,6 +1,8 @@
 // Layer 4, test helper. The lines of a Claude transcript and of a Codex rollout, each written as
 // the tool writes one, at a time `second` seconds after a fixed start, for the tests of the
-// transcript reads and the transcript route.
+// transcript reads and the transcript route; and a whole transcript of one prompt and one answer
+// stamped at a given time (`promptAndAnswer`), for the tests of the scan's batches and of the
+// sessions watcher.
 
 /** One Claude record of a human turn holding `text`. */
 export function said(text: string, second: number): string {
@@ -92,4 +94,35 @@ export function meta(id: string, extra: Record<string, unknown>): string {
         type: 'session_meta',
         payload: { id, cwd: '/w', ...extra }
     });
+}
+
+/**
+ * The whole transcript of Claude session `id`: one human prompt and one answer, both stamped at
+ * `at`, in milliseconds.
+ */
+export function promptAndAnswer(id: string, at: number): string {
+    const stamp = new Date(at).toISOString();
+    return [
+        {
+            type: 'user',
+            timestamp: stamp,
+            sessionId: id,
+            cwd: '/ws/project',
+            origin: { kind: 'human' },
+            message: { role: 'user', content: `prompt of ${id}` }
+        },
+        {
+            type: 'assistant',
+            timestamp: stamp,
+            message: {
+                role: 'assistant',
+                model: 'claude-test',
+                content: [{ type: 'text', text: 'done' }],
+                usage: { input_tokens: 1, output_tokens: 1 }
+            }
+        }
+    ]
+        .map((one) => JSON.stringify(one))
+        .join('\n')
+        .concat('\n');
 }

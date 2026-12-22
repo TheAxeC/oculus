@@ -10,7 +10,7 @@ import type { AuditSetting } from '../../../../src/lib/server/content/audit/scan
 import { relevantTo, watchScope } from '../../../../src/lib/server/root/watch/portfolio/audited.ts';
 import { it } from '../../../fixtures/scratch.ts';
 
-/** oculus's own merged config, read as the server reads it. */
+/** Oculus's own merged config, read as the server reads it. */
 const ENGINE = loadConfig(engineDir()).config;
 
 /** A hub's `audit:` setting that requires nothing. */
@@ -23,7 +23,7 @@ const NONE: AuditSetting = {
 };
 
 describe("the scope of the watch filters, read from the hubs' settings", () => {
-    it("takes the Markdown files of project_docs and leaves out oculus's code folder alone (G125)", () => {
+    it("takes the Markdown files of project_docs and leaves out Oculus's code folder alone (G125)", () => {
         const scope = watchScope([
             { merged: ENGINE, layout: hubLayout(ENGINE, []), setting: NONE }
         ]);

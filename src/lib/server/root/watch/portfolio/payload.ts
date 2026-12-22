@@ -6,7 +6,7 @@
 // The vocabulary is each hub's own: the domains and theme words of its registry files, and the
 // words of config/catalogs/vocab.yml and its project form under its own settings, the primary's
 // from the config just read and each other hub's from the parse the server keeps for it. A folder
-// that is no hub is read under oculus's own words, taken from the parse of oculus's folder under no
+// that is no hub is read under Oculus's own words, taken from the parse of Oculus's folder under no
 // hub's settings.
 //
 // The roots of sources.yml, the documents of layout.yml and the icon map are checked here rather
@@ -41,7 +41,7 @@ type LoadedConfig = ReturnType<typeof loadConfig>;
 
 /**
  * The vocabulary of every hub of the workspace at one rebuild: the primary's, read by `portfolio`,
- * the primary's config of this rebuild, each other hub's as `others` read it, and oculus's own
+ * the primary's config of this rebuild, each other hub's as `others` read it, and Oculus's own
  * words from `paths.defaults`.
  */
 export function workspaceHubs(

@@ -62,6 +62,7 @@ import { waitingLabel } from './waiting.ts';
 // The folds a Focus tab keeps are focus/tab.ts's, with the rest of the tab's state; the Focus
 // view's sections reach them from here, beside the lanes they fold.
 export { FINDINGS_SECTION } from '../../data/shapes/boards/focus-sections.ts';
+export { commandCenter } from '../../data/sources/config/sections/command-center.ts';
 export {
     findingsInView,
     findingsReveal,
@@ -612,7 +613,7 @@ export function cardSubmitted(
 
 /**
  * The year a project's card draws among its facts: the manifest's `year` where the project's stage
- * carries both `terminal` and `public` in `stages` (accepted and published in oculus's words), and
+ * carries both `terminal` and `public` in `stages` (accepted and published in Oculus's words), and
  * none with no `year`, with no stage or at any other stage. Only those stages, since the year of a
  * paper in flight is not the year it appeared, and a stage that closes the work without making it
  * public names no paper that appeared. The flags are read with `hasWord` in `words`, the words of
@@ -679,7 +680,7 @@ export function laneFacts(
 /**
  * The awaiting-a-response box. Every tally counts only a project laneItems draws on a lane of a
  * cluster carrying `awaiting: true`, so a project on no lane or on a lane of another cluster (the
- * Umbrella lane's and the Idea lane's, with oculus's clusters) is in none. For each, the people
+ * Umbrella lane's and the Idea lane's, with Oculus's clusters) is in none. For each, the people
  * named in `waiting-on:` first, then the venue holding it when its stage carries `pauses_countdown`
  * in `stages` (submitted). The blocked projects are those on a lane that carry a chip with
  * `blocked` in `chips`, whatever else the project is waiting for. A `waiting-on:` value is the

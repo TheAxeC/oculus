@@ -20,7 +20,7 @@ export function taskFile(task: UpdateTask): string {
 
 /**
  * Where the update tray reads the last run of a task from: the hub's radar feed, its leads feed,
- * its LinkedIn folder's last post, or the machine's inbox notes. Each is a reader of oculus's own,
+ * its LinkedIn folder's last post, or the machine's inbox notes. Each is a reader of Oculus's own,
  * so a row of `update_tasks` names one of them and no other.
  */
 export const LAST_RUNS = ['radar', 'scout', 'linkedin', 'inbox'] as const;
@@ -32,7 +32,7 @@ export type LastRun = (typeof LAST_RUNS)[number];
  * An update task of one hub, as a row of that hub's `update_tasks` describes it and the hub holds
  * its file: the task, the key of the hub, the words of its tray row and its note, the view a
  * notice of its run opens, where its last run is read from (null for a row that names no place, a
- * task whose last run oculus does not read), the days after which the Focus refresh strip nudges
+ * task whose last run Oculus does not read), the days after which the Focus refresh strip nudges
  * to run it (the row's `stale_days`, null for a row that sets none and is never nudged), and the
  * place of the row (the hub's settings file and the dotted key of the row), which a finding about
  * it names.

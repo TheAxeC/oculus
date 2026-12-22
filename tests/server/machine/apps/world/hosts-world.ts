@@ -86,7 +86,7 @@ type Spawned = {
     args: readonly string[];
     cwd: string;
     env: NodeJS.ProcessEnv;
-    /** The host's end of the connection: it can make requests of oculus. */
+    /** The host's end of the connection: it can make requests of Oculus. */
     connection: MessageConnection;
     activated: Record<string, unknown>[];
     requests: Record<string, unknown>[];
@@ -332,7 +332,7 @@ export function world(
     const trashed: string[] = [];
     const writes = fsWrites();
     // The change log waits on a chain of its own, as the process's does, apart from the writes'.
-    const changeLog = { file: join(fixture.base, 'changes.jsonl'), keep: 500, writes: fsWrites() };
+    const changeLog = { file: join(fixture.base, 'changes.jsonl'), writes: fsWrites() };
     const opsTarget = (): OpsTarget => ({
         roots: fixture.roots,
         writes,
@@ -366,8 +366,6 @@ export function world(
                 privateReal: over.privateReal?.(fixture.base) ?? [],
                 fs: diskFs
             }),
-            maxBytes: () => 1024 * 1024,
-            scanEntries: () => 1000,
             hiddenFolders: () => over.hiddenFolders ?? hiddenFolders(config),
             languages: () =>
                 joinedFor(

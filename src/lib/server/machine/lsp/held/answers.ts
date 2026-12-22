@@ -3,12 +3,10 @@
 // of the page it answers, made when the request arrives. The view holds the served roots, the
 // reference index of the latest build, the catalog, and every document of the entry's servers the
 // page has open with the text the page holds it at, one for each file whatever name the page opened
-// it under. A file the answer needs that no tab holds is read from the disk, up to the most a write
-// by a language server's edit may be, and only when its bytes are UTF-8 text throughout by the rule
-// every layer uses (`isWholeText`).
+// it under. A file the answer needs that no tab holds is read from the disk whole, and only when
+// its bytes are UTF-8 text throughout by the rule every layer uses (`isWholeText`).
 
 import { readFileSync, statSync } from 'node:fs';
-import { WRITE_MAX_BYTES } from '../../../../data/file-ops.ts';
 import { isWholeText } from '../../../../data/helpers/files/text-kind.ts';
 import type { FileText } from '../../../../data/snapshot/references/rename.ts';
 import type { SchemaFeed } from '../schema-feed.ts';
@@ -28,15 +26,10 @@ export type Answering = {
     pages: () => Iterable<Page>;
 };
 
-/**
- * The text of a file on disk: the text, that it is over the limit, or null when unreadable or not
- * UTF-8 text throughout.
- */
+/** The text of a file on disk, or null when unreadable or not UTF-8 text throughout. */
 function readText(real: string): FileText {
     try {
-        const info = statSync(real);
-        if (!info.isFile()) return null;
-        if (info.size > WRITE_MAX_BYTES) return { large: true };
+        if (!statSync(real).isFile()) return null;
         const bytes = readFileSync(real);
         return isWholeText(bytes) ? { text: bytes.toString('utf8') } : null;
     } catch {

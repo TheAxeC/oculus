@@ -135,6 +135,30 @@ describe('the source control an app creates', () => {
         ]);
     }, 60000);
 
+    it('holds every resource a group is given, however many', async () => {
+        const many = {
+            keys: 'activation: [onTab]\n',
+            host: `
+export function activate(oculus) {
+  const root = oculus.workspace.workspaceFolders[0].uri;
+  const control = oculus.scm.createSourceControl('many.git', 'Many', root);
+  const group = control.createResourceGroup('changes', 'Changes');
+  group.resourceStates = Array.from({ length: 10500 }, (_, at) => ({
+    resourceUri: oculus.Uri.joinPath(root, 'f' + at + '.txt')
+  }));
+}
+`
+        };
+        const w = world({ many }, {}, { real: true, roots: { r: { 'a.txt': 'a\n' } } });
+        await w.hosts.tab('app:many');
+        await w.until(
+            () => (w.hosts.tools.source('app:many')?.states()[0]?.groups.length ?? 0) > 0
+        );
+        const rows = w.hosts.tools.source('app:many')?.states()[0]?.groups[0].resources ?? [];
+        await w.hosts.close();
+        expect([rows.length, rows.at(-1)?.path]).toEqual([10500, 'f10499.txt']);
+    }, 60000);
+
     it('is placed in the root its folder lies in, a workspace folder in its own root and a nested root first, and in none outside the scope or in a closed folder', async () => {
         const look = {
             keys: 'activation: [onTab]\n',
@@ -318,6 +342,17 @@ describe('what the reader does with a source control', () => {
             { ok: true, value: 'older\n' },
             { ok: true, value: null }
         ]);
+    }, 60000);
+
+    it('answers the original of a file from a file of the scope of 2 MiB, whole', async () => {
+        const s = await setup();
+        const older = 'o'.repeat(2 * 1024 * 1024);
+        writeFileSync(join(s.w.fixture.roots[0].dir, 'orig.txt'), older);
+        const original = (await s.post(
+            scm('notes.git', { kind: 'original', root: 'r', path: 'a.txt' })
+        )) as { value?: string | null };
+        await s.w.hosts.close();
+        expect(original.value?.length ?? original.value).toBe(older.length);
     }, 60000);
 
     it('drops the control with its host', async () => {

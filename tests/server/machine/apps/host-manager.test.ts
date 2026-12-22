@@ -9,7 +9,7 @@
 
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect } from 'vitest';
+import { describe, expect, vi } from 'vitest';
 import type {
     AppHostRow,
     AppMessagesPayload,
@@ -584,27 +584,19 @@ describe('starts a host at the first of its events', () => {
         expect([miss.spawned.length, hit.spawned.length]).toEqual([0, 1]);
     });
 
-    it('reads at most apps.scan_entries entries of a root, so a match past them starts nothing', async () => {
-        const names = [...Array.from({ length: 19 }, (_, at) => `f${at}.txt`), 'main.tex'];
-        const list = (_folder: string, limit: number) =>
-            Promise.resolve(names.slice(0, limit).map((name) => ({ name, kind: 'file' as const })));
-        const w = world(
-            { notes: { keys: TEX } },
-            {},
-            { roots: root({}), settings: { scanEntries: 5 }, options: { list } }
-        );
-        w.hosts.reconcile();
-        await w.hosts.settled();
-        const wide = world(
-            { notes: { keys: TEX } },
-            {},
-            { roots: root({}), settings: { scanEntries: 20 }, options: { list } }
-        );
-        wide.hosts.reconcile();
-        await wide.hosts.settled();
-        expect(wide.spawned.length).toBe(1);
-        expect(w.spawned.length).toBe(0);
-    });
+    // The case writes 10001 files, which takes more than a second, so it is tagged slow.
+    it(
+        'reads every entry of a root, so a match in a folder past 10001 files starts the host',
+        { tags: ['slow'] },
+        async () => {
+            const files: Record<string, string> = { 'deep/main.tex': 'x' };
+            for (let at = 0; at <= 10000; at += 1) files[`f${String(at)}.txt`] = '';
+            const w = world({ notes: { keys: TEX } }, {}, { roots: root(files) });
+            w.hosts.reconcile();
+            await w.hosts.settled();
+            expect(w.spawned.length).toBe(1);
+        }
+    );
 
     it('starts for a source tab of a file of the language, and for the first drawn tab', async () => {
         const w = world(
@@ -629,19 +621,14 @@ describe('starts a host at the first of its events', () => {
 });
 
 describe('keeps the output of a host and publishes the rows on app-hosts', () => {
-    it('keeps at most apps.host_output_kb of the last lines', async () => {
-        const w = await started({ notes: {} }, {}, { settings: { hostOutputKb: 1 } });
+    it('keeps every line the host writes', async () => {
+        const w = await started({ notes: {} });
         const lines = Array.from(
-            { length: 40 },
-            (_, at) => `${String(at).padStart(3, '0')} ${'x'.repeat(96)}`
+            { length: 1500 },
+            (_, at) => `${String(at).padStart(4, '0')} ${'x'.repeat(1000)}`
         );
         for (const line of lines) w.spawned[0].stderr.write(`${line}\n`);
-        const kept = w.hosts.output(NOTES);
-        expect([kept.join('\n').length <= 1024, kept.at(-1), kept.length > 0]).toEqual([
-            true,
-            lines.at(-1),
-            true
-        ]);
+        await vi.waitFor(() => expect(w.hosts.output(NOTES)).toEqual(lines));
     });
 
     it('publishes a row for the running host that the Processes view draws', async () => {

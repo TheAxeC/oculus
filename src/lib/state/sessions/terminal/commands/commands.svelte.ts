@@ -36,14 +36,14 @@
 // replayed twice from counting twice. A task that ends while no pane is reading its terminal is
 // read once from the server's capture of its pane, which replaces what was read, so the errors
 // printed after a pane stopped reading are not lost. Output a pane hands over before the sessions
-// channel has listed its terminal is held, and read when the terminal is listed. The chain line
-// prints a marker before each command, the run's token and the command's name, and the output is
-// read by those markers: a path an error names is resolved from the folder of the command that
-// printed it, the token, the chain and its folders being the ones the terminal's mark carries. A
-// line ending in the marker counts, so a command whose last output had no line break does not hide
-// the next marker; a mark with no token is read by the bare name. A LaTeX build is a task terminal
-// too, and its problems are the LaTeX state's own (state/sessions/latex/latex.svelte.ts), so its
-// output is not read here.
+// channel has listed its terminal is held, read when the terminal is listed, and let go when the
+// pane goes first. The chain line prints a marker before each command, the run's token and the
+// command's name, and the output is read by those markers: a path an error names is resolved from
+// the folder of the command that printed it, the token, the chain and its folders being the ones
+// the terminal's mark carries. A line ending in the marker counts, so a command whose last output
+// had no line break does not hide the next marker; a mark with no token is read by the bare name. A
+// LaTeX build is a task terminal too, and its problems are the LaTeX state's own
+// (state/sessions/latex/latex.svelte.ts), so its output is not read here.
 
 import { untrack } from 'svelte';
 import type {
@@ -59,7 +59,6 @@ import type {
     Terminal,
     TerminalJob
 } from '../../../../data/model/index.ts';
-import { SCROLLBACK_LINES } from '../../../../data/model/index.ts';
 import {
     deepestHolding,
     foldedPath,
@@ -70,7 +69,15 @@ import {
 } from '../../../../data/helpers/files/paths.ts';
 import { draftChain, draftOf, type DraftCommand } from '../../../../data/helpers/run/chain.ts';
 import { chainMarker } from '../../../../data/helpers/run/marker.ts';
-import { ESCAPES, FRESH, errorMatch, stepMatcher, type MatcherRun } from '../pty/matchers.ts';
+import {
+    FRESH,
+    NO_LINE,
+    errorMatch,
+    readChunk,
+    stepMatcher,
+    type MatcherRun,
+    type OpenLine
+} from '../pty/matchers.ts';
 import { readAs } from '../../../../data/shapes/shapes.ts';
 import { tabOfFile, type ServedRoot } from '../../../sources/repositories/file-git.ts';
 import { unreachableAnswer } from '../../../shared/answers/answers.ts';
@@ -99,22 +106,6 @@ export { draftOf, errorMatch };
 
 /** What every repository's query key opens with. */
 const KIND = 'commands';
-
-/** The most diagnostics kept for one terminal, and the longest unfinished line kept for one. */
-const FOUND_MAX = 500;
-const TAIL_MAX = 16384;
-/** How many terminals' unlisted output is held at once. */
-const UNPLACED_MAX = 8;
-
-/**
- * The last `lines` lines of a text, with the line breaks between them as they were; the whole text
- * when it has no more. A line ends at `\r\n`, `\r` or `\n`, as the output is read.
- */
-function lastLines(text: string, lines: number): string {
-    const parts = text.split(/(\r\n|\r|\n)/);
-    const kept = 2 * lines - 1;
-    return parts.length <= kept ? text : parts.slice(parts.length - kept).join('');
-}
 
 /** The command a run asks for, as the form writes it. */
 type CommandDraft = DraftCommand;
@@ -274,14 +265,14 @@ export type CommandsDeps = {
  */
 type Output = {
     found: CommandDiagnostic[];
-    tail: string;
+    open: OpenLine;
     started: number;
     /** Where each problem matcher of the job stands, in the order the job names them. */
     runs: MatcherRun[];
 };
 
 /** The output of a terminal nothing was read from. */
-const NOTHING: Output = { found: [], tail: '', started: 0, runs: [] };
+const NOTHING: Output = { found: [], open: NO_LINE, started: 0, runs: [] };
 
 export function createCommands(deps: CommandsDeps): CommandsStore {
     const { entities, writes, queries, notices, terminals } = deps;
@@ -633,34 +624,30 @@ export function createCommands(deps: CommandsDeps): CommandsStore {
     }
 
     /**
-     * Keep the output of a terminal the page has not heard of yet, the last `SCROLLBACK_LINES`
-     * lines of it, which is all the server's terminal keeps of its scrollback. A scrollback
-     * replaces what was held, as it replaces what was read, and a chunk after it is joined to it.
+     * Keep the whole output of a terminal the page has not heard of yet. A scrollback replaces what
+     * was held, as it replaces what was read, and a chunk after it is joined to it.
      */
     function hold(id: string, text: string, scrollback: boolean): void {
         const held = unplaced.get(id);
-        unplaced.delete(id);
         unplaced.set(
             id,
             scrollback || held === undefined
-                ? { text: lastLines(text, SCROLLBACK_LINES), scrollback }
-                : {
-                      text: lastLines(`${held.text}${text}`, SCROLLBACK_LINES),
-                      scrollback: held.scrollback
-                  }
+                ? { text, scrollback }
+                : { text: `${held.text}${text}`, scrollback: held.scrollback }
         );
-        for (const [first] of unplaced) {
-            if (unplaced.size <= UNPLACED_MAX) break;
-            unplaced.delete(first);
-        }
     }
 
-    /** Read the output held for the terminals the sessions channel has listed since. */
+    /**
+     * Read the output held for the terminals the sessions channel has listed since, and let go of
+     * that of a terminal it does not list and no pane reads any more: it is gone, or a pane that
+     * attaches to it is sent its output again.
+     */
     function readUnplaced(): void {
         for (const [id, held] of [...unplaced]) {
-            if (record(id) === null) continue;
+            const listed = record(id) !== null;
+            if (!listed && terminals.subscribed(id)) continue;
             unplaced.delete(id);
-            note(id, held.text, held.scrollback);
+            if (listed) note(id, held.text, held.scrollback);
         }
     }
 
@@ -671,8 +658,7 @@ export function createCommands(deps: CommandsDeps): CommandsStore {
         }
         if (!ranCommand(record(id))) return;
         const before = scrollback ? NOTHING : (outputs.byId[id] ?? NOTHING);
-        const lines = `${before.tail}${text.replace(ESCAPES, '')}`.split(/\r\n|\r|\n/);
-        const tail = (lines.pop() ?? '').slice(-TAIL_MAX);
+        const { lines, open } = readChunk(before.open, text);
         const job = record(id)?.job;
         const chain = chainOf(id);
         const token = job?.token;
@@ -696,7 +682,7 @@ export function createCommands(deps: CommandsDeps): CommandsStore {
                     const step = stepMatcher(matcher, runs[at], line);
                     runs[at] = step.run;
                     if (step.begin) found = found.filter((one) => one.matcher !== matcher.name);
-                    if (step.hit === null || found.length >= FOUND_MAX) return;
+                    if (step.hit === null) return;
                     const whole = wholeOf(folder, step.hit.file);
                     const inside = pathUnder(job.repo, whole);
                     if (inside === null || inside === '') return;
@@ -711,7 +697,7 @@ export function createCommands(deps: CommandsDeps): CommandsStore {
                 continue;
             }
             const match = errorMatch(line);
-            if (match === null || found.length >= FOUND_MAX) continue;
+            if (match === null) continue;
             const whole = wholeOf(folder, match.file);
             const inside = pathUnder(job.repo, whole);
             found.push({
@@ -724,7 +710,7 @@ export function createCommands(deps: CommandsDeps): CommandsStore {
                 source: `command:${job.name}`
             });
         }
-        outputs.byId = { ...outputs.byId, [id]: { found, tail, started, runs } };
+        outputs.byId = { ...outputs.byId, [id]: { found, open, started, runs } };
     }
 
     /**

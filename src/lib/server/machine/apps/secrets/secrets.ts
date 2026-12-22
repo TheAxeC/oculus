@@ -4,19 +4,20 @@
 // `oculus-app:<view id>` and the account is the key, so one app's entries cannot be reached under
 // another's service, and the caller names the app from the request, never from a body.
 //
-// A key is 1 to 64 of `A-Za-z0-9._-` and a value is text of at most 2048 bytes as UTF-8. An app
-// that did not declare `secrets: true` is refused `not_declared` by every method. A refusal is a
-// word: `not_declared`, `refused:key`, `too_large`, or `refused:<line>` where the line says the
-// keyring is not available. A value goes from the keyring to its caller and nowhere else: this
-// module logs nothing, writes no file and publishes no channel, and a failure's line is worded
-// from the error's kind and never from its text, so a message that held a value cannot reach a
-// log or a page.
+// A key is 1 to 64 of `A-Za-z0-9._-` and a value is text of any size, kept as UTF-8. An app that
+// did not declare `secrets: true` is refused `not_declared` by every method. A refusal is a word:
+// `not_declared`, `refused:key`, `refused:value` for a value that is not text, or `refused:<line>`,
+// where the line says that the keyring is not available or, for a keyring that reads and does not
+// store (Credential Manager takes no value past a size of its own), that it did not take the value.
+// A value goes from the keyring to its caller and nowhere else: this module logs nothing, writes no
+// file and publishes no channel, and a failure's line is never worded from the error's text, so a
+// message that held a value cannot reach a log or a page.
 //
 // The keyring is handed in, so a test passes a store that keeps its entries in memory. The real one
 // is loaded when the first call needs it, so a machine whose binding does not load is a refusal of
 // the secrets and never a server that does not start.
 
-import { SECRET_KEY, SECRET_MAX_BYTES } from '../../../../data/helpers/files/apps/apps.ts';
+import { SECRET_KEY } from '../../../../data/helpers/files/apps/apps.ts';
 import type { HeldApp } from '../read/held.ts';
 
 /** The calls the module makes on a keyring, each on one service and account. */
@@ -50,6 +51,8 @@ export type SecretsOptions = {
     keyring: Keyring | (() => Promise<Keyring>);
     /** The line that says the keyring is not available, worded from the catalog. */
     unavailable: () => string;
+    /** The line that says the keyring did not take a value, worded from the catalog. */
+    notTaken: () => string;
 };
 
 /** The service the entries of an app are stored under. */
@@ -58,7 +61,6 @@ function serviceOf(app: HeldApp): string {
 }
 
 const NOT_DECLARED = 'not_declared';
-const TOO_LARGE = 'too_large';
 const BAD_KEY = 'refused:key';
 const BAD_VALUE = 'refused:value';
 
@@ -130,12 +132,15 @@ export function createSecrets(options: SecretsOptions): AppSecrets {
             if (!app.row.secrets) return { ok: false, word: NOT_DECLARED };
             if (!validKey(key)) return { ok: false, word: BAD_KEY };
             if (typeof value !== 'string') return { ok: false, word: BAD_VALUE };
-            const bytes = Buffer.from(value, 'utf8');
-            if (bytes.length > SECRET_MAX_BYTES) return { ok: false, word: TOO_LARGE };
             const answer = await through(app, key, (ring, service, account) =>
-                ring.set(service, account, bytes)
+                ring.set(service, account, Buffer.from(value, 'utf8'))
             );
-            return answer.ok ? { ok: true, value: null } : answer;
+            if (answer.ok) return { ok: true, value: null };
+            // A keyring that reads the entry is there, so what it refused is the value.
+            const read = await through(app, key, (ring, service, account) =>
+                ring.get(service, account)
+            );
+            return read.ok ? { ok: false, word: `refused:${options.notTaken()}` } : answer;
         },
         async delete(app, key) {
             const answer = await through(app, key, (ring, service, account) =>

@@ -27,9 +27,11 @@
     // the wrong thing.
     //
     // Everything is read through api/file, the one route that serves a local file, so the
-    // inside-root check is the same here as it is for a manual's stylesheet.
+    // inside-root check is the same here as it is for a manual's stylesheet. A file dropped in a
+    // browser tab, which gives the page its bytes and no path, is drawn from the object address of
+    // its bytes the tab's state holds (`blob`, state/workbench/layout/open/untitled/dropped.ts).
     //
-    // A PDF is drawn by oculus's own viewer (pdf/viewer.svelte.ts, PDF.js), which is a box of the
+    // A PDF is drawn by Oculus's own viewer (pdf/viewer.svelte.ts, PDF.js), which is a box of the
     // workbench's tab frames (ui/tabs/tab-frames.svelte.ts, the kind `viewer`): the view draws the
     // box's slot and describes the box to the store, which the frame layer draws over the slot, so
     // a layout change never loads the PDF again and its page, zoom and scroll stay. The view mounts
@@ -65,7 +67,7 @@
     // The place a PDF is read at is kept in two records of the ui store (state/sources/explorer/
     // pdf-place.ts), written as the viewer reports it: the tab's own record, which a reload, a
     // window, Return to Page and a restored page carry and which goes with the tab, and one list of
-    // the last 50 files read, so a tab opened for a file starts where the file was last read. A
+    // every file read, so a tab opened for a file starts where the file was last read. A
     // viewer is bound to the file it was mounted for. Its report reaches the file's entry whatever
     // happens to the tab, and the tab's record only while the layout still holds the tab, the tab
     // still shows this view and still shows that file, so a viewer torn down after its tab closed,
@@ -109,7 +111,7 @@
         withTabPlace,
         type PdfPlace
     } from '$lib/state/sources/explorer/pdf-place';
-    import { onMac } from '$lib/ui/controls/editor/kit/load';
+    import { texKey } from './tex-keys';
     import { fileTabState, openInBrowserTab } from '$lib/state/workbench/navigation/pages';
     import { extensionOf, nameOf, opensInProgram, typeOfFile } from '$lib/state/sources/fs';
     import { sourceTabState } from '$lib/state/sessions/source/draft';
@@ -149,14 +151,18 @@
     const root = $derived(instanceText(instance.state, 'root'));
     const path = $derived(instanceText(instance.state, 'path'));
     const label = $derived(instanceText(instance.state, 'label'));
+    /** The object address of a file dropped in a browser tab, which has no root (dropped.ts). */
+    const blob = $derived(instanceText(instance.state, 'blob'));
 
     const title = $derived(label === '' ? t('views.file') : label);
     const gate = shownGate(useShown());
     /** What the address of the file is made of: the root, the path and the version written. */
-    const addressed = (): unknown[] => [root, path, fileVersion(root, path)];
+    const addressed = (): unknown[] => [root, path, blob, fileVersion(root, path)];
     /** The file's address as it stands, with the version the fs store holds for it. */
     const address = $derived(
-        root === '' || path === '' ? '' : fileBytesUrl(root, path, fileVersion(root, path))
+        blob !== '' || root === '' || path === ''
+            ? blob
+            : fileBytesUrl(root, path, fileVersion(root, path))
     );
     /**
      * The address the picture and the frame draw, with the root and the path it was taken for. All
@@ -170,8 +176,12 @@
     const src = $derived(drawn.src);
     const type = $derived(typeOfFile(drawn.path));
     /** What the file opens as once that is known, and null while its first bytes are being read. */
-    const known = $derived(
-        drawn.root === '' || drawn.path === '' ? null : heldFileKind(drawn.root, drawn.path)
+    const known = $derived<{ kind: string; size?: number } | null>(
+        blob !== '' && drawn.src !== ''
+            ? typeOfFile(drawn.path)
+            : drawn.root === '' || drawn.path === ''
+              ? null
+              : heldFileKind(drawn.root, drawn.path)
     );
     /**
      * Whether this view holds the file rather than reading it or handing it to the source tab: a
@@ -207,9 +217,9 @@
         if (opened !== mine) closeInstance(mine);
     }
 
-    /** The file's address as it stands, with the root and the path it is the address of. */
+    /** The file's address as it stands, with the root and the path (a dropped file's name). */
     function taken(): { src: string; root: string; path: string } {
-        return { src: address, root, path };
+        return { src: address, root, path: blob === '' ? path : label };
     }
 
     /** What a tab that has not drawn a file yet holds. */
@@ -256,23 +266,6 @@
     /** The viewer the frame layer holds for this tab, once its box is drawn. */
     const viewer = $derived(frames?.provided(instance.id) as PdfViewer | undefined);
 
-    /**
-     * The LaTeX keys in a PDF tab, the ones the source tab has: Build on Cmd+Alt+B, Clean on
-     * Cmd+Alt+C and View PDF on Cmd+Alt+V (Ctrl+Alt off macOS), read from the physical key since
-     * Option types another character on macOS. True when the key was one of them.
-     */
-    function texKey(event: KeyboardEvent): boolean {
-        const mac = onMac();
-        if (!(mac ? event.metaKey : event.ctrlKey) || !event.altKey) return false;
-        if (event.shiftKey || (mac ? event.ctrlKey : event.metaKey)) return false;
-        if (event.code === 'KeyB') void latexActions.build(drawn.root, drawn.path);
-        else if (event.code === 'KeyC') void latexActions.clean(drawn.root, drawn.path);
-        else if (event.code === 'KeyV')
-            void latexActions.viewPdf(drawn.root, drawn.path, instance.id);
-        else return false;
-        return true;
-    }
-
     /** The place the tab's own record holds, or null. */
     function ownPlace(): PdfPlace | null {
         return readTabPlace(instanceMap(instanceState(instance.id)));
@@ -317,8 +310,13 @@
                 void latexActions.inverse(drawn.root, drawn.path, page, x, y, instance.id),
             reverse: () => latex.settings()?.reverseSynctex ?? null,
             build: () => void latexActions.build(drawn.root, drawn.path),
-            key: texKey,
-            placed: (place) => keepPlace(tab, view, file, place),
+            key: (event) =>
+                texKey(event, {
+                    build: () => void latexActions.build(drawn.root, drawn.path),
+                    clean: () => void latexActions.clean(drawn.root, drawn.path),
+                    view: () => void latexActions.viewPdf(drawn.root, drawn.path, instance.id)
+                }),
+            placed: (place) => (file.root === '' ? null : keepPlace(tab, view, file, place)),
             tips,
             words: {
                 loading: t('file.pdf_loading'),

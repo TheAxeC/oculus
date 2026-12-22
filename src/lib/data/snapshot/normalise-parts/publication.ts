@@ -3,7 +3,7 @@
 // publications) and `cv:` (the row of the project in the CV's projects), and a person's `links:`
 // rows. Pure, like normalise. Each of the two records holds every key of the map whose value is
 // not null as the file gives it, since which keys the website is written with are the hub's
-// settings `website.paper_fields` and `website.cv_sections`, and reads the keys oculus itself works
+// settings `website.paper_fields` and `website.cv_sections`, and reads the keys Oculus itself works
 // with in their shapes: `program`, `links` and `rank` of a `publication:`, and `title` of a `cv:`.
 // A `cv:` record's `weight` is held as written, so the CV that reads it names a weight that is no
 // whole number. A key held but of the wrong shape for the website is named by the manifest schema

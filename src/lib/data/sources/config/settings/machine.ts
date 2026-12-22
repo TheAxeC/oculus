@@ -1,7 +1,7 @@
 // Layer 1, data. The typed readers of the settings of this machine's processes and apps: the limits
-// of the `apps:` block and the folders closed to an app's `open`, the change log's length and the
-// Processes view's program names. Each reads its keys of behavior.yml through settingReader
-// (reader.ts), but for `apps.closed_paths`, which is read without its default.
+// of the `apps:` block and the folders closed to an app's `open`, and the Processes view's program
+// names. Each reads its keys of behavior.yml through settingReader (reader.ts), but for
+// `apps.closed_paths`, which is read without its default.
 
 import { closedPathEntryOk } from '../../../helpers/files/apps/apps.ts';
 import { mapShape, readAs } from '../../../shapes/shapes.ts';
@@ -24,11 +24,7 @@ export type AppsSettings = {
     opensPerMin: number;
     keysPerS: number;
     messagesPerMin: number;
-    maxFiles: number;
-    maxMb: number;
-    hostOutputKb: number;
     hostStopSeconds: number;
-    scanEntries: number;
     closedPaths: ClosedPaths;
 };
 
@@ -48,9 +44,7 @@ export function closedPaths(config: Record<string, unknown>): ClosedPaths {
     return { folders, shaped: folders.length === new Set(held).size };
 }
 
-/**
- * Read `apps:`'s twelve limits, each its default when it is missing or wrong, and `closed_paths`.
- */
+/** Read the limits of `apps:`, each its default when it is missing or wrong, and `closed_paths`. */
 export function appsSettings(
     config: Record<string, unknown>,
     problems: SettingProblem[] = []
@@ -64,21 +58,9 @@ export function appsSettings(
         opensPerMin: read.number('apps.opens_per_min'),
         keysPerS: read.number('apps.keys_per_s'),
         messagesPerMin: read.number('apps.messages_per_min'),
-        maxFiles: read.number('apps.max_files'),
-        maxMb: read.number('apps.max_mb'),
-        hostOutputKb: read.number('apps.host_output_kb'),
         hostStopSeconds: read.number('apps.host_stop_seconds'),
-        scanEntries: read.number('apps.scan_entries'),
         closedPaths: closedPaths(config)
     };
-}
-
-/** Read `changes.keep`, how many change-log lines are kept. */
-export function changesKeep(
-    config: Record<string, unknown>,
-    problems: SettingProblem[] = []
-): number {
-    return settingReader(config, problems).number('changes.keep');
 }
 
 /** The Processes view's settings of behavior.yml. */
@@ -89,7 +71,7 @@ export type ProcessesSettings = {
 
 /**
  * Read `processes.patterns`; a list holding a name the entry refuses is the default list. An empty
- * list is accepted and lists oculus's own processes only.
+ * list is accepted and lists Oculus's own processes only.
  */
 export function processesSettings(
     config: Record<string, unknown>,

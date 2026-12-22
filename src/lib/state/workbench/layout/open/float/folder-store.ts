@@ -10,8 +10,8 @@
 // the arrangement the caller builds. Closing a folder page keeps its layout and the states its tabs
 // held, except the source tabs, whose draft is the file's text and is read from the disk again, and
 // the tabs holding unsaved text. A Terminal tab is kept without the terminals its close ended. The
-// layouts kept are read with `keptWorkbenches`, and one is dropped by `forgetKept` alone, a
-// folder's reset or the twenty a close keeps.
+// layouts kept are read with `keptWorkbenches`, and one is dropped by `forgetKept` or a folder's
+// reset alone.
 
 import { emptyTab, TERMINAL_VIEW } from '../../../../sessions/terminal/terminal-tabs.ts';
 import { tabsOf } from '../../instance.ts';

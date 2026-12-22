@@ -2,7 +2,7 @@
 // options catalog describes, in catalog order, with its catalog entry, so the control a row is
 // drawn with is the entry's.
 //
-// A row shows the value in force, read from the merged configuration the page holds (oculus's
+// A row shows the value in force, read from the merged configuration the page holds (Oculus's
 // defaults file, then the settings file of the hub the row reads, then the open workspace file's
 // `settings:`), and its default is the defaults file's value (the entry's `default`, which the
 // options reader fills from that file, as that hub's merge left it). It is Modified when the two
@@ -110,8 +110,8 @@ export type ConfigRow = RowBase & {
     mismatch: boolean;
     /**
      * Whether the reader may reorder the value's entries: false for a key a hub's or a workspace's
-     * value is laid over oculus's in oculus's place (data/sources/config/merge/in-place.ts), whose
-     * entries keep oculus's order whatever order the file writes them in.
+     * value is laid over Oculus's in Oculus's place (data/sources/config/merge/in-place.ts), whose
+     * entries keep Oculus's order whatever order the file writes them in.
      */
     ordered: boolean;
     place: UserPlace;
@@ -168,7 +168,7 @@ export type LocalScope = {
 };
 
 /** What became of the read of a user's file: read (`rows`), or why its lines are not known. */
-export type FileStatus = 'rows' | 'loading' | 'unreadable' | 'cut' | 'unparsed';
+export type FileStatus = 'rows' | 'loading' | 'unreadable' | 'unparsed';
 
 /** A user's file as it was read, and whether the file is there. */
 export type HubFile = { text: FileText; present: boolean };
@@ -314,7 +314,6 @@ function parsed(
     if (held.error !== '') {
         return { status: 'unreadable', said: message('unreadable', file, held.error) };
     }
-    if (held.truncated) return { status: 'cut', said: message('cut', file) };
     const lines = new LineCounter();
     const doc = parseDocument(held.text, { lineCounter: lines });
     if (doc.errors.length > 0) {
@@ -371,7 +370,7 @@ function readUserFile(
 }
 
 /** The text of a file that is not read: nothing, with nothing to say. */
-const NO_TEXT: FileText = { text: '', truncated: false, error: '', loading: false };
+const NO_TEXT: FileText = { text: '', error: '', loading: false };
 
 /**
  * The user's two files of the rows: a hub's settings file (the primary's, or the one of the hub

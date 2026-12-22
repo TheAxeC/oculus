@@ -25,7 +25,6 @@
 // Code's paste does in a `finally`, except when the replace question was answered no.
 
 import {
-    MAX_UPLOAD_BYTES,
     OPS_PATH,
     OPS_REFUSALS,
     checkName,
@@ -64,6 +63,7 @@ import { nameOf } from './file-type.ts';
 import { cardTreePrefix } from './view/card-tree.ts';
 import { NOTHING_MOVES, NO_NOTES_HOOKS, type NotesMoving } from './notes/note-moves.ts';
 import { patchedFilesView } from './view/files-view.ts';
+import { sendPieces } from '../../shared/stores/upload-pieces.ts';
 import {
     followedAny,
     followedDiffTab,
@@ -75,7 +75,7 @@ import {
 /** The route the folder panel is opened through. */
 const PICK_PATH = '/api/folders/pick';
 
-export { MAX_UPLOAD_BYTES, checkName, freeName, stemLength };
+export { checkName, freeName, stemLength };
 export type { OpsPlace as Place };
 
 /**
@@ -183,8 +183,11 @@ export type ExplorerStore = {
     trash: (items: OpsPlace[], confirm: Confirm) => Promise<Outcome>;
     create: (into: OpsPlace, name: string, folder: boolean) => Promise<Outcome>;
     rename: (item: OpsPlace, name: string) => Promise<Placed>;
-    /** Write one file's bytes (base64) into a folder; ask before replacing a file of that name. */
-    upload: (into: OpsPlace, name: string, data: string, confirm: Confirm) => Promise<Outcome>;
+    /**
+     * Write one file's bytes into a folder, sent a piece at a time when they are more than one
+     * (shared/stores/upload-pieces.ts); ask before replacing a file of that name.
+     */
+    upload: (into: OpsPlace, name: string, body: Blob, confirm: Confirm) => Promise<Outcome>;
     /**
      * Take one file operation of the change log back (or take back an undo of one, which puts the
      * operation again): the endpoint's answer, with the tabs and bookmarks over a renamed or moved
@@ -196,6 +199,11 @@ export type ExplorerStore = {
      * a root already, each through the roots write of the workspace in force.
      */
     addFolders: () => Promise<FoldersAdded>;
+    /**
+     * Add folders dropped on a pane from Finder to the open workspace, each that is not a root
+     * already: the line Add Folder to Workspace says of the answer, empty when it says nothing.
+     */
+    addDroppedFolders: (dirs: string[]) => Promise<string>;
     /**
      * Whether the page's request for the folder panel is out. While it is, Add Folder to Workspace
      * and Open Folder are disabled where they are drawn, and a call of either asks for no second
@@ -653,24 +661,37 @@ export function createExplorer(
     async function upload(
         into: OpsPlace,
         name: string,
-        data: string,
+        body: Blob,
         confirm: Confirm
     ): Promise<Outcome> {
-        const request = (replace: boolean): OpsRequest => ({
-            op: 'upload',
-            root: into.root,
-            path: into.path,
-            name,
-            data,
-            replace
-        });
-        let outcome = await send(request(false));
+        let outcome = await uploadOnce(into, name, body, false);
         if (!outcome.ok && outcome.error === 'exists') {
             if (!(await confirm({ kind: 'replace', name }))) return outcome;
-            outcome = await send(request(true));
+            outcome = await uploadOnce(into, name, body, true);
         }
         if (answered(outcome)) landed([], [into], []);
         return outcome;
+    }
+
+    /**
+     * Send a file's bytes and the upload that writes them. The server drops the pieces of an
+     * upload whatever it answers, so a replace after `exists` sends them again.
+     */
+    async function uploadOnce(
+        into: OpsPlace,
+        name: string,
+        body: Blob,
+        replace: boolean
+    ): Promise<Outcome> {
+        // A piece changes nothing the page shows, so it is not counted as an answer.
+        const sent = await sendPieces(body, crypto.randomUUID(), async (part) =>
+            outcomeOf(await writes.postCommand(OPS_PATH, { op: 'upload-part', ...part }))
+        );
+        if ('refused' in sent) return sent.refused;
+        const data = 'data' in sent ? sent.data : '';
+        const staged = 'staged' in sent ? { staged: sent.staged } : {};
+        const { root, path } = into;
+        return send({ op: 'upload', root, path, name, data, replace, ...staged });
     }
 
     async function undoFile(record: FileRecord, roots: FsRoot[]): Promise<WriteAnswer> {
@@ -727,6 +748,12 @@ export function createExplorer(
         const { add, skipped } = foldersToAdd(picked.paths, currentRoots());
         const { added, refused } = await addRoots(add);
         return { ok: true, added, skipped, refused };
+    }
+
+    async function addDroppedFolders(dirs: string[]): Promise<string> {
+        const { add, skipped } = foldersToAdd(dirs, currentRoots());
+        const { added, refused } = await addRoots(add);
+        return addedLine({ ok: true, added, skipped, refused }, refusal);
     }
 
     async function pickWorkbenchFolder(): Promise<WorkbenchFolder> {
@@ -788,6 +815,7 @@ export function createExplorer(
         replace,
         lspEdit,
         addFolders,
+        addDroppedFolders,
         panelOpen: () => panel,
         openFolder,
         pickWorkbenchFolder

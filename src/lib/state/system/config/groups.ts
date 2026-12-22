@@ -8,7 +8,7 @@
 // A heading draws from the files the options folder describes (the defaults files, and the catalog
 // and schema files of its subfolders and the workspace's words, FILES) that hold an option of its
 // subject, and shows one line for each (FileLine): the file's subject as a short title, its
-// description and the file of oculus's Show Defaults opens (`defaultsOf`), which only shows it. No
+// description and the file of Oculus's Show Defaults opens (`defaultsOf`), which only shows it. No
 // line opens a user's file: the user's values are set in the rows. A heading exists only while the
 // options catalog holds an option of its subject, so a merged config with no catalog has none.
 //
@@ -17,8 +17,8 @@
 // hub (`localRows`), which the This machine scope does; its line describes the file. After it come
 // the Catalogs, Schemas and Texts groups, one row per file of config/catalogs/, config/schemas/ and
 // config/text/ and its subfolders, made from the listings the caller hands in (view/folders.ts).
-// The view draws each with Show File, which opens the file read-only wherever oculus runs, and with
-// Open file where a folder of the workspace holds oculus's config/ folder.
+// The view draws each with Show File, which opens the file read-only wherever Oculus runs, and with
+// Open file where a folder of the workspace holds Oculus's config/ folder.
 
 import {
     HEADINGS,

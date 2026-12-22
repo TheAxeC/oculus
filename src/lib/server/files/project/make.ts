@@ -8,7 +8,7 @@
 // the rule of data/helpers/hub-names.ts's `makeOffer` over what the folder holds (`folderMarks`)
 // and whether it is the served root: a record's folder offers no hub and no project, a hub (a
 // folder holding a hubs record) is never a hub again nor a project, a folder inside a hub offers
-// a hub of its own, and the home folder, oculus's state folder `~/.oculus` and every folder under
+// a hub of its own, and the home folder, Oculus's state folder `~/.oculus` and every folder under
 // it offer nothing. The Files view's listings carry the same marks of each folder (fs.ts,
 // `listShown`, and `workspacesAnswer` for the folders of the workspace), so its menu draws the
 // items as it opens; `markedBy` names the folder whose marks a written path may change, which the
@@ -25,7 +25,7 @@
 // are. `project` writes `.oculus/project.yml` holding the folder's name as its `id:`
 // (`projectManifest`), once that name is an id the reader takes and no project of the folder's hub
 // holds it (`idRefusal`), and `repository` the chosen files of REPOSITORY_FILES. Every file comes
-// from its template in oculus's docs/templates.md (data/sources/documents/templates.ts), and only
+// from its template in Oculus's docs/templates.md (data/sources/documents/templates.ts), and only
 // on that press. `git` runs `git init -q` in the folder through the target's `initGit`, one
 // argument vector and no shell.
 //
@@ -135,7 +135,7 @@ type MakeOffer = MakeItems & {
 type Planned = { file: string; text: string; mode?: number };
 
 /**
- * What the route needs: the served roots, oculus's own folder, which holds the templates, the
+ * What the route needs: the served roots, Oculus's own folder, which holds the templates, the
  * write chain of the file operations, the change log a make is recorded in (none records nothing),
  * the home folder, the machine's by default, the run of `git init -q` in a folder, which the route
  * hands in as the real git (server/git/clone/clone-git.ts), answering git's own sentence when it
@@ -213,7 +213,7 @@ export function markedBy(path: string): string | null {
         : null;
 }
 
-/** The templates page of oculus's folder, or null when it cannot be read. */
+/** The templates page of Oculus's folder, or null when it cannot be read. */
 function readPage(engine: string): string | null {
     try {
         return readFileSync(join(engine, TEMPLATES_PAGE), 'utf8');

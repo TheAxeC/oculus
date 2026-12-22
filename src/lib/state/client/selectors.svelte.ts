@@ -236,10 +236,10 @@ export type SelectorsStore = FileSettings & {
     offersNewProject: (preset: BoardPreset, hub?: string) => boolean;
     docPlaceFor: (tab: { view: string; state: unknown }) => DocPlace;
     /**
-     * The path of oculus's own folder in the workspace folder `root` (the one holding the primary
+     * The path of Oculus's own folder in the workspace folder `root` (the one holding the primary
      * hub when empty) once the server's answer is in, waiting for it while it is on its way, so a
      * press made right after a reload finds a tab of that folder; the empty string when that
-     * folder does not hold oculus's.
+     * folder does not hold Oculus's.
      */
     engineAtSettled: (root: string) => Promise<string>;
     hubDirOf: (id: Id) => string;
@@ -251,7 +251,7 @@ export type SelectorsStore = FileSettings & {
     registryCollections: (registry: RegistryWord) => Collection[];
     /**
      * The key the hub `hub` (the primary when absent) gives the registry: its own list's entry of
-     * it, else oculus's; the empty text when neither names it.
+     * it, else Oculus's; the empty text when neither names it.
      */
     registryKey: (registry: RegistryWord, hub?: string) => string;
     boardItemOf: (id: Id) => BoardItem | null;
@@ -261,7 +261,7 @@ export type SelectorsStore = FileSettings & {
     projects: () => Project[];
     venues: () => Venue[];
     datasets: () => Dataset[];
-    /** The project form of a project of the hub `hub`: oculus's fields and the hub's added ones. */
+    /** The project form of a project of the hub `hub`: Oculus's fields and the hub's added ones. */
     manifestFields: (hub?: string) => FormField[];
     /** The same form as a collection's schema rows, which an Add of a project asks from. */
     projectSchema: (hub?: string) => SchemaField[];
@@ -417,10 +417,10 @@ export function createSelectors(
 
     /**
      * Where a document tab's file is placed (`fileOfTab`): the folder holding the primary hub for
-     * a document that names no folder, and for a document of oculus's own folder the workspace
+     * a document that names no folder, and for a document of Oculus's own folder the workspace
      * folder that holds it and its path there. The engine part is empty for any other tab, which
      * asks nothing of the server, and while the server's answer is on its way, failed, or names no
-     * folder because none of the workspace holds oculus's.
+     * folder because none of the workspace holds Oculus's.
      */
     function docPlaceFor(tab: { view: string; state: unknown }): DocPlace {
         const place = isEngineDoc(tab) ? enginePlace() : { root: '', at: '' };
@@ -430,7 +430,7 @@ export function createSelectors(
     /**
      * The engine folder's path in the workspace folder `root`, the one holding the primary hub
      * when it is empty, for the `docs:` entries, whose places name a folder; the empty string when
-     * that folder does not hold oculus's.
+     * that folder does not hold Oculus's.
      */
     async function engineAtSettled(root: string): Promise<string> {
         const place = await enginePlaceSettled();

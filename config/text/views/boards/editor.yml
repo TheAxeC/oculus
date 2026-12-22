@@ -10,7 +10,6 @@ text:
         empty_choice: (none)
         failed: 'not saved: {0}'
         followup_note_dated: '{0} (not until {1})'
-        more_choices: '{0} more; show all'
         no_choices: no choices
         none: No record chosen. Open the editor from a card.
         none_glyph: edit

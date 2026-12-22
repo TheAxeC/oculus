@@ -6,8 +6,8 @@
 // not follow a link, enter a folder `files.hidden_folders` names or a folder whose name starts with
 // a dot, or enter the folder of secrets of every hub (its `secrets_dir`, which the roots carry) or
 // `~/.oculus`, and a plan that starts in one of those, or under one, is refused with a sentence
-// before any file is listed. The walk leaves out the files `lint.writing_skip` skips. A folder that
-// holds more than `MAX_FILES` such files is refused with a sentence that names how many it holds.
+// before any file is listed. The walk leaves out the files `lint.writing_skip` skips, and lists
+// every other file the rules take, however many the folder holds.
 //
 // Each file is read by the same reader a tab's lint runs (writing.ts). Its edits are the first
 // `kind: 'fix'` fix of each row, a fix whose edits cross an edit already taken left out, as Fix All
@@ -15,16 +15,13 @@
 // is answered: a YAML file must parse to the value it has, and a Markdown file must lex to the same
 // blocks. A file whose result fails the check is answered with no edits and the sentence that says
 // so, and so are a file that could not be read and a file whose comments could not be read. A file
-// with no fix is left out. A file larger than a write keeps a copy of is never given to the reader,
-// which would hold the server's event loop: it is answered as too large when its text holds a
-// character the rules mark, and left out otherwise; a file over the read limit (`TEXT_LIMIT`) is
-// left out unread. The answer's edits are in the protocol's positions.
+// with no fix is left out. Every file is given to the reader, whatever its size. The answer's edits
+// are in the protocol's positions.
 
-import { readdirSync, readFileSync, statSync, type Dirent } from 'node:fs';
+import { readdirSync, readFileSync, type Dirent } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { privateFolders } from '../../../../../data/helpers/files/private-folders.ts';
-import { TEXT_LIMIT } from '../../../../../data/file-ops.ts';
 import { isWholeText } from '../../../../../data/helpers/files/text-kind.ts';
 import {
     lintersOf,
@@ -37,15 +34,11 @@ import { applyTextEdits, type TextEdit } from '../../../../../data/prose/text-ed
 import { hashOf, splitMark } from '../../../../core/files/file-bytes.ts';
 import { realPath, under } from '../../../../core/paths.ts';
 import { words } from '../../../../core/words.ts';
-import { copyLimit } from '../../../../files/fs/history.ts';
 import type { Root } from '../../../../files/files.ts';
 import { splitFrontmatter } from '../../../../../data/sources/documents/docs.ts';
 import { shapeOfText } from './markdown-blocks.ts';
-import { holdsBanned, isSkipped, runWriting, type WritingOptions } from './writing.ts';
+import { isSkipped, runWriting, type WritingOptions } from './writing.ts';
 import { sameValue } from './yaml.ts';
-
-/** The most files a folder may hold that the writing rules take. */
-const MAX_FILES = 2000;
 
 /**
  * What a plan runs over: the roots, the settings, the comment thread, the words and the names of
@@ -171,18 +164,12 @@ async function entryOf(
     let bytes: Buffer;
     let content: string;
     try {
-        if (statSync(real).size > TEXT_LIMIT) return null;
         bytes = readFileSync(real);
         content = bytes.toString('utf8');
     } catch {
         return refusal(words(scope.catalog, 'lint.writing_folder_unread'), '');
     }
     if (!isWholeText(bytes)) return null;
-    if (bytes.length > copyLimit('writing-fix')) {
-        return holdsBanned(path, content, scope.settings)
-            ? refusal(words(scope.catalog, 'lint.writing_folder_large'), hashOf(bytes))
-            : null;
-    }
     const ran = await runWriting(path, content, { ...scope, signal });
     if (!ran.ok) return ran.state === 'failed' ? refusal(ran.reason ?? '', hashOf(bytes)) : null;
     const { edits, count } = editsOf(ran.rows);
@@ -196,8 +183,7 @@ async function entryOf(
 
 /**
  * The plan of a folder: the files under it the writing rules can fix. `real` is the folder's real
- * path and `rootReal` its root's. A folder that holds more than `MAX_FILES` files the rules take is
- * refused with a sentence.
+ * path and `rootReal` its root's.
  */
 export async function planFolder(
     scope: FolderScope,
@@ -217,12 +203,6 @@ export async function planFolder(
         const takes = lintersOf(path).includes('writing') && !isSkipped(path, scope.settings);
         return takes ? [{ path, real }] : [];
     });
-    if (taken.length > MAX_FILES) {
-        return {
-            ok: false,
-            reason: words(scope.catalog, 'lint.writing_folder_too_many', taken.length, MAX_FILES)
-        };
-    }
     const files: LintFolderFile[] = [];
     for (const one of taken) {
         if (signal.aborted)

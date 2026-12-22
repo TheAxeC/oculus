@@ -133,6 +133,33 @@ describe('POST /api/terminal, the compose action', () => {
         const terminal = (await answer(response)).terminal as { id: string };
         expect(terminal.id.endsWith('-claude')).toBe(true);
     });
+
+    it('starts Codex with every image attached, however many', async () => {
+        const images = Array.from({ length: 20 }, (_, at) => join(HERE, `shot-${String(at)}.png`));
+        const { response, argv } = await post({
+            action: 'compose',
+            agent: 'codex',
+            cwd: HERE,
+            picks: {},
+            prompt: 'look',
+            images
+        });
+        expect(response.status).toBe(200);
+        expect(argv.filter((one) => one === '-i')).toHaveLength(20);
+    });
+
+    it('starts the agent with a prompt of any length', async () => {
+        const prompt = 'p'.repeat(150_000);
+        const { response, argv } = await post({
+            action: 'compose',
+            agent: 'claude',
+            cwd: HERE,
+            picks: {},
+            prompt
+        });
+        expect(response.status).toBe(200);
+        expect(argv.at(-1)).toBe(prompt);
+    });
 });
 
 describe('POST /api/terminal, the steer and interrupt actions', () => {
@@ -148,7 +175,15 @@ describe('POST /api/terminal, the steer and interrupt actions', () => {
         ]);
     });
 
-    it('interrupts with Escape, and refuses a session oculus did not start', async () => {
+    it('types a message of any length', async () => {
+        const text = 's'.repeat(150_000);
+        const { response, calls } = await post({ action: 'steer', id: ID, text });
+        expect(response.status).toBe(200);
+        const typed = calls.slice(0, -1).flatMap((args) => args.slice(4));
+        expect(typed).toEqual(bytes(text));
+    });
+
+    it('interrupts with Escape, and refuses a session Oculus did not start', async () => {
         const { response, calls } = await post({ action: 'interrupt', id: ID });
         expect(response.status).toBe(200);
         expect(calls).toEqual([['send-keys', '-t', `oculus-${ID}`, '--', 'Escape']]);
@@ -292,11 +327,11 @@ describe('POST /api/terminal, a start with a task', () => {
     let approvals = '';
     const REF = { id: 'hub:Submission', collection: 'tasks' };
 
-    /** The tasks file with one entry whose note is `note`. */
-    function plant(note: string): void {
+    /** The tasks file with one entry whose note is `note` and whose title is `title`. */
+    function plant(note: string, title = 'Submission'): void {
         writeFileSync(
             join(hub, '.oculus', 'data', 'academic', 'tasks.yml'),
-            `title: Tasks\nentries:\n  - key: Submission\n    title: Submission\n    status: todo\n    note: "${note}"\n`
+            `title: Tasks\nentries:\n  - key: Submission\n    title: ${title}\n    status: todo\n    note: "${note}"\n`
         );
     }
 
@@ -395,5 +430,18 @@ describe('POST /api/terminal, a start with a task', () => {
         const elsewhere = await postTask(start(shown, { cwd: HERE }));
         expect(Object.keys(await answer(elsewhere.response))).toEqual(['approve']);
         expect(elsewhere.started).toEqual([]);
+    });
+
+    it('starts a task of any length under its whole title, with the words added', async () => {
+        const title = 'T'.repeat(120);
+        plant('n'.repeat(150_000), title);
+        const shown = await seedOf();
+        expect(shown.seed.length).toBeGreaterThan(150_000);
+        await approveShown(shown);
+        const started = await postTask(start(shown, { prompt: 'w'.repeat(10) }));
+        expect(started.response.status).toBe(200);
+        expect(started.argv.at(-1)).toBe(`${shown.seed}\n\n${'w'.repeat(10)}`);
+        const terminal = (await answer(started.response)).terminal as { name: string };
+        expect(terminal.name).toBe(`Task: ${title}`);
     });
 });

@@ -1,6 +1,6 @@
 // Layer 2, server. The debugger registrations of an app's host and the requests that start and
 // reach its adapters. The host registers a descriptor factory and a configuration provider for each
-// debugger type its manifest declares (`oculus/debug/register`); oculus asks the host to start the
+// debugger type its manifest declares (`oculus/debug/register`); Oculus asks the host to start the
 // adapter of a type for a session (`oculus/debug/start`, answered by the `debugAdapter` stream the
 // host opens), asks the provider for the configurations Add Configuration lists
 // (`oculus/debug/configurations`) and for a configuration resolved before and after its

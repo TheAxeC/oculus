@@ -10,7 +10,7 @@
 // A server ends 60 s after the last document of its root closes on the page unless a document
 // opens inside the 60 s, and 60 s after its page's socket closes unless another page opens the
 // same root and takes it over; the relay ends it at once when its root is no longer served (the
-// page is told `root_gone`) and with the oculus server. A changed `lsp` folder ends it and, when
+// page is told `root_gone`) and with the Oculus server. A changed `lsp` folder ends it and, when
 // its page has documents open in it, starts it again at once. One that exits on its own is started
 // again on the next request of its page; one more exit within three minutes than the entry's
 // `restarts` (one, or four for a server of an app) leaves it failed until the reader presses
@@ -28,7 +28,7 @@ import { basename, join } from 'node:path';
 import type { watch } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import type { LspCode, LspRpc, LspState } from '../../../../data/model/index.ts';
-import { OUTPUT_LINES, ServerProcess, type Spawn } from './process.ts';
+import { ServerProcess, type Spawn } from './process.ts';
 import type { Sink } from '../../../core/channels.ts';
 import type { Library } from '../library/tokens.ts';
 import { emptySchemaSet, type SchemaSet } from '../../../../data/snapshot/schema/set.ts';
@@ -157,7 +157,7 @@ export class Held {
     readonly docs = new Map<string, Doc>();
     /** The highest version sent to the server for each file, kept after the file is closed. */
     readonly #sent = new Map<string, number>();
-    /** The last lines of the server's output. */
+    /** Every line of the server's output. */
     readonly output: string[] = [];
     /** What the server last registered, by the id it registered with. */
     readonly registrations = new Map<string, string>();
@@ -750,8 +750,6 @@ export class Held {
     #append(lines: string[]): void {
         if (lines.length === 0) return;
         this.output.push(...lines);
-        if (this.output.length > OUTPUT_LINES)
-            this.output.splice(0, this.output.length - OUTPUT_LINES);
         this.#host.appended(this, lines);
     }
 }

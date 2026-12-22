@@ -337,7 +337,7 @@ describe('the colours of the theme a window starts on', { tags: ['slow'] }, () =
         expect(startColours(configOnly, engine, {}, state)).toEqual(DARK_MODERN);
     });
 
-    it("keeps oculus's app_theme for an empty or a wrong one in a workspace file, and reads the first of two rows of a name", () => {
+    it("keeps Oculus's app_theme for an empty or a wrong one in a workspace file, and reads the first of two rows of a name", () => {
         expect(startWith('settings:\n  app_theme: ""\n')).toEqual(DARK_MODERN);
         expect(startWith('settings:\n  app_theme: 5\n')).toEqual(DARK_MODERN);
         const twice = [

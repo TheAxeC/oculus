@@ -1,19 +1,19 @@
 // Layer 2, server. The shell's part of the object a host's `activate(oculus)` receives: the
 // namespaces `oculus.commands`, `oculus.window` and `oculus.workspace`, which follow VS Code's
-// API by name, and the answers to the two messages oculus sends a host for them, `oculus/provide`
+// API by name, and the answers to the two messages Oculus sends a host for them, `oculus/provide`
 // (a command to run, the children or the item of a tree element, the check of an input box's
 // value) and `oculus/event` (a setting changed, a view shown or hidden, a selection, an element
 // expanded or collapsed, a panel closed, a progress cancelled).
 //
 // It is plain JavaScript that the runner (host-runner.mjs) imports before it installs its
-// import guard, so it needs nothing of the app. The host talks to oculus through the connection the
+// import guard, so it needs nothing of the app. The host talks to Oculus through the connection the
 // runner passes in; every contribution is registered with `oculus/register` and changed with the
-// notification `oculus/changed`, and a refusal of oculus rejects the call that caused it.
+// notification `oculus/changed`, and a refusal of Oculus rejects the call that caused it.
 //
-// Elements of a tree stay in the host. A handle names one to oculus: the `id` of its TreeItem when
+// Elements of a tree stay in the host. A handle names one to Oculus: the `id` of its TreeItem when
 // it has one, else a counter. Asking for the children of a handle forgets the handles of the old
-// children of that handle, so the host holds the elements of the rows oculus last read. An element
-// crosses to oculus as `{ $treeViewId, $treeItemHandle }`, in a row's command arguments and in the
+// children of that handle, so the host holds the elements of the rows Oculus last read. An element
+// crosses to Oculus as `{ $treeViewId, $treeItemHandle }`, in a row's command arguments and in the
 // argument the page gives a `view/item/context` command, and a command is called with the element
 // again, as VS Code calls it.
 
@@ -108,7 +108,7 @@ export function createShell(link) {
             connection.sendRequest('oculus/commands/execute', { id, args })
     };
 
-    /** Ask oculus to show a message and answer with the item the reader pressed. */
+    /** Ask Oculus to show a message and answer with the item the reader pressed. */
     const message =
         (tone) =>
         async (text, ...rest) => {
@@ -126,7 +126,7 @@ export function createShell(link) {
                 : undefined;
         };
 
-    /** The pick items as oculus draws them. */
+    /** The pick items as Oculus draws them. */
     const pickOf = (item) =>
         typeof item === 'string'
             ? { label: item }
@@ -175,7 +175,7 @@ export function createShell(link) {
         }
     };
 
-    /** A status bar item whose fields are sent to oculus together after the host sets them. */
+    /** A status bar item whose fields are sent to Oculus together after the host sets them. */
     const statusItem = (id, alignment, priority) => {
         const left = alignment === StatusBarAlignment.Left || alignment === 'left';
         const fields = {
@@ -230,7 +230,7 @@ export function createShell(link) {
         return item;
     };
 
-    /** A TreeItem as oculus draws it; `mark` gives each command argument as it crosses. */
+    /** A TreeItem as Oculus draws it; `mark` gives each command argument as it crosses. */
     const itemOf = (handle, item, mark) => {
         const label = typeof item.label === 'object' ? item.label?.label : item.label;
         return {
@@ -252,7 +252,7 @@ export function createShell(link) {
         };
     };
 
-    /** The binding of a tree view: its provider, and the elements oculus holds handles of. */
+    /** The binding of a tree view: its provider, and the elements Oculus holds handles of. */
     const bindTree = (view, provider, options) => {
         const byHandle = new Map();
         const byElement = new Map();
@@ -570,7 +570,7 @@ export function createShell(link) {
         reviveWith(revive) {
             revivers.push(revive);
         },
-        /** Run a command by id: the host's own handler when it has one, else oculus runs it. */
+        /** Run a command by id: the host's own handler when it has one, else Oculus runs it. */
         async execute(id, args) {
             const handler = commandHandlers.get(id);
             if (handler !== undefined) return handler(...args);

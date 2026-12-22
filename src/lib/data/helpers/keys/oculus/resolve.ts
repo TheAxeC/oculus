@@ -1,7 +1,7 @@
 // Layer 1, data. The workbench's keyboard routing, free of the DOM: which action a press of a key
 // resolves to given the guards the workbench reads (a field typed in, an overlay open, the desktop
 // app, a debug session), so that shortcut precedence is testable and the audit of an app's
-// keybindings can ask whether oculus takes a key by resolving it. The workbench
+// keybindings can ask whether Oculus takes a key by resolving it. The workbench
 // (shell/keys/workbench-keys.svelte.ts) supplies the guards and performs the returned action. The
 // presses are read from the page's key tables (page-keys.ts and palette-table.ts), which the
 // desktop app's menu shows its keys from too.

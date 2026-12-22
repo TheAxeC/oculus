@@ -1,5 +1,5 @@
 // Layer 2, server. One Markdown document, read from disk and rendered to HTML: a project's, one
-// of a workspace folder, one of oculus's own, or oculus's manual. Whether the `docs:` list names
+// of a workspace folder, one of Oculus's own, or Oculus's manual. Whether the `docs:` list names
 // its documents well is data/sources/documents/doc-list.ts's check.
 //
 // routes/api/(docs)/docs/+server.ts is the endpoint and holds nothing but its GET, since a route
@@ -14,7 +14,7 @@
 // `path` is a path inside a folder of the workspace, which is what a place of the `docs:` list of
 // config/defaults/layout.yml names in the view catalogue, and `root` beside it names that folder
 // by its name (the folder holding the primary hub when it is missing, and nothing with no
-// primary); `engine` is a Markdown file of oculus's own folder, named by a path relative to that
+// primary); `engine` is a Markdown file of Oculus's own folder, named by a path relative to that
 // folder, wherever the folder sits; `manual` is the engine's own docs/HELP.md and takes no path.
 // Everything else is a 404 naming what was wrong.
 //
@@ -37,14 +37,14 @@
 // again after every write that may concern a document, which on a busy hub is every few seconds,
 // so the stat is what keeps a re-read of an unchanged file from rendering it again.
 //
-// A document of oculus's own (docs/HELP.md, the Apps guide under docs/: a file whose real
+// A document of Oculus's own (docs/HELP.md, the Apps guide under docs/: a file whose real
 // path lies inside the engine's real folder) draws a diagram of `docs/diagrams/` as a part of its
 // own beside its runs of prose, so the page can draw it in the page's text colour; the answer
 // carries those parts only when the document holds a diagram.
 //
 // A document's answer names its own path and the manual's, which the page resolves a relative link
 // to another document from. For the manual and an `engine` document (`engine: true`) both are
-// relative to the engine folder, so a link between oculus's own documents opens on a workspace that
+// relative to the engine folder, so a link between Oculus's own documents opens on a workspace that
 // does not hold them; for any other document both are relative to the workspace folder it is read
 // in (`root`): the folder the request names, the folder holding a project's hub, or a project's
 // own repository. Every answer also names where the engine folder sits in a workspace folder
@@ -88,7 +88,7 @@ import { words } from '../core/words.ts';
 export type DocTarget = {
     /** The primary hub's key and folder, or null when the workspace has none. */
     primary: { key: string; dir: string } | null;
-    /** The engine directory, which is where the manual and oculus's own documents sit. */
+    /** The engine directory, which is where the manual and Oculus's own documents sit. */
     engine: string;
     /** The primary's settings, else the engine's defaults. */
     config: PortfolioConfig;
@@ -171,7 +171,7 @@ function hubsOf(into: DocTarget): { key: string; dir: string }[] {
  * document is asked for, so an edit of the rows or of the manifest's `paths` is followed. The
  * project is the snapshot's, or the project the hub's reader finds (`hubProjects`) when the server
  * has published no portfolio yet; a project with no folder has no document. The other rows (a
- * PDF and a LaTeX source in oculus's own list) are nothing `marked` can render, so they are
+ * PDF and a LaTeX source in Oculus's own list) are nothing `marked` can render, so they are
  * refused here rather than answered with rubbish, and a row the rule refuses (a name outside the
  * project folder among them) is no row, so its name is refused too. readDoc splits the front
  * matter off, so what this answers with is the body alone.
@@ -198,7 +198,7 @@ function markdownDocs(into: Scope, id: string): string[] {
  * (their level, their words and the id the HTML carries), the frontmatter block it had, and the
  * absolute path of the file read. The page holds the path to tell which `files` events concern the
  * document: an event names the watched root a write landed under, and only a root that holds this
- * file can have changed it. `engine` says the document is one of oculus's own that the page reads
+ * file can have changed it. `engine` says the document is one of Oculus's own that the page reads
  * in the engine folder's space: `path` is then the file's path relative to the engine folder and
  * `manual` is the manual's name in it. For any other document `path` is the file's path relative to
  * the workspace folder it is read in and `manual` the manual's, each null when the file lies
@@ -207,7 +207,7 @@ function markdownDocs(into: Scope, id: string): string[] {
  * relative to (empty for a document read in the engine's space). `engineAt` is the engine folder's
  * path relative to the workspace folder `engineRoot`, which is the document's own folder when the
  * engine folder lies in it and, for a document read in the engine's space, the first folder of the
- * workspace that holds it; both are empty when no folder holds it. A document of oculus's own that
+ * workspace that holds it; both are empty when no folder holds it. A document of Oculus's own that
  * holds a diagram also carries its runs of prose and diagrams as `parts`, cut from the same parse
  * as its HTML; no other answer does.
  */
@@ -229,7 +229,7 @@ export type DocAnswer = {
 type Drawn = { html: string; headings: RenderedHeading[]; parts?: DocPart[] };
 
 /**
- * Where a document of oculus's own sits: the real folder holding it and the engine's real folder,
+ * Where a document of Oculus's own sits: the real folder holding it and the engine's real folder,
  * which is what an image address is resolved against to tell a diagram of `docs/diagrams/` from
  * any other picture.
  */
@@ -244,7 +244,7 @@ const CACHE = 'no-store';
 /** The query parameter that asks for the manual instead of a project's or the hub's document. */
 export const MANUAL_PARAM = 'manual';
 
-/** The query parameter that asks for a document of oculus's own folder, by a path inside it. */
+/** The query parameter that asks for a document of Oculus's own folder, by a path inside it. */
 const ENGINE_PARAM = 'engine';
 
 /** What every answer of this route carries besides its type. */
@@ -326,7 +326,7 @@ function climbs(path: string): boolean {
  * reader. An address the browser resolves on its own (a scheme, an absolute path) is left as it
  * was written, and a document with no folder to resolve against keeps every source it carries.
  *
- * A document of oculus's own (`own`) is also cut at its diagrams: see cutDiagrams.
+ * A document of Oculus's own (`own`) is also cut at its diagrams: see cutDiagrams.
  *
  * Every heading carries an id and a `[TOC]` paragraph is drawn as the document's table of
  * contents, by the document rule of data/prose/markdown/markdown.ts the page renders with too.
@@ -392,7 +392,7 @@ function diagramOf(
 }
 
 /**
- * The cut of a document of oculus's own at its diagrams: a marked extension that notes each
+ * The cut of a document of Oculus's own at its diagrams: a marked extension that notes each
  * top-level paragraph holding one diagram image, and `finish`, which splits the render's HTML at
  * the marks into runs of prose and diagrams. The diagrams are noted from the tokens as they are
  * lexed, before the figures pass has addressed the image through the file route, so the address
@@ -451,7 +451,7 @@ function cutDiagrams(own: OwnScope): {
 }
 
 /**
- * The scope of a document of oculus's own: set when the file's real path lies inside the engine's
+ * The scope of a document of Oculus's own: set when the file's real path lies inside the engine's
  * real folder, so a symbolic link to the checkout counts and an engine outside the hub is read as
  * it is. Null for any other document, and for a file or engine that cannot be resolved.
  */
@@ -740,7 +740,7 @@ function engineFile(
 }
 
 /**
- * One Markdown document of oculus's own, named by a path relative to the engine folder: the
+ * One Markdown document of Oculus's own, named by a path relative to the engine folder: the
  * guides under `docs/`, README.md and docs/HELP.md. It is served wherever the engine folder
  * sits, so the Help page's guide and a link between the engine's documents open on a hub that does
  * not hold them. Only a `.md` file whose real path lies inside the engine's real folder is
@@ -764,14 +764,14 @@ function renderEngineDoc(into: DocTarget, path: string, held = ''): Response {
 }
 
 /**
- * The manual's name in the engine directory: oculus's own manual. An answer names
+ * The manual's name in the engine directory: Oculus's own manual. An answer names
  * it as the manual, and the page opens the Help view for a link that resolves to it.
  */
 export const MANUAL = 'docs/HELP.md';
 
 /**
  * The manual, read from the engine directory. Its name is a constant that the request does not
- * name, so the manual reaches the page whether or not a folder of the workspace holds oculus's
+ * name, so the manual reaches the page whether or not a folder of the workspace holds Oculus's
  * folder. It is drawn as prose alone and answered in the engine's space.
  */
 export function renderManual(into: DocTarget, held = ''): Response {

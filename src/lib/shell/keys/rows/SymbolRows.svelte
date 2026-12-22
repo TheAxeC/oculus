@@ -5,10 +5,12 @@
     // is that server's answer and nothing else. Each row names the symbol's kind, its name, and
     // the container, file and line it is in. A press opens the file at the symbol: a file of a
     // served root, or a library file the server named, in a source tab. A tab that no server
-    // answers for says so in the list.
+    // answers for says so in the list. Every symbol of the answer is listed, a page drawn at a time
+    // (lists/files/PagedRows.svelte).
 
     import { untrack } from 'svelte';
     import PaletteRow from '$lib/shell/keys/PaletteRow.svelte';
+    import PagedRows from '$lib/shell/keys/lists/files/PagedRows.svelte';
     import { symbolKindName } from '$lib/data/prose/symbol-kinds';
     import { libraryTabState, sourceTabState } from '$lib/state/sessions/source/draft';
     import type { SymbolRow } from '$lib/state/system/machine/lsp/workspace-symbols';
@@ -23,13 +25,21 @@
         /** What follows the `#`. */
         query: string;
         onclose: () => void;
+        /** Put the Command's selection on the row of this value. */
+        onselect: (value: string) => void;
     };
 
-    let { instance, query, onclose }: Props = $props();
+    let { instance, query, onclose, onselect }: Props = $props();
 
     /** The rows of the latest answer, or null while none has arrived or no server answers. */
     let rows = $state<SymbolRow[] | null>(null);
     let loading = $state(false);
+
+    /** A row with the value the Command selects it by, its place in the answer. */
+    type Numbered = { row: SymbolRow; value: string };
+    const numbered = $derived(
+        (rows ?? []).map((row, at): Numbered => ({ row, value: `symbol:${String(at)}` }))
+    );
 
     // Each query is asked once the reader pauses; an answer that arrives after a newer question was
     // put is dropped.
@@ -76,17 +86,19 @@
 {#if instance === null || (rows === null && !loading)}
     <p class="empty" data-palette-symbols-empty>{t('app.palette.symbols_unavailable')}</p>
 {:else}
-    {#each rows ?? [] as row, at (`symbol:${at}`)}
-        <PaletteRow
-            row={{
-                value: `symbol:${at}`,
-                kind: t(`app.palette.symbol_${symbolKindName(row.kind)}`),
-                label: row.name,
-                hint: where(row),
-                pick: () => void open(row)
-            }}
-        />
-    {/each}
+    <PagedRows rows={numbered} value={(one: Numbered) => one.value} {onselect}>
+        {#snippet row({ row: one, value }: Numbered)}
+            <PaletteRow
+                row={{
+                    value,
+                    kind: t(`app.palette.symbol_${symbolKindName(one.kind)}`),
+                    label: one.name,
+                    hint: where(one),
+                    pick: () => void open(one)
+                }}
+            />
+        {/snippet}
+    </PagedRows>
     {#if rows !== null && rows.length === 0 && !loading}
         <p class="empty" data-palette-symbols-empty>{t('app.palette.symbols_none')}</p>
     {:else if rows === null}

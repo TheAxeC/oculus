@@ -1,14 +1,18 @@
 <script lang="ts">
     // Layer 3, shared view partial, drawn by the explorer tree's views. The folder Fix All of the
-    // writing rules (tree/control/fixing.svelte.ts holds its state): the files the server's plan
-    // would change, each with a box and the number of fixes it makes, the total of what is ticked,
-    // and the button that writes them, "Fix N Files". A file the page holds with unsaved text, and
-    // a file the plan or the write refused, is listed with its box locked and the sentence that
-    // says why. While the plan is read the dialog says so, and a folder the plan refused shows the
-    // sentence of the refusal. Escape and a press on the ground cancel.
+    // writing rules (tree/control/fixing.svelte.ts holds its state): every file the server's plan
+    // would change, drawn where it is in view in the list's own scroll box
+    // (ui/frame/list/VirtualRows.svelte), each with a box and the number of fixes it makes, the
+    // total of what is ticked, and the button that writes them, "Fix N Files". A file the page
+    // holds with unsaved text, and a file the plan or the write refused, is listed with its box
+    // locked and the sentence that says why. While the plan is read the dialog says so, and a
+    // folder the plan refused shows the sentence of the refusal. Escape and a press on the ground
+    // cancel.
 
+    import type { Attachment } from 'svelte/attachments';
     import Modal from '$lib/ui/frame/Modal.svelte';
     import Checkbox from '$lib/ui/forms/Checkbox.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { plural, t } from '$lib/state/shared/words/text';
     import { tickedRows, type FixView } from './tree/control/fixing.svelte';
@@ -41,28 +45,35 @@
             {:else if view.rows.length === 0}
                 <p class="detail">{t('files.writing_fix_none')}</p>
             {:else}
-                <ul class="files" aria-label={t('files.writing_fix_files')}>
-                    {#each view.rows as row (row.file.path)}
-                        <li>
-                            <Checkbox
-                                checked={row.ticked}
-                                disabled={row.locked || view.writing}
-                                label={row.file.path}
-                                onchange={(on: boolean) => ontick(row.file.path, on)}
-                            />
-                            {#if row.note !== ''}
-                                <span class="note">{row.note}</span>
-                            {:else}
-                                <span class="note">
-                                    {plural(
-                                        'files.writing_fix_count',
-                                        row.file.count,
-                                        String(row.file.count)
-                                    )}
-                                </span>
-                            {/if}
-                        </li>
-                    {/each}
+                <ul class="files" data-fix-files aria-label={t('files.writing_fix_files')}>
+                    <VirtualRows
+                        count={view.rows.length}
+                        key={(at: number) => view.rows[at].file.path}
+                        scroller="[data-fix-files]"
+                    >
+                        {#snippet item(at: number, measured: Attachment<HTMLElement>)}
+                            {@const row = view.rows[at]}
+                            <li class="file" {@attach measured}>
+                                <Checkbox
+                                    checked={row.ticked}
+                                    disabled={row.locked || view.writing}
+                                    label={row.file.path}
+                                    onchange={(on: boolean) => ontick(row.file.path, on)}
+                                />
+                                {#if row.note !== ''}
+                                    <span class="note">{row.note}</span>
+                                {:else}
+                                    <span class="note">
+                                        {plural(
+                                            'files.writing_fix_count',
+                                            row.file.count,
+                                            String(row.file.count)
+                                        )}
+                                    </span>
+                                {/if}
+                            </li>
+                        {/snippet}
+                    </VirtualRows>
                 </ul>
                 <p class="detail">
                     {t('files.writing_fix_total', String(fixes), String(ticked.length))}
@@ -121,21 +132,21 @@
         overflow-wrap: anywhere;
     }
 
+    /* The rows are drawn where they are in view, each measured, so the space between two rows is
+       each row's own padding rather than a gap the list would add around its spacers. */
     .files {
         margin: 0;
         padding: 0;
         list-style: none;
         overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
     }
 
-    .files li {
+    .file {
         display: flex;
         align-items: baseline;
         justify-content: space-between;
         gap: 12px;
+        padding-bottom: 4px;
     }
 
     .note {

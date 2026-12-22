@@ -3,7 +3,7 @@
 // the search a browser view keeps; and the press of a venue card's Read from the browser.
 //
 // The page asks the route only on a press: the list of browsers when the view opens or the reader
-// asks it again is a request to oculus alone, which asks no browser, and each search press and each
+// asks it again is a request to Oculus alone, which asks no browser, and each search press and each
 // Read press is the one request the browser is sent. Read from the browser asks by the venue's
 // first ISSN, then by the next while no hit answers; one hit is what it writes, its fee and its
 // open-access status, and an answer of no hit or of several writes nothing, the sentence saying

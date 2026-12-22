@@ -10,11 +10,11 @@
 // The registry is code and no reader edits it. There are seven entries. pyright serves `python`,
 // the TypeScript server `javascript` and `typescript`, the Svelte server `svelte`, the YAML server
 // `yaml`, the Markdown server `markdown`, clangd `c` and `cpp`, and texlab `latex` and `bibtex`.
-// The first five run under the node that runs oculus, from their packages in oculus's own
+// The first five run under the node that runs Oculus, from their packages in Oculus's own
 // `node_modules`, never a global install, never a `node` found on PATH. The TypeScript server runs
-// on oculus's own TypeScript, with automatic type acquisition and tsserver's log off, so no `npm`
+// on Oculus's own TypeScript, with automatic type acquisition and tsserver's log off, so no `npm`
 // runs and nothing is written into a repository. The YAML server runs under node's permission
-// model, which lets it read only oculus's own `node_modules`: a schema it is told of by a modeline
+// model, which lets it read only Oculus's own `node_modules`: a schema it is told of by a modeline
 // or a `$schema:` key that names a file on disk is not loaded, and the schemas it uses are the ones
 // the entry hands it from memory. The Markdown server runs under the same permission model and
 // reads no file itself: the entry answers the requests it makes of its client inside the served
@@ -26,10 +26,10 @@
 // completions, definitions and references of the links between notes (adapters/markdown/own/
 // wiki.ts). The Markdown server takes the notice of a created file only for a file it holds,
 // so the entry's `introduce` words the request that makes it read the file first
-// (adapters/markdown/requests.ts). clangd is the `clangd` on the oculus process's PATH, with
-// oculus's own arguments and no `--query-driver`; its index is written under the folder oculus
+// (adapters/markdown/requests.ts). clangd is the `clangd` on the Oculus process's PATH, with
+// Oculus's own arguments and no `--query-driver`; its index is written under the folder Oculus
 // links the chosen compile database into, never into a repository. texlab is the program
-// `latex.texlab_path` names, else the `texlab` on the oculus process's PATH, started by its
+// `latex.texlab_path` names, else the `texlab` on the Oculus process's PATH, started by its
 // absolute path with a PATH of its own that holds links to the TeX programs and no `latexmk`, so it
 // never runs the code of a latexmkrc.
 //
@@ -167,7 +167,7 @@ const SVELTE_TRIGGERS = [
 const CLANGD_COMMANDS = ['clangd.applyFix', 'clangd.applyRename', 'clangd.applyTweak'] as const;
 
 /**
- * The folder oculus's code runs from, the one whose `node_modules` holds the servers' packages: the
+ * The folder Oculus's code runs from, the one whose `node_modules` holds the servers' packages: the
  * nearest folder above this module that holds a `package.json`, so a server given another
  * `--engine` folder finds them, and a missing package is the server's `not_found` and never a
  * failed start.
@@ -197,10 +197,10 @@ function ownModules(options: ServersOptions): string {
 }
 
 /**
- * The launch of a package that runs under oculus's own node, or null when it is not installed.
+ * The launch of a package that runs under Oculus's own node, or null when it is not installed.
  * `flags` are node's own, placed before the script. Under the desktop app that node is Electron's
  * helper, which runs a script as node only with `ELECTRON_RUN_AS_NODE=1`, so the child gets
- * oculus's own environment with it added; node itself ignores the variable.
+ * Oculus's own environment with it added; node itself ignores the variable.
  */
 function packaged(
     options: ServersOptions,
@@ -222,7 +222,7 @@ function packaged(
         : null;
 }
 
-/** The pyright entry, from the `pyright` package under oculus's own folder. */
+/** The pyright entry, from the `pyright` package under Oculus's own folder. */
 function pyright(options: ServersOptions): ServerEntry {
     return {
         ...factsOf('pyright'),
@@ -256,7 +256,7 @@ function pyright(options: ServersOptions): ServerEntry {
     };
 }
 
-/** The clangd entry, the program on the oculus process's PATH. */
+/** The clangd entry, the program on the Oculus process's PATH. */
 function clangd(): ServerEntry {
     return {
         ...factsOf('clangd'),
@@ -308,7 +308,7 @@ function clangd(): ServerEntry {
 }
 
 /**
- * The TypeScript entry: `typescript-language-server` over oculus's own TypeScript, with automatic
+ * The TypeScript entry: `typescript-language-server` over Oculus's own TypeScript, with automatic
  * type acquisition and tsserver's log off. The Svelte plugin is given to tsserver only for a
  * repository whose Svelte configuration the reader approved, since the plugin loads the
  * repository's own `svelte/compiler`.
@@ -439,7 +439,7 @@ function svelte(options: ServersOptions): ServerEntry {
 
 /**
  * The YAML entry: `yaml-language-server`, under node's permission model with read access to
- * oculus's own `node_modules` and nothing else, so no file a document names reaches it. No schema
+ * Oculus's own `node_modules` and nothing else, so no file a document names reaches it. No schema
  * comes from the network or the schema store: the server asks its client, which answers from the
  * schemas of the latest snapshot build (adapters/yaml/requests.ts). A file under a hub's folder of
  * secrets (its `secrets_dir`) or under `~/.oculus` is never put on it. A hub key in a hub file is a
@@ -494,7 +494,7 @@ const BUILD_LOG_SOURCE = 'latex';
 
 /**
  * The texlab entry, for `latex` and `bibtex` files. It is the `texlab` program under the path
- * `latex.texlab_path` names or on oculus's PATH, started with a PATH of its own (adapters/texlab/).
+ * `latex.texlab_path` names or on Oculus's PATH, started with a PATH of its own (adapters/texlab/).
  * Only what a reader gets from the language is on: no formatting (Format Document is the LaTeX
  * formatter's), no code actions or commands, and none of texlab's build, clean and forward search,
  * which are the LaTeX build's. texlab's ChkTeX is off and the diagnostics it reads from the build
@@ -552,7 +552,7 @@ function texlab(options: ServersOptions): ServerEntry {
 
 /**
  * The Markdown entry: `vscode-markdown-languageserver`, Microsoft's server for the links of a
- * Markdown file, under node's permission model with read access to oculus's own `node_modules` and
+ * Markdown file, under node's permission model with read access to Oculus's own `node_modules` and
  * nothing else. It reads files only through the requests it makes of its client, which the entry
  * answers inside the served root (adapters/markdown/requests.ts). It publishes no diagnostics: the
  * relay asks for them (`pulls`). The entry adds its own mark and its own definition for a

@@ -7,7 +7,7 @@ options:
     rail:
         heading: rail
         section: Rail buttons
-        help: "The rail's pages, one button per page, drawn in this order with the digits 1 to 9 showing the first nine. A page key named twice, or naming no arrangement, draws no second button and is a finding. The Settings view edits this list. A workspace file's settings: overrides a button by its page, adds a button for a new page, and takes one of oculus's buttons out with { page: <page>, removed: true }; the buttons it names come first, in its order."
+        help: "The rail's pages, one button per page, drawn in this order with the digits 1 to 9 showing the first nine. A page key named twice, or naming no arrangement, draws no second button and is a finding. The Settings view edits this list. A workspace file's settings: overrides a button by its page, adds a button for a new page, and takes one of Oculus's buttons out with { page: <page>, removed: true }; the buttons it names come first, in its order."
         key: page
         fields:
             label: the words of the button
@@ -36,7 +36,7 @@ options:
     nav_groups:
         heading: rail
         section: View catalogue
-        help: "The view catalogue's groups that are no rail page, listed after the groups of the rail pages, which take their heading, chord and glyph from their rail entry. The shipped one is the float. A group with no registered views is not listed. A workspace file's settings: overrides a group by its key, adds a group, and takes one of oculus's out with <group>: null."
+        help: "The view catalogue's groups that are no rail page, listed after the groups of the rail pages, which take their heading, chord and glyph from their rail entry. The shipped one is the float. A group with no registered views is not listed. A workspace file's settings: overrides a group by its key, adds a group, and takes one of Oculus's out with <group>: null."
         fields:
             key:
                 help: the key of the group, which a view registration and a document of docs name
@@ -60,7 +60,7 @@ options:
     arrangements:
         heading: rail
         section: Page layouts
-        help: "What each rail page is first made from, and what Reset gives it back. After the first press the page is the one the reader arranged, kept in the saved layout; a view or a document of oculus's own folder that the arrangement shows later is given to that page once, and one the reader closed is not given again. An arrangement that does not add up makes no page. A workspace file's settings: overrides a page's arrangement by its page key, adds one for a new page, and takes one of oculus's out with <page>: null."
+        help: "What each rail page is first made from, and what Reset gives it back. After the first press the page is the one the reader arranged, kept in the saved layout; a view or a document of Oculus's own folder that the arrangement shows later is given to that page once, and one the reader closed is not given again. An arrangement that does not add up makes no page. A workspace file's settings: overrides a page's arrangement by its page key, adds one for a new page, and takes one of Oculus's out with <page>: null."
         fields:
             key: a page key that a rail entry names
             root:
@@ -80,7 +80,7 @@ options:
     floats:
         heading: rail
         section: Floats
-        help: "The floats a workspace with no saved layout starts with, and what Reset all pages gives back. A float is a pane over every page, docked on an edge of the window or free. After the first load the floats are the reader's own, kept in the saved layout. An entry that does not add up is left out and the rest kept, and of two entries docked on one edge the first stays. A workspace file's settings: overrides a float by its view, adds a float for a new view, and takes one of oculus's out with { view: <view>, removed: true }; the floats it names come first, in its order."
+        help: "The floats a workspace with no saved layout starts with, and what Reset all pages gives back. A float is a pane over every page, docked on an edge of the window or free. After the first load the floats are the reader's own, kept in the saved layout. An entry that does not add up is left out and the rest kept, and of two entries docked on one edge the first stays. A workspace file's settings: overrides a float by its view, adds a float for a new view, and takes one of Oculus's out with { view: <view>, removed: true }; the floats it names come first, in its order."
         key: view
         fields:
             view:
@@ -133,7 +133,7 @@ options:
     boards:
         heading: boards
         section: Boards
-        help: "The project boards, by view id, each registered as a board view in this order in the group of the rail entry carrying project_boards. A project is on every board whose keys it meets, a board meeting a key only when every list it names holds; a project opened from anywhere opens on the first board that takes it, and on the first board when none does. A key that is the id of a view a module registers, or a collection's key, is a finding and is not registered. A workspace file's settings: overrides a board by its view id, adds a board, and takes one of oculus's out with <view id>: null."
+        help: "The project boards, by view id, each registered as a board view in this order in the group of the rail entry carrying project_boards. A project is on every board whose keys it meets, a board meeting a key only when every list it names holds; a project opened from anywhere opens on the first board that takes it, and on the first board when none does. A key that is the id of a view a module registers, or a collection's key, is a finding and is not registered. A workspace file's settings: overrides a board by its view id, adds a board, and takes one of Oculus's out with <view id>: null."
         fields:
             key:
                 help: the view id of the board, which its tab and its row of counts name
@@ -288,18 +288,13 @@ options:
     command_center:
         heading: boards
         section: Focus board
-        help: "The lines of three groups of the Focus board's command center, each group's list in drawing order: needs_attention and at_a_glance name views, each drawing the lines its view hands the board, and to_fix names kinds of the audit's open findings, one line per finding over the projects the Focus filter keeps. A view or kind named in no list draws no line, and a group with no line is not drawn. A word that names no line of its group, a word named twice, a group that is no list and a group name that is none of the three are findings, the rest drawn once each. A workspace file sets it whole, a group it leaves out drawing no line; a hub's .oculus/config.yml does not take it."
+        help: "The lines of two groups of the Focus board's command center, each group's list in drawing order: needs_attention and at_a_glance name views, each drawing the lines its view hands the board. A view named in no list draws no line, and a group with no line is not drawn. A word that names no line of its group, a word named twice, a group that is no list and a group name that is neither of the two are findings, the rest drawn once each. A workspace file sets it whole, a group it leaves out drawing no line; a hub's .oculus/config.yml does not take it."
         holds: record
         fields:
             needs_attention:
                 help: 'what is kept empty, the views whose lines it draws in drawing order: inbox, linkedin, session-list, calendar, repositories, deposits and venues'
                 control: multi
                 options: [inbox, linkedin, session-list, calendar, repositories, deposits, venues]
-                empty: true
-            to_fix:
-                help: 'the work the audit found, the kinds of its open findings in drawing order: deposit_behind, reproduction_behind and cv_left_out'
-                control: multi
-                options: [deposit_behind, reproduction_behind, cv_left_out]
                 empty: true
             at_a_glance:
                 help: 'information, the views whose lines it draws in drawing order: inbox, linkedin, session-list, calendar, repositories, deposits and venues'
@@ -368,5 +363,5 @@ descriptions:
                             root: the workspace folder a document tab's file is read from
                             label: the words of a doc tab
                             engine:
-                                help: the document is one of oculus's own, read from its folder
+                                help: the document is one of Oculus's own, read from its folder
                                 control: toggle

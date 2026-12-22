@@ -4,7 +4,7 @@
 //
 // It is the gate: the model validates against a hub with zero findings. Its cases
 // run over two hubs. The demo hub of tests/fixtures/hubs/demo/ is always there, so the cases that
-// check oculus's own code never skip. The real hub is the folder OCULUS_TEST_HUB names
+// check Oculus's own code never skip. The real hub is the folder OCULUS_TEST_HUB names
 // (tests/fixtures/hubs/real-hub.ts): unset, its cases skip and the file prints one line naming the
 // variable; set to a folder that is no hub, they fail naming the variable and the folder. A
 // finding a case reports is reported, never repaired here: the fix belongs in the hub's YAML or in

@@ -1,7 +1,7 @@
 // Layer 2, server. The four files of the page state in the state folder (`~/.oculus`, the folder
 // `workspace.json` lies in, passed in by the caller): `layouts.json`, each workspace's arrangement
 // envelope by the real path of its file or `unsaved`, with the copy of an envelope the page could
-// not read; `layout-writes.json`, the record of layout writes of each workspace, the last 500;
+// not read; `layout-writes.json`, the record of layout writes of each workspace, every one kept;
 // `views.json`, each tab's view state by instance id; and `debug.json`, the debugger's
 // breakpoints, watches, chosen configurations and toolbar place.
 //
@@ -24,9 +24,6 @@ const PAGE_STATE_FILES = {
 
 /** One of the four files, by what it holds. */
 export type PageStateFile = keyof typeof PAGE_STATE_FILES;
-
-/** How many entries the record of layout writes keeps for one workspace. */
-export const WRITES_KEPT = 500;
 
 /** The path of one file of the page state in a state folder. */
 export function pageStateFile(folder: string, file: PageStateFile): string {

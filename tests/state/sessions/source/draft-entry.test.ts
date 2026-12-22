@@ -68,7 +68,6 @@ describe('a file with no primary key', () => {
             text: 'people:\n  - name: Ada\n',
             file: 'hub/.oculus/data/people/people.yml',
             readonly: false,
-            truncated: false,
             notText: false,
             disk: 'same'
         };

@@ -6,14 +6,13 @@
 // The checks, in order: the token is one this page was given, for this root and this channel's
 // language (`unknown`); the root is still served (`not_served`); the stored path still resolves
 // to a regular file (`not_file`) and to the same real path, since a folder of the stored path
-// replaced by a link would otherwise read another file (`moved`); the file is not over the limit a
-// source tab reads (`too_large`) and is text (`binary`). The stored path is the real path the
+// replaced by a link would otherwise read another file (`moved`); the file is text (`binary`), and
+// it is read whole. The stored path is the real path the
 // server's name resolved to when the token was minted, so a link the server named and that is
 // pointed elsewhere afterwards still reads the file it named then.
 
 import { readFile, stat } from 'node:fs/promises';
 import type { LspReadRefusal, LspToPage, LspToServer } from '../../../../data/model/index.ts';
-import { TEXT_LIMIT } from '../../../../data/file-ops.ts';
 import { isBinaryFile } from '../../../files/source/source.ts';
 import { realPath } from '../../../core/paths.ts';
 import { normal } from '../uris.ts';
@@ -49,10 +48,8 @@ export async function readLibrary(message: Read, of: ReadOf): Promise<File> {
     try {
         const found = await stat(real);
         if (!found.isFile()) return refuse('not_file');
-        if (found.size > TEXT_LIMIT) return refuse('too_large');
         if (isBinaryFile(real)) return refuse('binary');
         const bytes = await readFile(real);
-        if (bytes.length > TEXT_LIMIT) return refuse('too_large');
         return {
             oculus: 'file',
             root: message.root,

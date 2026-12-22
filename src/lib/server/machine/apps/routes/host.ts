@@ -3,7 +3,7 @@
 // /api/app-secrets. Each carries the write token. A frame's call names its app in the
 // `x-oculus-app` header, which the page sets from the tab, and every answer to a frame's call is
 // 200 with `{ ok: true, value }` or `{ ok: false, word }`, the word being the refusal the frame is
-// rejected with (`not_declared`, `closed`, `host_down`, `refused:<reason>`, `too_large`).
+// rejected with (`not_declared`, `closed`, `host_down`, `refused:<reason>`).
 //
 // The page's own commands, Stop, Restart and Output of a host, name the app in the body and answer
 // 200 `{ ok: true }`, Output with the kept lines of the host's output as `output`. A frame of a

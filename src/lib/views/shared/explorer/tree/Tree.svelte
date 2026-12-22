@@ -21,7 +21,7 @@
     // that moves the focus selects the row it moves to. While a filter draws the rows, a folder it
     // holds open is stepped through by Right and Left and never opened or closed, so clearing the
     // filter gives back the folders that were open before it. The rows of the open folders have no
-    // cap, so they are drawn through ui/tree/list/VirtualRows.svelte, which draws only the rows in
+    // cap, so they are drawn through ui/frame/list/VirtualRows.svelte, which draws only the rows in
     // view of the pane and holds the height of the rest; a key moving to a row not drawn has it
     // scrolled in first, and the type-ahead reads every row's name.
     //
@@ -33,13 +33,18 @@
     // questions and the file dialog they wait on, fixing.svelte.ts the folder Fix All of the
     // writing rules that ../WritingFixDialog.svelte draws, making.svelte.ts the four make items
     // whose dialogs make/MakeDialog.svelte draws, Attach Folder to Entry..., whose picker is a
-    // quick pick drawn here, and Detach Folder, whose question is the one a card asks
+    // quick pick, and Detach Folder, whose question is the one a card asks
     // (../../forms/entry/FolderMoveAsk.svelte), view-access.ts the tab's state. A row on the
     // clipboard as Cut is drawn faded, and a row marked `editing` by treeRows() is drawn as an
     // input (tree/naming/NameInput.svelte) in place of its name; the input ends when its row leaves
     // these rows, and its accept and cancel act on the pending name it was opened for, leaving a
     // later one a press started (naming/box-naming.ts); a new pending name draws a new input. What
     // the tree takes is the type of control/tree-props.ts.
+    //
+    // Files and folders dragged in from Finder are the rows' and the head row's, which upload them
+    // (control/dragging.svelte.ts), the head row and the space under the rows into the last root's
+    // top, so the list and the head are marked `data-takes-drop` and the pane under the tree opens
+    // none of them. The dialogs the picks open are drawn by make/TreeDialogs.svelte.
     //
     // The Notes section draws its notes with this tree as well, handing in what only it has: the
     // order its rows keep (`rowOrder`, which a drag between rows and Alt+Up and Alt+Down write),
@@ -55,7 +60,7 @@
 
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
-    import VirtualRows from '$lib/ui/tree/list/VirtualRows.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import type { Attachment } from 'svelte/attachments';
     import { untrack } from 'svelte';
@@ -66,11 +71,7 @@
     import { onMac } from '$lib/ui/controls/editor/kit/load';
     import FileRow from './FileRow.svelte';
     import NameInput from './naming/NameInput.svelte';
-    import Questions from '../Questions.svelte';
-    import WritingFixDialog from '../WritingFixDialog.svelte';
-    import MakeDialog from './make/MakeDialog.svelte';
-    import QuickPick from '$lib/ui/forms/choice/QuickPick.svelte';
-    import FolderMoveAsk from '../../forms/entry/FolderMoveAsk.svelte';
+    import TreeDialogs from './make/TreeDialogs.svelte';
     import { menuHints } from './menu/row-menu';
     import { createAsking } from './control/asking.svelte';
     import { createDragging } from './control/dragging.svelte';
@@ -164,7 +165,6 @@
         (confirmed, forget) => rememberAnswer(client.writes.writeConfigKey, confirmed, forget),
         () => chooser
     );
-    const question = $derived(asking.asked());
 
     /** The row a paste asked to bring into view, answered once by the tree view. */
     let shownRow = $state<{ id: string; seq: number } | null>(null);
@@ -192,10 +192,6 @@
         }
     });
     const naming = picks.naming;
-    const fix = $derived(picks.fixing.view());
-    const make = $derived(picks.making.view());
-    const attaching = $derived(picks.making.attaching());
-    const detaching = $derived(picks.making.detaching());
 
     const keyRows = $derived.by(() => {
         const keyed = treeKeyRows(rows, filtering);
@@ -272,45 +268,7 @@
 
 <FileChooser bind:this={chooser} accept="" multiple onchoose={asking.chosen} />
 
-{#if question !== null}
-    <Questions {question} onanswer={asking.answered} />
-{/if}
-
-{#if fix !== null}
-    <WritingFixDialog
-        view={fix}
-        ontick={picks.fixing.tick}
-        onconfirm={() => void picks.fixing.confirm()}
-        oncancel={picks.fixing.cancel}
-    />
-{/if}
-
-{#if make !== null}
-    <MakeDialog
-        view={make}
-        ontick={picks.making.tick}
-        onkey={picks.making.keyed}
-        onconfirm={() => void picks.making.confirm()}
-        oncancel={picks.making.cancel}
-    />
-{/if}
-
-{#if attaching !== null}
-    <QuickPick
-        title={t('files.attach_title', attaching.label)}
-        placeholder={t('files.attach_placeholder')}
-        choices={picks.making.attachChoices()}
-        empty={t('files.attach_empty')}
-        onpick={(id: string) => void picks.making.attach(id)}
-        onclose={picks.making.cancelAttach}
-    />
-{/if}
-
-<FolderMoveAsk
-    move={detaching}
-    onsaid={picks.making.detached}
-    onclose={picks.making.cancelDetach}
-/>
+<TreeDialogs {picks} {asking} />
 
 <TreeView
     label={t('files.tree')}
@@ -332,7 +290,16 @@
 >
     {#snippet children(nav: TreeNav)}
         {#if header !== undefined}
-            <div class="head">{@render header(nav)}</div>
+            <div
+                class="head"
+                role="none"
+                ondragover={dragger.overHead}
+                ondragleave={dragger.left}
+                ondrop={dragger.droppedHead}
+                data-takes-drop
+            >
+                {@render header(nav)}
+            </div>
         {/if}
         <ul
             class="rows"
@@ -341,7 +308,8 @@
             role="none"
             ondragleave={dragger.left}
             ondragover={dragger.overTail}
-            ondrop={dragger.droppedRoot}
+            ondrop={dragger.droppedTail}
+            data-takes-drop
         >
             <VirtualRows
                 count={drawn.length}

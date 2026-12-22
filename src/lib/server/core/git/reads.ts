@@ -40,7 +40,6 @@ import {
     type DiffHead
 } from './parse.ts';
 import type { GitCredentials } from './credentials.ts';
-import { MAX_ENTRIES } from './state.ts';
 import { words } from '../words.ts';
 import {
     HASH,
@@ -141,7 +140,7 @@ async function rangeOf(
     return { base, incoming: upstream, outgoing: head };
 }
 
-/** The commits of one range around the upstream, capped; a range git cannot read is empty. */
+/** Every commit of one range around the upstream; a range git cannot read is empty. */
 async function between(
     credentials: GitCredentials,
     root: string,
@@ -151,7 +150,7 @@ async function between(
     const done = await run(
         credentials,
         root,
-        ['log', '--topo-order', GRAPH_FORMAT, `-${MAX_ENTRIES}`, range, '--'],
+        ['log', '--topo-order', GRAPH_FORMAT, range, '--'],
         timeout
     );
     return done.ok ? parseGraph(done.text) : [];

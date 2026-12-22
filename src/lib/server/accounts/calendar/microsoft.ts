@@ -2,8 +2,8 @@
 //
 // Two calls per account plus one per calendar: `/me/calendars`, then `calendarView` on each with
 // the window as its two parameters, which is the call that expands a recurring series into the
-// instances inside the window. `@odata.nextLink` is followed until it stops or PAGE_MAX pages have
-// been read.
+// instances inside the window. `@odata.nextLink` is followed until it stops or names a page already
+// read.
 //
 // Graph answers a time as a wall clock with no offset, in whatever zone the request asked for, so
 // the request asks for this machine's own zone: the server and the page are the same machine, and a
@@ -18,7 +18,7 @@ import type {
     CalendarEventStatus,
     CalendarListEntry
 } from '../../../data/model/index.ts';
-import { getJson, httpsLink, PAGE_MAX, rowsOf, type ReadArgs, type Reading } from './api.ts';
+import { getJson, httpsLink, rowsOf, type ReadArgs, type Reading } from './api.ts';
 
 /** How many rows one page asks for; a calendar with more is followed by its next link. */
 const PER_PAGE = 250;
@@ -61,11 +61,16 @@ const eventRowShape = z.object({
     end: edgeShape
 });
 
-/** Read one listing to its end, following `@odata.nextLink`. */
+/**
+ * Read one listing to its end, following `@odata.nextLink`; a link already followed ends it, so an
+ * answer that names a page twice is read once.
+ */
 async function paged(args: ReadArgs, first: string): Promise<Record<string, unknown>[]> {
     const rows: Record<string, unknown>[] = [];
+    const asked = new Set<string>();
     let url = first;
-    for (let page = 0; page < PAGE_MAX; page += 1) {
+    while (!asked.has(url)) {
+        asked.add(url);
         const body = await getJson('microsoft', url, {
             ...args,
             headers: { prefer: `outlook.timezone="${hostZone()}"` }

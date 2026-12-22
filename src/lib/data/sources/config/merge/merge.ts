@@ -1,18 +1,18 @@
-// Layer 1, data. The merge of the config, in three layers and a language. First oculus's own
+// Layer 1, data. The merge of the config, in three layers and a language. First Oculus's own
 // folder: the shipped values of config/defaults/, the catalogs/ and schemas/ files and every text
 // fragment under text/, read in name order into one map (a key defined twice named as a finding),
 // the shipped collection schemas of schemas/collections/ gathered under `collection_schemas` by
 // registry word, then the descriptions of config/options/ (options-folder.ts). Then the hub's own
 // layer, `<hub>/.oculus/config.yml`, whose values at the keys of the hub list
-// (data/shapes/hub-keys.ts) are laid over oculus's, a key of the vocabulary by its shape and any
+// (data/shapes/hub-keys.ts) are laid over Oculus's, a key of the vocabulary by its shape and any
 // other key whole (hub-layer.ts). Then the open workspace file's `settings:`, the reader's own
-// values of the other options, of oculus's catalogs and of its words (workspace-layer.ts). Last the
+// values of the other options, of Oculus's catalogs and of its words (workspace-layer.ts). Last the
 // display language the merged `locale` names, laid over the English words under the workspace's own
 // (language.ts). The text catalog is folded out of the fragments (text.ts). A catalog or text file
 // is also parsed with its whole-file shape (data/shapes/catalog-files/), and each issue of the
 // shape is a finding; the merge keeps every key the file holds, as the readers expect.
 //
-// Parsing oculus's folder is most of what a load costs, so a load hands back the parse of each of
+// Parsing Oculus's folder is most of what a load costs, so a load hands back the parse of each of
 // its files with the text it was made of (`parses`), and a caller that keeps them and hands them to
 // its next load has a file parsed again only when its text changed. They are a value the caller
 // holds, never state of this module, and every load reads each file and compares its text, so a
@@ -50,7 +50,7 @@ export const SCHEMAS_DIR = 'schemas';
 const TEXT_DIR = 'text';
 
 /**
- * The folder under config/schemas/ holding the schema oculus ships for each kind of collection, in
+ * The folder under config/schemas/ holding the schema Oculus ships for each kind of collection, in
  * subfolders named for the rail group of the collections they hold; each file holds one or more
  * schemas, each under the registry word of its kind.
  */
@@ -59,7 +59,7 @@ const COLLECTIONS_DIR = `${SCHEMAS_DIR}/collections`;
 /**
  * Lay the schemas of one file of config/schemas/collections/ under `collection_schemas`, each by
  * its registry word: a word an earlier file holds is a finding naming both files, and the later
- * file wins, as for any key of oculus's folder.
+ * file wins, as for any key of Oculus's folder.
  */
 function layShipped(
     config: Record<string, unknown>,
@@ -87,7 +87,7 @@ function layShipped(
 }
 
 /**
- * The files of oculus's config the first layer reads, named relative to config/ and sorted: every
+ * The files of Oculus's config the first layer reads, named relative to config/ and sorted: every
  * file of defaults/, catalogs/, schemas/ and text/, at any depth. The options folder is read on its
  * own (options-folder.ts). Null when there is no config folder.
  */
@@ -124,7 +124,7 @@ function logicalName(name: string): string {
 
 /**
  * One file of the config read from this text instead of from the disk, with the layer it belongs
- * to: a file of oculus's `config/`, named relative to that folder (`defaults/behavior.yml`,
+ * to: a file of Oculus's `config/`, named relative to that folder (`defaults/behavior.yml`,
  * `options/behavior.yml`), or the hub's settings file (`.oculus/config.yml`, named so). A write of
  * one key merges the file as it would be after the edit with it, so precedence and the
  * defined-twice finding are the merge's own. A settings file whose text is null stands for the file
@@ -134,11 +134,11 @@ export type ReplacedFile =
     | { name: string; text: string; layer: 'engine' }
     | { name: string; text: string | null; layer: 'hub' };
 
-/** The text of one file of oculus's config folder and what `yaml`'s `parse` made of it. */
+/** The text of one file of Oculus's config folder and what `yaml`'s `parse` made of it. */
 type KeptParse = { readonly text: string; readonly parsed: unknown };
 
 /**
- * The parses of the files of oculus's config folder that one load parsed without error, each by
+ * The parses of the files of Oculus's config folder that one load parsed without error, each by
  * its name relative to config/ (`defaults/behavior.yml`, `options/local.yml`) with the text it was
  * made of. A load handed them parses again only a file whose text on disk differs.
  */
@@ -178,14 +178,14 @@ function configSource(
 }
 
 /**
- * What loadConfig lays over oculus's files: the hub's settings file (`hub`, its folder), the open
+ * What loadConfig lays over Oculus's files: the hub's settings file (`hub`, its folder), the open
  * workspace file (`workspace`), the source of the display language `locale` names (`language`), the
  * words of another parse laid in place of this parse's text catalog (`words`, which a hub other
  * than the primary is read with, so its findings and records are worded as the workspace's), and
  * one file's text read instead of the disk (`instead`). `other` is the key of the hub when it is
  * not the primary, so a key the primary alone is read for is a finding of its settings file naming
  * that hub (hub-layer.ts). `parses` are those an earlier load returned, whose parse of a file of
- * oculus's folder is reused while the file's text is the same; they are only read.
+ * Oculus's folder is reused while the file's text is the same; they are only read.
  */
 export type ConfigOptions = {
     hub?: string;
@@ -216,20 +216,20 @@ export function droppedFile(
 }
 
 /**
- * Merge oculus's config files, then the hub's settings file and the workspace file's `settings:`,
+ * Merge Oculus's config files, then the hub's settings file and the workspace file's `settings:`,
  * into one map. Oculus's files are read in name order; a duplicate top-level key or catalog leaf is
  * a finding and the later file wins. Invalid files are findings and contribute nothing; a missing
  * config directory is a finding and an empty map.
  *
- * When `hub` is given, the hub's settings file `<hub>/.oculus/config.yml` is merged after oculus's
+ * When `hub` is given, the hub's settings file `<hub>/.oculus/config.yml` is merged after Oculus's
  * files (hub-layer.ts), and when `workspace` is given, its `settings:` after that
  * (workspace-layer.ts). The display language `locale` names is then laid over the text catalog
  * from `language` (language.ts), and `words`, when given, replaces the catalog whole. `instead`
- * replaces what the disk holds of one file of oculus's folder or of the hub's settings file for
+ * replaces what the disk holds of one file of Oculus's folder or of the hub's settings file for
  * this merge alone.
  *
  * `from` names the file each value came from, keyed by dotted path: a top-level key and a text key
- * by oculus's file (`sources.yml` for config/defaults/sources.yml, `catalogs/vocab.yml`), every key
+ * by Oculus's file (`sources.yml` for config/defaults/sources.yml, `catalogs/vocab.yml`), every key
  * of the hub list by the hub's settings file (`.oculus/config.yml`) when the hub sets it, every
  * option and every text key the workspace file sets by the workspace file's own path, and every
  * text key a display language sets by the path of the language's file.
@@ -238,7 +238,7 @@ export function droppedFile(
  * catalog lacks (config/text/findings.yml itself does not parse, or there is no config directory to
  * hold it) is written as the key followed by its arguments, so the finding still names what broke.
  *
- * Every file of oculus's folder is read from the disk on every call. `parses` holds, by each file's
+ * Every file of Oculus's folder is read from the disk on every call. `parses` holds, by each file's
  * name relative to config/, the text and the raw parse of every file this call parsed without
  * error, the file `instead` replaces left as it was handed in, so a caller that hands them to its
  * next call has only the files whose text changed parsed again; the shape check and every finding
@@ -345,7 +345,7 @@ function fromName(
 /**
  * The path of the file a key of the merged map was read from, by the `from` loadConfig returned:
  * the workspace file for a key it set, the hub's settings file under `hub` when `from` names it
- * (there is none without a hub), else oculus's file in its config folder. A key `from` does not
+ * (there is none without a hub), else Oculus's file in its config folder. A key `from` does not
  * hold is looked up by its longest dotted prefix that `from` holds, a row index (`[2]`) left out,
  * and one with no such prefix names the config folder.
  */

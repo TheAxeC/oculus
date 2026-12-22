@@ -1,7 +1,7 @@
 <script lang="ts">
     // Layer 3, view partial. The rows of one cluster's Login node section in Live HPC, in three
     // groups, each a heading one level in under the Login node with its count and its own fold:
-    // Recover, oculus's own Recover sessions on that cluster's tmux socket `oculus-recover`, which
+    // Recover, Oculus's own Recover sessions on that cluster's tmux socket `oculus-recover`, which
     // run on the login node and are not jobs, so squeue does not show them; Your programs, the
     // account's own programs running on the login node; and tmux and screen, the account's other
     // terminal sessions there (login/Own.svelte draws the last two). A Recover session is a

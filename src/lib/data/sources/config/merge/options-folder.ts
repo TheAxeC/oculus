@@ -1,14 +1,14 @@
-// Layer 1, data. The options folder, config/options/: one file per file of oculus's config it
+// Layer 1, data. The options folder, config/options/: one file per file of Oculus's config it
 // describes, each holding `options:`, the description of every option of that file by its dotted
 // key path, and `groups:`, the help line of each group of its dotted options. A file at the top
 // describes the defaults file of its name (and local.yml, a hub's machine file); `catalogs/` and
 // `schemas/` describe the catalog and schema files of their name (`catalogs/vocab.yml`, whose words
-// a hub lays over oculus's by shape); `text.yml` describes the workspace's words, `text`. The
-// folder is read on its own, after oculus's other files, into three keys of the merged map:
+// a hub lays over Oculus's by shape); `text.yml` describes the workspace's words, `text`. The
+// folder is read on its own, after Oculus's other files, into three keys of the merged map:
 // `options`, which maps each described file's name (the file's path under config/options/) to its
 // entries, `option_groups`, which maps it to what its `groups:` holds, and `option_descriptions`,
 // which maps it to its `descriptions:`, the field records its fields name. Each entry is given
-// oculus's own value at its path as its `default`, since the shipped file is the one place a
+// Oculus's own value at its path as its `default`, since the shipped file is the one place a
 // shipped value is written; local.yml has no shipped file and its entries carry none, and neither
 // does `text`, whose default would be the whole text catalog sent twice.
 //
@@ -69,9 +69,9 @@ function optionNames(dir: string): string[] {
 }
 
 /**
- * An options file's entries with each one's default: oculus's value at the entry's path, copied so
+ * An options file's entries with each one's default: Oculus's value at the entry's path, copied so
  * a later layer of the merge cannot change it, and `in_place` on an entry whose value a hub or a
- * workspace lays over oculus's in oculus's place (`inPlaceOf`). An entry that is not a map, and
+ * workspace lays over Oculus's in Oculus's place (`inPlaceOf`). An entry that is not a map, and
  * every entry of local.yml and of text.yml, is kept as it is written.
  */
 function withDefaults(

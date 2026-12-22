@@ -8,7 +8,6 @@
 export const SETTINGS_MESSAGES = {
     loading: 'workbench.settings_loading',
     unreadable: 'workbench.settings_unreadable',
-    cut: 'workbench.settings_cut',
     unparsed: 'workbench.settings_unparsed',
     unparsedAt: 'workbench.settings_unparsed_at',
     notServed: 'workbench.settings_not_served',

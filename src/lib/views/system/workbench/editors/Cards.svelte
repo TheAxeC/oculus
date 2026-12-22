@@ -5,8 +5,8 @@
     // the same cards again inside the card: a card per record of a nested list, a key and a value
     // per key of a map, and one card for a field that holds one record (`single`), which offers Add
     // only while it holds none and no Move. Each entry has Move up, Move down and Remove, and the
-    // list ends with Add; a value merged in oculus's place (`ordered` false) has no Move, since the
-    // merge keeps oculus's order. A list that names its items (`slots`) draws one box per name with
+    // list ends with Add; a value merged in Oculus's place (`ordered` false) has no Move, since the
+    // merge keeps Oculus's order. A list that names its items (`slots`) draws one box per name with
     // no Add, Remove or Move; a parked list draws its items with Remove alone; a multi is one card
     // holding its picker.
     //
@@ -20,25 +20,29 @@
     // these with `path` naming the cards above it, under a fold of its own (NestedCards.svelte),
     // which this component hands itself to as a prop, so the import between the two runs one way.
     //
-    // Every card has a card id that is its own within the pane, which holds many lists: the file
-    // and key of the setting (`base`) and the steps down through the nested lists to the card's
-    // place. The keyboard's cursor names one of them (the instance's card cursor), the card it
-    // names draws `data-cursor`, and Enter on it moves the focus to the first control inside the
-    // card's field area, marked `data-card-focus`, without changing a value.
+    // Every card has a card id that is its own within the pane (state/system/config/view/cards.ts).
+    // The keyboard's cursor names one of them (the instance's card cursor), the card it names draws
+    // `data-cursor`, and Enter on it moves the focus to the first control inside the card's field
+    // area, marked `data-card-focus`, without changing a value.
     //
     // Add puts the focus on the first control of the entry it adds once the entry is drawn, as VS
-    // Code's Add Item opens its box focused, so what is typed next goes into the new entry. The
-    // entry is found by its card id, which holds under a filter too.
+    // Code's Add Item opens its box focused, so what is typed next goes into the new entry, and the
+    // focus brings it into view. The entry is found by its card id, which holds under a filter too.
     //
-    // A list draws its first PAGE entries and a Show more line for the next PAGE, so a catalog of
-    // thousands of entries (the interface words, the Unicode math symbols) unfolds without drawing
-    // every card at once; Add draws through to the entry it adds.
+    // A list holds every entry and mounts the cards in view alone, through ui/frame/list/
+    // VirtualRows.svelte in the scroll box of the Settings list, so a catalog of thousands of
+    // entries (the interface words, the Unicode math symbols) unfolds at once and each entry is
+    // reached by scrolling. A nested list scrolls in the same box as the card it is in. Some cards
+    // stay mounted wherever the list is scrolled (`keptDrawn`, state/system/config/view/
+    // matches.ts), each with its neighbours: the card the focus was in last, so what is typed in it
+    // and the focus stay, the card the keyboard's cursor is on or whose nested list it is in, so
+    // each step finds the next card, and the entry an Add asked for until it has the focus.
     //
     // While a search filters this list (`search`, state/system/config/view/matches.ts) the list
-    // draws the entries it picked alone, with no Show more, and none at all when its matches all
-    // fall past the cap. Each entry keeps its real place in every use (its card id, its `{#each}`
-    // key, its edits, a slot's name, its labels, the Add field of a sparse card), so an edit lands
-    // on the entry the reader acted on, and a Move goes past the next entry drawn.
+    // draws every entry it picked and no other (`drawnEntries`). Each entry keeps its real place in
+    // every use (its card id, its key, its edits, a slot's name, its labels, the Add field of a
+    // sparse card), so an edit lands on the entry the reader acted on, and a Move goes past the
+    // next entry drawn.
     //
     // A family marked `sparse` (`sparse`) draws each card with the fields its record holds and an
     // Add field menu of the others; a field picked there is held with an empty value
@@ -46,8 +50,10 @@
     // card while it holds one, and its box otherwise.
 
     import { tick } from 'svelte';
+    import type { Attachment } from 'svelte/attachments';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import Select from '$lib/ui/forms/choice/Select.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import { focusFirstQuietly } from '$lib/ui/frame/quiet-focus';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
@@ -65,10 +71,15 @@
         type FieldSpec,
         type FieldValue
     } from '$lib/state/system/config/editors/fields';
-    import { flowText } from '$lib/state/system/config/editors/flow';
     import type { Lists } from '$lib/state/system/config/editors/sources';
+    import { cardPlace, cardsStart, keptLines } from '$lib/state/system/config/view/cards';
     import { stepsKey } from '$lib/state/system/config/view/fold';
-    import { moveBy, type Drawn } from '$lib/state/system/config/view/matches';
+    import {
+        drawnEntries,
+        keptDrawn,
+        moveBy,
+        type Drawn
+    } from '$lib/state/system/config/view/matches';
     import FieldControl from './FieldControl.svelte';
     import NestedCards from './NestedCards.svelte';
     import Self from './Cards.svelte';
@@ -100,8 +111,8 @@
         /** A field that holds one record: Add only while it holds none, and no Move. */
         single?: boolean;
         /**
-         * Whether the entries can be moved: false for a value merged in oculus's place, which
-         * keeps oculus's order.
+         * Whether the entries can be moved: false for a value merged in Oculus's place, which
+         * keeps Oculus's order.
          */
         ordered?: boolean;
         /** A family drawn with the fields each card holds and an Add field menu of the others. */
@@ -143,31 +154,34 @@
     let box: HTMLDivElement | undefined = $state();
     /** The place of the entry an Add asked for, until its first control has taken the focus. */
     let added: number | null = $state(null);
+    /** The place of the entry the focus was in last, itself or in a list of its own. */
+    let focused: number | null = $state(null);
 
-    /** How many entries a list draws at first, and how many more each Show more draws. */
-    const PAGE = 100;
-    /** How many entries are drawn now. */
-    let shown = $state(PAGE);
+    /** What the id of every card of this list and of the lists in its cards starts with. */
+    const start = $derived(cardsStart(base, path));
     /** The places a search draws of this list, or undefined for a list it does not filter. */
     const places = $derived(search?.lists.get(stepsKey(path)));
-    /** The entries drawn, each with its real place in the list. */
-    const drawn = $derived<[Card, number][]>(
-        places === undefined
-            ? cards.slice(0, shown).map((card, at) => [card, at])
-            : places.filter((at) => at < cards.length).map((at) => [cards[at], at])
-    );
-    /** How many entries a press of Show more draws. */
-    const next = $derived(places === undefined ? Math.min(PAGE, cards.length - shown) : 0);
+    /** The entries the list draws, each with its real place in the list. */
+    const drawn = $derived(drawnEntries(cards, places));
+    /** The entries whose cards stay mounted wherever the list is scrolled. */
+    const kept = $derived(keptDrawn(drawn, [focused, added, cardPlace(start, cursor ?? '')]));
+
+    /** The key of the entry at a position of the entries drawn, a function of its own per list. */
+    const keyAt = $derived.by(() => {
+        const held = drawn;
+        return (at: number): string => String(held[at][1]);
+    });
 
     $effect(() => {
         const at = added;
         const root = box;
         if (at === null || root === undefined || !drawn.some(([, place]) => place === at)) return;
-        added = null;
         void tick().then(() => {
+            if (added !== at) return;
+            added = null;
             const id = CSS.escape(idOf(at));
             const fields = root.querySelector<HTMLElement>(
-                `:scope > [data-card="${id}"] > [data-card-focus]`
+                `:scope > .entry > [data-card="${id}"] > [data-card-focus]`
             );
             if (fields !== null) focusFirstQuietly(fields);
         });
@@ -176,13 +190,19 @@
     /** Add an entry at the end of the list, whose first control then takes the focus. */
     function add(): void {
         added = cards.length;
-        shown = Math.max(shown, cards.length + 1);
         onedit(aimed({ do: 'add' }));
     }
 
     /** The id of the card at a place of this list, unique in the pane. */
     function idOf(at: number): string {
-        return `${base}|${stepsKey([...path, { index: at, field: '' }])}`;
+        return `${start}${at}.`;
+    }
+
+    /** Hold the entry the focus lands in. */
+    function follow(event: FocusEvent): void {
+        const card = event.target instanceof Element ? event.target.closest('[data-card]') : null;
+        const place = cardPlace(start, card?.getAttribute('data-card') ?? '');
+        if (place !== null) focused = place;
     }
 
     /** The `by` of a Move of an entry up or down the entries drawn, 0 when it cannot go there. */
@@ -236,20 +256,19 @@
         if (spec === undefined || name === '') return;
         onedit(aimed({ do: 'set', index: at, field: name, value: addedValue(spec) }));
     }
-
-    /** The catalog fields of a card the card kept because their control cannot show them. */
-    function stuckOf(card: Card): [string, unknown][] {
-        return Object.entries(card.kept).filter(([name]) => specOf(name) !== undefined);
-    }
-
-    /** The fields of a card the catalog does not name. */
-    function unnamedOf(card: Card): [string, unknown][] {
-        return Object.entries(card.kept).filter(([name]) => specOf(name) === undefined);
-    }
 </script>
 
-<div class="cards" data-cards={form} bind:this={box}>
-    {#each drawn as [card, at] (at)}
+<div class="cards" data-cards={form} bind:this={box} onfocusin={follow}>
+    <VirtualRows tag="div" count={drawn.length} key={keyAt} keep={kept} anchored {item} />
+    {#if adds}
+        <ToolButton label={t('settings.editor_add')} glyph="add" onclick={add} />
+    {/if}
+</div>
+
+<!-- One entry, in the box that is measured: its card and the room under it. -->
+{#snippet item(position: number, measured: Attachment<HTMLElement>)}
+    {@const [card, at] = drawn[position]}
+    <div class="entry" class:end={!adds && position === drawn.length - 1} {@attach measured}>
         <div
             class="card"
             class:inline
@@ -350,51 +369,36 @@
                     />
                 </span>
             {/if}
-            {#if stuckOf(card).length > 0}
+            {#each keptLines(card, specs) as line (line.words)}
                 <p class="kept">
-                    {t('settings.editor_stuck')}
-                    {#each stuckOf(card) as [name, held] (name)}
-                        <code>{name}</code> <code>{flowText(held)}</code>
-                    {/each}
-                </p>
-            {/if}
-            {#if unnamedOf(card).length > 0}
-                <p class="kept">
-                    {t('settings.editor_kept')}
-                    {#each unnamedOf(card) as [name, held] (name)}
-                        <code>{name}</code> <code>{flowText(held)}</code>
-                    {/each}
-                </p>
-            {/if}
-            {#if Object.keys(card.unread ?? {}).length > 0}
-                <p class="kept">
-                    {t('settings.editor_unread')}
-                    {#each Object.entries(card.unread ?? {}) as [name, text] (name)}
+                    {line.words}
+                    {#each line.held as [name, text] (name)}
                         <code>{name}</code> <code>{text}</code>
                     {/each}
                 </p>
-            {/if}
+            {/each}
         </div>
-    {/each}
-    {#if next > 0}
-        <ToolButton
-            label={t('settings.editor_more', next, cards.length)}
-            glyph="expand"
-            onclick={() => (shown += PAGE)}
-        />
-    {/if}
-    {#if adds}
-        <ToolButton label={t('settings.editor_add')} glyph="add" onclick={add} />
-    {/if}
-</div>
+    </div>
+{/snippet}
 
 <style>
     .cards {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 6px;
         min-width: 0;
+    }
+
+    /* The room between two cards is part of the entry, so a card not mounted holds it too. The last
+       card of a list with no Add ends the list. */
+    .entry {
+        width: 100%;
+        min-width: 0;
+        padding-bottom: 6px;
+    }
+
+    .entry.end {
+        padding-bottom: 0;
     }
 
     .card {

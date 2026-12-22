@@ -24,6 +24,7 @@ import {
     approveApp,
     approvedApps
 } from '../../../../src/lib/server/machine/approvals/approvals.ts';
+import { approvedFiles } from '../../../../src/lib/server/machine/apps/host/verify.ts';
 import { addApp } from '../../../../src/lib/server/machine/apps/manage/add.ts';
 import { changeEnabled } from '../../../../src/lib/server/machine/apps/manage/enable.ts';
 import {
@@ -37,6 +38,7 @@ import {
     workspaceKey
 } from '../../../../src/lib/server/machine/apps/read/state.ts';
 import { it, scratchDir } from '../../../fixtures/scratch.ts';
+import { again } from './manifest/manifest-fixture.ts';
 import { secretsOf } from './world/hosts-fixture.ts';
 import { world, type World } from './world/hosts-world.ts';
 
@@ -353,7 +355,6 @@ function source(name: string, files: Record<string, string>) {
     return { base, folder, apps: join(base, 'apps') };
 }
 
-const LIMITS = { files: 500, bytes: 20 * 1024 * 1024 };
 const MANIFEST = 'name: notes\ntitle: Notes\nbridge: 1\n';
 
 const tree = (folder: string): string[] => (existsSync(folder) ? readdirSync(folder).sort() : []);
@@ -362,7 +363,7 @@ describe('adds an app by copying a folder that holds app.yml into the apps folde
     it('copies app.yml and index.html and leaves out a dot-led file and a link', () => {
         const s = source('notes', { 'app.yml': MANIFEST, 'index.html': '<p>', '.env': 'secret=1' });
         symlinkSync(join(s.base, 'chosen'), join(s.folder, 'loop'));
-        const outcome = addApp(s.folder, s.apps, LIMITS);
+        const outcome = addApp(s.folder, s.apps);
         expect([outcome, tree(join(s.apps, 'notes')), tree(s.apps)]).toEqual([
             { ok: true, name: 'notes' },
             ['app.yml', 'index.html'],
@@ -379,7 +380,7 @@ describe('adds an app by copying a folder that holds app.yml into the apps folde
         (_row, name, files, word) => {
             const s = source(name, files ?? { 'x.txt': 'x' });
             const chosen = files === null ? join(s.folder, 'x.txt') : s.folder;
-            const outcome = addApp(chosen, s.apps, LIMITS);
+            const outcome = addApp(chosen, s.apps);
             expect([outcome, tree(s.apps).filter((one) => !one.startsWith('.'))]).toEqual([
                 { ok: false, error: word },
                 []
@@ -394,7 +395,7 @@ describe('adds an app by copying a folder that holds app.yml into the apps folde
             if (at === 0) mkdirSync(join(s.apps, 'notes'));
             if (at === 1) mkdirSync(join(s.apps, 'notes', 'sub'), { recursive: true });
             if (at === 2) writeFileSync(join(s.apps, 'notes'), 'x');
-            return [addApp(s.folder, s.apps, LIMITS), lstatSync(join(s.apps, 'notes')).isFile()];
+            return [addApp(s.folder, s.apps), lstatSync(join(s.apps, 'notes')).isFile()];
         });
         expect(answers).toEqual([
             [{ ok: false, error: 'exists' }, false],
@@ -403,18 +404,52 @@ describe('adds an app by copying a folder that holds app.yml into the apps folde
         ]);
     });
 
-    it('refuses a folder inside the apps folder, one that holds it, and one over the limits', () => {
-        const s = source('notes', { 'app.yml': MANIFEST, 'big.txt': 'x'.repeat(2048) });
+    it('refuses a folder inside the apps folder and one that holds it', () => {
+        const s = source('notes', { 'app.yml': MANIFEST });
         const inside = join(s.apps, 'inner');
         mkdirSync(inside, { recursive: true });
         writeFileSync(join(inside, 'app.yml'), MANIFEST);
-        const inner = addApp(inside, s.apps, LIMITS);
-        const holds = addApp(s.folder, join(s.folder, 'apps-here'), LIMITS);
-        const large = addApp(s.folder, s.apps, { files: 500, bytes: 1024 });
-        expect([inner, holds, large]).toEqual([
+        const inner = addApp(inside, s.apps);
+        const holds = addApp(s.folder, join(s.folder, 'apps-here'));
+        expect([inner, holds]).toEqual([
             { ok: false, error: 'inside' },
-            { ok: false, error: 'holds' },
-            { ok: false, error: 'too_large' }
+            { ok: false, error: 'holds' }
+        ]);
+    });
+
+    it(
+        'adds a folder of 501 files, which is read with no finding and approved whole',
+        { tags: ['slow'] },
+        () => {
+            const pages = Array.from({ length: 499 }, (_, at) => [`data/${at}.txt`, `page ${at}`]);
+            const s = source('notes', {
+                'app.yml': MANIFEST,
+                'index.html': '<p>',
+                ...(Object.fromEntries(pages) as Record<string, string>)
+            });
+            const outcome = addApp(s.folder, s.apps);
+            const asked = again(s.base, s.apps, []);
+            const approved = new Set(asked.apps.map((app) => app.row.hash));
+            const held = again(s.base, s.apps, [], approved);
+            const files = held.apps.map((app) => approvedFiles(app, approved)?.length);
+            expect([
+                outcome,
+                held.findings,
+                held.apps.map((app) => app.row.approved),
+                files
+            ]).toEqual([{ ok: true, name: 'notes' }, [], [true], [501]]);
+        }
+    );
+
+    it('copies an app whose files hold 21 MiB', { tags: ['slow'] }, () => {
+        const s = source('notes', {
+            'app.yml': MANIFEST,
+            'data.bin': 'x'.repeat(21 * 1024 * 1024)
+        });
+        const outcome = addApp(s.folder, s.apps);
+        expect([outcome, tree(join(s.apps, 'notes'))]).toEqual([
+            { ok: true, name: 'notes' },
+            ['app.yml', 'data.bin']
         ]);
     });
 });

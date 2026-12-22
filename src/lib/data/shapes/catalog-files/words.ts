@@ -1,4 +1,4 @@
-// Layer 1, data. The words oculus's own YAML files are written in, held beside the whole-file
+// Layer 1, data. The words Oculus's own YAML files are written in, held beside the whole-file
 // shapes the editor's schemas come from (data/shapes/catalog-files/), which the readers of the
 // files (data/sources) import them from too: the controls, headings, sources and forms of the
 // options files, and the agents and flags of agents.yml.

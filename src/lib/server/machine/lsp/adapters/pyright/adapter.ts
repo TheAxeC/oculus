@@ -35,7 +35,7 @@ export const pyrightAdapter: Adapter = {
             fallbackFlags: []
         };
         const launch = entry.launch(setup);
-        if (launch === null) return notFound(entry, ' under the oculus folder');
+        if (launch === null) return notFound(entry, ' under the Oculus folder');
         return { ok: true, setup, launch, note };
     },
 

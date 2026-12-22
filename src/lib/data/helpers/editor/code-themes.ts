@@ -5,7 +5,7 @@
 // state/shared/words/appearance.ts; nothing here reads them.
 //
 // The code themes are `tokens`, which takes the UI theme's own code tokens, the VS Code themes by
-// their classes, and the Shiki themes by their ids. Both lists are merged rows (oculus's rows of
+// their classes, and the Shiki themes by their ids. Both lists are merged rows (Oculus's rows of
 // config/defaults/appearance.yml with the workspace file's `settings:` laid over them, the VS Code
 // rows by `class` and the Shiki rows by `id`, a row taken out with `removed: true`). A VS Code row
 // makes a code theme when its class is a key of the `themes` map of

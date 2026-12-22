@@ -10,7 +10,7 @@
 // line again or reads the output of a listed terminal, and additionally carries the write token,
 // since it is a write in the auth sense: it runs a process on the machine.
 //
-// The resume action is the one explicit migration: an observed session becomes a terminal oculus
+// The resume action is the one explicit migration: an observed session becomes a terminal Oculus
 // holds by running `<claude> --resume <id>` or `<codex> resume <id>` in its own cwd, the programs
 // local.yml's `claude_bin` and `codex_bin` name. Nothing is signalled: a session whose process is
 // still running is refused until it has ended, since two processes writing one transcript is what
@@ -66,7 +66,6 @@ import {
     RESUME_TOOLS,
     isOwnTerminal,
     isSessionId,
-    NAME_MAX,
     isTerminalId,
     agentPrograms,
     listTerminals,
@@ -177,7 +176,7 @@ function wrapped(options: TerminalOptions): TerminalOptions {
 }
 
 /**
- * GET /api/terminal: every terminal oculus owns, or with `?busy=<id>,<id>` which of those named
+ * GET /api/terminal: every terminal Oculus owns, or with `?busy=<id>,<id>` which of those named
  * are running a program other than the user's shell.
  */
 export async function handleTerminalList(
@@ -228,7 +227,7 @@ async function resumeSession(
             cwd: record.cwd ?? '',
             cols,
             rows,
-            name: title.slice(0, NAME_MAX),
+            name: title,
             resume,
             env
         },
@@ -275,7 +274,7 @@ async function forkSession(
             cwd: record.cwd ?? '',
             cols: message.cols,
             rows: message.rows,
-            name: words(catalog, 'server.fork.name', title).slice(0, NAME_MAX),
+            name: words(catalog, 'server.fork.name', title),
             env
         },
         { ...options, argv: [...prefix, ...forkArgs(resume, agentPrograms(options.localFor()))] }

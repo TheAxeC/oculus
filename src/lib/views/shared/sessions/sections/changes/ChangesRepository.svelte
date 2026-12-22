@@ -216,11 +216,7 @@
         {mode}
         {ask}
         commands={shown() ? one.root : ''}
-        top={{
-            listed: changes.commitPaths,
-            hidden: changes.hiddenStaged,
-            held: changes.held
-        }}
+        top={{ listed: changes.commitPaths, hidden: changes.hiddenStaged }}
         changes={{
             bare: { level: 3, depth: 2, folds, ontoggle: onfold },
             session: record.id,
@@ -267,14 +263,16 @@
     {/if}
 {:else}
     {#if open}
-        <!-- git's reason as the row's hover words: ui/tree/TreeItem.svelte draws its own tooltip
-             only for a row that is pressed, and this row is text. -->
-        <li
-            role="none"
-            data-repo={shape}
-            title={shape === 'missing' || shape === 'none' ? (repo?.error ?? undefined) : undefined}
-        >
-            <TreeItem label={said.words} tone={said.error ? 'error' : 'muted'} depth={2} />
+        <!-- git's reason, whole, as the row's hover words. -->
+        <li role="none" data-repo={shape}>
+            <TreeItem
+                label={said.words}
+                tone={said.error ? 'error' : 'muted'}
+                depth={2}
+                title={shape === 'missing' || shape === 'none'
+                    ? (repo?.error ?? undefined)
+                    : undefined}
+            />
         </li>
     {/if}
 {/each}

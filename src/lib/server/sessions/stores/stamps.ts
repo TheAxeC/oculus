@@ -4,11 +4,12 @@
 //
 // The stamp is the record's own and never the file's modification time: a copy, a restore or a
 // sync moves that time while no record is written. The modification time and the size only say
-// whether a file read before may hold a newer record, so the stamps of one sessions watch are kept
-// with both and a file is read again only when either of them changed.
+// whether a file read before may hold a newer record, so the stamps are kept with both, in the
+// transcript cache (cache.ts `AgentEntry`), and a file is read again only when either changed.
 
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { z } from 'zod';
+import { agentsInMemory, type AgentEntries } from '../cache.ts';
 import { stampShape } from '../record.ts';
 
 /** How much of a transcript's end is read at a time while looking for its latest record. */
@@ -74,31 +75,31 @@ function lastStampOf(fd: number, size: number): number | null {
 }
 
 /**
- * The stamps of one owner, a sessions watch or a single read. A file is read again only when its
- * size or its modification time differs from the one its kept stamp was read at.
+ * The stamps of one owner, kept in `kept`: a scan thread's in the transcript cache it holds, so a
+ * new thread reads them from the cache file, and a single read's in memory. A file is read again
+ * only when its size or its modification time differs from the one its kept stamp was read at.
  */
-export function createStamps(): Stamps {
-    const kept = new Map<string, { size: number; mtimeMs: number; stamp: number | null }>();
+export function createStamps(kept: AgentEntries = agentsInMemory()): Stamps {
     return {
         of(path) {
             let fd: number;
             try {
                 fd = openSync(path, 'r');
             } catch {
-                kept.delete(path);
+                kept.drop(path);
                 return null;
             }
             try {
                 const { size, mtimeMs } = fstatSync(fd);
                 const held = kept.get(path);
-                if (held?.size === size && held.mtimeMs === mtimeMs) {
-                    return held.stamp;
+                if (held?.stamp?.size === size && held.stamp.mtime === mtimeMs) {
+                    return held.stamp.at;
                 }
-                const stamp = lastStampOf(fd, size);
-                kept.set(path, { size, mtimeMs, stamp });
-                return stamp;
+                const at = lastStampOf(fd, size);
+                kept.put({ ...held, path, stamp: { size, mtime: mtimeMs, at } });
+                return at;
             } catch {
-                kept.delete(path);
+                kept.drop(path);
                 return null;
             } finally {
                 closeSync(fd);

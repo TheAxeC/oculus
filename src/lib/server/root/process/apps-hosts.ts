@@ -51,7 +51,7 @@ import { readStore } from '../../machine/apps/store/store.ts';
 import { createSecrets, nodeKeyring, type AppSecrets } from '../../machine/apps/secrets/secrets.ts';
 import type { AppsWatcher } from '../watch/apps.ts';
 
-/** The runner every host is started with, in oculus's own folder. */
+/** The runner every host is started with, in Oculus's own folder. */
 const RUNNER = 'src/lib/server/machine/apps/host/runner/host-runner.mjs';
 
 /** What the hosts are made over. */
@@ -112,7 +112,8 @@ export function startHosts(options: StartHostsOptions): StartedHosts {
     const text = (): Record<string, string> => textCatalog(options.config());
     const secrets = createSecrets({
         keyring: nodeKeyring(),
-        unavailable: () => words(text(), 'server.apps.secrets_unavailable')
+        unavailable: () => words(text(), 'server.apps.secrets_unavailable'),
+        notTaken: () => words(text(), 'server.apps.secrets_not_taken')
     });
     const roots = (): Root[] => options.open().roots;
     const hosts = new AppHosts({
@@ -138,8 +139,6 @@ export function startHosts(options: StartHostsOptions): StartedHosts {
                 }),
                 fs: diskFs
             }),
-            maxBytes: () => appsSettings(options.config()).maxMb * 1024 * 1024,
-            scanEntries: () => appsSettings(options.config()).scanEntries,
             hiddenFolders: () => hiddenFolders(options.config()),
             languages: () =>
                 joinedFor(

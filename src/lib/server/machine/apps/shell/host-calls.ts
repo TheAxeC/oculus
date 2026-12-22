@@ -1,4 +1,4 @@
-// Layer 2, server. What oculus answers to the shell requests a host makes: `oculus/register` and
+// Layer 2, server. What Oculus answers to the shell requests a host makes: `oculus/register` and
 // `oculus/unregister` of a command handler, status item, tree view or panel, `oculus/subscribe` and
 // `oculus/unsubscribe` to events, `oculus/ui` for a message, quick pick, input box or progress,
 // `oculus/settings/get` for one of the app's declared settings, `oculus/commands/execute` for a

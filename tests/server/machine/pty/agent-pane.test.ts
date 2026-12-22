@@ -1,5 +1,5 @@
 // Layer 2, server tests. G146: a pane's agent is read from the process table, and a terminal's kind
-// and a steer follow it, and a tmux session oculus did not start is never ended, renamed, resized
+// and a steer follow it, and a tmux session Oculus did not start is never ended, renamed, resized
 // or marked. The list is read from fixed `list-sessions` text and fixed tables, the route from the
 // tmux double of terminal-fixture.ts, the timer from a fake clock, and the cases only tmux can
 // answer from a private tmux server: which pane a control client's output came from, what an attach
@@ -164,7 +164,7 @@ describe('an agent in a pane', () => {
         expect(read.agent).toEqual({ tool: 'claude', pid: 100 });
     });
 
-    it('lists a pane of a session oculus did not start while it runs an agent, by the pane', () => {
+    it('lists a pane of a session Oculus did not start while it runs an agent, by the pane', () => {
         const text = [
             session('work', 200),
             session('oculus-usage-1', 300),
@@ -211,7 +211,7 @@ describe('an agent in a pane', () => {
     it.each<[string, [string, string], string]>([
         ['two sessions', ['work', 'view2'], SHARED],
         ['two sessions named under the prefix', ['oculus-work', 'oculus-view2'], SHARED],
-        ['an oculus session and another', ['oculus-a1b2c3-shell', 'view2'], 'a1b2c3-shell']
+        ['an Oculus session and another', ['oculus-a1b2c3-shell', 'view2'], 'a1b2c3-shell']
     ])('lists a pane held by %s once', (_case, [first, second], id) => {
         const text = [
             session(first, 200),

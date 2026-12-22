@@ -119,7 +119,7 @@ export type RecoverState = {
 };
 
 /**
- * One of oculus's sessions on a cluster's socket `oculus-recover`, as Live HPC lists it: the
+ * One of Oculus's sessions on a cluster's socket `oculus-recover`, as Live HPC lists it: the
  * bytes of its dataset's folder, the bytes the kept listing names, and the bytes per second
  * between the last two Live HPC answers.
  */

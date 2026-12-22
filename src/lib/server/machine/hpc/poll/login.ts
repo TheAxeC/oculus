@@ -6,7 +6,7 @@
 // the poll), and so are the programs a person would not call a program they run: an idle shell, the
 // ssh daemon's processes of each login, the user's systemd manager and every process it started
 // (its `(sd-pam)` helper, the session's `dbus-daemon`), which the system starts for a login, and
-// the tmux and screen servers, which the sessions stand for. The tmux socket of oculus's Recover
+// the tmux and screen servers, which the sessions stand for. The tmux socket of Oculus's Recover
 // sessions (`oculus-recover`, runs/recover/cluster.ts) is left out of the sessions, since the Login
 // node section draws those sessions as Recover's.
 //
@@ -24,7 +24,7 @@ const SELF = '@@oculus:login_self=';
 const TMUX = '@@oculus:login_tmux@@';
 const SCREEN = '@@oculus:login_screen@@';
 
-/** The tmux socket of oculus's Recover sessions, which the Recover rows already show. */
+/** The tmux socket of Oculus's Recover sessions, which the Recover rows already show. */
 const RECOVER_SOCKET = 'oculus-recover';
 
 /** The login node's commands of the poll, each bounded, after the section's marker. */

@@ -1,6 +1,11 @@
 # Oculus text owned by the session-list view.
 text:
     sessions:
+        active_any: Any time
+        active_month: Last 30 days
+        active_older: Older
+        active_today: Today
+        active_week: Last 7 days
         ago_d: '{0}d ago'
         ago_h: '{0}h ago'
         ago_m: '{0}m ago'
@@ -28,6 +33,7 @@ text:
             one: '{0} file'
             other: '{0} files'
         filter: Filter
+        filter_active: Last active
         filter_agent: Agent
         filter_empty: No session is kept by the filter and the search.
         filter_state: State
@@ -65,9 +71,11 @@ text:
         restore_glyph: note_back
         search: Search title, prompts, workspace, branch
         select_tip: show this session in the other session views
+        show_older: Show older
         stamp_day: '{0} {1}'
         state_archived: archived
-        state_empty: No sessions in the window.
+        state_empty: No sessions.
+        state_reading: Reading the sessions...
         state_ended: ended
         state_idle: idle
         state_input: needs input

@@ -10,10 +10,10 @@ import { collectionFiles, engineDefaults } from '../../../src/lib/data/sources/c
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
 import { it, scratchDir } from '../../fixtures/scratch.ts';
 
-/** Each registry's default path, from oculus's own table of default paths. */
+/** Each registry's default path, from Oculus's own table of default paths. */
 const REGISTRY_FILES = registryFiles([], () => engineDefaults().collections);
 
-/** The catalog the findings are worded from: the one oculus ships, read as the server reads it. */
+/** The catalog the findings are worded from: the one Oculus ships, read as the server reads it. */
 const CATALOG = textCatalog(loadConfig(engineDir()).config);
 
 function scratch(): string {
@@ -148,7 +148,7 @@ describe('the file of each registry, by the entry whose registry names it', () =
         expect(files.pillars).toBe(REGISTRY_FILES.pillars);
     });
 
-    it("reads oculus's entry of a registry for a list whose entry of that key names no registry (case 4)", () => {
+    it("reads Oculus's entry of a registry for a list whose entry of that key names no registry (case 4)", () => {
         const files = registryFiles(
             collectionFiles([{ key: 'venues', file: 'lists/venues.yml' }]),
             own

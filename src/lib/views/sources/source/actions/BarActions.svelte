@@ -5,7 +5,9 @@
     // to the Side, Submit Job and Toggle Blame after them. Each is drawn only where it applies:
     //
     //   Save                       a tab whose text may be written and whose folder is served;
-    //                              disabled while nothing is unsaved
+    //                              disabled while nothing is unsaved; and the copy of a dropped
+    //                              file, read-only, whose Save asks where to write it, when its
+    //                              whole text is text
     //   Revert File                a tab whose text may be written and has unsaved text
     //   Open Preview               a Markdown file shown as source, the file's preview tab in
     //                              this pane
@@ -23,6 +25,7 @@
     import { chordHint, SAVE_KEY } from '$lib/ui/controls/editor/chords';
     import { onMac } from '$lib/ui/controls/editor/kit/load';
     import { markdownPreviewState, MARKDOWN_PREVIEW_VIEW } from '$lib/state/sources/fs';
+    import { copyRefusal, isCopyDraft } from '$lib/state/sessions/source/draft';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
     import FileBarActions from '../../../shared/links/FileBarActions.svelte';
@@ -78,6 +81,8 @@
     } = useState();
 
     const draft = $derived(sourceDraft(id));
+    /** Whether the tab holds a copy of a dropped file that Save writes to a file named first. */
+    const copy = $derived(isCopyDraft(draft) && copyRefusal(draft) === '');
     /** Whether the text differs from the saved one. */
     const dirty = $derived(draft.text !== draft.saved);
     /**
@@ -101,16 +106,16 @@
     {#if latex.applies}
         <LatexButtons tab={latex} />
     {/if}
-    {#if editing && draft.disk !== 'unserved'}
+    {#if (editing || copy) && draft.disk !== 'unserved'}
         <ToolButton
             bare
             label={t('source.bar_save')}
             title={t('source.bar_save_title', chordHint([SAVE_KEY], onMac()))}
             glyph="save"
-            disabled={!savable}
+            disabled={!savable && !copy}
             onclick={onsave}
         />
-        {#if dirty}
+        {#if dirty && editing}
             <ToolButton
                 bare
                 label={t('source.bar_revert')}

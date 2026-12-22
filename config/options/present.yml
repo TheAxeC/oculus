@@ -7,7 +7,7 @@ options:
     defaults.tag_tones:
         heading: presentation
         section: Status chips
-        help: "The hue each tag class of a project slide wears. A workspace file's settings: overrides the hue of a tag class, adds a tag class, and takes one of oculus's out with <tag class>: null."
+        help: "The hue each tag class of a project slide wears. A workspace file's settings: overrides the hue of a tag class, adds a tag class, and takes one of Oculus's out with <tag class>: null."
         fields:
             key:
                 help: a slide tag class
@@ -17,4 +17,4 @@ options:
                 help: a palette hue name
                 control: hue
 groups:
-    defaults: "What oculus carries for every deck the Present view draws. A deck's own present.yml changes defaults.tag_tones in its own defaults: block."
+    defaults: "What Oculus carries for every deck the Present view draws. A deck's own present.yml changes defaults.tag_tones in its own defaults: block."

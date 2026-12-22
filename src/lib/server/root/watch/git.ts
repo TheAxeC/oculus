@@ -4,7 +4,7 @@
 // than every two seconds.
 //
 // The file browser's roots are the second source because the Repositories view lists every
-// repository the reader has told oculus about, not only the ones an agent happens to be working in.
+// repository the reader has told Oculus about, not only the ones an agent happens to be working in.
 // A session's workspace is read too, for the Changes of its session detail, and is told apart from
 // the rest by `inWorkspace` in its state: the roots of the workspace (the file browser's roots, the
 // repositories below them, the cloned folders and the always-watched root) carry it true, a root

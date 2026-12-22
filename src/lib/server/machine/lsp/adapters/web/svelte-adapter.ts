@@ -20,7 +20,7 @@ export const svelteAdapter: Adapter = {
             configApproved: view.approved
         };
         const launch = entry.launch(setup);
-        if (launch === null) return notFound(entry, ' under the oculus folder');
+        if (launch === null) return notFound(entry, ' under the Oculus folder');
         const untrusted = `${entry.program} runs untrusted: the configuration is not approved`;
         return { ok: true, setup, launch, note: view.approved ? undefined : untrusted };
     },

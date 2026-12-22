@@ -1,10 +1,10 @@
 // Layer 2, server. Several servers for one language, joined the way VS Code's client joins its
-// providers. A document is open on oculus's own server for its language (when there is one) and on
+// providers. A document is open on Oculus's own server for its language (when there is one) and on
 // every app server whose selector selects it. A request of the page that a server declared goes to
 // each of them and the page gets one answer:
 //
 // - a list feature (completion, references, symbols, code actions, code lenses, links, inlay hints,
-//   highlights, ranges) answers the lists joined, oculus's first and then the apps' in the Views
+//   highlights, ranges) answers the lists joined, Oculus's first and then the apps' in the Views
 //   list's order; an item that a later request resolves (completion, code action, code lens, link,
 //   inlay hint) carries the id of the server it came from in its `data`;
 // - a hover answers the hovers of every server that had one, as one hover;
@@ -12,19 +12,19 @@
 //   goes to the first server that declared the feature, and only to it.
 //
 // A joined request waits for the app servers at most `JOIN_MS`; the ones that have not answered
-// then get `$/cancelRequest`, and the page is answered with what came. The answer of oculus's own
+// then get `$/cancelRequest`, and the page is answered with what came. The answer of Oculus's own
 // server is never cancelled and never held back by the apps: when it is slower than the bound, the
 // page is answered as soon as it arrives, with what the apps gave by then.
 //
-// A capability an app server declares that oculus's own entry does not is registered with the
-// page's client (`client/registerCapability`) so the client asks for it; one oculus declares
+// A capability an app server declares that Oculus's own entry does not is registered with the
+// page's client (`client/registerCapability`) so the client asks for it; one Oculus declares
 // already is asked for by the client already, and the request is joined here. Semantic tokens are
 // not registered: the page draws a server's tokens from the legend the relay sends it.
 //
 // A request goes to a server of an app only for a feature that server declared, in its
 // `initialize` answer or by registering it later, as VS Code's client asks a server only for what
 // it declared. A request for a feature no server it could go to declared is answered with no
-// result at once when the server it would go to is an app's; oculus's own server is sent it, since
+// result at once when the server it would go to is an app's; Oculus's own server is sent it, since
 // the page asks it only what its entry names and it answers every request it is sent. A
 // hierarchy's follow-up needs the hierarchy's feature, as its first request does.
 
@@ -224,7 +224,7 @@ export function joined(join: Join): unknown {
 }
 
 /**
- * Whether a joined request can be answered: all parts answered, or the bound passed and oculus's
+ * Whether a joined request can be answered: all parts answered, or the bound passed and Oculus's
  * own did.
  */
 export function complete(join: Join, late: boolean): boolean {
@@ -236,7 +236,7 @@ export function complete(join: Join, late: boolean): boolean {
 
 /**
  * The registrations a server's capabilities need the page's client to make, for a language: one
- * for each feature the server declares that the entry of oculus does not, with the document
+ * for each feature the server declares that the entry of Oculus does not, with the document
  * selector of the language, semantic tokens left out.
  */
 export function registrationsFor(

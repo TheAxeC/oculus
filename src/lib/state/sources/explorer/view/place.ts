@@ -93,8 +93,8 @@ export type FsRoot = {
  * The text of the `.oculus/settings.yml` of the workspace folder a tab is rooted at: the folder of
  * that key, else the folder whose path or real path the root is, so a HEAD or Index tab, rooted at
  * the repository path of a folder, reads that folder's settings. Null for the empty root, a root
- * that is no folder of the workspace and a folder whose file is missing, does not read as text, is
- * longer than the file window reads or is reached through a link out of the folder.
+ * that is no folder of the workspace and a folder whose file is missing, does not read as text or
+ * is reached through a link out of the folder.
  */
 export function settingsOf(folders: readonly FsRoot[], root: string): string | null {
     if (root === '') return null;

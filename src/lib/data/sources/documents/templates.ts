@@ -1,4 +1,4 @@
-// Layer 1, data. The templates of oculus's docs/templates.md that the make items of the Files view
+// Layer 1, data. The templates of Oculus's docs/templates.md that the make items of the Files view
 // write: the fenced block under a heading of the page, the collections the page's config.yml block
 // lists with the template of each one's data file, the config.yml a new hub gets with the
 // collections the reader ticked, the project.yml a new project gets, and the block of any other
@@ -20,7 +20,7 @@ import { isMap } from '../../helpers/guards.ts';
 import { collectionFiles } from '../../helpers/hub-names.ts';
 import type { CollectionEntry } from '../../model/index.ts';
 
-/** The page of templates, relative to oculus's folder. */
+/** The page of templates, relative to Oculus's folder. */
 export const TEMPLATES_PAGE = 'docs/templates.md';
 
 /** The heading of the hub settings file's template. */

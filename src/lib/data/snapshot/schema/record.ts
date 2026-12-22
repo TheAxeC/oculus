@@ -6,12 +6,12 @@
 // written as, a `date` a day written YYYY-MM-DD, a `period` a date or a span in EDTF (the reader of
 // helpers/dates.ts, run by the `x-period` keyword), a `checkbox` a flag, `tags` a list, `metalist`
 // a list of label and value maps, `raw` anything but a `followup` field, which takes the list of
-// notes oculus writes there. Every field also accepts null, which is what a bare `key:` reads as. A
+// notes Oculus writes there. Every field also accepts null, which is what a bare `key:` reads as. A
 // `select` takes the keys of its `options` and of its `foreign_key` targets, and any word when it
 // has neither, a `tags` field each of them as an item; a `text` takes its targets' keys as
 // suggestions only. A record allows no key it does not declare unless it is `open`, so a schema
 // field written with a key no field takes (a `from:` among them) is a finding of the schema of a
-// schema below. A row may name any widget the one entry form draws, the same list for oculus's
+// schema below. A row may name any widget the one entry form draws, the same list for Oculus's
 // schemas and for every hub file's, the projects file's among them; a widget that writes the value
 // of another type is read as that type (`valueType`): `lines` and `chips` as `tags`, `readonly`
 // and `keymap` as `raw`, and `rows` as `records` of the text fields it names.
@@ -93,7 +93,7 @@ export type Context = {
 
 /**
  * The value type each widget of the one entry form (`SCHEMA_WIDGETS`, every type word a schema row
- * of oculus's or of a hub file may name) writes, for a widget that writes the value of another:
+ * of Oculus's or of a hub file may name) writes, for a widget that writes the value of another:
  * `lines` and `chips` write a list as `tags` does, `readonly` and `keymap` hold whatever the file
  * has as `raw` does, and `rows` writes a list of records of the text fields its `fields:` names.
  * Every other widget is its own value type.
@@ -269,7 +269,7 @@ function valueSchema(field: SchemaField, ctx: Context): JsonSchema {
 }
 
 /**
- * The `followup:` field oculus writes into a manifest and into every collection entry: a list of
+ * The `followup:` field Oculus writes into a manifest and into every collection entry: a list of
  * notes, each a map of what to do and the day before which it stays off the Focus board. Its
  * widget (`keymap` in the manifest schema) and its written field (schema/hub.ts) are of the type
  * `raw`, which takes anything, so the field is held to its list by its name.
@@ -475,13 +475,13 @@ const SCHEMA_FIELD: JsonSchema = {
 };
 
 /**
- * A row of a hub file's `schema:` that sets the choice list of a select field oculus ships for the
+ * A row of a hub file's `schema:` that sets the choice list of a select field Oculus ships for the
  * collection: the field's name and its options, and nothing else.
  */
 const CHOICES_ROW: JsonSchema = {
     type: 'object',
     properties: {
-        field: { type: 'string', description: 'The select field oculus ships for the collection.' },
+        field: { type: 'string', description: 'The select field Oculus ships for the collection.' },
         options: {
             type: 'array',
             description: "The field's choice list in this hub, each a word or a { key, label } row."
@@ -493,7 +493,7 @@ const CHOICES_ROW: JsonSchema = {
 
 /**
  * The schema of a whole `schema:` block: a list of fields, defined at the root as `field`, each
- * row a field or a row setting the choice list of a field oculus ships.
+ * row a field or a row setting the choice list of a field Oculus ships.
  */
 export const SCHEMA_BLOCK: JsonSchema = {
     type: 'array',

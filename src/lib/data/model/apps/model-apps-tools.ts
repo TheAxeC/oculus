@@ -58,7 +58,7 @@ export type AppDebugger = {
     languages: string[];
     program: string;
     args: string[];
-    /** `node` is the Node that runs oculus; any other name a program on the PATH. */
+    /** `node` is the Node that runs Oculus; any other name a program on the PATH. */
     runtime: string;
     runtimeArgs: string[];
     /** The keys a `launch` or `attach` configuration may carry, by request. */

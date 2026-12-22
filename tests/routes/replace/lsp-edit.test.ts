@@ -132,22 +132,17 @@ describe('the size of a file an lsp-edit writes (case 30)', () => {
         expect(bytes(w, 'big.txt').toString()).toBe(big);
     });
 
-    it('refuses a file over 5 MB as too_large and writes nothing', async () => {
+    it('edits a file over 5 MB, keeping its copy first', async () => {
         const huge = lined(55000);
         expect(Buffer.byteLength(huge)).toBeGreaterThan(5 * 1024 * 1024);
         const w = replaceWorld({ 'huge.txt': huge });
         const answer = await lspEditPost(w, [
             lspFile('huge.txt', huge, [lspEdit([0, 0], [0, 3], 'bar')])
         ]);
-        expect(answer.status).toBe(400);
-        expect(answer.body).toMatchObject({
-            ok: false,
-            error: 'too_large',
-            failed: 'hub/huge.txt'
-        });
-        expect(bytes(w, 'huge.txt').toString()).toBe(huge);
-        expect(savesOf(w.ops.history ?? '', join(w.hub, 'huge.txt')).saves).toEqual([]);
-        expect(records(w)).toEqual([]);
+        expect(answer.body).toEqual({ ok: true, paths: ['hub/huge.txt'] });
+        expect(bytes(w, 'huge.txt').toString()).toBe(`bar${huge.slice(3)}`);
+        const kept = savesOf(w.ops.history ?? '', join(w.hub, 'huge.txt')).saves;
+        expect(kept).toMatchObject([{ kind: 'lsp-edit' }]);
     });
 });
 

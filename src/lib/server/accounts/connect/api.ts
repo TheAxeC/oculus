@@ -113,9 +113,6 @@ export function rowsOf(body: Record<string, unknown>, key: string): Record<strin
     return held.success ? held.data : [];
 }
 
-/** How many pages one listing is followed over, so a wrong answer cannot loop for ever. */
-export const PAGE_MAX = 20;
-
 /**
  * A provider's page for something, and nothing when what it gave is not an `https` address. The
  * link is the one field of a provider's answer that the operating system or the browser is later

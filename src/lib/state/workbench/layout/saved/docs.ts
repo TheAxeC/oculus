@@ -3,7 +3,7 @@
 // that lacks a listed document gains that document's tab here, once, pinned as the arrangement's
 // tabs are, and the page records the ids of the tabs it has been given (`Page.docs`, a document of
 // a workspace folder being `<folder>/<path>`), so a tab the reader closes stays closed. The same
-// record holds the ids of the documents of oculus's own folder the page's arrangement shows, which
+// record holds the ids of the documents of Oculus's own folder the page's arrangement shows, which
 // saved/views.ts gives and this module keeps as they are.
 
 import { docState, type DocEntry } from '../../navigation/catalogue.ts';

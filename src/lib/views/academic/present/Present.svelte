@@ -80,7 +80,8 @@
     // A slide has a menu on a right-click, on the slide and on its tile in the grid (acts/menu.ts):
     // Edit Slide, New Slide, Duplicate Slide and Delete Slide, which are also commands in the
     // palette for the slide on screen, and on a tile the arranging acts after them. An image
-    // dropped on a slide of the deck's own files is added to it. While a source tab of the same
+    // dropped on a slide of the deck's own files is added to it, and the box is marked
+    // `data-takes-drop`, so the pane opens no file dropped on it. While a source tab of the same
     // page holds text its file does not, the slide is drawn from that text (acts/live.svelte.ts),
     // except while the presenter screen is on. The pane's status line, at the end of the toolbar,
     // says what an act came to, an arranging act's included.
@@ -397,6 +398,7 @@
         onclick={boxClicked}
         ondragover={(event: DragEvent) => acts.carriesFiles(event) && event.preventDefault()}
         ondrop={acts.dropped}
+        data-takes-drop
     >
         {#if deck === null || (rows.length === 0 && deck.order.length === 0 && deck.groups.length === 0)}
             <Empty

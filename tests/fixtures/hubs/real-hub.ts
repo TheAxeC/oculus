@@ -1,12 +1,12 @@
 // Layer 4, test helper. The real hub the cases over a real hub read, and the demo hub the cases
-// that check oculus's own code read.
+// that check Oculus's own code read.
 //
 // Oculus is a repository of its own, so no hub sits at a fixed place beside it: the real hub is
 // the folder the environment variable OCULUS_TEST_HUB names. Unset, the cases over a real hub skip,
 // the file prints one line naming the variable, and the name of each skipped describe or case ends
 // with the same reason. Set to a folder that holds no
 // `.oculus/config.yml`, those cases fail with words naming the variable and the folder, so a
-// mistyped path reads as a mistake and never as a skip. The cases that check oculus's own code run
+// mistyped path reads as a mistake and never as a skip. The cases that check Oculus's own code run
 // over the demo hub of tests/fixtures/hubs/demo/, which is always there, and never skip.
 
 import { existsSync } from 'node:fs';

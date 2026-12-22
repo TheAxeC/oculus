@@ -61,13 +61,12 @@ text:
         refused_needs_confirm: '{0} asks for a confirmation at each start, so nothing was started.'
         refused_not_a_session: That is not a session id.
         refused_not_a_task: Only a command run can be run again.
-        refused_not_ours: That is not a terminal oculus started.
+        refused_not_ours: That is not a terminal Oculus started.
         refused_nul_value: The value of {0} holds a NUL character, which no environment variable can carry.
         refused_task_changed: The task changed since it was shown; the composer shows its text now.
         refused_task_needs_agent: A task starts Claude or Codex, so nothing was started.
         refused_task_file_missing: The hub {1} holds no {0}, so the update task has nothing to follow and nothing was started.
         refused_update_task_unlisted: The update_tasks of the hub {1} list no task {0}, so nothing was started.
-        refused_task_too_long: The task's text, with the words added to it, is longer than a prompt may be, so nothing was started.
         refused_task_unknown: That task is no longer in the hub, so nothing was started.
         refused_still_running: The line is still running. Restart it to run it again.
         refused_terminal_ended: The terminal has ended.
@@ -83,7 +82,7 @@ text:
         transcript_reset: Reset transcript text size
         transcript_smaller: Smaller transcript text
         terminal_title_shell: shell
-        terminal_list: The terminals oculus runs; the arrow keys move between them and Enter shows one here
+        terminal_list: The terminals Oculus runs; the arrow keys move between them and Enter shows one here
         terminal_tip_command: 'Command: {0}'
         terminal_tip_folder: 'Folder: {0}'
         terminal_tip_started: 'Started: {0}'
@@ -92,7 +91,7 @@ text:
         terminal_switch: Show a terminal of this tab
         terminal_switch_item: '{0}: {1}'
         terminal_switch_glyph: list
-        terminal_split_no_folder: This terminal has no folder oculus can split in, since tmux reports none for it. Start a new terminal from the kinds menu instead.
+        terminal_split_no_folder: This terminal has no folder Oculus can split in, since tmux reports none for it. Start a new terminal from the kinds menu instead.
         terminal_split_unknown: This terminal is not known to the page yet, so it cannot be split
         terminal_starting: 'Starting {0}...'
         terminal_start_failed: The terminal did not start
@@ -120,7 +119,6 @@ text:
         find_none: No results
         find_count: '{0} of {1}'
         find_place_unknown: '?'
-        find_over_limit: '{0}+'
         find_case: Match Case
         find_case_mark: Aa
         find_word: Match Whole Word

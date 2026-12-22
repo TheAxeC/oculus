@@ -3,7 +3,7 @@
 // follow, and the requests only a capable adapter takes: Set Value of a variable, the Debug
 // Console's completions, the loaded sources, the exception filters and the hover. A request the
 // adapter did not declare is not sent. Pause is sent to every adapter, as the protocol has no
-// capability for it. The oculus adapter's capabilities are fixed: function breakpoints and the
+// capability for it. The Oculus adapter's capabilities are fixed: function breakpoints and the
 // hover.
 
 import type {
@@ -54,7 +54,7 @@ const NO_CAPS: DebugCapabilities = {
     exceptionFilters: []
 };
 
-/** The oculus adapter's, which are fixed: function breakpoints and the hover. */
+/** The Oculus adapter's, which are fixed: function breakpoints and the hover. */
 const RITE_CAPS: DebugCapabilities = { ...NO_CAPS, functions: true, hover: true };
 
 /** The value of VS Code's `debugState` key for each state of a session. */
@@ -100,7 +100,7 @@ export function createAdapterCalls(link: AdapterLink) {
     const capabilities = (): DebugCapabilities => capsOfType(adapterType());
 
     /**
-     * What a hover over a word shows: the word's value in the selected frame, or null. The oculus
+     * What a hover over a word shows: the word's value in the selected frame, or null. The Oculus
      * adapter is asked only for names its scopes hold; the adapter of an app that declared the
      * hover evaluation is asked for any word.
      */

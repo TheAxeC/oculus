@@ -7,7 +7,7 @@
 // and Escape are the exception: the walk keys are answered by the list component the palette is
 // drawn with (bits-ui's Command) and Escape by the dialog it stands in (ui/frame/Modal.svelte, on
 // bits-ui's Dialog), and the Enter of the task-add row is the list component's too, only its Shift
-// is read; those rows are listed on the page and read by no function of oculus.
+// is read; those rows are listed on the page and read by no function of Oculus.
 
 /** One press of a key: the key as an event reports it, and the modifiers it needs. */
 export type Press = {

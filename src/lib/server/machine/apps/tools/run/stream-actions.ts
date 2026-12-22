@@ -16,9 +16,6 @@ import type { StreamTerminalSet } from './stream-terminals.ts';
 
 const NO_STORE = { 'cache-control': 'no-store' };
 
-/** The longest title a terminal may carry. */
-const TITLE_MAX = 80;
-
 /** The byte a terminal reads as an interrupt. */
 const INTERRUPT = Buffer.from([0x03]);
 
@@ -57,7 +54,6 @@ export function streamAction(
         if (typeof title !== 'string' || /[\u0000-\u001f\u007f]/.test(title.trim())) {
             return refusal('bad-terminal');
         }
-        if (title.trim().length > TITLE_MAX) return refusal('bad-terminal');
         env.streams.style(id, { title: title.trim() });
         return done();
     }

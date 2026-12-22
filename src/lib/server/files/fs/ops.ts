@@ -16,10 +16,10 @@
 // An operation that changed something is recorded in the change log as one `files` record (see
 // fs/file-changes.ts): its field is `create`, `rename`, `move`, `copy`, `upload`, `trash` or
 // `delete`, and its `before` and `after` stamp the paths it took from and put in place. Before a
-// trash or a delete, the content of each file named (not of the files inside a folder) up to 5 MB
-// is kept in the local history, so server/edit/writes/file-undo.ts can write it back while the
-// newest 50 delete copies (server/files/fs/history.ts) still hold it. The record is
-// appended when the operation ends, for the items it did before an item it stopped at.
+// trash or a delete, the content of each file named (not of the files inside a folder), of any
+// size, is kept in the local history (server/files/fs/history.ts), so
+// server/edit/writes/file-undo.ts can write it back. The record is appended when the operation
+// ends, for the items it did before an item it stopped at.
 //
 // A replace of the Search view is the same endpoint's `replace` operation
 // (fs/operations/replace.ts): the matches a request names are replaced file by file, and the
@@ -33,14 +33,17 @@
 // point, so a test hands in a spy and moves nothing to the real Trash.
 //
 // What the system answers is mapped to a word: `EACCES`, `EPERM` and `EROFS` are `denied` and
-// `ENAMETOOLONG` is `invalid_name`. An upload is one file's bytes as base64 under one name that
-// holds no `/`. An upload that replaces a file keeps the replaced bytes in the local history and
-// names them in its record, so its undo writes them back, and sends the file to the Trash first
-// unless the caller writes in place (`trashReplaced: false`). A copy onto a taken name takes the
-// next free name (`report copy.md`, then `report copy 2.md`), and a move onto a taken name is
-// `exists` until the page sends `replace: true`, which sends the taken item to the Trash first. The
-// GET answers the two sides of a comparison as a `DiffSides`, `with*` being the left side; a folder
-// on a side is `not_a_folder` and a file over `TEXT_LIMIT` is `too_large`.
+// `ENAMETOOLONG` is `invalid_name`. An upload is one file's bytes under one name that holds no `/`:
+// as base64 in the request, or, for a file larger than one piece, gathered from the `upload-part`
+// requests that came before it (operations/staged.ts), which run outside the write chain and
+// answer `changed` for a piece out of turn. An upload of any size is taken whole, as VS Code's
+// browser upload takes one. An upload that replaces a file keeps the replaced bytes in the local
+// history and names them in its record, so its undo writes them back, and sends the file to the
+// Trash first unless the caller writes in place (`trashReplaced: false`). A copy onto a taken name
+// takes the next free name (`report copy.md`, then `report copy 2.md`), and a move onto a taken
+// name is `exists` until the page sends `replace: true`, which sends the taken item to the Trash
+// first. The GET answers the two sides of a comparison as a `DiffSides`, `with*` being the left
+// side, each file read whole; a folder on a side is `not_a_folder`.
 //
 // A name that lands in a hub's notes folder, or a folder under it, follows the name rule of the
 // notes (fs/notes.ts's noteLanding) on top of the rules here: a create, a rename, a move, a copy
@@ -54,8 +57,6 @@ import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import trashLibrary from 'trash';
 import {
-    MAX_UPLOAD_BYTES,
-    TEXT_LIMIT,
     checkName,
     freeName,
     type OpsAnswer,
@@ -84,6 +85,17 @@ import { lspEditFiles } from './lsp-edit.ts';
 import { noteLanding, type Landing, type NotesHub } from './notes.ts';
 import { opsShape } from './operations/ops-shape.ts';
 import { previewReplace, replaceFiles } from './operations/replace.ts';
+import {
+    decodedBase64,
+    defaultStaging,
+    dropStaged,
+    landStaged,
+    stagedFile,
+    stagePart
+} from './operations/staged.ts';
+
+/** An operation that writes in the write chain: every one but the preview and an upload's piece. */
+export type WriteOps = Exclude<OpsRequest, { op: 'preview' | 'upload-part' }>;
 
 /** What an operation runs over: the roots it may touch and the chain that orders its writes. */
 export type OpsTarget = {
@@ -106,11 +118,8 @@ export type OpsTarget = {
      * The local history folder a trash or a delete keeps the content of a file in; none keeps none.
      */
     history?: string;
-    /**
-     * Milliseconds the search of one file is given when a replace or its preview runs ripgrep, from
-     * `search.timeout_s`; none refuses a replace as `search-failed`.
-     */
-    searchTimeout?: number;
+    /** The folder the pieces of an upload are gathered in (staged.ts); the system's by default. */
+    staging?: string;
 };
 
 /** The calls a test replaces: the Trash, a step held inside the write chain, and ripgrep. */
@@ -141,6 +150,12 @@ export type Fail = { ok: false; error: OpsRefusal };
 
 const fail = (error: OpsRefusal): Fail => ({ ok: false, error });
 
+/** The folder a target gathers the pieces of an upload in. */
+const staging = (into: OpsTarget): string => into.staging ?? defaultStaging();
+
+/** The refusal of a piece the staging folder did not take, by why (staged.ts `stagePart`). */
+const PART_REFUSALS = { bad: 'not_base64', gap: 'changed', failed: 'denied' } as const;
+
 /** Whether a step answered a refusal rather than its value. */
 function refused(step: unknown): step is Fail {
     return typeof step === 'object' && step !== null && 'ok' in step && step.ok === false;
@@ -165,12 +180,14 @@ export type Scope = {
      */
     hubs: readonly NotesHub[];
     history?: string;
-    /** The search timeout and the ripgrep runner a replace uses. */
-    search: { timeout?: number; run?: SearchRunner };
+    /** The ripgrep runner a replace uses. */
+    search: { run?: SearchRunner };
     /** What the operation has changed so far, which becomes its record. */
     note: Note;
     /** The field an upload is recorded under. */
     uploadAs: UploadField;
+    /** The folder the pieces of an upload were gathered in. */
+    staging: string;
 };
 
 /** The change one operation made: its field, and the stamps before and after. */
@@ -526,16 +543,37 @@ async function pasteItems(
     return { ok: true, paths };
 }
 
-/** The bytes of a base64 text, or the refusal: `too_large` over the cap, `not_base64` otherwise. */
-function decoded(data: string): Buffer | Fail {
-    if (data.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(data)) return fail('not_base64');
-    const padding = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0;
-    if ((data.length / 4) * 3 - padding > MAX_UPLOAD_BYTES) return fail('too_large');
-    return Buffer.from(data, 'base64');
+/**
+ * What an upload writes: the staged file its pieces were gathered in, or the bytes it carries; the
+ * refusal `missing` for a staged file that is not there, `not_base64` for bytes that are not.
+ */
+function uploadBytes(
+    scope: Scope,
+    request: Extract<OpsRequest, { op: 'upload' }>
+): { staged: string } | Buffer | Fail {
+    if (request.staged !== undefined) {
+        const staged = stagedFile(scope.staging, request.staged);
+        return staged === null ? fail('missing') : { staged };
+    }
+    return decodedBase64(request.data) ?? fail('not_base64');
 }
 
-/** One file's bytes written into a folder under a single-segment name. */
+/**
+ * One file's bytes written into a folder under a single-segment name. An upload sent in pieces
+ * lands its staged file, and its staged file is removed whatever the answer, so a refusal leaves
+ * no file behind; a replace after an `exists` sends its pieces again.
+ */
 async function uploadItem(
+    scope: Scope,
+    request: Extract<OpsRequest, { op: 'upload' }>
+): Promise<OpsAnswer> {
+    const answer = await uploadOnce(scope, request);
+    if (request.staged !== undefined) dropStaged(scope.staging, request.staged);
+    return answer;
+}
+
+/** The checks and the write of one upload, its staged file left in place. */
+async function uploadOnce(
     scope: Scope,
     request: Extract<OpsRequest, { op: 'upload' }>
 ): Promise<OpsAnswer> {
@@ -548,7 +586,7 @@ async function uploadItem(
     const name = landingOf(noteLanding(scope.hubs, dest.real, made.segments[0] ?? '', own));
     if (refused(name)) return name;
     const target = join(dest.real, name);
-    const bytes = decoded(request.data);
+    const bytes = uploadBytes(scope, request);
     if (refused(bytes)) return bytes;
     const there = await lstatOrNull(target);
     let replaced: FileStamp | null = null;
@@ -570,7 +608,8 @@ async function uploadItem(
         }
     }
     const outcome = await attempt(() => {
-        writeBytesAtomic(target, bytes);
+        if (Buffer.isBuffer(bytes)) writeBytesAtomic(target, bytes);
+        else landStaged(bytes.staged, target);
         return Promise.resolve();
     });
     if (outcome !== null) {
@@ -584,7 +623,7 @@ async function uploadItem(
 }
 
 /** Run one operation that writes. */
-function run(scope: Scope, request: Exclude<OpsRequest, { op: 'preview' }>): Promise<OpsAnswer> {
+function run(scope: Scope, request: WriteOps): Promise<OpsAnswer> {
     switch (request.op) {
         case 'create':
             return createItem(scope, request);
@@ -602,7 +641,6 @@ function run(scope: Scope, request: Exclude<OpsRequest, { op: 'preview' }>): Pro
                 {
                     roots: scope.roots,
                     history: scope.history,
-                    timeout: scope.search.timeout,
                     run: scope.search.run,
                     note: (before, after) => noted(scope, 'replace', before, after)
                 },
@@ -658,6 +696,11 @@ export async function handleOps(
     if (!body.success) return json({ error: 'not-an-action' }, { status: 400, headers: NO_STORE });
     const operation = body.data;
     if (operation.op === 'preview') return previewed(operation, into, deps);
+    if (operation.op === 'upload-part') {
+        const staged = stagePart(staging(into), operation.id, operation.at, operation.data);
+        const answer: OpsAnswer = staged === 'ok' ? { ok: true } : fail(PART_REFUSALS[staged]);
+        return json(answer, { status: answer.ok ? 200 : 400, headers: NO_STORE });
+    }
     const answer = await runOps(into, operation, deps);
     return json(answer, { status: answer.ok ? 200 : 400, headers: NO_STORE });
 }
@@ -668,7 +711,7 @@ export async function handleOps(
  */
 export function runOps(
     into: OpsTarget,
-    operation: Exclude<OpsRequest, { op: 'preview' }>,
+    operation: WriteOps,
     deps: OpsDeps = {}
 ): Promise<OpsAnswer> {
     return runOpsFrom(into, () => operation, deps);
@@ -681,7 +724,7 @@ export function runOps(
  */
 export function runOpsFrom(
     into: OpsTarget,
-    make: () => Exclude<OpsRequest, { op: 'preview' }> | Fail,
+    make: () => WriteOps | Fail,
     deps: OpsDeps = {}
 ): Promise<OpsAnswer> {
     const trash = deps.trash ?? ((path, options) => trashLibrary(path, options));
@@ -698,9 +741,10 @@ export function runOpsFrom(
                 notesMarks(one).map((path) => ({ notes: joinPath(one.dir, path) }))
             ),
             history: into.history,
-            search: { timeout: into.searchTimeout, run: deps.search },
+            search: { run: deps.search },
             note: { field: null, before: [], after: [] },
-            uploadAs: deps.uploadAs ?? (deps.app === undefined ? 'upload' : 'write-file')
+            uploadAs: deps.uploadAs ?? (deps.app === undefined ? 'upload' : 'write-file'),
+            staging: staging(into)
         };
         try {
             return await run(scope, operation);
@@ -716,7 +760,6 @@ function side(roots: Root[], key: string, path: string): { text: string; binary:
     if ('error' in found) return fail(found.error);
     const info = statSync(found.path);
     if (!info.isFile()) return fail(info.isDirectory() ? 'not_a_folder' : 'missing');
-    if (info.size > TEXT_LIMIT) return fail('too_large');
     if (isBinaryFile(found.path)) return { text: '', binary: true };
     return { text: readFileSync(found.path, 'utf8'), binary: false };
 }
@@ -787,16 +830,12 @@ export function handleCompare(
  */
 async function previewed(
     request: Extract<OpsRequest, { op: 'preview' }>,
-    into: Pick<OpsTarget, 'roots' | 'searchTimeout'>,
+    into: Pick<OpsTarget, 'roots'>,
     deps: Pick<OpsDeps, 'search'>
 ): Promise<Response> {
     const { root, path } = request;
     const preview = await previewReplace(
-        {
-            roots: into.roots,
-            timeout: into.searchTimeout,
-            run: deps.search
-        },
+        { roots: into.roots, run: deps.search },
         { root, path },
         request
     );

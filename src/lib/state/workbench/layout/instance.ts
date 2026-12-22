@@ -84,7 +84,7 @@ export const DOC_VIEW = 'doc';
 
 /**
  * The paths of the hub's documents a tree holds as tabs, in the order of its tabs. A tab over a
- * document of oculus's own folder, which carries `engine: true`, is not one of them.
+ * document of Oculus's own folder, which carries `engine: true`, is not one of them.
  */
 function docPaths(layout: Layout): string[] {
     return tabsOf(layout)
@@ -94,7 +94,7 @@ function docPaths(layout: Layout): string[] {
 }
 
 /**
- * The tabs of a tree over documents of oculus's own folder that a page records by their id: each
+ * The tabs of a tree over documents of Oculus's own folder that a page records by their id: each
  * `doc` tab whose state carries `engine: true` and a filled `id`, the first tab of an id alone, in
  * the order of its tabs.
  */
@@ -111,7 +111,7 @@ export function engineDocTabs(layout: Layout): Instance[] {
 
 /**
  * What a page made from a tree records as the documents it was given (`Page.docs`): the paths of
- * the hub's documents its tabs hold (`docPaths`), then the ids of the documents of oculus's own
+ * the hub's documents its tabs hold (`docPaths`), then the ids of the documents of Oculus's own
  * folder (`engineDocTabs`).
  */
 export function docRecord(layout: Layout): string[] {

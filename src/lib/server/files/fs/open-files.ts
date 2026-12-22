@@ -20,23 +20,20 @@
 // the roots as the configuration and the open workspace last left them, because a link may now
 // point out of every root or a folder may be gone from the workspace or carry another name; such a
 // name has no path to stat, publishes null at the tick it stops resolving and reads nothing, and
-// is followed again when it resolves. Otherwise the file is read and hashed. A file over the read
-// limit is not read, and its message is `stat:` and the hash of its inode, size, mtime and ctime.
-// Each message also says whether the name's root key is among the roots, so a tab learns from the
-// null of a removed folder that its folder is no longer served, and not that its file was deleted,
-// before the page has read the workspace again; a name whose root joins or leaves the roots is
-// published when the configuration or the workspace moves, not at the next tick. A message that
-// repeats the one before it is not published again.
+// is followed again when it resolves. Otherwise the file is read whole and hashed. Each message
+// also says whether the name's root key is among the roots, so a tab learns from the null of a
+// removed folder that its folder is no longer served, and not that its file was deleted, before
+// the page has read the workspace again; a name whose root joins or leaves the roots is published
+// when the configuration or the workspace moves, not at the next tick. A message that repeats the
+// one before it is not published again.
 //
 // A poll lives while some socket holds its channel. When the last sink drops a name, by an
 // unsubscribe message or by closing, the poll closes and the hub forgets the channel's message, so
-// the next page to hold the name is handed a hash read after it subscribed. The number of polls is
-// bounded: at most PER_SOCKET names per socket and PER_SERVER polls over the server; a name past
-// either bound is refused to the socket and not polled.
+// the next page to hold the name is handed a hash read after it subscribed. Every name a socket
+// holds is polled, however many there are.
 
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { TEXT_LIMIT } from '../../../data/file-ops.ts';
 import { SOURCE_PREFIX, parseSourceChannel } from '../../../data/helpers/files/address.ts';
 import type { OpenFileMessage } from '../../../data/model/index.ts';
 import type { Hub, Sink } from '../../core/channels.ts';
@@ -50,12 +47,6 @@ import {
 } from '../../core/files/file-poll.ts';
 import { realPath } from '../../core/paths.ts';
 import { resolveRootPath, type Root } from '../files.ts';
-
-/** The most names one socket may hold. */
-const PER_SOCKET = 200;
-
-/** The most files polled over the whole server. */
-const PER_SERVER = 1000;
 
 /** The files open in source tabs: one poll per name, published on the name's channel. */
 export type OpenFiles = {
@@ -103,7 +94,7 @@ function polledPath(roots: Root[], name: { root: string; path: string }): string
     return dir === null ? null : resolve(dir, name.path);
 }
 
-/** What the channel says of the file now: its hash, a stat hash, or null when nothing is there. */
+/** What the channel says of the file now: the hash of its bytes, or null when nothing is there. */
 function hashNow(
     roots: Root[],
     name: { root: string; path: string },
@@ -114,10 +105,6 @@ function hashNow(
     try {
         const info = statSync(found.path);
         if (!info.isFile()) return null;
-        if (info.size > TEXT_LIMIT) {
-            const signature = `${info.ino}:${info.size}:${info.mtimeMs}:${info.ctimeMs}`;
-            return `stat:${hashOf(Buffer.from(signature))}`;
-        }
         return hashOf(read(found.path));
     } catch {
         return null;
@@ -210,10 +197,6 @@ export function createOpenFiles(options: OpenFilesOptions): OpenFiles {
             for (const channel of names) {
                 if (mine.has(channel)) continue;
                 const polled = polls.get(channel);
-                if (mine.size >= PER_SOCKET || (polled === undefined && polls.size >= PER_SERVER)) {
-                    refused.push(channel);
-                    continue;
-                }
                 if (polled !== undefined) {
                     polled.sinks.add(sink);
                     mine.add(channel);

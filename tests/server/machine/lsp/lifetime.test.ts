@@ -1,7 +1,7 @@
-// Layer 4, server test. How long a language server oculus started lives: it ends 60 s after
+// Layer 4, server test. How long a language server Oculus started lives: it ends 60 s after
 // the last tab of its root and language closed on a page, or the page closed, when no tab or page
 // took it over; at once when its root stops being served; when the `lsp` key changes; and with the
-// oculus server. None is started twice for one page and root.
+// Oculus server. None is started twice for one page and root.
 //
 // The relay runs on vitest's fake clock over stub child processes (lsp-fixture.ts). A row is one
 // case of the table below: its `steps` function sets the world up, moves the clock to a deadline
@@ -260,7 +260,7 @@ const ROWS: Row[] = [
         }
     },
     {
-        name: 'ends with the oculus server',
+        name: 'ends with the Oculus server',
         steps: async ({ relay, spawned }) => {
             const closing = relay.close();
             await settle();

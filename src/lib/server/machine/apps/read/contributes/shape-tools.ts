@@ -1,7 +1,7 @@
 // Layer 2, server. The shape of the contribution points that reach the tools, by VS Code's names:
 // `languages`, `grammars`, `snippets`, the semantic token points, `jsonValidation`,
 // `configurationDefaults`, `debuggers`, `breakpoints`, `taskDefinitions`, `problemPatterns` and
-// `problemMatchers`. Each is a zod shape of the fields oculus reads; `shape.ts` joins them to the
+// `problemMatchers`. Each is a zod shape of the fields Oculus reads; `shape.ts` joins them to the
 // shell's points in `POINTS`, so the editor's JSON Schema of `app.yml` marks the same fields the
 // reader refuses. What a shape cannot say (a file the app holds, a regular expression that
 // compiles, a name another app already took) is checked after it by the readers of this folder.

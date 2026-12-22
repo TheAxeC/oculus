@@ -27,7 +27,7 @@ const BOX: PtySize = { cols: 106, rows: 32 };
 const PANE: PtySize = { cols: 102, rows: 29 };
 const NARROWER: PtySize = { cols: 100, rows: 30 };
 
-/** A terminal oculus started, which the page sizes. */
+/** A terminal Oculus started, which the page sizes. */
 const ID = 'a1b2c3-shell';
 
 /**

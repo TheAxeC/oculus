@@ -1,6 +1,6 @@
-# Building an oculus app
+# Building an Oculus app
 
-An app is a folder of web files that oculus draws in a tab. This guide starts with a working app, then gives the reference. The rest of the manual is [HELP.md](HELP.md).
+An app is a folder of web files that Oculus draws in a tab. This guide starts with a working app, then gives the reference. The rest of the manual is [HELP.md](HELP.md).
 
 ## Contents
 
@@ -80,17 +80,16 @@ The write changes the project's `project.yml`, and History undoes it. Take `subt
 
 ## What an app is
 
-- A folder with an HTML page, its scripts and styles, and `app.yml`. oculus picks up a new or changed folder while it runs; no build, no restart.
-- The page runs in a sandboxed frame with no cookies, no storage, no popups and no access to the rest of oculus. It talks to oculus only through the bridge, `/apps/-/oculus.js`. While the pane holding the app hides its tab row (Hide Tab Row), the top of the page is cut off by the band along the pane's top edge, 4 px, or by the row while it shows, and that part takes no pointer, the page keeping its size.
+- A folder with an HTML page, its scripts and styles, and `app.yml`. Oculus picks up a new or changed folder while it runs; no build, no restart.
+- The page runs in a sandboxed frame with no cookies, no storage, no popups and no access to the rest of Oculus. It talks to Oculus only through the bridge, `/apps/-/oculus.js`. While the pane holding the app hides its tab row (Hide Tab Row), the top of the page is cut off by the band along the pane's top edge, 4 px, or by the row while it shows, and that part takes no pointer, the page keeping its size.
 - A machine app lives in the primary hub's `.oculus/apps/` and may read every channel open to apps. A root app lives in `.oculus/apps/` of another folder of the workspace, travels with that repository, reads files only from its own folder, and gets fewer channels.
-- An app with a `host` also runs a program on this machine (The host), which reaches the languages, debuggers, tasks, terminals, source control and file decorations of oculus (The tools).
+- An app with a `host` also runs a program on this machine (The host), which reaches the languages, debuggers, tasks, terminals, source control and file decorations of Oculus (The tools).
 - Open an app from the Apps rail button, the Views catalogue, Open View (the strip's right-click menu, under Apps), or `a` and its digit.
 
 ## Where the files go
 
 - A machine app: `<hub>/.oculus/apps/<name>/` (or the folder `apps_dir` of the primary hub's `.oculus/config.yml` names). A root app: `<folder>/.oculus/apps/<name>/`.
 - The folder name matches `^[a-z][a-z0-9-]{0,39}$` and holds `app.yml`. Subfolders are fine. Names starting with a dot, and links, are not part of the app.
-- At most 500 files and 20 MB (`max_files`, `max_mb`).
 - The app's store is one file outside its folder: `~/.oculus/app-data/<name>.json` for a machine app, `<folder>/.oculus/app-data/<name>.json` for a root app.
 - Use relative paths in the HTML. The files' address changes with every change and every server start, so never copy it.
 
@@ -101,8 +100,8 @@ The write changes the project's `project.yml`, and History undoes it. Take `subt
 | Key | Required | What it is |
 |-----|----------|------------|
 | `name` | yes | the folder's name |
-| `title` | yes | 1 to 40 characters |
-| `description` | no | up to 200 characters, shown on the approval panel |
+| `title` | yes | text with no control character |
+| `description` | no | text, shown on the approval panel |
 | `glyph` | no | a name from `config/catalogs/glyphs.yml`; default `app_view` |
 | `bridge` | yes | `1` |
 | `entry` | no | the `.html` page; default `index.html` |
@@ -114,13 +113,13 @@ The write changes the project's `project.yml`, and History undoes it. Take `subt
 | `secrets` | no | `true` to keep secrets in the keyring |
 | `activation` | no | when the host starts: `onTab` (default), `onStartupFinished`, `onCommand:<id>`, `onView:<id>`, `onLanguage:<id>`, `workspaceContains:<glob>`; needs `host` |
 | `depends` | no | machine apps whose host must run first |
-| `contributes` | no | what the app adds to oculus (What an app adds) |
+| `contributes` | no | what the app adds to Oculus (What an app adds) |
 
 A fault makes the folder no app; the Findings view names it as `apps[<name>]` with a sentence. An unknown `glyph` is the one fault that still offers the app.
 
 ## Approval
 
-- An app runs only after you approve it. The panel in its tab says what it reads, writes and reaches, where it keeps data, its folder and size, what it adds to oculus, and, for a host or a debugger, that it runs a program with your rights.
+- An app runs only after you approve it. The panel in its tab says what it reads, writes and reaches, where it keeps data, its folder and size, what it adds to Oculus, and, for a host or a debugger, that it runs a program with your rights.
 - Approve approves exactly the files shown. Keep approved while I edit keeps it approved while its files change, until the server stops; a change to `app.yml` still asks again. Open the app's folder shows it in Files.
 - Any change to a file asks again, a `git pull` of a root app included. Revoke takes the approval back.
 - A tab shows a lock while the app is not approved, an edit mark while kept approved, a disabled mark while disabled.
@@ -200,14 +199,14 @@ contributes:
 | `semanticTokenModifiers` | list | `id`, `description?` |
 | `semanticTokenScopes` | list | `scopes`, `language?` |
 | `jsonValidation` | list | `fileMatch`, `url` (a JSON file of the app) |
-| `configurationDefaults` | map | an option of oculus or a setting the app declares, with its value |
+| `configurationDefaults` | map | an option of Oculus or a setting the app declares, with its value |
 | `debuggers` | list | `type`, `label`, `languages?`, `program?`, `args?`, `runtime?`, `runtimeArgs?`, `configurationAttributes?`, `initialConfigurations?`, `configurationSnippets?` |
 | `breakpoints` | list | `language` |
 | `taskDefinitions` | list | `type`, `required?`, `properties?` |
 | `problemPatterns` | list | `name`, `regexp` with group numbers, or `patterns` |
 | `problemMatchers` | list | `name`, `owner`, `pattern`, `source?`, `fileLocation?`, `severity?`, `background?` |
 
-- A fault in a point refuses the app with a finding that names it. A menu id oculus does not draw, a `submenu`, and a container kind other than `activitybar` and `panel` are left out with a finding; the app is still offered. `notebooks` and `submenus` refuse the app.
+- A fault in a point refuses the app with a finding that names it. A menu id Oculus does not draw, a `submenu`, and a container kind other than `activitybar` and `panel` are left out with a finding; the app is still offered. `notebooks` and `submenus` refuse the app.
 - `icon` is `$(name)` of a glyph in `config/catalogs/glyphs.yml`, or a file of the app.
 
 ### When clauses and context keys
@@ -231,12 +230,12 @@ Set your own keys with `executeCommand('setContext', key, value)`; the key start
 
 - A command is listed in Cmd-K as `<category>: <title>`, with the app's title and its key.
 - Choosing it runs the host's handler (`oculus.commands.registerCommand`), starting the host first, else the handler a tab registered with `register('command', id)`.
-- `executeCommand` (host) and `commands.execute` (page) run any approved app's command, `setContext`, and `oculus.theme`, `oculus.crt`, `oculus.tab` and `oculus.goto` with one text argument. oculus's other commands answer `closed`.
+- `executeCommand` (host) and `commands.execute` (page) run any approved app's command, `setContext`, and `oculus.theme`, `oculus.crt`, `oculus.tab` and `oculus.goto` with one text argument. Oculus's other commands answer `closed`.
 
 ### Keybindings
 
 - VS Code's key syntax: `ctrl+shift+p`, `cmd+k`, a chord `ctrl+k ctrl+c`. `mac`, `linux` and `win` replace `key` on that platform.
-- oculus's own keys come first: a key oculus takes is not bound, with a finding. The Keyboard Shortcuts view lists app keys under Apps.
+- Oculus's own keys come first: a key Oculus takes is not bound, with a finding. The Keyboard Shortcuts view lists app keys under Apps.
 
 ### Menus
 
@@ -253,7 +252,7 @@ Set your own keys with `executeCommand('setContext', key, value)`; the key start
 | `debug/callstack/context`, `debug/variables/context`, `debug/toolBar` | the Debug view |
 | `terminal/context`, `terminal/title/context` | a terminal and its list row |
 
-Groups order as in VS Code, after oculus's own. A command gets VS Code's arguments: `{ root, path }` for the file menus, the element for a tree row.
+Groups order as in VS Code, after Oculus's own. A command gets VS Code's arguments: `{ root, path }` for the file menus, the element for a tree row.
 
 ### Status bar items
 
@@ -283,13 +282,13 @@ A host calls `oculus.window.createStatusBarItem(id, alignment, priority)`; a pag
 
 - `themes` name a VS Code colour theme file; it is drawn under a heading of the app's title in the Settings view's choice of theme and in Cmd-K's `:theme`, its row reading `<label> (<app title>)`.
 - `iconThemes` name a VS Code file icon theme file; choose it as File Icon Theme in Settings or with `:file-icons`.
-- An icon theme whose `hidesExplorerArrows` is `true` hides the arrows of the Files view's folders while `files.folder_arrows` is `theme`, its default. With the arrows hidden an open folder draws the theme's open folder when the theme has one of its own: the name's `folderNamesExpanded` icon, else `folderExpanded`, from the tables the colour theme in force reads (a light colour theme reads `light` first), which draws something and differs from the closed folder's icon; otherwise it draws oculus's open-folder glyph.
+- An icon theme whose `hidesExplorerArrows` is `true` hides the arrows of the Files view's folders while `files.folder_arrows` is `theme`, its default. With the arrows hidden an open folder draws the theme's open folder when the theme has one of its own: the name's `folderNamesExpanded` icon, else `folderExpanded`, from the tables the colour theme in force reads (a light colour theme reads `light` first), which draws something and differs from the closed folder's icon; otherwise it draws Oculus's open-folder glyph.
 - When the app stops acting, both fall back to the default.
 
 ### Display languages
 
 - `localizations` names display languages, as VS Code's language packs do. Each entry has a `languageId` (`nl`), a `languageName` and an optional `localizedLanguageName`, and its `translations`; the translation whose `id` is `oculus` gives the folder of the app that holds the language's words. A translation for another `id` is left out with a finding.
-- The folder holds YAML files nested as oculus's `config/text/` is, under one top-level `text:`, each word under the dotted key of oculus's text catalog and keeping its placeholders `{0}`, `{1}`:
+- The folder holds YAML files nested as Oculus's `config/text/` is, under one top-level `text:`, each word under the dotted key of Oculus's text catalog and keeping its placeholders `{0}`, `{1}`:
 
 ```yaml
 # lang/nl/views.yml
@@ -308,7 +307,7 @@ contributes:
         - { id: oculus, path: lang/nl }
 ```
 
-- A word that changes with a count is a plural key of oculus's catalog: a map of the CLDR plural forms `zero`, `one`, `two`, `few`, `many` and `other`, each a word under the dotted key `<key>.<form>` (`literature.cites.one`, `literature.cites.other`). A language gives the forms its own rules use, any of the six, and the form a count takes is picked by those rules. Where the language does not give that form, the count is drawn in oculus's English words for the form where they give it, else in the language's `other`, else in English `other`, so a language that gives only `other` draws oculus's English `one` for a count of 1. A form outside the six is a finding, and so is a form of a key that oculus holds as a single word. The workspace's `text` may give a form by its dotted key in the same way:
+- A word that changes with a count is a plural key of Oculus's catalog: a map of the CLDR plural forms `zero`, `one`, `two`, `few`, `many` and `other`, each a word under the dotted key `<key>.<form>` (`literature.cites.one`, `literature.cites.other`). A language gives the forms its own rules use, any of the six, and the form a count takes is picked by those rules. Where the language does not give that form, the count is drawn in Oculus's English words for the form where they give it, else in the language's `other`, else in English `other`, so a language that gives only `other` draws Oculus's English `one` for a count of 1. A form outside the six is a finding, and so is a form of a key that Oculus holds as a single word. The workspace's `text` may give a form by its dotted key in the same way:
 
 ```yaml
 # lang/ga/sessions.yml, Irish, whose rules use five of the forms
@@ -323,7 +322,7 @@ text:
 ```
 
 - The workspace chooses a language with `locale` in its file's `settings:`; the first approved, enabled app in the Views list's order that contributes that `languageId` gives the words. A word the language lacks is drawn in English, and the workspace's `text` is laid over the language.
-- A `languageId` declared twice, or a `path` that is not a folder holding files of the app, refuses the app. A key oculus's catalog lacks is a finding naming the file, the language and the app, and the key is not used; a file that does not parse or holds no `text:` map is a finding, and its words are not used. A `locale` no approved, enabled app contributes is a finding, and English is drawn.
+- A `languageId` declared twice, or a `path` that is not a folder holding files of the app, refuses the app. A key Oculus's catalog lacks is a finding naming the file, the language and the app, and the key is not used; a file that does not parse or holds no `text:` map is a finding, and its words are not used. A `locale` no approved, enabled app contributes is a finding, and English is drawn.
 - When the app stops acting, its languages are gone: the page is drawn in English, and a `locale` that names one of them is a finding.
 
 ## The bridge
@@ -334,7 +333,7 @@ import { connect } from '/apps/-/oculus.js';
 const oculus = await connect({ onChannel, onTheme, onStore, onHost });
 ```
 
-`connect` resolves once oculus answers, after painting the theme on the page. Every handler is optional. A page that does not connect within `connect_timeout_s` shows "The app did not answer in time."
+`connect` resolves once Oculus answers, after painting the theme on the page. Every handler is optional. A page that does not connect within `connect_timeout_s` shows "The app did not answer in time."
 
 ### The handlers
 
@@ -349,7 +348,7 @@ const oculus = await connect({ onChannel, onTheme, onStore, onHost });
 | `onSettings(keys)` | the changed keys | a setting of the app changed |
 | `onSave()`, `onRevert()` | nothing | Cmd+S, Revert File, in a custom editor |
 
-They are not called for what oculus already holds at connect: use `read(channel)` and `getTheme()` for the first values.
+They are not called for what Oculus already holds at connect: use `read(channel)` and `getTheme()` for the first values.
 
 ### The methods
 
@@ -378,15 +377,15 @@ They are not called for what oculus already holds at connect: use `read(channel)
 | `fs.readDirectory({ root, path })` | `[name, type]` pairs | as above |
 | `fs.stat({ root, path })` | `{ type, ctime, mtime, size }` | as above |
 | `commands.run(name)` | nothing, once its terminal is open | `missing`, `declined`, `rate` |
-| `secrets.get(key)`, `secrets.store(key, value)`, `secrets.delete(key)` | the text / nothing / nothing | `not_declared`, `too_large`, `rate`, `refused:<reason>` |
+| `secrets.get(key)`, `secrets.store(key, value)`, `secrets.delete(key)` | the text / nothing / nothing | `not_declared`, `rate`, `refused:<reason>` |
 | `host.request(method, params)` | the host's answer | `not_declared`, `host_down`, `refused:<message>` |
 
 - Every rejection is a plain string (Refusal words).
 - `setState` and `setStore` take plain JSON. State is per tab and kept in the layout; the store is one file shared by every tab, undoable in History.
 - `fs.*` reads a folder `files` names (machine app) or the app's own folder (root app). `type` is 1 for a file, 2 for a folder, plus 64 for a link.
 - `commands.run(name)` runs a command of `.oculus/commands.yml` in a terminal you see, with that command's approval.
-- A secret key is 1 to 64 of `A-Z a-z 0-9 . _ -`; a value at most 2048 bytes.
-- A call whose tab closes before oculus answers never settles.
+- A secret key is 1 to 64 of `A-Z a-z 0-9 . _ -`. A value is text of any size the keyring takes; one it does not take is `refused:<reason>`.
+- A call whose tab closes before Oculus answers never settles.
 
 ### Channels
 
@@ -401,7 +400,7 @@ They are not called for what oculus already holds at connect: use `read(channel)
 | `files` | every app | which folder changed, with no content |
 | `inbox` | machine only | mail threads |
 | `calendar` | machine only | calendar events |
-| `sessions` | machine only | agent sessions and oculus's terminals |
+| `sessions` | machine only | agent sessions and Oculus's terminals |
 | `usage` | machine only | token usage of each account |
 
 A root app gets only its own folder's part of `git` and `files`. Every other channel is closed to apps.
@@ -469,7 +468,7 @@ Every record carries `root`, the key of its hub (the `id:` of the hubs record in
 | `detach-folder` | `{ kind, collection, id }`; puts the entry `id` of `collection`, which has a folder of its own, back into the collection's file as a row; the folder and its files stay, and its `project.yml` goes to the Trash | yes |
 
 - An `id`, a `target.id` and each id of `order` is the record's id, `<hub>:<key>`, a feed entry's included: its key is the title of a lead or a Lit Watch paper and the file's name of a LinkedIn idea. An id with no hub part is refused with 400, and an id whose hub part is the key of no hub of the workspace with 404. In a workspace with no primary hub, a record of a workspace folder outside every hub belongs to no hub, and a write to it is refused with 409 naming the record and its folder. For an app the hub of a write that makes a record is the primary hub alone, so with no primary hub such a write (`new-entry`, `lead-add`, `radar-add`, `linkedin-idea`) is refused with 409.
-- `new-entry` with a `folder`, `make-folder` and `attach-folder` refuse a folder that is there already (`make-folder` and `new-entry` only), one inside the folder of a record, where a record is never read, a hub's folder, one under a dot folder or `node_modules`, one reached through a link, one in oculus's own folder `~/.oculus`, and one outside the workspace's folders; they also refuse an entry whose key holds `/` or `:`, which a row may hold and the `id:` of a `project.yml` never does. `detach-folder` refuses an entry whose `project.yml` holds a field the collection's file has no place for, naming the fields, and one whose key the collection's file already holds as a row.
+- `new-entry` with a `folder`, `make-folder` and `attach-folder` refuse a folder that is there already (`make-folder` and `new-entry` only), one inside the folder of a record, where a record is never read, a hub's folder, one under a dot folder or `node_modules`, one reached through a link, one in Oculus's own folder `~/.oculus`, and one outside the workspace's folders; they also refuse an entry whose key holds `/` or `:`, which a row may hold and the `id:` of a `project.yml` never does. `detach-folder` refuses an entry whose `project.yml` holds a field the collection's file has no place for, naming the fields, and one whose key the collection's file already holds as a row.
 - A write that makes or renames a record answers with the record's id, `<hub>:<key>`, in `id`.
 - Every write is in the change log with the app's id, and History undoes it, except the two marked.
 - Every other kind is closed to apps (`write_closed` in a manifest): nothing that runs processes, writes arbitrary files, reaches a remote or acts on an account.
@@ -492,7 +491,7 @@ A link that leaves the app goes through `open({ url })`.
 
 ### Theme and keys
 
-The page gets every custom property of oculus's `tokens.css`, so CSS can use `var(--bg)` and `var(--ink)`. With the wallpaper on, the page paints no background. Key presses with Control, Meta or Alt, and Escape, are passed to oculus.
+The page gets every custom property of Oculus's `tokens.css`, so CSS can use `var(--bg)` and `var(--ink)`. With the wallpaper on, the page paints no background. Key presses with Control, Meta or Alt, and Escape, are passed to Oculus.
 
 ## The host
 
@@ -512,11 +511,11 @@ export async function activate(oculus) {
 export function deactivate() {}
 ```
 
-- oculus loads the file as an ES module and calls `activate(oculus)` once, and `deactivate()` before stopping. What `activate` returns is the API for apps that depend on this one.
+- Oculus loads the file as an ES module and calls `activate(oculus)` once, and `deactivate()` before stopping. What `activate` returns is the API for apps that depend on this one.
 - Only the approved files run: an import of any other file is refused. Ship packages inside the app's folder. `node:` modules load.
-- What the host prints, on standard output or standard error, shows in the Processes view (the last `host_output_kb`). A write straight to file descriptor 1 breaks the link to oculus and stops the host.
+- What the host prints, on standard output or standard error, shows in the Processes view, every line of it. A write straight to file descriptor 1 breaks the link to Oculus and stops the host.
 - It starts at its first `activation` event, on a request from a tab, or for a declared command.
-- It stops when the app is disabled, revoked, changed or removed, on Stop in Processes, and when oculus closes: `deactivate()`, `host_stop_seconds` to settle, then SIGTERM and SIGKILL. Programs it started stop with it.
+- It stops when the app is disabled, revoked, changed or removed, on Stop in Processes, and when Oculus closes: `deactivate()`, `host_stop_seconds` to settle, then SIGTERM and SIGKILL. Programs it started stop with it.
 - A host that ends on its own is not started again; the tab and Processes offer Restart.
 - An app with `debuggers` and no `host` still runs its debug adapters.
 
@@ -556,7 +555,7 @@ A path outside the scope fails with `outside`; a private or closed folder with `
 
 ### Languages
 
-`languages`, `grammars`, `snippets`, `semanticToken*`, `jsonValidation` and `configurationDefaults` give the editor a language with no code and no host. A language, extension or grammar oculus ships, or another app registered first, stays where it is (a finding names it). The reader's `languages:` setting wins over every app.
+`languages`, `grammars`, `snippets`, `semanticToken*`, `jsonValidation` and `configurationDefaults` give the editor a language with no code and no host. A language, extension or grammar Oculus ships, or another app registered first, stays where it is (a finding names it). The reader's `languages:` setting wins over every app.
 
 ### Language servers
 
@@ -608,7 +607,7 @@ export function activate(oculus) {
 
 - `serverOptions` is `{ command, args, options }`, `{ run, debug }`, or a function that answers streams.
 - One server runs per folder. It must answer `initialize` within 30 seconds, ends 60 seconds after its last tab closes, and restarts on the next request after a crash; the fifth crash in three minutes leaves it stopped until Restart.
-- With several servers for one language: lists are joined (oculus's first), hovers shown together, single answers from the first server that offers them. The apps' servers get 2 seconds.
+- With several servers for one language: lists are joined (Oculus's first), hovers shown together, single answers from the first server that offers them. The apps' servers get 2 seconds.
 
 ### Language features
 
@@ -674,9 +673,9 @@ contributes:
 | `debug.startDebugging(folder, nameOrConfiguration)`, `stopDebugging`, `activeDebugSession`, `breakpoints` | as VS Code's |
 | `debug.onDidStartDebugSession`, `onDidTerminateDebugSession`, `onDidReceiveDebugSessionCustomEvent`, `onDidChangeActiveDebugSession`, `onDidChangeBreakpoints` | as VS Code's |
 
-- With no factory, oculus runs `program` with `runtime`.
+- With no factory, Oculus runs `program` with `runtime`.
 - A `launch.yml` entry of the app's `type` runs its adapter with no extra approval. The Debug view draws only the controls the adapter declares.
-- The type `rite` is oculus's own. One session runs at a time.
+- The type `rite` is Oculus's own. One session runs at a time.
 
 ### Tasks
 
@@ -751,7 +750,7 @@ Every repository then lists `make: make all` (its default build) and `make: make
 | `window.terminals`, `activeTerminal`, `onDidOpenTerminal`, `onDidCloseTerminal`, `onDidChangeActiveTerminal` | the app's terminals |
 | `terminal.sendText`, `show`, `hide`, `dispose`, `name`, `processId`, `exitStatus` | as VS Code's |
 
-An app holds at most 32 terminals, only its own, with `cwd` inside its scope.
+An app holds as many terminals as it opens, only its own, with `cwd` inside its scope.
 
 ### Source control
 
@@ -773,9 +772,9 @@ An app holds at most 32 terminals, only its own, with `cwd` inside its scope.
 | `rate` | over `writes_per_min`, `opens_per_min` or `messages_per_min` |
 | `declined` | you pressed Cancel |
 | `missing` | nothing of that name: view, project, file, command, panel page |
-| `refused:<reason>` | oculus refused, with a sentence or a word below |
+| `refused:<reason>` | Oculus refused, with a sentence or a word below |
 | `outside` | a host's path or terminal folder outside the app's scope |
-| `refused:full`, `refused:env`, `not_a_folder` | a terminal: 32 already, a bad `env` name, `cwd` a file |
+| `refused:env`, `not_a_folder` | a terminal: a bad `env` name, `cwd` a file |
 | `host_down` | the host is not running and cannot start |
 | `failed:<status>` | the server failed; `0` is no answer |
 
@@ -816,25 +815,21 @@ The `apps:` block of `config/defaults/behavior.yml`, each a row of Settings, whi
 | `opens_per_min` | 30 | `open`, `commands.run`, `commands.execute`, `createPanel` |
 | `messages_per_min` | 600 | messages and `ui` calls |
 | `keys_per_s` | 20 | key events from a page |
-| `max_files` | 500 | files in an app |
-| `max_mb` | 20 | megabytes in an app, or in a custom editor's file |
-| `host_output_kb` | 256 | a host's kept output |
 | `host_stop_seconds` | 5 | time for `deactivate` |
-| `scan_entries` | 10000 | entries read for `workspaceContains` and `fs.readDirectory` |
 | `closed_paths` | `[secrets]` | folders no app may open a file from |
 
 ## What an app cannot do
 
 - Run a process from its page. Programs belong to the host, which you approve.
 - Read files outside `files` (machine app) or its own folder (root app), except the file you open in its custom editor.
-- Read another app's files or store, oculus's routes, or oculus's own page.
+- Read another app's files or store, Oculus's routes, or Oculus's own page.
 - Use cookies, `localStorage` or IndexedDB, open a popup, submit a form, or navigate the frame.
 - Run an inline script: load scripts as files with `<script type="module" src>`. `.wasm` of its own folder is allowed.
 - Load anything from outside its folder; `connects` origins are for `fetch` only.
 - Serve a file type other than `.html`, `.js`, `.mjs`, `.css`, `.json`, `.svg`, `.png`, `.jpg`, `.gif`, `.webp`, `.woff`, `.woff2`, `.ttf`, `.otf`, `.txt` and `.wasm`.
 - Reach another app's terminals, source controls or debug sessions.
-- Replace oculus's own debugger, languages or grammars, or bind a key oculus takes.
-- Read or write `~/.oculus`, a hub's `secrets` folder, any `local.yml`, oculus's `config/` folder, or the state files `local.yml` or the hub's `config.yml` (`bookmarks`, `schedules`, `apps_dir`) places elsewhere.
+- Replace Oculus's own debugger, languages or grammars, or bind a key Oculus takes.
+- Read or write `~/.oculus`, a hub's `secrets` folder, any `local.yml`, Oculus's `config/` folder, or the state files `local.yml` or the hub's `config.yml` (`bookmarks`, `schedules`, `apps_dir`) places elsewhere.
 - Edit your bookmarks.
 
 Your approval of the files and of `connects` is the boundary against an app sending what it read elsewhere. An address passed to `open({ url })` can carry data too, which is why the question shows the whole address.
@@ -857,7 +852,7 @@ Your approval of the files and of `connects` is the boundary against an app send
 | The program waits for another app | a `depends` app cannot run or is not installed | fix that app, or `depends` |
 | The host ends with a refused file | it imported a file outside the app | put the file in the app's folder |
 | A language server shows `failed` | no `initialize` in 30 seconds, or five crashes | Show Output, fix, Restart |
-| A language, grammar or snippet is missing | taken by oculus or an earlier app, or unreadable | read `apps[<name>]` in Findings |
+| A language, grammar or snippet is missing | taken by Oculus or an earlier app, or unreadable | read `apps[<name>]` in Findings |
 | A debug launch finds no debugger | the `type` is no acting app's | fix the type, or approve the app |
 | A typed `commands.yml` entry is missing | no app defines the type, or a property is missing | read its finding |
 | A terminal did not open | 32 already, or a bad `cwd` or `env` | close one, or fix the call |

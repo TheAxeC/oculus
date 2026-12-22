@@ -12,10 +12,11 @@
 // to the hole of the same name), or once for the ids of every record it takes (`ids`, the hole
 // `{ids}`); a step with `records` replaces the record it took by its own records, and a step
 // without them adds the fields it reads to the record. A record the `recurse` of its request names
-// is asked again as a folder, its name added to `{folders}`, and a folder past `max_depth` stops
-// the reading. A record no step with records takes is dropped, unless its request has no such
-// step. A row of format `none` sends no request of its own: its records are the items of the
-// entry field its `records` names (a `url` source's addresses).
+// is asked again as a folder, its name added to `{folders}`, however deep the folders go; a folder
+// whose id is on the way down to itself is not asked again and stops the reading. A record no step
+// with records takes is dropped, unless its request has no such step. A row of format `none` sends
+// no request of its own: its records are the items of the entry field its `records` names (a `url`
+// source's addresses).
 //
 // A hole is read first from the value a step or a folder binds, then from the record's own paths,
 // then from the folder names, the request before and the entry. Every failure is a ReaderStop
@@ -85,14 +86,15 @@ type Reading = {
 /** A spec a request is built from: the row itself or one of its steps. */
 type Spec = ReaderRow | Step;
 
-/** Where a request stands: its binding, the holes around it, its folders, depth and page. */
+/** Where a request stands: its binding, the holes around it, its folders, the way and its page. */
 type Asking = {
     /** The value a step's `for_each` or a folder binds, read before the record's paths. */
     binding: Lookup;
     /** The holes of the request before, the folder names and the entry. */
     holes: Lookup;
     folders: string;
-    depth: number;
+    /** The ids of the folders on the way down to it, the first asked first; none outside one. */
+    way: readonly unknown[];
     state: PageState;
     size: number | undefined;
     /** Parameters sent before the page's and the fixed ones: a search's terms and choices. */
@@ -357,7 +359,7 @@ async function stepOf(step: Step, item: Item, asking: Asking, reading: Reading):
         step.for_each === undefined ? NONE : bound(step.for_each, fieldOf(item, step.for_each));
     const read = await allPages(
         step,
-        { binding, holes: item.holes, folders: asking.folders, depth: asking.depth },
+        { binding, holes: item.holes, folders: asking.folders, way: [] },
         reading
     );
     return read.map((one) => ({ ...one, at: item.at }));
@@ -386,7 +388,7 @@ async function idsStep(
             binding: bound('ids', ids.join(',')),
             holes: asking.holes,
             folders: asking.folders,
-            depth: asking.depth
+            way: []
         },
         reading
     );
@@ -406,19 +408,26 @@ async function idsStep(
     return out;
 }
 
-/** A folder record read as a folder one level down, or the stop past the deepest level. */
+/**
+ * A folder record read as a folder one level down, or the stop for one that is on the way down to
+ * itself, the folder the first request asked among them.
+ */
 async function recursed(spec: Spec, item: Item, asking: Asking, reading: Reading): Promise<Item[]> {
     const recurse = spec.recurse;
     if (recurse === undefined) return [];
-    if (asking.depth + 1 > recurse.max_depth) throw new ReaderStop(reading.row.name, 'answer');
+    const id = fieldOf(item, recurse.id);
+    const way = asking.way.length > 0 ? asking.way : [asking.binding(recurse.id)];
+    if (way.some((one) => scalarText(one) === scalarText(id))) {
+        throw new ReaderStop(reading.row.name, 'answer');
+    }
     const name = scalarText(readPath(item.record, recurse.folder)) ?? '';
     const read = await allPages(
         spec,
         {
-            binding: bound(recurse.id, fieldOf(item, recurse.id)),
+            binding: bound(recurse.id, id),
             holes: asking.holes,
             folders: `${asking.folders}${name}/`,
-            depth: asking.depth + 1
+            way: [...way, id]
         },
         reading
     );
@@ -516,7 +525,7 @@ export async function readPage(row: ReaderRow, ask: PageAsk, setup: Setup): Prom
     const reading = readingOf(row, setup);
     const page = await onePage(
         row,
-        { binding: NONE, holes: NONE, folders: '', depth: 0, ...ask },
+        { binding: NONE, holes: NONE, folders: '', way: [], ...ask },
         reading
     );
     return { ...page, start: ask.state.offset };
@@ -544,7 +553,7 @@ export async function readLookup(
         binding: NONE,
         holes,
         folders: '',
-        depth: 0,
+        way: [],
         state: FIRST,
         size: undefined
     };
@@ -609,7 +618,7 @@ export async function readAll(
     finish: Finish = (items) => items
 ): Promise<Item[]> {
     const reading = readingOf(row, setup, finish);
-    const top = { binding: NONE, holes: entryHoles(row, entry), folders: '', depth: 0 };
+    const top = { binding: NONE, holes: entryHoles(row, entry), folders: '', way: [] };
     const items = finish(await rowItems(row, top, reading));
     return added(row, items, { ...top, state: FIRST, size: undefined }, reading);
 }

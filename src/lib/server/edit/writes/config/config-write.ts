@@ -1,5 +1,5 @@
 // Layer 2, server. The writes of configuration files, as one dispatch: a deck group's slides, the
-// audit's mute list, the rail, one option of oculus's defaults files, one setting an app declares,
+// audit's mute list, the rail, one option of Oculus's defaults files, one setting an app declares,
 // one list or family of one, the reset of one option, and the open workspace's folders. Each is a
 // file of the reader's own (the workspace file, a hub's settings file, a deck), and anything about
 // it can go wrong on this machine, so a writer that throws is told as `unwritable` and the file is

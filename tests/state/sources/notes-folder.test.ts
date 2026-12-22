@@ -2,13 +2,15 @@
 // names (`folder`, the hub's `notes_dir`) and the notes folder the workspaces answer marks the
 // hub's root with (`notes`). The paths of the Notes section, the note a file is, the create of a
 // hub with no notes folder yet, the landing rule of a name and whether a tab's file is a note are
-// each read from that folder, here `journal`, and never from the shipped `.oculus/notes`.
+// each read from that folder, here `journal`, and never from the shipped `.oculus/notes`. A file
+// attached to a note finds a free name in that folder's attachments however many hold its name.
 //
 // Nothing here reads or writes a file: the answers are written out as the server sends them.
 
 import { describe, expect } from 'vitest';
 import type { HubNotes } from '../../../src/lib/data/model/index.ts';
 import { isNoteFile } from '../../../src/lib/state/life/note-hooks.ts';
+import { attachFiles } from '../../../src/lib/state/sources/explorer/notes/note-attach.ts';
 import { noteOf } from '../../../src/lib/state/sources/explorer/notes/note-index.ts';
 import {
     landingRefusal,
@@ -41,6 +43,45 @@ const ROOTS: FsRoot[] = [
 
 /** The words of a refusal, its catalog key and the values that fill it. */
 const words = (key: string, ...args: (string | number)[]): string => [key, ...args].join(' ');
+
+/** The names a file `photo.jpg` had when it was attached over and over: itself, then 1 to 1000. */
+const NUMBERED = [
+    'photo.jpg',
+    ...Array.from({ length: 1000 }, (_, at) => `photo ${String(at + 1)}.jpg`)
+];
+
+describe('a file attached under a name a thousand numbered files hold', () => {
+    it.each([
+        ['listed in the notes the page read', NUMBERED],
+        ['written since by another page', []]
+    ])('gets the next number, the files %s', async (_row, listed) => {
+        const entries: HubNotes['entries'] = [
+            { path: 'attachments', kind: 'dir', modified: 1 },
+            ...listed.map((name) => ({
+                path: `attachments/${name}`,
+                kind: 'file' as const,
+                modified: 1
+            }))
+        ];
+        const held = new Set(NUMBERED);
+        const answer = await attachFiles(
+            { ...journal(), entries },
+            [{ file: new File(['bytes'], 'photo.jpg'), pasted: false }],
+            {
+                create: () => Promise.resolve({ ok: true, paths: [] }),
+                upload: (_into, name) =>
+                    Promise.resolve(
+                        held.has(name)
+                            ? { ok: false, error: 'exists' }
+                            : { ok: true, paths: [name] }
+                    ),
+                now: () => new Date(0),
+                t: words
+            }
+        );
+        expect(answer).toEqual({ inserted: '![[photo 1001.jpg]]', said: '' });
+    });
+});
 
 describe("the page's place of a hub's notes, the folder its notes_dir names", () => {
     it('reads the paths, the entries and the note a file is from the folder (G13)', () => {

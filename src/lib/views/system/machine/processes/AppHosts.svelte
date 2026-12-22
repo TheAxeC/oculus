@@ -1,17 +1,18 @@
 <script lang="ts">
     // Layer 3, view partial. The programs the apps run: one row per app host with the app's title
     // (and its root key for a root app), the pid and start time of a running program, its state,
-    // and under it the output it wrote to its standard error. Stop ends a running program behind a
-    // question that names the app; Restart starts an ended program again; Approve, on a program
-    // that waits for its changed files to be approved, shows the approval panel and approves
-    // nothing itself. The rows are the `app-hosts` channel's; they carry the size of the output
-    // and no text, so an open output is read from the server when it opens and again each time the
-    // size in its row changes.
+    // and under it every line it wrote to its standard error, drawn where it is in view
+    // (ui/frame/list/LineRows.svelte). Stop ends a running program behind a question that names the
+    // app; Restart starts an ended program again; Approve, on a program that waits for its changed
+    // files to be approved, shows the approval panel and approves nothing itself. The rows are the
+    // `app-hosts` channel's; they carry the size of the output and no text, so an open output is
+    // read from the server when it opens and again each time the size in its row changes.
     //
     // The rows are a section with the explorer heading (ui/tree/TreeSection.svelte), headed with
     // their count and folded under the key `hosts` in the pane's state
     // (views/shared/card/pane-fold.ts), as the Processes view's other groups are.
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
+    import LineRows from '$lib/ui/frame/list/LineRows.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { usePaneFold } from '$lib/views/shared/card/pane-fold';
     import { stamp } from '$lib/state/shared/words/format';
@@ -136,7 +137,12 @@
                         {#if (lines[row.app] ?? []).length === 0}
                             <p class="empty">{t('processes.host_output_empty')}</p>
                         {:else}
-                            <pre class="output">{(lines[row.app] ?? []).join('\n')}</pre>
+                            <div class="output">
+                                <LineRows
+                                    lines={lines[row.app] ?? []}
+                                    label={t('processes.host_output_show')}
+                                />
+                            </div>
                         {/if}
                     {/if}
                 </div>
@@ -180,12 +186,6 @@
 
     .output {
         margin: 4px 0 0;
-        max-height: 240px;
-        overflow: auto;
-        font-family: var(--font-mono, monospace);
-        font-size: var(--fs-sm);
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
     }
 
     .empty {

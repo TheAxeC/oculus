@@ -1,12 +1,14 @@
 <script lang="ts">
-    // Layer 3, Recover view partial. The last lines of the dataset's log on the target, each with
-    // its time: on this Mac `~/.oculus/recover/<hub>/<key>.log`, on the cluster `recover.log` in
-    // the dataset's folder. The log is the record of every request, command and result; nothing is
-    // written back to the registry. Its heading is the sub-heading every view draws
-    // (ui/controls/heads/SubHead.svelte), whose 8px inset the box's lines take too, so the heading
-    // stands flush with the lines it heads.
+    // Layer 3, Recover view partial. Every line of the dataset's log on the target, each with its
+    // time, drawn where it is in view (ui/frame/list/LineRows.svelte): on this Mac
+    // `~/.oculus/recover/<hub>/<key>.log`, on the cluster `recover.log` in the dataset's folder.
+    // The log is the record of every request, command and result; nothing is written back to the
+    // registry. Its heading is the sub-heading every view draws (ui/controls/heads/SubHead.svelte),
+    // whose 8px inset the box's lines take too, so the heading stands flush with the lines it
+    // heads.
     import Empty from '$lib/ui/frame/Empty.svelte';
     import SubHead from '$lib/ui/controls/heads/SubHead.svelte';
+    import LineRows from '$lib/ui/frame/list/LineRows.svelte';
     import { t } from '$lib/state/shared/words/text';
 
     let { lines }: { lines: string[] } = $props();
@@ -17,7 +19,7 @@
     {#if lines.length === 0}
         <Empty message={t('recover.log_empty')} />
     {:else}
-        <pre>{lines.join('\n')}</pre>
+        <LineRows {lines} label={t('recover.log')} />
     {/if}
 </section>
 
@@ -27,16 +29,5 @@
         border-radius: var(--radius);
         padding: 6px 0;
         min-width: 0;
-    }
-
-    pre {
-        margin: 0;
-        padding: 0 8px;
-        max-height: 240px;
-        overflow: auto;
-        font-family: var(--font-mono);
-        font-size: var(--fs-sm);
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
     }
 </style>

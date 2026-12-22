@@ -1,8 +1,8 @@
 // Layer 2, server test. What a host may do with terminals (lib/server/machine/apps/tools/run/
 // terminals.ts), with the host's end of the connection scripted in this process: it acts on a
 // terminal its own app made and on no other, starts one only in a folder of the app's scope with
-// plain environment names, holds at most 32, and every terminal of an app ends with the app. These
-// are the terminal rows of G35.
+// plain environment names, holds as many as it asks for, and every terminal of an app ends with
+// the app. These are the terminal rows of G35.
 //
 // The terminals are rows in memory (world/terminals-double.ts), so no program runs. Every folder is
 // synthetic, under the system temporary directory. What this does NOT cover: a program that runs in
@@ -109,14 +109,13 @@ describe('a terminal a host starts', () => {
         ).toEqual([['id'], ['id'], 'outside', 'not_a_folder', 'refused:env']);
     });
 
-    it('is refused with refused:full when the app holds 32, and the other app is not held to that', async () => {
+    it('opens every terminal an app asks for, however many it holds', async () => {
         const s = await started();
-        for (let at = 0; at < 32; at += 1) await s.create('one');
-        const over = await s.create('one');
+        for (let at = 0; at < 40; at += 1) await s.create('one');
         const other = await s.create('two');
         const held = s.double.rows.filter((one) => one.app === ONE).length;
         await s.w.hosts.close();
-        expect([over, typeof other, held]).toEqual(['refused:full', 'object', 32]);
+        expect([typeof other, held]).toEqual(['object', 40]);
     });
 });
 

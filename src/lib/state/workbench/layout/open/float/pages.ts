@@ -290,7 +290,7 @@ export function keptDefault(held: Pages, shipped: FloatSpec[], builds: Builds): 
 
 /**
  * A rail page made again: its words and workbench replaced, its id and rail key kept, and the
- * documents its new tabs hold, the hub's by path and oculus's own by id, and their views recorded
+ * documents its new tabs hold, the hub's by path and Oculus's own by id, and their views recorded
  * as the ones it has been given.
  */
 function remade(page: Page, label: string, workbench: Workbench): Page {

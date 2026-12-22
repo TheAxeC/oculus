@@ -54,14 +54,15 @@
     // folders, matched letters) hands `words`, which takes the name's place inside it.
     //
     // A count is plain text in the number font, or with `badge` a pill (the count of a section or a
-    // group); `countTitle` says what it counts. A `trailing` row draws its `end` before its
-    // controls, both at the right edge, for the pills of a graph row. A `yielding` row's controls
-    // lay themselves out (row/TreeActions.svelte), and the controls given as `after` keep their
-    // room; in every row the name gives way to the controls before any control does. Words given
-    // as `gives`, drawn after the count and before `after`, give way before the name: they are cut
-    // with an ellipsis down to the width of 3 characters while the name is drawn whole, and the
-    // name is cut only once they are at that least. A `whole` row of text keeps its words at their
-    // whole width, and its end gives way, cut with an ellipsis, as a usage window's reset words do.
+    // group; row/RowCount.svelte); `countTitle` says what it counts. A `trailing` row draws its
+    // `end` before its controls, both at the right edge, for the pills of a graph row. A `yielding`
+    // row's controls lay themselves out (row/TreeActions.svelte), and the controls given as `after`
+    // keep their room; in every row the name gives way to the controls before any control does.
+    // Words given as `gives`, drawn after the count and before `after`, give way before the name:
+    // they are cut with an ellipsis down to the width of 3 characters while the name is drawn
+    // whole, and the name is cut only once they are at that least. A `whole` row of text keeps its
+    // words at their whole width, and its end gives way, cut with an ellipsis, as a usage window's
+    // reset words do.
     //
     // The row sets `--row-bg` to its own background in each state (rest, hover, selected). A holder
     // that draws beside the row rather than inside it, as a graph row does its lanes (CommitRow,
@@ -69,11 +70,14 @@
     //
     // The tooltip sits inside the button, around the line, so it opens for a pointer resting on the
     // row and never for the keyboard's focus: a tooltip opened by an arrow key would cover the row
-    // the next arrow key goes to.
+    // the next arrow key goes to. A row of text draws its title the same way, and one that says an
+    // error or a warning draws its whole label there, before the title, since the row cuts it.
 
     import { depthFrom } from './row/depth-from';
     import Tooltip from '../menu/Tooltip.svelte';
+    import RowCount from './row/RowCount.svelte';
     import RowLine from './row/RowLine.svelte';
+    import { rowTip } from './row/row-tip.ts';
     import TreeActions from './row/TreeActions.svelte';
     import { pressedByKey } from './tree-keys.ts';
     import type { TreeItemProps } from './item-props.ts';
@@ -129,6 +133,11 @@
      * drawn only in a row of text, one with nothing to do when pressed.
      */
     const inPlace = $derived(field !== undefined && label === '' && onclick === undefined);
+
+    /** The row's hover words: its title, or as row/row-tip.ts gives them for a row of text. */
+    const tip = $derived(
+        onclick === undefined ? rowTip({ label, tone, title, field }) : (title ?? '')
+    );
 
     /** Whether the focus is on the row or one of its controls. */
     let inside = $state(false);
@@ -196,6 +205,17 @@
     />
 {/snippet}
 
+<!-- The line under its hover words, which describe the element that takes the focus: the row in a
+     tree, whose button takes none, and the button outside one. -->
+{#snippet hovered()}
+    <Tooltip text={tip} block describes={level === undefined ? button : box} over={box}>
+        <span class="line">
+            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+            {@render line()}
+        </span>
+    </Tooltip>
+{/snippet}
+
 <div
     class="item"
     style:--depth={levels}
@@ -231,8 +251,13 @@
 >
     {#if onclick === undefined}
         <span class="main text" class:labelled={field !== undefined && !inPlace} class:whole>
-            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-            {@render line()}
+            {#if tip === ''}
+                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                {@render line()}
+            {:else}
+                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                {@render hovered()}
+            {/if}
         </span>
         {#if field !== undefined && !inPlace}
             <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
@@ -250,19 +275,8 @@
                 if (event.button === 0 && event.detail === 2) onpressagain?.(event);
             }}
         >
-            <!-- The words describe the element that takes the focus: the row in a tree, whose
-                 button takes none, and the button outside one. -->
-            <Tooltip
-                text={title ?? ''}
-                block
-                describes={level === undefined ? button : box}
-                over={box}
-            >
-                <span class="line">
-                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                    {@render line()}
-                </span>
-            </Tooltip>
+            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+            {@render hovered()}
         </button>
     {/if}
     {#if trailing && end !== undefined}
@@ -274,7 +288,7 @@
         </TreeActions>
     {/if}
     {#if count !== undefined}
-        <span class="count" class:badge title={countTitle}>{count}</span>
+        <RowCount {count} {badge} title={countTitle} {selected} {heading} />
     {/if}
     {#if gives !== undefined}
         <TreeActions shown={showActions} yielding={false} giving>
@@ -428,67 +442,30 @@
         justify-content: center;
     }
 
-    .count,
-    .end {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        color: var(--muted-txt, var(--muted));
-        font-size: var(--fs-sm);
-    }
-
-    /* On the accent tint the count and the end are drawn in the tint's own text colour, which the
-       theme derives to read on it, where the muted colour does not; row/RowLine.svelte does the
-       same for the parts of the line. */
-    .item.selected .count,
-    .item.selected .end {
-        color: var(--on-accent-bg, var(--ink));
-    }
-
-    .count,
-    .end {
-        flex: 0 0 auto;
-        padding: 0 var(--tree-end-inset) 0 4px;
-        font-family: var(--font-num);
-    }
-
     /* The end gives way when the row is short of room, as a box on a section's head does, so the
        controls drawn on hover stay inside the row; its words end in an ellipsis on their line. */
     .end {
-        flex-shrink: 1;
+        flex: 0 1 auto;
+        min-width: 0;
+        padding: 0 var(--tree-end-inset) 0 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
+        color: var(--muted-txt, var(--muted));
+        font-family: var(--font-num);
+        font-size: var(--fs-sm);
+    }
+
+    /* On the accent tint the end is drawn in the tint's own text colour, which the theme derives
+       to read on it, where the muted colour does not; row/RowLine.svelte does the same for the
+       parts of the line and row/RowCount.svelte for the count. */
+    .item.selected .end {
+        color: var(--on-accent-bg, var(--ink));
     }
 
     /* A slot given nothing to show takes no room. */
     .end:empty {
         display: none;
-    }
-
-    /* A section head keeps its count 6px from the edge whatever the view's rows keep. */
-    .heading .count {
-        padding-right: 6px;
-    }
-
-    /* The count as a pill: the number in the small size on the line fill, at least a square of
-       the badge size, `--tree-end-inset` from the row's edge (a section head's: 6px). */
-    .count.badge,
-    .item.selected .count.badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        box-sizing: border-box;
-        min-width: calc(var(--tree-badge-size) * var(--text-scale, 1));
-        min-height: calc(var(--tree-badge-size) * var(--text-scale, 1));
-        margin-right: var(--tree-end-inset);
-        padding: 3px 5px;
-        border-radius: 11px;
-        background: var(--line);
-        color: var(--on-line);
-        font-family: var(--font-ui);
-        font-variant-numeric: tabular-nums;
-        font-size: calc(var(--tree-badge-font) * var(--text-scale, 1));
-        line-height: calc(var(--tree-badge-font) * var(--text-scale, 1));
-        text-align: center;
     }
 
     /* The field takes the width the row leaves it, after the label's part or, in place of the
@@ -512,10 +489,6 @@
 
     .heading {
         font-size: var(--tree-heading-size, calc(var(--tree-heading-font) * var(--text-scale, 1)));
-    }
-
-    .heading .count.badge {
-        margin-right: 6px;
     }
 
     .heading .main {

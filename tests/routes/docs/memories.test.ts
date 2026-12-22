@@ -5,7 +5,7 @@
 // builds its own directory under the system temporary directory and asserts each write stays inside
 // it, so no case can write into the checkout. This does not cover the browser drawing the wall.
 
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { describe, expect } from 'vitest';
 import { mintToken } from '../../../src/lib/server/core/auth.ts';
@@ -51,6 +51,29 @@ describe('the endpoint of an upload', () => {
         );
         expect(response.status).toBe(403);
         expect(existsSync(join(dir, 'one.png'))).toBe(false);
+    });
+
+    it('adds a picture of three megabytes sent in pieces whole, and keeps no piece', async () => {
+        const dir = pictures([]);
+        const staging = scratchDir('oculus-memories-staging-');
+        const bytes = Buffer.concat([Buffer.from(PIXEL, 'base64'), Buffer.alloc(3 * 1024 * 1024)]);
+        const id = '0b4d6a52-61f4-4d6c-9a43-5a1e6c2f7d10';
+        const cut = 2 * 1024 * 1024;
+        for (const at of [0, cut]) {
+            const data = bytes.subarray(at, at + cut).toString('base64');
+            const part = await add(dir, request({ id, at, data }), TOKEN, () => TEXT, staging);
+            expect(await part.json()).toEqual({ ok: true });
+        }
+        const landed = await add(
+            dir,
+            request({ name: 'big.png', staged: id }),
+            TOKEN,
+            () => TEXT,
+            staging
+        );
+        expect(await landed.json()).toEqual({ ok: true, written: 'big.png' });
+        expect(readFileSync(join(dir, 'big.png')).equals(bytes)).toBe(true);
+        expect(existsSync(join(staging, id))).toBe(false);
     });
 
     it('answers the catalog sentence and writes nothing when no hub holds a photo wall', async () => {

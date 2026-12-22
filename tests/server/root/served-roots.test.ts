@@ -135,8 +135,6 @@ describe('the roots served while a workspace file lists three folders', () => {
                     started += 1;
                     return Promise.reject(new Error('no process is started'));
                 },
-                timeout: 1000,
-                max: 100,
                 skipFolders: [],
                 withheld: []
             });

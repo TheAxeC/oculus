@@ -96,7 +96,7 @@ export function engineDefaults(engine: string = engineDir()): EngineDefaults {
 
 /**
  * Whether the collection of an entry of a hub is one its own settings do not name (`unnamed` of
- * PortfolioConfig): every collection of a hub that names no list, and oculus's Literature entry of
+ * PortfolioConfig): every collection of a hub that names no list, and Oculus's Literature entry of
  * a hub whose list names none. A file of it that is absent is no finding, and the hub lists it only
  * when it holds the file.
  */
@@ -136,7 +136,7 @@ function traitsOf(entry: CollectionEntry, index: number): CollectionTraits & { i
 }
 
 /**
- * The schema oculus ships for the collections of a registry word, its `schema:` rows and the
+ * The schema Oculus ships for the collections of a registry word, its `schema:` rows and the
  * `folder:` beside them, or undefined for a word it ships none for (`shippedSchema` of
  * data/shapes/vocab-keys.ts over the merged config).
  */
@@ -145,9 +145,9 @@ export type Shipped = (
 ) => { schema: readonly unknown[]; folder?: unknown } | undefined;
 
 /**
- * The schema a collection file is read with: the rows oculus ships for its registry word with the
- * file's own `schema:` rows added (`mergedSchemaRows`), the file's own alone when oculus ships
- * none, and the `folder:` oculus ships beside them, the file's own when oculus ships none. A row of
+ * The schema a collection file is read with: the rows Oculus ships for its registry word with the
+ * file's own `schema:` rows added (`mergedSchemaRows`), the file's own alone when Oculus ships
+ * none, and the `folder:` Oculus ships beside them, the file's own when Oculus ships none. A row of
  * the file that restates a shipped field is a finding on the file, at the row, and the shipped
  * field stands; so is a row that restates a field an earlier row of the file adds, and the earlier
  * row stands, and a `folder:` of the file beside a shipped one, and the shipped one stands.

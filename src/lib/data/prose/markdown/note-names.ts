@@ -8,9 +8,9 @@
 // A name holds none of `/ \ : [ ] # ^ |`, since a link names a note by `[[folder/name#heading|shown
 // text]]` and an embed by `![[name]]`, and each of those characters would end or split the link; it
 // holds no control character, does not start with a dot (a dotfile is no note), is not empty once
-// its leading and trailing spaces are trimmed, and is at most 200 characters. Two names are one
-// name when they differ only by letter case or by Unicode normalisation, so a folder never holds
-// both, and a name is written in NFC.
+// its leading and trailing spaces are trimmed; its length is bounded only by what the file system
+// takes for a file's name. Two names are one name when they differ only by letter case or by
+// Unicode normalisation, so a folder never holds both, and a name is written in NFC.
 //
 // The same rule names a note's folder and a file of `attachments/`, since a folder is part of the
 // `[[folder/name]]` a link may need, and a file is named in an embed.
@@ -27,9 +27,6 @@ export const ORDER_FILE = 'order.json';
 /** The folder at the top of a notes folder that pasted and dropped files are written into. */
 export const ATTACHMENTS_FOLDER = 'attachments';
 
-/** The most characters a name may have. */
-const NAME_MAX = 200;
-
 /** The characters a name may not hold, each of which would end or split a link to it. */
 const NAME_BANNED = ['/', '\\', ':', '[', ']', '#', '^', '|'];
 
@@ -43,7 +40,6 @@ function isControl(char: string): boolean {
 export type NameRefusal =
     | { why: 'empty' }
     | { why: 'dot' }
-    | { why: 'long' }
     | { why: 'char'; char: string }
     | { why: 'control'; char: string }
     | { why: 'taken'; name: string };
@@ -58,14 +54,13 @@ export type NamedOutcome = { ok: true; name: string } | { ok: false; refusal: Na
 export function noteName(typed: string): NamedOutcome {
     const name = typed.trim().normalize('NFC');
     if (name === '') return { ok: false, refusal: { why: 'empty' } };
-    // A name is read by its code points, so a character outside the basic plane counts once.
+    // A name is read by its code points, so a character outside the basic plane is one character.
     const chars = Array.from(name);
     const control = chars.find(isControl);
     if (control !== undefined) return { ok: false, refusal: { why: 'control', char: control } };
     const banned = chars.find((char) => NAME_BANNED.includes(char));
     if (banned !== undefined) return { ok: false, refusal: { why: 'char', char: banned } };
     if (name.startsWith('.')) return { ok: false, refusal: { why: 'dot' } };
-    if (chars.length > NAME_MAX) return { ok: false, refusal: { why: 'long' } };
     return { ok: true, name };
 }
 
@@ -88,7 +83,6 @@ export function nameTaken(names: readonly string[], name: string, own?: string):
 const REFUSAL_KEYS = {
     empty: 'notes.name_empty',
     dot: 'notes.name_dot',
-    long: 'notes.name_long',
     char: 'notes.name_char',
     control: 'notes.name_control',
     taken: 'notes.name_taken'

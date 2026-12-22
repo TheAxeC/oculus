@@ -57,7 +57,7 @@ entries: []
 `;
 
 /**
- * Plant the Literature file in a hub's folder, at oculus's own path unless another is given, the
+ * Plant the Literature file in a hub's folder, at Oculus's own path unless another is given, the
  * path checked to lie inside it.
  */
 function plantLiterature(hub: string, path = '.oculus/data/literature/literature.yml'): void {
@@ -359,7 +359,7 @@ describe('a write to a record of the second hub', () => {
     it('saves a paper that names no hub into the one hub whose collections list names Literature, primary or not (G8)', async () => {
         const { into, first, lab } = twoHubs();
         // The primary hub holds a Literature file at a path its list does not name and that is not
-        // oculus's own, so it is no hub whose list names Literature.
+        // Oculus's own, so it is no hub whose list names Literature.
         plantLiterature(first, '.oculus/data/research/literature.yml');
         plantLiterature(lab);
         const collections = into.config.collections.filter((one) => one.registry !== 'literature');

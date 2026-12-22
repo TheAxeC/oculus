@@ -67,7 +67,7 @@ function cancelled(): Error {
 }
 
 /**
- * Make a kill of `child` (Cancel, its time limit, its output limit) end the processes it started
+ * Make a kill of `child` (Cancel, its time limit) end the processes it started
  * and leave git to end on its own, and end `child` that way when `signal` aborts. Answers the
  * error the command's answer classifies: the one `execFile` gave, or `cancelled` when Cancel ended
  * the command.

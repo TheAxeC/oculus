@@ -89,7 +89,7 @@ export function remainingDiagnostics(page: Page, uri: string): unknown[] | null 
 
 /**
  * The diagnostics a document shows when it is open on several servers, or has diagnostics from an
- * app's collection: those of every server and collection, oculus's server first, then the apps'
+ * app's collection: those of every server and collection, Oculus's server first, then the apps'
  * in the order they were opened, then the collections. A document on one shipped server alone is
  * published as the server gave it.
  */

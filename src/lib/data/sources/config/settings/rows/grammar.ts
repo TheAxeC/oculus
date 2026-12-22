@@ -288,20 +288,18 @@ export const authShape: z.ZodType<Auth> = z.strictObject({
 
 /**
  * A request a row asks again with each folder record's id, the record's `folder` field added to
- * the names below it, down to `max_depth` folders.
+ * the names below it.
  */
 type Recurse = {
     when: Record<string, string>;
     id: string;
     folder: string;
-    max_depth: number;
 };
 
 const recurseShape: z.ZodType<Recurse> = z.strictObject({
     when: equalsShape,
     id: z.string(),
-    folder: z.string(),
-    max_depth: z.number().int().min(0)
+    folder: z.string()
 });
 
 /** A body sent as JSON: texts with holes, lists and maps of them. */

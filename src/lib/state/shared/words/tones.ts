@@ -10,7 +10,7 @@
 // words of config/catalogs/vocab.yml with that hub's settings laid over them, and its research
 // `domains`. A lookup is made with the name of the record's hub (`rootOf` of the record, or the hub
 // in front of a domain's id) and reads that hub's words; a name the workspace holds no hub of, a
-// folder that is no hub, reads oculus's own words. A lookup made with no hub, for a list drawn over
+// folder that is no hub, reads Oculus's own words. A lookup made with no hub, for a list drawn over
 // the records of several hubs, reads the union of every hub's words: the primary's first, then each
 // other hub's in the workspace's order, each word once with the row of the first hub that holds it
 // (data/shapes/vocab-keys.ts, `unionWords`). A domain its hub does not list is drawn as an unlisted
@@ -160,7 +160,7 @@ function installed(raw: Record<string, unknown>): Words {
     };
 }
 
-/** Each hub's words by the hub's key, their union over the workspace, and oculus's own. */
+/** Each hub's words by the hub's key, their union over the workspace, and Oculus's own. */
 let byHub: Record<string, Words | undefined> = {};
 let union: Words = installed({});
 let own: Words = installed({});
@@ -169,8 +169,8 @@ let domainText: Record<string, Record<string, string | undefined> | undefined> =
 
 /**
  * Install the words of every hub of the workspace from `hubs`: each hub's `words` under its name,
- * oculus's own words for a name no hub holds, the union over the hubs in `order` for a lookup made
- * with no hub (oculus's own words when the workspace holds no hub), and each hub's research
+ * Oculus's own words for a name no hub holds, the union over the hubs in `order` for a lookup made
+ * with no hub (Oculus's own words when the workspace holds no hub), and each hub's research
  * `domains`, read from its domains registry; a domain with no colour wears the neutral tone.
  */
 export function setVocab(hubs: HubVocabs): void {
@@ -190,7 +190,7 @@ export function setVocab(hubs: HubVocabs): void {
 
 /**
  * The words a lookup reads: the union over the workspace's hubs with no hub, the hub's own words
- * for a hub the workspace holds, and oculus's own words for any other name.
+ * for a hub the workspace holds, and Oculus's own words for any other name.
  */
 function wordsOf(hub: string | undefined): Words {
     configGeneration();
@@ -472,7 +472,7 @@ export function checkedTip(
 /**
  * The words of a project's status marks, in order: its stage when the stage's word of `stages` has
  * a glyph, then its form and its chips. The board's list names them all, and a lane card those its
- * lane does not say (state/boards/focus.ts `laneMarks`). Every stage of oculus's own vocab.yml has
+ * lane does not say (state/boards/focus.ts `laneMarks`). Every stage of Oculus's own vocab.yml has
  * a glyph; a stage without one, in a hub that names such a stage, gives no mark. A board card draws
  * every stage as its filled chip. `hub` is the project's hub.
  */

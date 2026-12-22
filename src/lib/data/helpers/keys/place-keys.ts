@@ -1,13 +1,13 @@
 // Layer 1, data, pure. The settings that name a place (setting-place.ts) and where in
 // each value the places are, one table for the merge, the finding passes and the Settings view. A
 // value a hub's settings file or a workspace file's `settings:` writes names the workspace folder
-// of each place by its `root`; only oculus's own defaults, which cannot name a workspace folder,
+// of each place by its `root`; only Oculus's own defaults, which cannot name a workspace folder,
 // write a place as a text, the path inside the hub's own folder. So the merge takes a layer's value
 // with the places it holds checked (`checkedPlaces`): a place written as a text, a map that is no
 // place and a path that leaves its folder are each a finding and are not used, a row holding one
-// left out of its list and a folder of a list left out of it, so oculus's value or the rest of the
+// left out of its list and a folder of a list left out of it, so Oculus's value or the rest of the
 // list stands. A `root` naming no folder of the workspace is checked where the folders are known
-// (`placeRootProblems`), and the reader of the setting reads oculus's default in its place.
+// (`placeRootProblems`), and the reader of the setting reads Oculus's default in its place.
 
 import { findingText, type TextCatalog } from '../findings/finding-text.ts';
 import { isMap } from '../guards.ts';
@@ -56,7 +56,7 @@ function spotOf(key: string): Spot | undefined {
 export type PlaceIssue = { key: string; value: unknown; problem: PlaceProblem };
 
 /**
- * What is wrong with a place a layer writes: not a place (`shape`), a text, which only oculus's
+ * What is wrong with a place a layer writes: not a place (`shape`), a text, which only Oculus's
  * defaults write (`no_root`), or a path that leaves its folder (`outside`); null for a place that
  * is used, and for the empty text of a key that takes it as no folder.
  */
@@ -178,7 +178,7 @@ function placeRootProblems(
 /**
  * The findings of the places of a merged config whose `root` names no folder of `folders`, each
  * filed on the file its key's value came from (`fileOf`); the reader of each such place reads
- * oculus's default in its place.
+ * Oculus's default in its place.
  */
 export function placeRootFindings(
     merged: Readonly<Record<string, unknown>>,

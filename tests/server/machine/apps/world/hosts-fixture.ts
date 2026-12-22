@@ -49,7 +49,11 @@ export function memoryKeyring(): Keyring & { entries: Map<string, Uint8Array> } 
 
 /** The secrets over a keyring, the in-memory one when none is given. */
 export function secretsOf(keyring: Keyring = memoryKeyring()): AppSecrets {
-    return createSecrets({ keyring, unavailable: () => 'the keyring is not available' });
+    return createSecrets({
+        keyring,
+        unavailable: () => 'the keyring is not available',
+        notTaken: () => 'the keyring did not take the value'
+    });
 }
 
 /** The hosts over doubles; any option can be replaced. */
@@ -76,8 +80,6 @@ export function hostsFixture(
                 privateReal: [],
                 fs: diskFs
             }),
-            maxBytes: () => 1024 * 1024,
-            scanEntries: () => 1000,
             hiddenFolders: () => hiddenFolders(config),
             languages: () => new Map(),
             ops: () => Promise.resolve({ ok: false, error: 'outside' }),

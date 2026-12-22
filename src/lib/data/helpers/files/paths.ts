@@ -8,8 +8,9 @@
 // file the YAML entry answers for (server/machine/lsp/adapters/yaml/hub-keys.ts), `deepestHolding`
 // for the Processes view's project of a process (server/machine/processes/read.ts) and the project
 // Submit plans for (server/machine/hpc/submit.ts), `changeUnder` for the changes of one folder in
-// the diff a commit of it would take (server/git/git-diffs.ts), in its change lists
-// (server/git/commit/folder-changes.ts) and in its commit (server/git/commit/folder-commit.ts), and
+// the diff a commit of it would take (server/git/git-diffs.ts), in its change lists as a tab lists
+// them (state/sources/repositories/changes/limited.ts) and in its commit
+// (server/git/commit/folder-commit.ts), and
 // `foldersNamedUnder` for the deposit checks, which check a deposit again after a write in its code
 // folder (server/git/deposit/compare/checks.ts). `explorerOrder` is the order a folder's entries
 // are listed in, for this machine's folders (server/files/fs.ts) and the cluster's

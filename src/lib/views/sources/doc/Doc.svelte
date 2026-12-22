@@ -1,6 +1,6 @@
 <script module lang="ts">
     // Layer 3, view registration. A hub document opens from its group in the view catalogue and is
-    // a tab of the page its group names, a document of oculus's own folder opens from a link or is
+    // a tab of the page its group names, a document of Oculus's own folder opens from a link or is
     // a tab of the Help page, and the view is not listed as a view of its own.
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
 
@@ -18,14 +18,14 @@
     // Layer 3, view. One Markdown document as its own tab: a document of a folder of the
     // workspace, which a place of the `docs:` list of config/defaults/layout.yml names (a folder by
     // its name in the state's `root` and a path inside it), one instance per place and the entry's
-    // label on the tab, or a document of oculus's own folder (the Apps guide and the other guides),
+    // label on the tab, or a document of Oculus's own folder (the Apps guide and the other guides),
     // which no list needs to name.
     //
     // The document is fetched rather than selected, as a project's README is: the wire model keeps
     // documents out of the snapshot, so state/system/docs.svelte.ts asks api/docs for this place
     // and the shared Markdown partial draws what comes back. A figure beside the document is
     // addressed under its folder's root by the server, so it is drawn through the file route. A
-    // document of oculus's own that holds a diagram comes back with its diagrams cut out as parts
+    // document of Oculus's own that holds a diagram comes back with its diagrams cut out as parts
     // of their own, and the view draws each from the diagram route in the page's text colour
     // between the runs of prose. A press on a relative link to another Markdown file opens that
     // document as a tab (shared/prose/jump.ts), and the heading a link names is in the tab's state
@@ -33,7 +33,7 @@
     // prose is drawn straight into the box, so over a wallpaper the box asks for the tint and is
     // the one surface the document is read off.
     //
-    // A tab whose state carries `engine: true` is a document of oculus's own folder: its `path` is
+    // A tab whose state carries `engine: true` is a document of Oculus's own folder: its `path` is
     // relative to that folder, its id is `engine:<path>`, and it is read through api/docs'
     // `engine` read, so it draws on any hub, whatever that hub's `docs:` list holds and wherever
     // the engine folder sits. Its words are the state's `label`, or the path's last name when it

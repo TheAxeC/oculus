@@ -1,6 +1,6 @@
 // Layer 1, data. The link between a session and the terminal it runs in, in both directions by one
 // set of rules, so a session's Terminal tab, its box and the terminal rows of a page agree, and the
-// server marks a session that ran in an oculus terminal by the same rules the page counts it by
+// server marks a session that ran in an Oculus terminal by the same rules the page counts it by
 // (server/sessions/stores/hooks.ts). A pure reading of the terminals and the session records a
 // caller hands it.
 

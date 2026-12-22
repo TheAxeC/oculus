@@ -18,17 +18,65 @@
     // What the pointer is over may be a place the thing being dragged cannot land: a page already
     // drawn on the screen, or one that would draw the page it is over. Then no rectangle is drawn
     // and the ghost says so, which is the one place a refusal is put into words.
+    //
+    // Files dragged in from Finder draw the rectangle alone: the system draws their icons beside
+    // the pointer, and the page is told no name of a dragged file until the drop.
 
     import Glyph from '$lib/ui/display/Glyph.svelte';
     import type { Rect } from '$lib/state/workbench/drag.svelte';
+    import { carriesOutsideFiles } from '$lib/state/workbench/layout';
     import { dragDepth, outlineAt } from './floats/float-geometry';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
 
     const {
-        drag: { dragging },
+        drag: { dragging, filesOver },
         layout: { floats }
     } = useState();
+
+    // Files dragged in from outside the page are carried from the moment they enter the window
+    // until they leave it or are dropped, wherever in it they are, so every frame takes no pointer
+    // and the drag reaches the pane under it. A pane's body reports where they would land. The
+    // window is entered once more than it is left while they are over it, since an element is
+    // entered before the one it replaces is left, so the count of the two finds the drag leaving
+    // the window. Files let go where no part of the page takes them are refused, so the browser
+    // does not open them in place of the page.
+    $effect(() => {
+        let inside = 0;
+        const carries = (event: DragEvent): boolean =>
+            carriesOutsideFiles([...(event.dataTransfer?.types ?? [])]);
+        const entered = (event: DragEvent): void => {
+            if (!carries(event)) return;
+            inside += 1;
+            if (dragging() === null) filesOver({ x: event.clientX, y: event.clientY });
+        };
+        const left = (event: DragEvent): void => {
+            if (!carries(event)) return;
+            inside = Math.max(0, inside - 1);
+            if (inside === 0 && dragging()?.kind === 'outside') filesOver(null);
+        };
+        const refused = (event: DragEvent): void => {
+            if (!carries(event) || event.defaultPrevented) return;
+            event.preventDefault();
+            if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'none';
+        };
+        const ended = (): void => {
+            inside = 0;
+            if (dragging()?.kind === 'outside') filesOver(null);
+        };
+        window.addEventListener('dragenter', entered, true);
+        window.addEventListener('dragleave', left, true);
+        window.addEventListener('dragover', refused);
+        window.addEventListener('drop', ended, true);
+        window.addEventListener('drop', refused);
+        return () => {
+            window.removeEventListener('dragenter', entered, true);
+            window.removeEventListener('dragleave', left, true);
+            window.removeEventListener('dragover', refused);
+            window.removeEventListener('drop', ended, true);
+            window.removeEventListener('drop', refused);
+        };
+    });
 
     const held = $derived(dragging());
     const drop = $derived(held?.drop ?? null);
@@ -79,22 +127,24 @@
         {#if area !== null}
             <div class="target" style={area}></div>
         {/if}
-        <div
-            class="ghost"
-            class:refused
-            style="left: {held.point.x + OFFSET}px; top: {held.point.y + OFFSET}px"
-        >
-            {#if floating}
-                {t('ui.drag_float', held.label)}
-            {:else if refused}
-                <Glyph name={t('ui.embed_refused_glyph')} />
-                {t('ui.embed_refused', held.label)}
-            {:else if held.kind === 'view'}
-                {t('ui.drag_open', held.label)}
-            {:else}
-                {t('ui.drag_hint', held.label)}
-            {/if}
-        </div>
+        {#if held.kind !== 'outside'}
+            <div
+                class="ghost"
+                class:refused
+                style="left: {held.point.x + OFFSET}px; top: {held.point.y + OFFSET}px"
+            >
+                {#if floating}
+                    {t('ui.drag_float', held.label)}
+                {:else if refused}
+                    <Glyph name={t('ui.embed_refused_glyph')} />
+                    {t('ui.embed_refused', held.label)}
+                {:else if held.kind === 'view'}
+                    {t('ui.drag_open', held.label)}
+                {:else}
+                    {t('ui.drag_hint', held.label)}
+                {/if}
+            </div>
+        {/if}
     </div>
 {/if}
 

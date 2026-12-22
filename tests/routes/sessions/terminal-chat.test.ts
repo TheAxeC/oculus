@@ -96,7 +96,7 @@ describe('POST /api/terminal, the chat action', () => {
                 .replace('{0}', task.chatHub)
                 .replace('{1}', task.chatProject)
                 .replace('{2}', CHAT_CATALOG['server.chat.chat_user_fallback'])
-                // The Markdown documents of oculus's `project_docs`, then the folder of its mains
+                // The Markdown documents of Oculus's `project_docs`, then the folder of its mains
                 // and its `code_dir`, as a hub that sets none of them reads them.
                 .replace('{3}', 'README.md, code/README.md, manuscript/ and code/'),
             CHAT_CATALOG['server.chat.chat_focus_note']
@@ -129,7 +129,7 @@ describe('POST /api/terminal, the chat action', () => {
         expect(programOf(started)).toEqual([expected]);
         expect(programOf(started)[0]).not.toContain("'-p'");
         expect(indexAtStart).toBe(true);
-        expect(system).toContain('research hub of its user (oculus)');
+        expect(system).toContain('research hub of its user (Oculus)');
         expect(system).not.toMatch(/null|negative result| - /);
 
         const owned = tmux();
@@ -140,8 +140,25 @@ describe('POST /api/terminal, the chat action', () => {
         );
         expect(named.status).toBe(200);
         const ownedStart = owned.calls.find((args) => args[0] === 'new-session') ?? [];
-        expect(programOf(ownedStart)[0]).toContain('research hub of John Smith (oculus)');
+        expect(programOf(ownedStart)[0]).toContain('research hub of John Smith (Oculus)');
         expect(programOf(ownedStart)[0]).not.toContain('its user');
+    });
+
+    it('names the chat of a project whose title is 120 characters with the whole title', async () => {
+        const title = 'T'.repeat(120);
+        const routed = {
+            ...chatOptions(tmux()),
+            projectFor: () => ({ title, folder: 'projects/active/alpha', root: 'hub' })
+        };
+        const response = await handleTerminal(
+            request({ action: 'chat', id: 'hub:alpha', cols: 101, rows: 31 }),
+            TOKEN,
+            routed
+        );
+        const terminal = (await answer(response)).terminal as { name: string };
+        expect(terminal.name).toBe(
+            CHAT_CATALOG['server.chat.chat_name_focus'].replace('{0}', title)
+        );
     });
 
     const VENUES = '.oculus/data/research/venues.yml';

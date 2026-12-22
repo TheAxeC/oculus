@@ -29,7 +29,7 @@ export function carryingHandler<Response>(
 export function serverContext(platform: { req?: OculusRequest } | undefined): ServerContext {
     const context = platform?.req?.oculus;
     if (context === undefined) {
-        throw new Error('oculus server context is absent from event.platform.req');
+        throw new Error('Oculus server context is absent from event.platform.req');
     }
     return context;
 }

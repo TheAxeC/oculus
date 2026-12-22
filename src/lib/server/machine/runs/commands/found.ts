@@ -1,4 +1,4 @@
-// Layer 2, server. The commands oculus finds in a repository without being told: the CMake presets
+// Layer 2, server. The commands Oculus finds in a repository without being told: the CMake presets
 // of `CMakePresets.json` and `CMakeUserPresets.json`, the scripts of `package.json` and the targets
 // of the top Makefile. They are read, never run: `make -pn` would run make, which the processes
 // rule keeps until the reader approved the command's text.
@@ -13,7 +13,6 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { CommandFinding, ProjectCommand } from '../../../../data/model/index.ts';
 import { mapShape, rowsShape } from '../../../../data/shapes/shapes.ts';
-import { NAME_MAX } from '../../pty/sessions.ts';
 import { shellWord } from '../../pty/shell-word.ts';
 import type { Reading } from './files.ts';
 
@@ -64,11 +63,11 @@ function sink(repo: string) {
         findings,
         add(name: string, run: string, file: string, line: number | undefined): void {
             // eslint-disable-next-line no-control-regex
-            if (name.length > NAME_MAX || /[\u0000-\u001f\u007f]/.test(name)) {
+            if (/[\u0000-\u001f\u007f]/.test(name)) {
                 findings.push({
                     file,
-                    field: name.slice(0, NAME_MAX),
-                    message: `is not listed: the name must be at most ${NAME_MAX} characters with no control character`
+                    field: name,
+                    message: 'is not listed: the name must hold no control character'
                 });
                 return;
             }

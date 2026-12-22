@@ -51,7 +51,7 @@
     // read, so the section says so without asking git, whose log refuses such a branch.
     //
     // The loaded commits grow a page at a time with no cap, so they are drawn through
-    // ui/tree/list/VirtualRows.svelte, which draws only the commits in view of the pane and holds
+    // ui/frame/list/VirtualRows.svelte, which draws only the commits in view of the pane and holds
     // the height of the rest, each commit one item with its files when it is the open one. The open
     // commit stays drawn wherever the list is scrolled, so its files are read once; a key moving to
     // a commit not drawn has it scrolled in first, and the type-ahead reads every commit's subject.
@@ -59,7 +59,7 @@
     import { untrack } from 'svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
-    import VirtualRows from '$lib/ui/tree/list/VirtualRows.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import type { BranchFacts, GraphPick, HeadFacts } from './graph-menu';
     import GraphPicks from './GraphPicks.svelte';
     import type { CommitMark } from './pills';

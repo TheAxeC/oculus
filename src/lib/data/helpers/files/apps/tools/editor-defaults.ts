@@ -1,6 +1,6 @@
 // Layer 1, data. The editor options an app's `configurationDefaults` may set for one language, by
 // the names VS Code gives them, and the record each becomes: the same fields as an entry of
-// `editor.languages` (data/helpers/editor/editor.ts). A name oculus has no option for, and a value
+// `editor.languages` (data/helpers/editor/editor.ts). A name Oculus has no option for, and a value
 // of another kind than the option takes, is not read; the reader of the manifest words each as a
 // finding, and the editor reads the rest as the layer between the user's `editor.languages` and
 // the global keys.
@@ -51,7 +51,7 @@ export function languageOfBlock(key: string): string | null {
     return found === null ? null : found[1];
 }
 
-/** Read the block of one language: the options oculus has, and the names it left out. */
+/** Read the block of one language: the options Oculus has, and the names it left out. */
 export function readLanguageDefaults(block: unknown): LanguageDefaults {
     const record: Record<string, unknown> = {};
     const dropped: string[] = [];

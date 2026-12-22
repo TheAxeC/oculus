@@ -20,12 +20,13 @@
     // that folder; the one on screen is the row in force, a press shows a workbench, and the row's
     // controls (shown under the pointer and with the focus inside the row) reset its layout, which
     // makes it again from the `workbench:` arrangement after the page flows' question, and close it
-    // through the page flows, which ask about unsaved text and running terminals. Closed lists the
-    // layouts kept of closed workbenches, the one closed last first. A press, or Reopen, opens the
-    // workbench from its kept layout; Forget drops the layout after a question, so the folder's
-    // next workbench is made fresh. A kept layout whose root the current workspace does not serve
-    // is drawn dimmed with a warning mark at the row's end whose tooltip says so, and cannot be
-    // reopened, but can be forgotten; while the workspaces are being read none is drawn so.
+    // through the page flows, which ask about unsaved text and running terminals. Closed lists
+    // every layout kept of a closed workbench, the one closed last first, drawing only the rows in
+    // view (ui/frame/list/VirtualRows.svelte). A press, or Reopen, opens the workbench from its
+    // kept layout; Forget drops the layout after a question, so the folder's next workbench is made
+    // fresh. A kept layout whose root the current workspace does not serve is drawn dimmed with a
+    // warning mark at the row's end whose tooltip says so, and cannot be reopened, but can be
+    // forgotten; while the workspaces are being read none is drawn so.
     //
     // New workbench, an icon in the pane header, lists the roots of the Files view, each opening
     // the workbench of that root's top, and Open Folder..., which shows the folder panel Add Folder
@@ -34,6 +35,7 @@
     // `pickWorkbenchFolder`). A panel or an add that did not come to a folder says why on the line
     // under the rows.
 
+    import type { Attachment } from 'svelte/attachments';
     import CloseQuestions from '$lib/ui/tabs/CloseQuestions.svelte';
     import Menu from '$lib/ui/menu/Menu.svelte';
     import Glyph from '$lib/ui/display/Glyph.svelte';
@@ -44,6 +46,7 @@
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import type { MenuItem } from '$lib/ui/menu/menu-items';
     import { folderName, folderPlace, type FolderRef } from '$lib/state/workbench/layout';
@@ -109,6 +112,9 @@
             folder: kept.folder
         }))
     );
+
+    /** The index in `closed` of each closed row's id, which the drawn window is asked by. */
+    const closedAt = $derived(new Map(closed.map((one, at) => [`closed:${one.key}`, at])));
 
     const served = $derived(allRoots(workspaces()));
 
@@ -274,62 +280,76 @@
                             <TreeItem label={t('workbench.workbenches_closed_none')} tone="muted" />
                         </li>
                     {/if}
-                    {#each closed as one (one.key)}
-                        {@const reachable = servesRoot(workspaces(), one.folder.root)}
-                        {#snippet where()}
-                            {folderPlace(one.folder)}
-                        {/snippet}
-                        {#snippet unserved()}
-                            <Tooltip text={t('workbench.workbenches_not_served', one.folder.root)}>
-                                <span
-                                    class="unserved"
-                                    role="img"
-                                    aria-label={t(
-                                        'workbench.workbenches_not_served',
-                                        one.folder.root
-                                    )}
-                                    data-workbench-unserved
+                    <VirtualRows
+                        count={closed.length}
+                        key={(at: number) => closed[at].key}
+                        {nav}
+                        owns={(id: string) => closedAt.get(id) ?? -1}
+                        label={(id: string) => {
+                            const at = closedAt.get(id);
+                            return at === undefined ? undefined : closed[at].name;
+                        }}
+                    >
+                        {#snippet item(at: number, measure: Attachment<HTMLElement>)}
+                            {@const one = closed[at]}
+                            {@const reachable = servesRoot(workspaces(), one.folder.root)}
+                            {#snippet where()}
+                                {folderPlace(one.folder)}
+                            {/snippet}
+                            {#snippet unserved()}
+                                <Tooltip
+                                    text={t('workbench.workbenches_not_served', one.folder.root)}
                                 >
-                                    <Glyph name="warn" />
-                                </span>
-                            </Tooltip>
-                        {/snippet}
-                        <li role="none" data-workbench-row={one.name}>
-                            <TreeItem
-                                label={one.name}
-                                id={`closed:${one.key}`}
-                                {nav}
-                                level={2}
-                                glyph="folder"
-                                tone={reachable ? undefined : 'muted'}
-                                detail={where}
-                                end={reachable ? undefined : unserved}
-                                onclick={reachable ? () => show(one.folder) : undefined}
-                            >
-                                {#snippet actions(reach: number)}
-                                    <span class="controls">
-                                        <ToolButton
-                                            label={t('workbench.workbenches_reopen')}
-                                            title={one.name}
-                                            glyph="folder"
-                                            compact
-                                            disabled={!reachable}
-                                            tabindex={reach}
-                                            onclick={() => show(one.folder)}
-                                        />
-                                        <ToolButton
-                                            label={t('workbench.workbenches_forget')}
-                                            title={one.name}
-                                            glyph="dismiss"
-                                            compact
-                                            tabindex={reach}
-                                            onclick={() => void forget(one.folder)}
-                                        />
+                                    <span
+                                        class="unserved"
+                                        role="img"
+                                        aria-label={t(
+                                            'workbench.workbenches_not_served',
+                                            one.folder.root
+                                        )}
+                                        data-workbench-unserved
+                                    >
+                                        <Glyph name="warn" />
                                     </span>
-                                {/snippet}
-                            </TreeItem>
-                        </li>
-                    {/each}
+                                </Tooltip>
+                            {/snippet}
+                            <li role="none" data-workbench-row={one.name} {@attach measure}>
+                                <TreeItem
+                                    label={one.name}
+                                    id={`closed:${one.key}`}
+                                    {nav}
+                                    level={2}
+                                    glyph="folder"
+                                    tone={reachable ? undefined : 'muted'}
+                                    detail={where}
+                                    end={reachable ? undefined : unserved}
+                                    onclick={reachable ? () => show(one.folder) : undefined}
+                                >
+                                    {#snippet actions(reach: number)}
+                                        <span class="controls">
+                                            <ToolButton
+                                                label={t('workbench.workbenches_reopen')}
+                                                title={one.name}
+                                                glyph="folder"
+                                                compact
+                                                disabled={!reachable}
+                                                tabindex={reach}
+                                                onclick={() => show(one.folder)}
+                                            />
+                                            <ToolButton
+                                                label={t('workbench.workbenches_forget')}
+                                                title={one.name}
+                                                glyph="dismiss"
+                                                compact
+                                                tabindex={reach}
+                                                onclick={() => void forget(one.folder)}
+                                            />
+                                        </span>
+                                    {/snippet}
+                                </TreeItem>
+                            </li>
+                        {/snippet}
+                    </VirtualRows>
                 </TreeSection>
             {/snippet}
         </TreeView>

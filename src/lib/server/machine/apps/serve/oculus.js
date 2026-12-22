@@ -1,4 +1,4 @@
-// The app's half of the bridge between an app and oculus. It is served as text at /apps/-/oculus.js
+// The app's half of the bridge between an app and Oculus. It is served as text at /apps/-/oculus.js
 // to the frame an app is drawn in, and nothing that runs on the page imports it. An app loads it
 // with `import { connect } from '/apps/-/oculus.js'`; it loads penpal from the file beside it and
 // connects to the page that holds the frame.

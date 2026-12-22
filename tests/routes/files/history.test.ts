@@ -9,7 +9,13 @@ import { join, resolve, sep } from 'node:path';
 import { describe, expect } from 'vitest';
 import { mintToken, TOKEN_HEADER } from '../../../src/lib/server/core/auth.ts';
 import type { Root } from '../../../src/lib/server/files/workspace/folders.ts';
-import { handleHistory, readCopy, savesOf } from '../../../src/lib/server/files/fs/history.ts';
+import { stampOf } from '../../../src/lib/server/files/fs/file-changes.ts';
+import {
+    handleHistory,
+    keepCopy,
+    readCopy,
+    savesOf
+} from '../../../src/lib/server/files/fs/history.ts';
 import { handleSource } from '../../../src/lib/server/files/source/source.ts';
 import { it, scratchDir } from '../../fixtures/scratch.ts';
 import { TEXT } from '../../server/text.ts';
@@ -70,6 +76,36 @@ describe('the copy a save keeps', () => {
             'one\n',
             'two\n'
         ]);
+    });
+
+    // This case and the next write megabytes or thousands of files, which takes more than a
+    // second, so each is tagged slow.
+    it('keeps every copy of every size, of saves and of deletes', { tags: ['slow'] }, () => {
+        const one = fixture();
+        const real = realOf(one);
+        writeFileSync(one.file, 'x'.repeat(300 * 1024));
+        for (let at = 0; at < 60; at += 1) keepCopy(one.history, one.file, 'save', 1_000 + at);
+        const others = Array.from({ length: 60 }, (_, at) => {
+            const other = join(one.root.dir, `gone-${String(at)}.md`);
+            writeFileSync(other, `gone ${String(at)}\n`);
+            keepCopy(one.history, other, 'delete', 2_000 + at);
+            return realpathSync(other);
+        });
+        const saves = savesOf(one.history, real).saves;
+        expect([saves.length, saves.every((s) => s.size === 300 * 1024)]).toEqual([60, true]);
+        expect(others.filter((path) => savesOf(one.history, path).saves.length === 1)).toHaveLength(
+            60
+        );
+    });
+
+    it('stamps a folder by every entry it holds, past five thousand', { tags: ['slow'] }, () => {
+        const one = fixture();
+        const folder = join(one.root.dir, 'many');
+        mkdirSync(folder);
+        for (let at = 0; at < 5100; at += 1) writeFileSync(join(folder, `f${String(at)}`), 'a');
+        const before = stampOf(folder);
+        writeFileSync(join(folder, 'f999'), 'a much longer text');
+        expect(stampOf(folder)?.size).toBe((before?.size ?? 0) + 'a much longer text'.length - 1);
     });
 });
 

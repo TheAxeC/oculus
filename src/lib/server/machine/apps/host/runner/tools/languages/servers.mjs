@@ -4,7 +4,7 @@
 // `serverOptions`, the `initializationOptions`, `synchronize.configurationSection` and the
 // `outputChannelName`.
 //
-// oculus decides when a server runs: the first document of a selected language under a folder of
+// Oculus decides when a server runs: the first document of a selected language under a folder of
 // the app's scope starts one server for that folder, through the request `oculus/languages/start`.
 // The runner then makes the server (a child process of `serverOptions` as an executable, or what a
 // function answers), opens a `languageServer` stream and bridges the two. The bridge sits between
@@ -27,13 +27,13 @@ export const State = Object.freeze({ Stopped: 1, Running: 2, Starting: 3 });
 const KILL_MS = 2000;
 
 /**
- * The milliseconds `client.stop()` waits for oculus to end the server (it asks `shutdown` and
+ * The milliseconds `client.stop()` waits for Oculus to end the server (it asks `shutdown` and
  * `exit`, SIGTERM two seconds after and SIGKILL five seconds after `exit`) before it closes the
  * streams itself.
  */
 const STOP_MS = 7000;
 
-/** The ids of the requests the app sends with `client.sendRequest`, apart from oculus's. */
+/** The ids of the requests the app sends with `client.sendRequest`, apart from Oculus's. */
 const APP_ID = 'app-';
 
 /**
@@ -294,7 +294,7 @@ export function createServerClient(link) {
         setState(State.Running);
     }
 
-    /** The request of oculus to start the server for a folder. */
+    /** The request of Oculus to start the server for a folder. */
     async function start(params) {
         if (registered === null) throw new Error('missing');
         setState(State.Starting);
@@ -338,7 +338,7 @@ export function createServerClient(link) {
         },
         onDidChangeState: stateEvents.event,
         outputChannelName: options.outputChannelName ?? id,
-        /** Register the server with oculus; the server itself starts with the first document. */
+        /** Register the server with Oculus; the server itself starts with the first document. */
         async start() {
             if (registered !== null) return registered;
             registered = connection.sendRequest('oculus/languages/register', {

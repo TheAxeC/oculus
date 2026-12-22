@@ -12,9 +12,9 @@
     // holds the whole one.
     //
     // Under a call whose result is known stands its result row: how many lines it answered, or that
-    // it failed, in red, closed at first. A press opens it on the text in the code font, cut where
-    // a said turn is cut with the same mark; the tab keeps which rows stand open (`results`,
-    // tab-session.svelte.ts), so they outlive a draw of this row.
+    // it failed, in red, closed at first. A press opens it on its whole text in the code font; the
+    // tab keeps which rows stand open (`results`, tab-session.svelte.ts), so they outlive a draw of
+    // this row.
 
     import Glyph from '$lib/ui/display/Glyph.svelte';
     import RowButton from '$lib/ui/controls/RowButton.svelte';
@@ -111,9 +111,6 @@
             </div>
             {#if opened}
                 <pre class="out">{result.text}</pre>
-                {#if result.cut}
-                    <p class="cut">{t('sessions.turn_cut')}</p>
-                {/if}
             {/if}
         {/if}
     {/if}
@@ -208,12 +205,6 @@
 
     :global(body.wall) .out {
         background: transparent;
-    }
-
-    .cut {
-        margin: 2px 0 0 calc(var(--fs-md) * 2);
-        font-size: var(--fs-sm);
-        color: var(--muted-txt, var(--muted));
     }
 
     /* A long summary is what gives: the outcome keeps its whole words at the row's right, a failed

@@ -12,7 +12,7 @@
 // action `cancel` (behind the token, with no confirm) aborts the write in flight on the root it
 // names. The action `refresh` (behind the token, with no confirm) runs no git: it reads the root's
 // state again and publishes it, as the end of every write does, so a count the page draws catches
-// up with a change made outside oculus before the watcher sees it. A write that ended without a
+// up with a change made outside Oculus before the watcher sees it. A write that ended without a
 // reason of git's own is worded from the `server.git` group of the catalog (`failureLine` of
 // server/core/git/failure.ts).
 //

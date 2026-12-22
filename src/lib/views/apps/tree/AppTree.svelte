@@ -8,7 +8,7 @@
 <script lang="ts">
     // Layer 3, view. One tree view of an app, as its manifest declares it under
     // `contributes.views`. The rows are the host's: the app's program answers `getChildren` and
-    // `getTreeItem` for the elements it keeps, oculus holds a handle for each
+    // `getTreeItem` for the elements it keeps, Oculus holds a handle for each
     // (state/system/apps/shell/show/tree-feed.svelte.ts) and draws them with the tree of ui/tree
     // and its virtual rows, so the keys of every tree work here. A press selects a row, runs its
     // command and opens or closes it; a right-click opens the `view/item/context` entries whose

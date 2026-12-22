@@ -15,7 +15,6 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve } from 'node:path';
 import trashLibrary from 'trash';
 import { parse } from 'yaml';
-import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from '../../../../../../data/file-ops.ts';
 import {
     appendToSlide,
     deleteSlide,
@@ -428,21 +427,9 @@ export function image(
     if (!IMAGES.includes(extensionOf(name))) {
         return refusal(open, words(open.into.config.text, 'server.deck_edit.image_type', name));
     }
-    if (data.length > Math.ceil((MAX_UPLOAD_BYTES * 4) / 3) + 4) {
-        return refusal(
-            open,
-            words(open.into.config.text, 'server.deck_edit.image_large', name, MAX_UPLOAD_MB)
-        );
-    }
     const bytes = Buffer.from(data, 'base64');
     if (bytes.length === 0)
         return refusal(open, words(open.into.config.text, 'server.deck_edit.image_empty', name));
-    if (bytes.length > MAX_UPLOAD_BYTES) {
-        return refusal(
-            open,
-            words(open.into.config.text, 'server.deck_edit.image_large', name, MAX_UPLOAD_MB)
-        );
-    }
     const held = placed(open, request.slide, request.base);
     if (failed(held)) return held;
     const folder = dirname(held.file);

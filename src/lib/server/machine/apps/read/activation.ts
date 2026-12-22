@@ -62,7 +62,7 @@ export const TASKS_COMMAND = 'workbench.action.tasks.runTask';
 /**
  * Whether an event raised by a trigger is one the app's manifest makes by declaring a command, a
  * view, a debugger or a task type: VS Code starts an extension for a contributed command or view
- * whatever its activation events list, and oculus starts the host of an app that declares a
+ * whatever its activation events list, and Oculus starts the host of an app that declares a
  * debugger when a debug session starts and the host of an app that declares a task type when tasks
  * are listed or run.
  */

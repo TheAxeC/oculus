@@ -59,7 +59,7 @@ type Options = {
     showPalette: (key: PaletteKey) => void;
     /**
      * Open one listed document by the id of its tab (a hub document's path, or the engine id of a
-     * document of oculus's own folder), in the page named, as the catalogue does.
+     * document of Oculus's own folder), in the page named, as the catalogue does.
      */
     openDoc: (id: string, page: string | undefined) => void;
     /** New: the composer in the Terminal tab of the page named, the terminals store's rule. */
@@ -84,7 +84,7 @@ type Options = {
     /** Whether the source tab on screen is a file that takes breakpoints. */
     breakpointFileOnScreen: () => boolean;
     /**
-     * Offer a press to the apps' keybindings once oculus's own keys have passed on it: whether
+     * Offer a press to the apps' keybindings once Oculus's own keys have passed on it: whether
      * a text field or an editor holds the keyboard, and whether the source editor does. True when
      * an app's binding took the press.
      */
@@ -395,11 +395,18 @@ export function createWorkbenchKeys(options: Options): WorkbenchKeys {
             .filter((card) => card.id !== '');
     }
 
+    /**
+     * Put the cursor on a card and scroll it into view: smoothly, but at once in a box that draws
+     * only what is in view (`data-windowed`), whose cards are drawn as they come into it, which
+     * would end a smooth scroll short of the card (key-dom.ts `scrollRegion`).
+     */
     function selectCard(pane: HTMLElement, index: number): boolean {
         const visible = cards(pane);
         if (index < 0 || index >= visible.length) return false;
-        writeCursor(pane, visible[index].id);
-        visible[index].element.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const { id, element } = visible[index];
+        writeCursor(pane, id);
+        const behavior = element.closest('[data-windowed]') === null ? 'smooth' : 'instant';
+        element.scrollIntoView({ block: 'center', behavior });
         return true;
     }
 

@@ -25,10 +25,10 @@ import { toEdit, type RecordsEdit } from '../../../src/lib/state/forms/record-va
 import { createSettled } from '../../../src/lib/state/forms/settled.svelte.ts';
 import { it, scratchDir, test } from '../../fixtures/scratch.ts';
 
-/** The career file's default path, from oculus's own table of default paths. */
+/** The career file's default path, from Oculus's own table of default paths. */
 const CAREER_FILE = engineDefaults().career ?? '';
 
-/** The catalog the findings are worded from: the one oculus ships, read as the server reads it. */
+/** The catalog the findings are worded from: the one Oculus ships, read as the server reads it. */
 const CATALOG = textCatalog(loadConfig(engineDir()).config);
 
 const CAREER = `title: Career strategy

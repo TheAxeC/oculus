@@ -2,13 +2,13 @@
 //
 // A file is one of two kinds. Most hold a list of like records under `entries:` (the data registry
 // under `datasets:`), and the `schema:` block describes one record. The career file and the files
-// of oculus's own schema folder hold a fixed set of top-level sections instead, and their `schema:`
+// of Oculus's own schema folder hold a fixed set of top-level sections instead, and their `schema:`
 // block (or `<name>_schema:` key) describes those sections. Both kinds may hold `title:`, `meta:`
 // and the `schema:` block itself, which is checked against the field vocabulary, and a file of
 // records its `folder:`, the entries that are each to have a folder of their own; any other key
 // beside the records is a key the schema does not declare.
 //
-// Three fields are written into the entries of a collection by oculus itself and are declared by
+// Three fields are written into the entries of a collection by Oculus itself and are declared by
 // no file: `snooze` (a day, or a flag), `subtasks` (a list of lines) and `followup` (a list of
 // notes, held to that list by schema/record.ts). They are added to the record of every collection
 // file with a help line from the text catalog.
@@ -76,7 +76,7 @@ export function entriesSchema(record: JsonSchema, list: string): JsonSchema {
     };
 }
 
-/** The fields oculus writes into the entries of a collection file, with their help lines. */
+/** The fields Oculus writes into the entries of a collection file, with their help lines. */
 export function writtenFields(catalog: TextCatalog): SchemaField[] {
     return [
         { field: 'snooze', type: 'raw', help: findingText(catalog, 'findings.schema.snooze_help') },
@@ -98,7 +98,7 @@ export type FileSchemaOptions = {
     kind: FileKind;
     /** The key the records are listed under, for the `entries` kind. */
     list: string;
-    /** The fields oculus writes into each record, none for a file that is not a collection. */
+    /** The fields Oculus writes into each record, none for a file that is not a collection. */
     written: SchemaField[];
     /** Whether the file carries the `schema:` block it is described by. */
     own: boolean;

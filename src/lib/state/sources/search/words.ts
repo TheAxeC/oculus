@@ -34,14 +34,17 @@ export function countLine(hits: number, files: number, ms: number, replacing: bo
     return replacing ? t('search.count_replacing', ...said) : t('search.count', ...said);
 }
 
+/** The count line while a run is still reading: the hits and files found so far. */
+export function runningLine(hits: number, files: number): string {
+    return t('search.count_running', plural('search.hits', hits, hits), filesWords(files));
+}
+
 /** The question asked before Replace All. */
-export function replaceQuestion(count: ReplaceCount, capped: number | null): string {
+export function replaceQuestion(count: ReplaceCount): string {
     const [hits, files] = [occurrenceWords(count.hits), filesWords(count.files)];
-    const said =
-        count.text === ''
-            ? t('search.replace_ask_empty', hits, files)
-            : t('search.replace_ask', hits, files, count.text);
-    return capped === null ? said : `${said} ${t('search.replace_ask_capped', String(capped))}`;
+    return count.text === ''
+        ? t('search.replace_ask_empty', hits, files)
+        : t('search.replace_ask', hits, files, count.text);
 }
 
 /** What a replace that landed says it did. */

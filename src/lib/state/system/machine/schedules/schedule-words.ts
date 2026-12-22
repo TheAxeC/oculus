@@ -3,7 +3,7 @@
 // the names its sentence is about, so no English of the server reaches the reader. A word of the
 // terminal route (`command-unknown`, `no-file`, `bad-repo` and the others a chain or a start is
 // refused with) is said by state/shared/answers/terminal-words.ts, and a word of neither is said as
-// a failure for a reason this version of oculus does not name.
+// a failure for a reason this version of Oculus does not name.
 //
 // The labels an update task goes by are here too, since the tray, its dialog, the Focus board's
 // refresh lines and the notices all name a task of a hub by the same words: the `label` of the
@@ -87,8 +87,6 @@ function problemSentence(word: ScheduleWord, names: readonly string[]): string {
             return catalogText('app.schedules.problem_folder_not_served', first);
         case 'prompt-empty':
             return catalogText('app.schedules.problem_prompt_empty');
-        case 'prompt-too-long':
-            return catalogText('app.schedules.problem_prompt_too_long', first);
         case 'prompt-control':
             return catalogText('app.schedules.problem_prompt_control');
         case 'hub-wrong':

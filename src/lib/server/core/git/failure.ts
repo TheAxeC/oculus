@@ -1,5 +1,5 @@
 // Layer 2, server. The sentence of a git or gh command that ended with no reason of git's own:
-// Cancel, the time limit, the output limit, a signal, a commit with no author identity, or an exit
+// Cancel, the time limit, a signal, a commit with no author identity, or an exit
 // status with nothing written (the codes of parse.ts's `classifyFailure`). It is worded from the
 // `server.git` group of the text catalog, so the write routes (server/git/git-routes.ts) and the
 // read path (run.ts's `reasonOf`) say a failure in one set of words. It sits beside run.ts, below
@@ -25,9 +25,6 @@ function sentenceOf(failure: CommandFailure, catalog: Record<string, string>): s
     if (failure.code === 'timed-out') {
         const seconds = Number(failure.detail);
         return pluralWords(catalog, 'server.git.timed_out', seconds, program, failure.detail);
-    }
-    if (failure.code === 'too-much-output') {
-        return words(catalog, 'server.git.too_much_output', program, failure.detail);
     }
     if (failure.code === 'no-identity') return words(catalog, 'server.git.no_identity');
     if (failure.code === 'signal') {

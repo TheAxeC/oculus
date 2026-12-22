@@ -10,9 +10,17 @@
     // says to assistive technology are the menu's. A waiting opener is drawn disabled and is
     // handed none of the trigger's handlers, so no press or key opens the list, while it keeps
     // its place in the focus order, as ToolButton.svelte's waiting button does.
+    //
+    // A status item's words are one text, or texts and glyphs in their order (menu-items.ts,
+    // `MenuWords`, drawn by GlyphWords.svelte), so a count is drawn after the glyph that names it.
+    // An opener in the warning tone is drawn as ToolButton.svelte draws its warning status item,
+    // the colour and the weight the bar sets (`--status-warning`, `--status-warning-weight`) or
+    // the amber where it sets none, in every look.
 
     import Glyph from '../../display/Glyph.svelte';
+    import type { MenuWords } from '../menu-items';
     import Tooltip from '../Tooltip.svelte';
+    import GlyphWords from './GlyphWords.svelte';
 
     type Props = {
         /** The button's own words, and its tooltip. */
@@ -38,8 +46,10 @@
          * and the tooltip over it saying `title`.
          */
         status?: boolean;
-        /** The status item's own few words, drawn in place of the label. */
-        words?: string;
+        /** The status item's own few words, drawn in place of the label, texts and glyphs. */
+        words?: MenuWords;
+        /** Drawn in the warning tone, for an opener that stands for something needing attention. */
+        warning?: boolean;
         /** The status item's tooltip, when it says more than the label. */
         title?: string;
         stop?: string;
@@ -66,6 +76,7 @@
         rail = false,
         status = false,
         words = '',
+        warning = false,
         title,
         stop,
         primary = false,
@@ -100,6 +111,7 @@
         class:status
         class:primary
         class:waiting
+        class:warning
         bind:this={button}
         aria-label={label}
         aria-disabled={waiting ? 'true' : undefined}
@@ -110,7 +122,7 @@
             <Glyph name={glyph} {turning} />
         {/if}
         {#if status}
-            <span class="label">{words}</span>
+            <span class="label"><GlyphWords {words} /></span>
         {:else if !compact && !rail}
             <span class="label">{label}</span>
         {/if}
@@ -290,6 +302,13 @@
 
     .opener.status {
         --glyph-size: var(--status-icon);
+    }
+
+    /* The warning tone, as the status ToolButton draws it: the bar's warning colour and weight
+       where it sets them, the amber otherwise. */
+    .opener.warning {
+        color: var(--status-warning, var(--c-amber-txt));
+        font-weight: var(--status-warning-weight, normal);
     }
 
     :global(body.rice) .opener.status :global(.glyph:not(:has(svg))) {

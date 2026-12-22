@@ -1,6 +1,6 @@
 // Layer 4, test helper. The fixture rows the reader's tests read: `rows.yml` beside this file,
 // parsed as a hub's `.oculus/config.yml` is, and read by the readers of the four keys
-// (data/sources/config/settings/rows/read.ts), so a test reads each row as oculus does.
+// (data/sources/config/settings/rows/read.ts), so a test reads each row as Oculus does.
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

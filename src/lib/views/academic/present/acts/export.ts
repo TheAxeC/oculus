@@ -24,10 +24,8 @@
 // of a root (the deck's own `name`).
 
 import {
-    MAX_UPLOAD_MB,
     exportName,
     parseMessage,
-    pdfFits,
     presentName,
     printAddress,
     type Deck,
@@ -63,16 +61,6 @@ function pdfName(deck: Deck, ref: DeckRef): string {
     return `${deck.name === '' ? ref.root : deck.name}.pdf`;
 }
 
-/** The base64 text of bytes, in chunks the string builder takes. */
-function base64(bytes: Uint8Array): string {
-    const chunk = 0x8000;
-    let text = '';
-    for (let at = 0; at < bytes.length; at += chunk) {
-        text += String.fromCharCode(...bytes.subarray(at, at + chunk));
-    }
-    return btoa(text);
-}
-
 /** What a refused write says. */
 function outcomeLine(outcome: Outcome): string {
     if (outcome.ok) return '';
@@ -82,7 +70,7 @@ function outcomeLine(outcome: Outcome): string {
 }
 
 /** Write the PDF beside the deck, asking before it replaces a file of the same name. */
-async function put(deps: ExportDeps, name: string, data: string, replace: boolean): Promise<void> {
+async function put(deps: ExportDeps, name: string, data: Blob, replace: boolean): Promise<void> {
     const outcome = await deps.upload(
         { root: deps.ref.root, path: deps.ref.path },
         name,
@@ -244,9 +232,5 @@ export async function exportPdf(deps: ExportDeps): Promise<void> {
         );
         return;
     }
-    if (!pdfFits(answer.bytes.length)) {
-        deps.say(t('present.export_too_large', String(MAX_UPLOAD_MB)));
-        return;
-    }
-    await put(deps, pdfName(deps.deck, deps.ref), base64(answer.bytes), false);
+    await put(deps, pdfName(deps.deck, deps.ref), new Blob([answer.bytes.slice()]), false);
 }

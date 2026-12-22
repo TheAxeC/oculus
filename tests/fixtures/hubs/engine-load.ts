@@ -1,4 +1,4 @@
-// Layer 4, test helper. The two loads of oculus's configuration that every write target of the
+// Layer 4, test helper. The two loads of Oculus's configuration that every write target of the
 // tests is made over: the engine's folder under no hub's settings, and under the demo hub's.
 //
 // Neither changes while a test file runs: no test writes the engine's config folder (a case that

@@ -1,4 +1,4 @@
-// Layer 4, tool. The oculus server utils/shots/shots.mjs takes the screenshots of: a free port, the
+// Layer 4, tool. The Oculus server utils/shots/shots.mjs takes the screenshots of: a free port, the
 // server started on it from the repository root, the wait until it answers, and its end.
 //
 // The port is one the system hands out for port 0 on the server's own address, which no running
@@ -8,7 +8,7 @@
 //
 // The server is `node src/server.ts --default-port <port>`: the scratch HOME holds no hub with a
 // `.oculus/local.yml`, so that port is the one it takes. It is ready when `GET /api/health` answers
-// as an oculus (src/desktop/server/health.ts `oculusAnswers`, the check the desktop host makes),
+// as an Oculus (src/desktop/server/health.ts `oculusAnswers`, the check the desktop host makes),
 // asked again a quarter second after each miss until the server exits or the limit passes. Its
 // standard output and error are kept, to be printed when the command stops.
 
@@ -57,7 +57,7 @@ function ended(child) {
 
 /**
  * Start the server on `port`. The answer is in hand at once, so the caller can end the server
- * whatever happens next; its `ready` settles once the server answers as an oculus, and is refused
+ * whatever happens next; its `ready` settles once the server answers as an Oculus, and is refused
  * with the server's output when the server exits first or does not answer within the limit.
  *
  * @param {string} root the repository root

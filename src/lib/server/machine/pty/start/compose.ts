@@ -3,7 +3,7 @@
 // `settings: { agents: }` laid over it) and the picks, the account's folder as the agent's
 // environment, and the prompt as the vector's last word. GET /api/agents answers the same catalog
 // to the page with the accounts local.yml names, so the pickers offer what a start accepts and
-// nothing else, and with the refusals of oculus's own file by line.
+// nothing else, and with the refusals of Oculus's own file by line.
 //
 // The vector goes to tmux as separate words and tmux runs it directly, so the prompt is one
 // argument and no shell ever reads it: `$(...)`, quotes and semicolons reach the agent as the
@@ -42,7 +42,6 @@ import {
     readAgents,
     withCacheModels
 } from '../../../../data/sources/config/catalog/agents.ts';
-import { PROMPT_MAX } from '../../../../data/helpers/run/schedules.ts';
 import { configDir, type LocalConfig } from '../../../../data/sources/config.ts';
 import {
     confirmValues,
@@ -72,9 +71,6 @@ export const ACCOUNT_ENV: Record<AgentId, string> = {
 export function defaultAccountDir(agent: AgentId): string {
     return join(homedir(), agent === 'claude' ? '.claude' : '.codex');
 }
-
-/** The most images one Codex start attaches. */
-export const IMAGES_MAX = 16;
 
 /** The agents' accounts local.yml names, the two tools' own folders when it names none. */
 export function agentAccounts(local: LocalConfig): AgentAccount[] {
@@ -178,7 +174,6 @@ export function compose(
     programs: AgentPrograms
 ): Composed {
     const prompt = request.prompt;
-    if (prompt.length > PROMPT_MAX) throw new Error(`prompt must be at most ${PROMPT_MAX} chars`);
     // eslint-disable-next-line no-control-regex
     if (/[\u0000-\u0008\u000b-\u001f\u007f]/.test(prompt)) {
         throw new Error('prompt must not hold control characters');
@@ -200,7 +195,6 @@ export function compose(
     const argv: string[] = [...prefix, programs[agent], ...flags];
     const images = request.images;
     if (images.length > 0 && agent !== 'codex') throw new Error('images are attached for codex');
-    if (images.length > IMAGES_MAX) throw new Error(`at most ${IMAGES_MAX} images`);
     for (const image of images) {
         if (!isAbsolute(image) || !below(image, request.cwd)) {
             throw new Error(`image must be a file inside the workspace: ${image}`);
@@ -270,7 +264,7 @@ const NO_STORE = { 'cache-control': 'no-store' };
 
 /**
  * GET /api/agents: the composer's choices out of the merged config's `agents` value, per account
- * for a picker that reads the account's cache, with the accounts and what oculus's own catalog file
+ * for a picker that reads the account's cache, with the accounts and what Oculus's own catalog file
  * was refused, by line. A read, so same-origin only. `account` names the Codex account whose cache
  * the model picker is read from.
  */

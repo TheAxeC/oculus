@@ -17,13 +17,13 @@ import type { DeckProject } from '../../../src/lib/data/sources/deck/kinds.ts';
 import type { DeckSlide } from '../../../src/lib/data/model/index.ts';
 import { it, plantScratch } from '../../fixtures/scratch.ts';
 
-/** oculus's own merged config, read as the server reads it. */
+/** Oculus's own merged config, read as the server reads it. */
 const VOCAB = loadConfig(engineDir()).config;
 
-/** The catalog the findings are worded from: the one oculus ships. */
+/** The catalog the findings are worded from: the one Oculus ships. */
 const CATALOG = textCatalog(VOCAB);
 
-/** The folder a project keeps its deck in, oculus's `deck_dir`. */
+/** The folder a project keeps its deck in, Oculus's `deck_dir`. */
 const DECK = hubLayout(VOCAB, []).deckDir;
 
 /** One project of a hub, its deck at `<folder>/present`. */
@@ -691,7 +691,7 @@ function pub(year?: number, title = 'Paper'): Partial<DeckProject> {
 /** A project at `stage` titled `title`. */
 const at = (stage: string, title: string): Partial<DeckProject> => ({ stage, title });
 
-/** oculus's rows of `categories:` as its file writes them, the row `released` taken out. */
+/** Oculus's rows of `categories:` as its file writes them, the row `released` taken out. */
 const NO_RELEASED = (VOCAB.categories as { key: string }[]).filter((row) => row.key !== 'released');
 
 describe('the order of the decks a group discovers', () => {
@@ -704,7 +704,7 @@ describe('the order of the decks a group discovers', () => {
         titles?: Record<string, string>;
         /** The group's keys beside its find and its discover, as a flow map writes them. */
         group?: string;
-        /** The vocabulary's `deck_order` and its `categories`, oculus's when none. */
+        /** The vocabulary's `deck_order` and its `categories`, Oculus's when none. */
         keys?: string[];
         categories?: unknown[];
         keep?: string[];

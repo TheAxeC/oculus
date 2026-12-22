@@ -6,7 +6,7 @@
 // writes none gets no category finding. A hub's `deck_order`, the primary's and another's alike, is
 // a list of keys of that hub's merged `categories:`: a key no row holds is a finding naming the
 // hub's file and is not read, and a list of the wrong kind or naming a key twice is a finding and
-// oculus's list stands. Findings are compared whole, in order.
+// Oculus's list stands. Findings are compared whole, in order.
 // @module-tag slow: its slowest case takes 585 ms in a run of its own, and its cases time out under
 // the load of a full run.
 
@@ -229,7 +229,7 @@ function rowsFile(...rows: string[]): string {
     return ['categories:', ...rows.map((row) => `  - ${row}`), ''].join('\n');
 }
 
-/** The stage word `drafting` a hub adds to oculus's stages. */
+/** The stage word `drafting` a hub adds to Oculus's stages. */
 const DRAFTING = ['stages:', "  drafting: { label: Drafting, color: '#16a34a' }"].join('\n');
 
 describe('the category rows of a hub that is not the primary', () => {
@@ -304,10 +304,10 @@ describe('the category rows of a hub that is not the primary', () => {
     });
 });
 
-/** oculus's own deck order, which a hub's list of the wrong kind leaves standing. */
+/** Oculus's own deck order, which a hub's list of the wrong kind leaves standing. */
 const SHIPPED_ORDER = SHIPPED.deck_order;
 
-/** The finding that oculus's deck order stands for a value of the wrong kind. */
+/** The finding that Oculus's deck order stands for a value of the wrong kind. */
 const notAList = () => ['deck_order', 'deck_order must be a list'];
 
 describe('the deck_order of the primary hub and of a hub that is not the primary', () => {

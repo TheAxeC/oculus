@@ -1,17 +1,16 @@
 <script lang="ts">
     // Layer 3, focus view partial. Command-center groups and their actions live here because visual
     // grouping changes independently of ticker calculation and writes. The groups are, in this
-    // order, Overdue, Needs attention (what is kept empty), To fix (work the audit found), At a
-    // glance (information), Deadlines & dates, Refresh live data and Snoozed, each drawn only when
-    // it has a line: the dates the records hold, the lines of the views and the feeds, and the
-    // audit's findings, the follow-ups and the subtasks being the tasks section's. The groups and
-    // the box they stand in, with its red left edge, are drawn by
+    // order, Overdue, Needs attention (what is kept empty), At a glance (information), Deadlines &
+    // dates, Refresh live data and Snoozed, each drawn only when it has a line: the dates the
+    // records hold, the lines of the views and the feeds, the follow-ups and the subtasks being the
+    // tasks section's. The groups and the box they stand in, with its red left edge, are drawn by
     // ui/display/ticker/TickerGroup.svelte, so their look is written there once; this file keeps
     // the fold control of the lines of Needs attention and At a glance that fold, the chevron after
-    // its words (ui/controls/heads/FoldControl.svelte). The rows of Needs attention, To fix and At
-    // a glance are handed in already ordered (CommandCenter.svelte). The heading row ends with how
-    // many rows the Focus filter hides, when it hides any, one button per usage account with a
-    // window read, and the live HPC pill, the usage buttons drawn as the pill is.
+    // its words (ui/controls/heads/FoldControl.svelte). The rows of Needs attention and At a glance
+    // are handed in already ordered (CommandCenter.svelte). The heading row ends with how many rows
+    // the Focus filter hides, when it hides any, one button per usage account with a window read,
+    // and the live HPC pill, the usage buttons drawn as the pill is.
 
     import TickerGroup, { box } from '$lib/ui/display/ticker/TickerGroup.svelte';
     import { rowWords, type TickerRow } from '$lib/ui/display/ticker/ticker-rows';
@@ -43,9 +42,8 @@
         ontoggle: () => void;
         /** How many rows the Focus filter hides, said on the heading row when any. */
         hidden: number;
-        /** The rows of Needs attention, To fix and At a glance, each in its list's order. */
+        /** The rows of Needs attention and At a glance, each in its list's order. */
         attentionRows: TickerRow[];
-        fixRows: TickerRow[];
         glanceRows: TickerRow[];
         /** The press of the fold control of a line of Needs attention or At a glance. */
         onfold: (id: string) => void;
@@ -64,7 +62,6 @@
         ontoggle,
         hidden,
         attentionRows,
-        fixRows,
         glanceRows,
         onfold,
         usageRow,
@@ -86,7 +83,6 @@
                 categories: view.categories,
                 snoozed: view.snoozed,
                 attention: attentionRows,
-                fix: fixRows,
                 glance: glanceRows,
                 refresh: refreshRows
             })
@@ -168,13 +164,6 @@
             t('focus.command.grp_attention_glyph'),
             'attention',
             attentionRows
-        )}
-        <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-        {@render listed(
-            t('focus.command.grp_fix_label'),
-            t('focus.command.grp_fix_glyph'),
-            'fix',
-            fixRows
         )}
         <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
         {@render listed(

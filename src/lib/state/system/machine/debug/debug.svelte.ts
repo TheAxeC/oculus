@@ -24,7 +24,7 @@
 // in `launch.yml` runs the debugger whose `languages` holds the file's language, with the first of
 // its `initialConfigurations` or else the first configuration its providers give. Add
 // Configuration lists the snippets, the `initialConfigurations` and the provided configurations of
-// the acting debuggers beside oculus's own and writes the chosen one into `launch.yml`; a
+// the acting debuggers beside Oculus's own and writes the chosen one into `launch.yml`; a
 // configuration the file holds is edited in a form of its fields and deleted (launch-form.ts).
 //
 // A question the reader must answer (the launch's approval, the stop's confirmation, the failed
@@ -666,7 +666,7 @@ export function createDebug(deps: DebugDeps) {
 
     // ---- Add Configuration ---------------------------------------------------------------
 
-    /** Offer the configurations to add; a repository with no acting debugger adds oculus's own. */
+    /** Offer the configurations to add; a repository with no acting debugger adds Oculus's own. */
     async function startAdding(path: string): Promise<void> {
         const choices = await configurationChoices(deps, path);
         if (choices.length === 1) {
@@ -817,7 +817,7 @@ export function createDebug(deps: DebugDeps) {
         takes,
         takesLanguage,
         capabilities,
-        /** Whether the controls follow oculus's own adapter, which has Finish Frame. */
+        /** Whether the controls follow Oculus's own adapter, which has Finish Frame. */
         ownAdapter: () => adapter.adapterType() === RITE_TYPE,
         capsOfFile: adapter.capsOfFile,
         pause: adapter.pause,

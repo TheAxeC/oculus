@@ -1,22 +1,22 @@
 // Layer 1, data, pure. How a list of records or a map family a workspace file's `settings:` sets is
-// laid over oculus's value of it, entry by entry, so a workspace changes one rail button or one
+// laid over Oculus's value of it, entry by entry, so a workspace changes one rail button or one
 // arrangement without copying the rest. The six catalogs a workspace sets, and a hub's vocabulary,
-// are not merged here but in oculus's place (in-place.ts), since oculus's order is the order they
+// are not merged here but in Oculus's place (in-place.ts), since Oculus's order is the order they
 // are drawn in.
 //
 // A list of records whose option names a field under `key:` (the rail by `page`, the themes by
-// `name`) is merged by that field: each workspace entry replaces oculus's entry of the same key, or
-// is added when oculus has none, and the merged list holds the workspace's entries in its order,
-// then oculus's other entries in oculus's order, so the order the reader saw is the order kept. An
-// entry `{ <key field>: x, removed: true }` takes oculus's entry `x` out and is not itself in the
+// `name`) is merged by that field: each workspace entry replaces Oculus's entry of the same key, or
+// is added when Oculus has none, and the merged list holds the workspace's entries in its order,
+// then Oculus's other entries in Oculus's order, so the order the reader saw is the order kept. An
+// entry `{ <key field>: x, removed: true }` takes Oculus's entry `x` out and is not itself in the
 // list. A map family (a map whose keys are names the data chooses) is merged by its keys the same
-// way, and `x: null` takes oculus's key `x` out.
+// way, and `x: null` takes Oculus's key `x` out.
 //
-// An entry that cannot be applied is a problem, and oculus's entry then stands: `removed` holding
-// anything but true, `removed: true` or `x: null` naming an entry oculus does not hold, and two
+// An entry that cannot be applied is a problem, and Oculus's entry then stands: `removed` holding
+// anything but true, `removed: true` or `x: null` naming an entry Oculus does not hold, and two
 // workspace entries naming one key (none of the two is applied). A workspace entry with no key to
 // tell it by (not a map, or its key field not a text) is added as it is, and the reader of the list
-// says what is wrong with it, as it does for a row of oculus's own file.
+// says what is wrong with it, as it does for a row of Oculus's own file.
 
 import { isMap } from '../../../helpers/guards.ts';
 
@@ -53,8 +53,8 @@ function repeatedKeys(rows: readonly unknown[], field: string): Set<string> {
 }
 
 /**
- * A workspace list of records laid over oculus's list by the key field: the workspace's entries in
- * its order, then oculus's entries it neither replaced nor took out, in oculus's order.
+ * A workspace list of records laid over Oculus's list by the key field: the workspace's entries in
+ * its order, then Oculus's entries it neither replaced nor took out, in Oculus's order.
  */
 export function mergeRecords(
     oculus: readonly unknown[],
@@ -94,8 +94,8 @@ export function mergeRecords(
 }
 
 /**
- * A workspace map laid over oculus's map family by its keys: the workspace's keys in its order,
- * then oculus's keys it neither replaced nor took out with a null, in oculus's order.
+ * A workspace map laid over Oculus's map family by its keys: the workspace's keys in its order,
+ * then Oculus's keys it neither replaced nor took out with a null, in Oculus's order.
  */
 export function mergeFamily(
     oculus: Readonly<Record<string, unknown>>,
@@ -118,8 +118,8 @@ export function mergeFamily(
 
 /**
  * What a workspace file holds for a keyed list the reader sees as `seen`: every entry of it in its
- * order, then `{ <field>: x, removed: true }` for each of oculus's entries `x` it does not hold, so
- * mergeRecords over oculus's list gives `seen` back.
+ * order, then `{ <field>: x, removed: true }` for each of Oculus's entries `x` it does not hold, so
+ * mergeRecords over Oculus's list gives `seen` back.
  */
 export function recordsOverride(
     oculus: readonly unknown[],
@@ -136,7 +136,7 @@ export function recordsOverride(
 
 /**
  * What a workspace file holds for a map family the reader sees as `seen`: every key of it in its
- * order, then `x: null` for each of oculus's keys it does not hold, so mergeFamily over oculus's
+ * order, then `x: null` for each of Oculus's keys it does not hold, so mergeFamily over Oculus's
  * map gives `seen` back.
  */
 export function familyOverride(

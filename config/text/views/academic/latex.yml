@@ -103,7 +103,7 @@ text:
         outline_empty: The file holds no sections.
         outline_failed: 'the outline was not read: {0}'
         outline_partial: 'not fully read: {0}'
-        outline_unread: 'not read, over 2 MB or unreadable: {0}'
+        outline_unread: 'not read, unreadable: {0}'
         pdf_at: 'PDF {0}'
         pick_cite: Citation
         pick_cite_placeholder: Pick a citation key to insert

@@ -16,6 +16,11 @@
     // it again. A pointer that arrives with a button held is a drag passing over it, which opens no
     // words, as no hover opens during a drag in VS Code.
     //
+    // Words taller than the window has room for scroll in the bubble (ui/menu/tip/TipWords.svelte),
+    // by the wheel while the pointer is on it and by Page Up and Page Down while the control has
+    // the focus. Such a bubble stays open while the pointer is on it or on its way to it; every
+    // other closes as the pointer leaves the control.
+    //
     // bits-ui's part is built on the first pointer event over the wrapper that its trigger answers,
     // or when the words are first opened from here (the keyboard's focus, a rest on `over`), and is
     // kept from then on; the wrapper is the same element before and after, its trigger handed in by
@@ -38,11 +43,14 @@
 
     import { Tooltip } from 'bits-ui';
     import { QUIET_FOCUS } from '$lib/ui/frame/quiet-focus';
-    import { DELAY, describedBy, describedControl } from '$lib/ui/menu/tooltip-rules';
+    import { DELAY, describedBy, describedControl } from '$lib/ui/menu/tip/tooltip-rules';
     import { useTipIds } from '$lib/ui/menu/tip-ids';
     import type { Snippet } from 'svelte';
+    import TipWords from './tip/TipWords.svelte';
     import TriggerProps from './trigger/TriggerProps.svelte';
     import { lazyTrigger } from './trigger/lazy-trigger.svelte';
+
+    type PointerHandler = (event: PointerEvent) => void;
 
     type Props = {
         /** The words, already translated by the caller. The empty string draws no bubble at all. */
@@ -109,6 +117,10 @@
     let box: HTMLElement | undefined = $state();
     let open = $state(false);
     let timer: ReturnType<typeof setTimeout> | null = null;
+    /** The words are taller than the bubble has room for, so the bubble scrolls. */
+    let scrolls = $state(false);
+    /** The box the words scroll in, while the bubble is drawn. */
+    let words: HTMLElement | undefined = $state();
 
     const side = $derived(
         placement === 'beside' ? 'right' : placement === 'above' ? 'top' : 'bottom'
@@ -117,12 +129,26 @@
     /**
      * The trigger's attributes as the wrapper takes them: a button's `type` means nothing on it,
      * its tab stop is `focusable`'s to say, and the description is the control's, not the
-     * wrapper's, which a presentational wrapper would lose its role for carrying.
+     * wrapper's, which a presentational wrapper would lose its role for carrying. A pointer
+     * arriving with a button held is a drag and starts no rest. One leaving is not told to bits-ui
+     * while the bubble scrolls, since bits-ui would close it before the pointer reaches it.
      */
     function wrapperOf(given: unknown): Record<string, unknown> {
         const props = given as Record<string, unknown>;
         const { type: _type, tabindex: _tabindex, 'aria-describedby': _described, ...rest } = props;
-        return rest;
+        const { onpointerenter, onpointerleave } = rest as Record<string, PointerHandler>;
+        return {
+            ...rest,
+            onpointerenter: (event: PointerEvent): void => {
+                if (event.buttons !== 0) return;
+                if (open) stop();
+                onpointerenter(event);
+            },
+            onpointerleave: (event: PointerEvent): void => {
+                if (!scrolls) onpointerleave(event);
+                else if (over === undefined) leaving();
+            }
+        };
     }
 
     /**
@@ -172,7 +198,20 @@
         open = false;
     }
 
-    /** A pointer arriving with a button held is a drag: the trigger's own rest is not started. */
+    /**
+     * The pointer leaving the control, or a bubble that scrolls. Such a bubble stays for as long as
+     * a rest takes, in which the pointer crosses to the bubble or back; any other closes at once.
+     */
+    function leaving(): void {
+        if (!scrolls) {
+            hide();
+            return;
+        }
+        stop();
+        timer = setTimeout(hide, DELAY);
+    }
+
+    /** A pointer moving with a button held is a drag: the trigger's own rest is not started. */
     function dragging(event: PointerEvent): void {
         if (event.buttons !== 0) event.preventDefault();
     }
@@ -222,10 +261,19 @@
     /**
      * Escape puts the bubble away and goes on to whatever else answers it: the bubble is closed
      * before the key reaches bits-ui's own Escape layer, which would otherwise take the key and
-     * keep it from the shell.
+     * keep it from the shell. Page Up and Page Down scroll a bubble whose words do not fit while
+     * its control, or the row it describes, has the focus.
      */
-    function escaped(event: KeyboardEvent): void {
+    function pressed(event: KeyboardEvent): void {
         if (event.key === 'Escape') hide();
+        if (event.key !== 'PageUp' && event.key !== 'PageDown') return;
+        if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+        const active = document.activeElement;
+        const held = [box, over, describes].some((one) => one?.contains(active) === true);
+        if (!scrolls || !held || words === undefined) return;
+        event.preventDefault();
+        event.stopPropagation();
+        words.scrollTop += event.key === 'PageDown' ? words.clientHeight : -words.clientHeight;
     }
 
     function later(event: PointerEvent): void {
@@ -242,11 +290,11 @@
         if (over === undefined || text === '') return;
         const source = over;
         source.addEventListener('pointerenter', later);
-        source.addEventListener('pointerleave', hide);
+        source.addEventListener('pointerleave', leaving);
         source.addEventListener('pointerdown', hide);
         return () => {
             source.removeEventListener('pointerenter', later);
-            source.removeEventListener('pointerleave', hide);
+            source.removeEventListener('pointerleave', leaving);
             source.removeEventListener('pointerdown', hide);
         };
     });
@@ -254,10 +302,10 @@
     $effect(() => {
         if (!open || typeof document === 'undefined') return;
         document.addEventListener('focusin', elsewhere);
-        document.addEventListener('keydown', escaped, true);
+        document.addEventListener('keydown', pressed, true);
         return () => {
             document.removeEventListener('focusin', elsewhere);
-            document.removeEventListener('keydown', escaped, true);
+            document.removeEventListener('keydown', pressed, true);
         };
     });
 
@@ -304,12 +352,7 @@
     {/if}
 </span>{#if text !== '' && tip.built}
     <Tooltip.Root bind:open>
-        <Tooltip.Trigger
-            onpointerenter={dragging}
-            onpointermove={dragging}
-            onfocus={passed}
-            onblur={passed}
-        >
+        <Tooltip.Trigger onpointermove={dragging} onfocus={passed} onblur={passed}>
             {#snippet child({ props })}
                 <TriggerProps {props} take={tip.take} />
             {/snippet}
@@ -327,15 +370,17 @@
                             {...props}
                             class="bubble"
                             class:beside={placement === 'beside'}
+                            style:--length={lines === undefined ? text.length : 0}
                             role="tooltip"
                         >
-                            {#if lines === undefined}
+                            <TipWords
                                 {text}
-                            {:else}
-                                {#each lines as line, index (index)}
-                                    <span class="line">{line}</span>
-                                {/each}
-                            {/if}
+                                {lines}
+                                bind:scrolls
+                                bind:box={words}
+                                onarrive={stop}
+                                onleave={leaving}
+                            />
                             {#if placement === 'beside'}
                                 <Tooltip.Arrow>
                                     {#snippet child({ props: arrow })}
@@ -386,8 +431,15 @@
         /* Drawn on the body, so it orders against the overlays rather than inside the one whose
            control it describes: above the tray, the confirm box and the palette. */
         z-index: 80;
-        max-width: 280px;
-        padding: 3px 6px;
+        /* Long words widen the bubble by what they add, so a whole line of a note or a whole error
+           stays about 30 lines high, up to the window's width less `MARGIN` on each side; a word
+           wider than the bubble breaks. */
+        max-width: min(max(280px, calc(var(--length) * 0.2px)), calc(100vw - 16px));
+        overflow-wrap: break-word;
+        /* The room bits-ui measures between the control and the window's edge, less `MARGIN`. */
+        display: flex;
+        flex-direction: column;
+        max-height: var(--bits-floating-available-height);
         border: 1px solid var(--line);
         border-radius: var(--radius-sm);
         background: var(--panel);
@@ -397,14 +449,6 @@
         /* A caller's line break is a line of the words: a path and what a press opens, a list. */
         white-space: pre-line;
         pointer-events: none;
-    }
-
-    /* A line of a caller's list stays one line, cut at the bubble's width. */
-    .line {
-        display: block;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
 
     /* A bubble beside its control points at it, as VS Code's hover beside an activity item does:

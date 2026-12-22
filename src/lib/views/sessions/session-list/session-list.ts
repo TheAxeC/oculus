@@ -1,29 +1,32 @@
 // Layer 3, view support. What the session list and its row partials share, each a function of what
 // it is handed and holding no state, so the components hold only what they draw: the menu builders
-// of a row, the rows the list's tree walks (`listRows`) and the hover words of a session row
-// (`sessionRowWords`).
+// of a row, the rows the list's tree walks (`listRows`), when the list draws its empty words
+// (`saysEmpty`) and the hover words of a session row (`sessionRowWords`).
 //
 // A row of the tree has an id of its own, its kind before its key, so a session, a terminal and a
 // group with the same key stay apart. A group's head is a group row of the tree, as a change group
-// of the Repositories view is, and its rows stand one step further in. A fold is kept in the
-// pane's state under its key: `list` for the fold headed Sessions, `terminals` for the Terminals
-// group, `tasks:open` for the group of the sessions update tasks started, and a workspace's path
-// for its group, the workspace with no folder under the empty key. A path is absolute, so it meets
-// none of the three. The group of the update tasks starts folded closed, so its key is held while
-// the reader has it open (`groupOpen`), and after the first press it keeps the reader's fold as a
-// workspace's group does.
+// of the Repositories view is, and its rows stand one step further in. A fold is kept in the pane's
+// state under its key: `list` for the fold headed Sessions, `terminals` for the Terminals group,
+// `tasks:open` for the group of the sessions update tasks started, and a workspace's path for its
+// group, the workspace with no folder under the empty key. A path is absolute, so it meets none of
+// the three. The group of the update tasks starts folded closed, so its key is held while the
+// reader has it open (`groupOpen`), and after the first press it keeps the reader's fold as a
+// workspace's group does. The Show older row, drawn at the end of the list while sessions older
+// than those read wait, is a row of its own (`OLDER_ROW`) under the fold's head and folds nothing.
 
 import type { MenuGroup, MenuItem } from '$lib/ui/menu/menu-items';
 import type { KeyRow } from '$lib/ui/tree/tree-keys';
 import {
+    LIST_ACTIVE,
     LIST_AGENTS,
     LIST_STATES,
+    type ListActiveKey,
     type ListFilter,
     type ListStateKey
 } from '$lib/state/sessions/folds';
 import { inFolder, type GroupedSession, type Workspace } from '$lib/state/client/selectors.svelte';
 import type { Terminal } from '$lib/state/sessions/terminals.svelte';
-import { modelShort } from '$lib/state/shared/words/format';
+import { modelName } from '$lib/state/shared/words/format';
 import { plural, t } from '$lib/state/shared/words/text';
 
 /** The fold headed Sessions: its row of the tree and the key it folds under. */
@@ -70,15 +73,31 @@ export function foldOfRow(id: string): string {
     return id.startsWith(GROUP_ROW) ? id.slice(GROUP_ROW.length) : id;
 }
 
+/** The tree row of the Show older row, which loads the next batch of older sessions. */
+export const OLDER_ROW = 'older';
+
+/**
+ * Whether the list draws its empty words in place of its rows: while it reads the sessions
+ * (`reading`), and when it holds no row (`empty`) and no older session waits (`older`). A list
+ * with no row whose older sessions wait draws its Show older row alone.
+ */
+export function saysEmpty(reading: boolean, empty: boolean, older: boolean): boolean {
+    return reading || (empty && !older);
+}
+
 /** One group of rows as the tree walks it: the key it folds under and the ids of its rows. */
 type RowGroup = { key: string; rows: string[] };
 
 /**
  * The list's rows as the keyboard reads them, in the order they are drawn: the fold's head, each
- * group's row and the rows of a group that is open. A folded group's rows are not drawn, so they
- * are left out here.
+ * group's row and the rows of a group that is open, then the Show older row while older sessions
+ * wait (`older`). A folded group's rows are not drawn, so they are left out here.
  */
-export function listRows(groups: RowGroup[], open: (key: string) => boolean): KeyRow[] {
+export function listRows(
+    groups: RowGroup[],
+    open: (key: string) => boolean,
+    older: boolean
+): KeyRow[] {
     const head: KeyRow = { id: LIST_FOLD, parent: null, open: open(LIST_FOLD) };
     if (!head.open) return [head];
     const rows: KeyRow[] = [head];
@@ -88,17 +107,20 @@ export function listRows(groups: RowGroup[], open: (key: string) => boolean): Ke
         rows.push({ id, parent: LIST_FOLD, open: unfolded });
         if (unfolded) rows.push(...group.rows.map((row) => ({ id: row, parent: id })));
     }
+    if (older) rows.push({ id: OLDER_ROW, parent: LIST_FOLD });
     return rows;
 }
 
 /**
  * The hover words of a session row: what the session is waiting for when it needs input, then its
- * agent, its model where it has one, the files it changed and its prompts.
+ * agent, the account it ran under where one is known, its model where it has one, the files it
+ * changed and its prompts.
  */
 export function sessionRowWords(row: GroupedSession, state: ListStateKey): string {
     const facts = [
         row.tool === 'codex' ? t('sessions.kind_codex') : t('sessions.kind_claude'),
-        ...(row.model === null ? [] : [modelShort(row.model)]),
+        ...(row.account === null ? [] : [row.account]),
+        ...(row.model === null ? [] : [modelName(row.model)]),
         plural('sessions.files', row.files.length, String(row.files.length)),
         plural('sessions.prompts', row.prompts, String(row.prompts))
     ].join(` ${t('sessions.meta_sep')} `);
@@ -115,7 +137,7 @@ export type RowMarks = { top: boolean; archived: boolean };
  * The actions in a session row's menu: pin to the top of its group, rename, fork, export, the
  * pinned pane and the transcript every row has, and archive and resume for a session that has
  * ended. A running session is never archived, since the server shows it whatever the overrides file
- * says. There is no delete: the transcript is the agent's own file, and oculus only reads it.
+ * says. There is no delete: the transcript is the agent's own file, and Oculus only reads it.
  * Resume in a terminal resumes on its pick and always says the same words.
  */
 export function sessionRowItems(row: SessionRow, marks: RowMarks): MenuItem[] {
@@ -184,7 +206,19 @@ function agentLabel(agent: string): string {
     return agent === 'codex' ? t('sessions.kind_codex') : t('sessions.kind_claude');
 }
 
-/** The filter menu's two headed groups, each choice checked while the filter keeps it. */
+/** The words of one Last active choice of the filter. */
+function activeLabel(active: ListActiveKey): string {
+    if (active === 'today') return t('sessions.active_today');
+    if (active === 'week') return t('sessions.active_week');
+    if (active === 'month') return t('sessions.active_month');
+    if (active === 'older') return t('sessions.active_older');
+    return t('sessions.active_any');
+}
+
+/**
+ * The filter menu's three headed groups, State, Agent and Last active, each choice checked while
+ * the filter keeps it; Last active holds one choice at a time.
+ */
 export function filterGroups(filter: ListFilter): MenuGroup[] {
     return [
         {
@@ -203,6 +237,15 @@ export function filterGroups(filter: ListFilter): MenuGroup[] {
                 id: agent,
                 label: agentLabel(agent),
                 active: filter.agents.includes(agent)
+            }))
+        },
+        {
+            id: 'active',
+            heading: t('sessions.filter_active'),
+            items: LIST_ACTIVE.map((active) => ({
+                id: active,
+                label: activeLabel(active),
+                active: filter.active === active
             }))
         }
     ];

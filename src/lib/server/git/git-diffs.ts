@@ -17,11 +17,8 @@
 // with no link followed. A name holding a quote, a backslash or a control character is written
 // C-quoted, as git writes it.
 //
-// The diff with nothing staged is held to the bound a staged diff is held to (`MAX_OUTPUT`): the
-// untracked files are read one at a time, in the order git lists them, until the next one's
-// content would pass the bound, and every path from there on is named alone with the catalog's
-// line saying its content is not read. When the names no longer fit either, one line says how
-// many new paths are left out, so the whole diff stays within the bound.
+// The diff with nothing staged holds every untracked path whole, read one at a time in the order
+// git lists them.
 //
 // The staged and the tracked diffs are read with `core.quotePath` off, so a letter outside ASCII
 // in a tracked path reaches the diff as it is, as it does in an untracked one.
@@ -36,7 +33,6 @@ import { words } from '../core/words.ts';
 import { PANE_DIFF } from '../core/git/parse.ts';
 import { pathInside } from '../core/git/run.ts';
 import {
-    MAX_OUTPUT,
     allowedRoots,
     checkPaths,
     diff,
@@ -48,14 +44,11 @@ import {
 } from './git-write.ts';
 import { worktreeRefusal } from './git-refs.ts';
 
-/** The largest untracked text file whose content the commit's diff holds; a larger one is named. */
-const UNTRACKED_TEXT_MAX = 64 * 1024;
-
 /**
  * What a commit made now would take, which the suggested message is written from: the staged diff
  * while anything is staged; with nothing staged, the diff of every tracked change against HEAD
  * (none in a repository with no commit yet, where every path is untracked), then every untracked
- * path as a new file (`untrackedDiff`), within `MAX_OUTPUT` as the head comment says. Empty when
+ * path as a new file (`untrackedDiff`). Empty when
  * nothing is staged, changed or untracked. With `folder`, a path of the repository, each of these
  * is read under that folder alone, as a commit limited to it takes them; with `listed`, the paths a
  * Session tab lists, each is read of those paths alone, and an empty list reads nothing. With
@@ -93,19 +86,9 @@ export async function commitDiff(
     });
     if (!status.ok) return status;
     const parts = [tracked.output];
-    let room = MAX_OUTPUT - Buffer.byteLength(tracked.output) - LEFT_OUT_ROOM;
-    let past = false;
     for (const [index, path] of paths.entries()) {
         if (index > 0 && index % YIELD_EVERY === 0) await new Promise(setImmediate);
-        const read: string | null = past ? null : untrackedDiff(at.root, path, text, room);
-        past = read === null;
-        const part = read ?? pastLimit(at.root, path, text);
-        if (Buffer.byteLength(part) > room) {
-            parts.push(`${words(text, 'server.git.untracked_left_out', paths.length - index)}\n`);
-            break;
-        }
-        parts.push(part);
-        room -= Buffer.byteLength(part);
+        parts.push(untrackedDiff(at.root, path, text));
     }
     return { ok: true, output: parts.join(''), error: '' };
 }
@@ -116,9 +99,6 @@ export async function commitDiff(
  * request of the page would wait.
  */
 const YIELD_EVERY = 256;
-
-/** The room kept for the one line that says how many new paths are left out. */
-const LEFT_OUT_ROOM = 256;
 
 /** The repository read with `core.quotePath` off, so git writes a path's letters as they are. */
 function unquoted(at: GitAt): GitAt {
@@ -161,46 +141,30 @@ function headOf(one: Untracked): string {
     return `diff --git ${one.a} ${one.b}\n${mode === null ? '' : `new file mode ${mode}\n`}`;
 }
 
-/** A new path named alone past the bound, with the catalog's line saying its content is unread. */
-function pastLimit(root: string, listed: string, text: Record<string, string>): string {
-    return `${headOf(untracked(root, listed))}${words(text, 'server.git.untracked_past_limit')}\n`;
-}
-
 /**
- * One untracked path as the diff of a new file, as `git diff` writes one, or null when its
- * content would pass `room` bytes, which the caller names instead. A file is told binary by its
- * head bytes first, so a binary file of any size is git's own binary line; a text file of at most
- * UNTRACKED_TEXT_MAX bytes has every line added, and a larger one is named with the catalog's line
- * saying so. A link's content is the path it names, as git stores a link. A path that is no file
- * and no link (a repository of its own, a folder) is named with the line saying its content is not
- * read. The path is read with no link followed, so nothing outside the repository reaches the diff.
+ * One untracked path as the diff of a new file, as `git diff` writes one. A file is told binary by
+ * its head bytes first, so a binary file of any size is git's own binary line; a text file of any
+ * size has every line added. A link's content is the path it names, as git stores a link. A path
+ * that is no file and no link (a repository of its own, a folder) is named with the line saying
+ * its content is not read. The path is read with no link followed, so nothing outside the
+ * repository reaches the diff.
  */
-function untrackedDiff(
-    root: string,
-    listed: string,
-    text: Record<string, string>,
-    room: number
-): string | null {
+function untrackedDiff(root: string, listed: string, text: Record<string, string>): string {
     const one = untracked(root, listed);
     const head = headOf(one);
-    const fits = (part: string): string | null => (Buffer.byteLength(part) > room ? null : part);
     const notFile = `${head}${words(text, 'server.git.untracked_not_file')}\n`;
     if (one.held?.isSymbolicLink() === true) {
         const target = linkOf(one.full);
-        return fits(target === null ? notFile : `${head}${addedLines(one, target)}`);
+        return target === null ? notFile : `${head}${addedLines(one, target)}`;
     }
-    if (one.held?.isFile() !== true) return fits(notFile);
+    if (one.held?.isFile() !== true) return notFile;
     const binary = `${head}Binary files /dev/null and ${one.b} differ\n`;
-    if (isBinaryFile(one.full)) return fits(binary);
-    if (one.held.size > UNTRACKED_TEXT_MAX) {
-        return fits(`${head}${words(text, 'server.git.untracked_large', one.held.size)}\n`);
-    }
-    if (one.held.size > room) return null;
+    if (isBinaryFile(one.full)) return binary;
     const bytes = bytesOf(one.full);
-    if (bytes === null) return fits(notFile);
-    if (!isWholeText(bytes)) return fits(binary);
-    if (bytes.length === 0) return fits(head);
-    return fits(`${head}${addedLines(one, bytes.toString('utf8'))}`);
+    if (bytes === null) return notFile;
+    if (!isWholeText(bytes)) return binary;
+    if (bytes.length === 0) return head;
+    return `${head}${addedLines(one, bytes.toString('utf8'))}`;
 }
 
 /**
@@ -282,9 +246,9 @@ function bytesOf(full: string): Buffer | null {
  * answers as a combined diff, is read as Current's version (stage 2, `--ours`) against the
  * worktree, the side the reader's edits go to. A path the pane names as new (`added`, which the
  * changed group's pane under `git.untracked_changes` mixed sends for an entry git lists as
- * untracked) is read from the disk as the diff of a new file (`untrackedDiff`), named alone when
- * its content passes the bound, with no git run, as `git diff` answers nothing for it; every other
- * path is one `git diff`.
+ * untracked) is read from the disk as the diff of a new file (`untrackedDiff`), its whole content
+ * whatever its size, with no git run, as `git diff` answers nothing for it; every other path is
+ * one `git diff`.
  */
 export async function fileDiff(
     at: GitAt,
@@ -297,8 +261,7 @@ export async function fileDiff(
     const wrong = checkPaths(at.root, [path], text, roots);
     if (wrong !== '') return { ...failed(wrong), ours: false };
     if (added && !staged) {
-        const output =
-            untrackedDiff(at.root, path, text, MAX_OUTPUT) ?? pastLimit(at.root, path, text);
+        const output = untrackedDiff(at.root, path, text);
         return { ok: true, output, error: '', ours: false };
     }
     const flags = [...PANE_DIFF, '--', path];

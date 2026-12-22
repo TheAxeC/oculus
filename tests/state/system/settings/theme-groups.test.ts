@@ -155,7 +155,7 @@ describe('the groups of the UI theme choice', () => {
         ]);
     });
 
-    it("draws oculus's own rows under their groups, in the order the rows give them", () => {
+    it("draws Oculus's own rows under their groups, in the order the rows give them", () => {
         const groups = drawn('theme', listsFor(config)).groups;
         expect(groups.map((group) => [group.name, group.ids.length])).toEqual([
             ['Oculus', 2],

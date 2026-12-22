@@ -14,7 +14,7 @@ export type LintSettings = {
     on: Record<LintId, boolean>;
     /** Where each program is; empty finds it on PATH. ESLint is the repository's own. */
     paths: Record<Exclude<LintId, 'eslint' | 'writing'>, string>;
-    /** The arguments ChkTeX is run with besides the ones oculus adds. */
+    /** The arguments ChkTeX is run with besides the ones Oculus adds. */
     chktexArgs: string[];
     /** The globs of the files the writing rules skip, against the path from the file's root. */
     writingSkip: string[];

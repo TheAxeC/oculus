@@ -427,7 +427,7 @@ export class AppHosts {
                 ended: null,
                 stoppedBy: '',
                 ran: false,
-                output: createOutput(() => settings().hostOutputKb),
+                output: createOutput(),
                 writes: createLimiter(() => settings().writesPerMin, 60_000),
                 messages: createLimiter(() => settings().messagesPerMin, 60_000),
                 opens: createLimiter(() => settings().opensPerMin, 60_000),
@@ -475,11 +475,7 @@ export class AppHosts {
         }
         const app = this.#app(entry.id);
         if (this.#closed || !may(app)) return false;
-        const settings = this.#options.settings();
-        const files = approvedFiles(app, this.#options.approved(), {
-            files: settings.maxFiles,
-            bytes: settings.maxMb * 1024 * 1024
-        });
+        const files = approvedFiles(app, this.#options.approved());
         if (files === null) return false;
         const text = this.#options.text;
         entry.values = this.#options.values(app);
@@ -733,11 +729,10 @@ export class AppHosts {
 
     /** Whether one of the roots holds a file the glob matches; the host starts when it does. */
     async #hold(id: string, roots: Root[], glob: string): Promise<void> {
-        const limit = this.#options.settings().scanEntries;
         const hidden = this.#options.tools.hiddenFolders();
         for (const root of roots) {
             const list = this.#options.list ?? diskList;
-            const found = await rootHolds(root.dir, glob, limit, hidden, list);
+            const found = await rootHolds(root.dir, glob, hidden, list);
             if (found && !this.#closed) {
                 await this.activate(id, { kind: 'workspaceContains', glob });
                 return;

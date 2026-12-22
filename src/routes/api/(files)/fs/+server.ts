@@ -29,7 +29,7 @@ const target = (locals: App.Locals): FsTarget => {
         engine: server.engine,
         workspace: { open: () => open, stateFolder: open.stateFolder },
         // Read only by the answer for the open workspace, so a listing or a write builds none
-        // of it: the defaults parse oculus's config/options/local.yml and localFiles reads
+        // of it: the defaults parse Oculus's config/options/local.yml and localFiles reads
         // each hub's file.
         get machine() {
             const set = server.machineSet();

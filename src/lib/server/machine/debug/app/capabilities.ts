@@ -1,5 +1,5 @@
 // Layer 2, server. What an adapter declares in its answer to `initialize`, read through a shape
-// and turned into the capabilities the controls follow (`DebugCapabilities`). The oculus adapter's
+// and turned into the capabilities the controls follow (`DebugCapabilities`). The Oculus adapter's
 // capabilities are fixed: it offers function breakpoints and the evaluation of an expression on
 // hover, and none of the rest. An adapter that sends a body that does not read declares nothing.
 
@@ -34,10 +34,10 @@ const capabilitiesShape = z
 /** What the client needs of the answer beyond the controls: whether `configurationDone` is sent. */
 export type Declared = DebugCapabilities & { configurationDone: boolean };
 
-/** The type name the oculus adapter's capabilities are held under. */
+/** The type name the Oculus adapter's capabilities are held under. */
 export const RITE = 'rite';
 
-/** The capabilities of the oculus adapter. */
+/** The capabilities of the Oculus adapter. */
 export const RITE_CAPABILITIES: Declared = {
     conditions: false,
     hitConditions: false,

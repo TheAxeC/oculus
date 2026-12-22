@@ -1,5 +1,5 @@
 // Layer 2, server. What texlab needs of a root beyond its program: the program itself, found at the
-// path `latex.texlab_path` names or else on the PATH oculus was started with, and the folder of
+// path `latex.texlab_path` names or else on the PATH Oculus was started with, and the folder of
 // links that is its whole PATH (links.ts). texlab has nothing to choose and nothing to approve: it
 // never reads a latexmkrc (its PATH holds no latexmk), so nothing it runs is a repository's code.
 //
@@ -26,7 +26,7 @@ function programOf(
     if (given === '') {
         const found = programPath(entry.program, env.env);
         return found === null
-            ? { missing: notFound(entry, ' on the PATH oculus was started with') }
+            ? { missing: notFound(entry, ' on the PATH Oculus was started with') }
             : { path: found };
     }
     const named = expandHome(given);

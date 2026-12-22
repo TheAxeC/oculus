@@ -66,8 +66,6 @@ export function terminalSentence(word: TerminalRefusal, names: readonly string[]
             return catalogText('sessions.refused_task_unknown');
         case 'task-changed':
             return catalogText('sessions.refused_task_changed');
-        case 'task-too-long':
-            return catalogText('sessions.refused_task_too_long');
         case 'task-needs-agent':
             return catalogText('sessions.refused_task_needs_agent');
         case 'task-file-missing':

@@ -1,4 +1,4 @@
-// Layer 2, server (the desktop host). The oculus server as a utility process of the app. It is
+// Layer 2, server (the desktop host). The Oculus server as a utility process of the app. It is
 // `src/server.ts` forked with the engine, the default port and the handler, never run in the main
 // process, so a long read of the config never stops the window's menus or its move. The process
 // tells the app each port it listens on, a first listen that failed and the colour themes of apps

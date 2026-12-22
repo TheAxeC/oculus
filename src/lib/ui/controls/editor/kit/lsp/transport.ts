@@ -177,7 +177,7 @@ export class LspTransport {
     }
 
     toString(): string {
-        return `oculus lsp:${this.#language}`;
+        return `Oculus lsp:${this.#language}`;
     }
 
     /** The client's listener for what comes from the relay; messages that came before it wait. */

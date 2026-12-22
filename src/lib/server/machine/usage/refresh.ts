@@ -7,11 +7,12 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { stripVTControlCharacters } from 'node:util';
 import type { UsageAccountConfig, UsageRefresher } from '../../../data/model/index.ts';
 import { usageAccountLabel } from '../../../data/sources/config.ts';
+import { isDefaultClaudeDir } from '../../transcripts/account-file.ts';
 import { USAGE_PREFIX } from '../../transcripts/names.ts';
 import { sendKeysArgs, startArgs, type Runner } from '../pty/sessions.ts';
 import { shellWord } from '../pty/shell-word.ts';
 import { run } from '../pty/tmux.ts';
-import { claudeUsageFetchedAt, isDefaultClaudeDir } from './accounts.ts';
+import { claudeUsageFetchedAt } from './accounts.ts';
 
 export const USAGE_WAIT_MS = 15_000;
 export const USAGE_POLL_MS = 250;

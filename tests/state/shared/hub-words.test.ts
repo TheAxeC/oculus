@@ -1,7 +1,7 @@
 // Layer 2, client state tests. The words of each hub's records: the server reads every hub's
 // vocabulary under that hub's own `.oculus/config.yml` (`workspaceVocabs`), the page installs them
 // (`setVocab`), and a lookup made with a record's hub reads that hub's words, with no primary as
-// with one, while a folder that is no hub reads oculus's own. A lookup made with no hub, for a list
+// with one, while a folder that is no hub reads Oculus's own. A lookup made with no hub, for a list
 // drawn over several hubs, reads the union of every hub's words: the primary's first, each word
 // once with the row of the first hub that holds it. A stage reads by the label of its row of
 // `stages` (`stageLabel`), also where a hub's `chips` list the same word. A venue is drawn with
@@ -33,7 +33,7 @@ import {
 } from '../../../src/lib/state/shared/words/tones.ts';
 import { it, plantScratch } from '../../fixtures/scratch.ts';
 
-/** oculus's own parse, under no hub's settings. */
+/** Oculus's own parse, under no hub's settings. */
 const OWN = loadConfig(engineDir());
 
 /** The parse of the engine's folder under the settings of the hub at `dir`. */
@@ -137,7 +137,7 @@ describe("the words of each hub's records", () => {
         expect(stageLabel('exploring')).toBe('exploring');
     });
 
-    it("reads a folder that is no hub under oculus's own words in a workspace with no primary", () => {
+    it("reads a folder that is no hub under Oculus's own words in a workspace with no primary", () => {
         const lab = hubWith('stages: { exploring: { label: Experimenting, color: "#2563eb" } }\n');
         install(
             [
@@ -154,11 +154,11 @@ describe("the words of each hub's records", () => {
 
     it("draws a venue with the glyph, tone and label of its tier row in its own hub's words", () => {
         setGlyphs({ star: '[*]', crown: '[^]', venue: '<>' });
-        // The rows read each hub's words as the page holds them, oculus's palette with the hub's
+        // The rows read each hub's words as the page holds them, Oculus's palette with the hub's
         // own `venue_tiers`, so the rows cost no parse. The board item below reads the venue of a
         // planted hub through the server's parse, named by a project of the primary, a folder read
-        // under oculus's own words, whose strong row is star, teal and `strong`; that hub's blank
-        // glyph and its `specialist` row with no glyph, which oculus's own row gives a glyph, are
+        // under Oculus's own words, whose strong row is star, teal and `strong`; that hub's blank
+        // glyph and its `specialist` row with no glyph, which Oculus's own row gives a glyph, are
         // read through the server's parse too.
         const tiers: Record<string, unknown[]> = {
             lab: [

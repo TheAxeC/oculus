@@ -4,7 +4,7 @@
 // by their texts.
 //
 // A file is matched by its path inside a served root and nothing else, with `node:path`'s
-// `matchesGlob`. A schema is generated for a hub's files (`hub`) and for oculus's own config folder
+// `matchesGlob`. A schema is generated for a hub's files (`hub`) and for Oculus's own config folder
 // (`engine`), and `resolvedSchemas` turns those into the globs of the workspace folders that hold
 // them, so a rule that reaches `schemaFor` names roots by their workspace names. A file no rule
 // matches has no schema.
@@ -14,7 +14,7 @@ import { schemaText, type JsonSchema } from './json.ts';
 
 /**
  * One schema's reach: the globs, relative to a served root, of the files it governs. `hub` applies
- * in the hub the schema was generated for, `engine` in oculus's own config folder, `roots` in the
+ * in the hub the schema was generated for, `engine` in Oculus's own config folder, `roots` in the
  * workspace folder of that name (the globs by the folder's name) and `every` in any root. `within`
  * narrows the rule to files that also match one of its globs, which is how a path condition of a
  * schema gives a variant its own reach.
@@ -46,7 +46,7 @@ export function withSchemas(set: SchemaSet, added: NamedSchema[]): SchemaSet {
 }
 
 /**
- * Where oculus's own config folder lies in the workspace: the folder holding it and the path in it.
+ * Where Oculus's own config folder lies in the workspace: the folder holding it and the path in it.
  */
 export type EngineConfigAt = { root: string; path: string };
 
@@ -77,7 +77,7 @@ export function hubAt(
 /**
  * The set with its `hub` globs as the globs of the workspace folder that holds the hub, written
  * below the hub's path in it (`at`), and its `engine` globs as the globs of each folder that holds
- * oculus's own config folder, written below the path of the config folder in it. A rule left with
+ * Oculus's own config folder, written below the path of the config folder in it. A rule left with
  * no root to govern is dropped.
  */
 export function resolvedSchemas(
@@ -112,7 +112,7 @@ export function resolvedSchemas(
  * The schemas of the hub `key` other than the primary, as rules for the files of the workspace
  * folder `root` that holds it alone: each rule that governs files of the hub keeps its globs for
  * that folder, and each name gets the key in front so it cannot meet a schema of another hub. The
- * rules for oculus's own config folder and for any root are the primary's set to hold.
+ * rules for Oculus's own config folder and for any root are the primary's set to hold.
  */
 export function scopedSchemas(key: string, set: SchemaSet, root: string = key): SchemaSet {
     const rules: SchemaRule[] = [];

@@ -2,7 +2,7 @@
 // hubs collection: a folder is a hub when its folder file (`project.yml` at its top, else
 // `.oculus/project.yml`, as every record's) says `collection: hubs`. The hub's key is that record's
 // `id:`, its folder the record's folder, and its settings the `.oculus/config.yml` in that folder;
-// a hubs record with no such file beside it is a hub on oculus's defaults. Server side only: it
+// a hubs record with no such file beside it is a hub on Oculus's defaults. Server side only: it
 // reads the filesystem.
 //
 // The hubs of a workspace are found by the walk for records (records/manifests.ts
@@ -52,13 +52,9 @@ export function projectFileIn(dir: string): ProjectFile | null {
     return hasNested ? { file: nested, shadowed: null } : null;
 }
 
-/** The most a folder file is read to: a few lines of keys, so a larger file is not one. */
-const FILE_MAX_BYTES = 64 * 1024;
-
-/** The map a folder file holds, or null for one that is not there, too large or no map. */
+/** The map a folder file holds, or null for one that is not there or no map. */
 function fileMap(file: string): Record<string, unknown> | null {
     try {
-        if (statSync(file).size > FILE_MAX_BYTES) return null;
         const parsed: unknown = parse(readFileSync(file, 'utf8'));
         return isMap(parsed) ? parsed : null;
     } catch {

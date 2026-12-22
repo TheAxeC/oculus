@@ -1,5 +1,5 @@
 // Layer 2, server. One debug adapter as the client holds it, whatever carries its messages: the
-// child process of the oculus adapter (`rite_dap`, its messages framed on the standard streams) or
+// child process of the Oculus adapter (`rite_dap`, its messages framed on the standard streams) or
 // the stream an app's host opened for its debugger's adapter (its messages as objects). The client
 // speaks the protocol to the `wire` and learns of the adapter's end, its error text and its
 // failure through the listeners; what ends the adapter (a signal to the child, the close of the
@@ -12,7 +12,7 @@ import type { AppCarrier } from './port.ts';
 /** One adapter. */
 export type Adapter = {
     readonly kind: 'rite' | 'app';
-    /** The process id of the oculus adapter, 0 for an app's. */
+    /** The process id of the Oculus adapter, 0 for an app's. */
     readonly pid: number;
     readonly wire: Wire;
     /** Hear the text the adapter writes outside the protocol. */
@@ -25,7 +25,7 @@ export type Adapter = {
     kill(signal: 'SIGTERM' | 'SIGKILL'): void;
 };
 
-/** The oculus adapter as a spawned child. */
+/** The Oculus adapter as a spawned child. */
 export function childAdapter(child: Child, handlers: WireHandlers): Adapter {
     child.stdin.on('error', () => undefined);
     return {

@@ -148,9 +148,10 @@ export function orphans(
 
 /**
  * The projects of the Archival band: those whose category, the first row of `categories:` of their
- * own hub's words holding them, carries `archival: true`, grouped by stage in the order of the
- * numbers the words of `stages` of every hub's words carry as `dead` (failed, then stopped, in
- * oculus's own vocab.yml).
+ * own hub's words holding them, carries `archival: true`, leaving out, as `orphans` does, the
+ * projects of the tiers `research_audit.skip_tiers` of their own hub's words names, grouped by
+ * stage in the order of the numbers the words of `stages` of every hub's words carry as `dead`
+ * (failed, then stopped, in Oculus's own vocab.yml).
  */
 export function archival(
     projects: Project[],
@@ -160,7 +161,10 @@ export function archival(
     const filed = categoriesBy(config, wordsOf);
     const unreal = projects.filter((project) => {
         const { words, categories } = filed(project);
-        return isArchival(project, categories, words);
+        return (
+            isArchival(project, categories, words) &&
+            !skippedTiers(words).includes(project.tier ?? '')
+        );
     });
     return wordsNumbered(wordsOf?.() ?? config, 'stages', 'dead')
         .map((stage) => {

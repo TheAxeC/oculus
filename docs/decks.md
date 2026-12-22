@@ -10,10 +10,10 @@ A deck is a folder holding a `present.yml` and Markdown slide files, which the P
 
 ## A deck's files
 
-- `present.yml` names the deck's title, its groups (each a set of other decks it gathers) and its `order:`, the list of what the deck shows. A deck folder needs its `present.yml`, and one that lacks it is a finding: a fault oculus reports in the Findings view, with the file and the line.
+- `present.yml` names the deck's title, its groups (each a set of other decks it gathers) and its `order:`, the list of what the deck shows. A deck folder needs its `present.yml`, and one that lacks it is a finding: a fault Oculus reports in the Findings view, with the file and the line.
 - A slide file is a Markdown file of the deck's folder, or of a folder below it, that `order:` names. One file holds one slide or several.
 - An image is a file named in a slide relative to the slide file's folder.
-- An image dropped on a slide of the deck's own files is copied into that folder under its own name, or `<name>-2.<ext>` and on when the name is taken. Oculus adds `![<name>](<file>)` at the end of the slide. The drop takes a PNG, JPEG, GIF, WebP or SVG of 32 MB at most, and the History view's Undo takes it back.
+- An image dropped on a slide of the deck's own files is copied into that folder under its own name, or `<name>-2.<ext>` and on when the name is taken. Oculus adds `![<name>](<file>)` at the end of the slide. The drop takes a PNG, JPEG, GIF, WebP or SVG of any size, and the History view's Undo takes it back.
 - The portfolio deck is the folder `portfolio_deck` names in the hub's `.oculus/config.yml`, `deck` unless the hub sets another. A pane that names no deck shows it.
 - A project's deck is the `present/` folder of the project's folder. A deck of no project is any other deck.
 - You open any other folder as a deck from Files.
@@ -88,7 +88,7 @@ order:
 | Key | What it holds | When unset |
 |---|---|---|
 | `deck.title` | the title the Present view names the deck by | the deck's name |
-| `defaults.tag_tones` | a map from a project slide's `tag.class` to a palette hue, laid over oculus's (`measured: green`, `design: amber`, `proof: purple`, `mixed: cyan`) | oculus's map |
+| `defaults.tag_tones` | a map from a project slide's `tag.class` to a palette hue, laid over Oculus's (`measured: green`, `design: amber`, `proof: purple`, `mixed: cyan`) | Oculus's map |
 | `groups` | a map from a group's name to a group, which gathers other decks | no group |
 | `groups.<name>.find` | where the group looks for decks and which it keeps (below) | the group's `slides:` name decks of the hub's projects |
 | `groups.<name>.find.folders` | a folder glob, or a list of them, relative to the root the deck is in; each folder that holds a `present.yml` is a deck the group finds | a finding, and the group finds nothing |
@@ -128,7 +128,7 @@ Each entry of `order:` is one of the four below. Oculus reads the rest of the li
    3. then the decks of no category, by folder.
 3. A deck two discovering groups both find and neither names is in neither group, and that is a finding. Naming it in one group's `slides:` places it there.
 
-`deck_order` is set in the hub's `.oculus/config.yml` ([Data map](data-map.md#the-hubs-settings)), and oculus's value is in `config/catalogs/vocab.yml`.
+`deck_order` is set in the hub's `.oculus/config.yml` ([Data map](data-map.md#the-hubs-settings)), and Oculus's value is in `config/catalogs/vocab.yml`.
 
 The Overview is the Present view's grid of the deck's slides as tiles, in which each group has its own heading. A group's Add a deck tile, its last tile, lists the decks the group's rule finds outside the group. The group's Edit Rule control sets its `find:` and `discover:`.
 

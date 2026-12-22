@@ -1,5 +1,5 @@
 // Layer 2, client state. The documents the views draw: a project's, one of a workspace folder,
-// one of oculus's own folder, and the manual, each held under a key of its own.
+// one of Oculus's own folder, and the manual, each held under a key of its own.
 //
 // The wire model keeps documents out of the snapshot, so a document is fetched rather than
 // selected: document(id, name) asks api/docs the first time a pair is wanted and holds the answer,
@@ -50,7 +50,7 @@ export type DocState = {
     /** True while the first answer for the pair is still to come. */
     loading: boolean;
     /**
-     * The runs of prose and diagrams as the server cut them, in order, for a document of oculus's
+     * The runs of prose and diagrams as the server cut them, in order, for a document of Oculus's
      * own that holds a diagram; empty for every other document.
      */
     parts: DocPart[];
@@ -61,7 +61,7 @@ export type DocState = {
     path: string;
     /** The manual's path in the same space as `path`, or the empty string outside the folder. */
     manual: string;
-    /** True for the manual and a document of oculus's own folder, read in that folder's space. */
+    /** True for the manual and a document of Oculus's own folder, read in that folder's space. */
     engine: boolean;
     /**
      * The name of the workspace folder the document's `path` is relative to, or the empty string
@@ -125,7 +125,7 @@ export type DocsStore = {
      */
     hubDocument: (path: string, root?: string) => DocState;
     /**
-     * One Markdown document of oculus's own folder, by its path relative to that folder, which the
+     * One Markdown document of Oculus's own folder, by its path relative to that folder, which the
      * server reads wherever the folder sits.
      */
     engineDocument: (path: string) => DocState;
@@ -139,7 +139,7 @@ export type DocsStore = {
     enginePlace: () => EnginePlace;
     /**
      * The same place once the manual's answer is in, asking for it when nothing is held, so a
-     * press made before the answer arrives still finds a tab of oculus's own folder.
+     * press made before the answer arrives still finds a tab of Oculus's own folder.
      */
     enginePlaceSettled: () => Promise<EnginePlace>;
 };
@@ -275,7 +275,7 @@ export function createDocs(entities: EntitiesStore, queries: Queries): DocsStore
     }
 
     /**
-     * One Markdown document of oculus's own folder, by the path the guides link to each other by,
+     * One Markdown document of Oculus's own folder, by the path the guides link to each other by,
      * relative to that folder.
      */
     function engineDocument(path: string): DocState {

@@ -1,4 +1,4 @@
-// Layer 2, client state. The commands of oculus's own that an app may run, as the page runs them:
+// Layer 2, client state. The commands of Oculus's own that an app may run, as the page runs them:
 // `oculus.theme`, `oculus.crt`, `oculus.tab` and `oculus.goto`, the palette's colon commands that
 // change what a page shows. The server decides which ids an app may name
 // (data/helpers/files/apps/commands.ts) and hands a page the ones it must run; each takes one text
@@ -57,7 +57,7 @@ function textOf(args: unknown[]): string {
     return typeof args[0] === 'string' ? args[0] : '';
 }
 
-/** Run one of oculus's page commands by its id. */
+/** Run one of Oculus's page commands by its id. */
 export function runPageCommand(deps: PageCommandDeps, id: string, args: unknown[]): CommandResult {
     const text = textOf(args);
     if (id === 'oculus.theme') {

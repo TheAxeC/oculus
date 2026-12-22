@@ -16,6 +16,7 @@ import { describe, expect } from 'vitest';
 import {
     readState,
     stateFileOf,
+    withRecent,
     writeState
 } from '../../../../src/lib/server/files/workspace/state.ts';
 import { openWorkspace } from '../../../../src/lib/server/files/workspace/open.ts';
@@ -62,6 +63,17 @@ const UNREADABLE: [string, string | null][] = [
     ['is not a map', '["a", "list"]'],
     ['cannot be read', null]
 ];
+
+describe('the recent workspace files', () => {
+    it('keeps every file opened, the newest first, past ten', () => {
+        const dir = scratchDir('oculus-recent-');
+        let recent: string[] = [];
+        for (let at = 0; at < 15; at += 1) recent = withRecent(recent, `/w/${String(at)}.yml`);
+        writeState(dir, { open: null, recent, unsaved: { folders: [] } });
+        const read = readState(dir).state.recent;
+        expect([read.length, read[0], read.at(-1)]).toEqual([15, '/w/14.yml', '/w/0.yml']);
+    });
+});
 
 describe('Save Workspace As', () => {
     it('writes the open folders and primary into a file of the primary hub and opens it', async () => {

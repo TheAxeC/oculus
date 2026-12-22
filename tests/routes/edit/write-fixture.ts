@@ -48,7 +48,7 @@ export const MANIFEST =
 
 /**
  * A collection file and a career file, at the hub paths config/defaults/sources.yml names. The
- * tasks, venues and data files are read with the schemas oculus ships for them: a task is keyed by
+ * tasks, venues and data files are read with the schemas Oculus ships for them: a task is keyed by
  * its `key`, here its title, and the tasks file adds the field `meta`.
  */
 const TASKS =
@@ -154,8 +154,7 @@ export function warmConfig(): void {
  */
 export function targetOver(
     dir: string,
-    files: { overrides: string; bookmarks: string; changes: string },
-    keep = 500
+    files: { overrides: string; bookmarks: string; changes: string }
 ): PrimaryTarget {
     plantHubRecord(dir, 'hub');
     // The hub reads its leads and radar registries as feeds, as its settings file names them.
@@ -184,7 +183,7 @@ export function targetOver(
         projects: () => [],
         bookmarks: files.bookmarks,
         glyphs: [],
-        changes: { file: files.changes, keep, writes: fsWrites() },
+        changes: { file: files.changes, writes: fsWrites() },
         deckGlobs: folderGlobs()
     };
 }
@@ -366,7 +365,7 @@ export function deckTarget(): PrimaryTarget {
         files: { roots: () => [{ key: 'hub', dir }] },
         bookmarks: join(dir, 'bookmarks.yml'),
         glyphs: [],
-        changes: { file: changes, keep: 500, writes: fsWrites() },
+        changes: { file: changes, writes: fsWrites() },
         deckGlobs: folderGlobs()
     };
 }
@@ -537,7 +536,7 @@ const INSIDE_MANIFEST = `${REPOSITORY_MANIFEST}followup:\n  - { do: ask about th
 
 /**
  * The target with a folder of the workspace inside a hub, holding `.oculus/project.yml`, as
- * oculus's own folder lies in a hub, its record the hub's: `tools/oculus` of the primary hub,
+ * Oculus's own folder lies in a hub, its record the hub's: `tools/oculus` of the primary hub,
  * or with `second` of a second hub `two` of the workspace, listed under the name REPOSITORY_ID
  * after the hubs. The folders the target reads as projects, and the other hubs, are the ones
  * `primaryConfig` and `hubTargets` read from that workspace, as the server's writes do.
@@ -575,7 +574,7 @@ export function deckOf(into: PrimaryTarget): string {
 
 /**
  * A scratch engine holding a copy of this checkout's tracked config/, which is what a case of the
- * config-key write is made over, so a case can prove oculus's own files are left as they were.
+ * config-key write is made over, so a case can prove Oculus's own files are left as they were.
  */
 export function scratchEngine(): string {
     const engine = scratchDir('oculus-engine-');

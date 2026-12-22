@@ -28,12 +28,6 @@ import { byKey, isMap } from '../guards.ts';
 import { cronRuns } from './cron.ts';
 import { isTaskName } from './tasks.ts';
 
-/** The largest prompt a Claude session starts with, far past anything typed into a box. */
-export const PROMPT_MAX = 100_000;
-
-/** The longest name a schedule has: it is the record's key and a prompt run's terminal name. */
-const SCHEDULE_NAME_MAX = 80;
-
 /** The keys of an entry. */
 const ENTRY_KEYS = ['name', 'runs', 'when', 'paused', 'unattended'];
 
@@ -105,7 +99,7 @@ function readName(raw: unknown): {
     }
     const name = String(raw).trim();
     if (name === '') return { name, problem: problem('name-missing'), shaped: true };
-    const bad = name.length > SCHEDULE_NAME_MAX || NAME_CONTROL.test(name);
+    const bad = NAME_CONTROL.test(name);
     return { name, problem: bad ? problem('name-wrong', name) : null, shaped: true };
 }
 
@@ -168,9 +162,7 @@ function readRuns(
     }
     let first: ScheduleProblem | null = keyProblem ?? ('folder' in folder ? null : folder);
     if (first === null && text.trim() === '') first = problem('prompt-empty');
-    else if (first === null && text.length > PROMPT_MAX) {
-        first = problem('prompt-too-long', String(PROMPT_MAX));
-    } else if (first === null && PROMPT_CONTROL.test(text)) first = problem('prompt-control');
+    else if (first === null && PROMPT_CONTROL.test(text)) first = problem('prompt-control');
     return { target: { prompt: text, folder: where }, problem: first };
 }
 

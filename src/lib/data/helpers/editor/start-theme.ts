@@ -124,7 +124,7 @@ export type BodyLooks = { crt: boolean; brackets: boolean; monospace: boolean };
  * The looks of the merged config, the one reader of `crt.on`, `rice.brackets` and
  * `rice.monospace`: the page's look (state/shared/words/appearance.ts, `lookShape`) and the class
  * the server sends the page with both take them from here. Null when one of the three is not a
- * boolean under a map, which the merged config, holding oculus's defaults, always gives: the body
+ * boolean under a map, which the merged config, holding Oculus's defaults, always gives: the body
  * then carries the theme's classes alone.
  */
 export function configLooks(config: Record<string, unknown>): BodyLooks | null {

@@ -18,7 +18,7 @@
     // A press on a link to a fragment is handled inside the view by jump.ts, never through the
     // address. A view that says `follow` also has a press on a relative link to a Markdown file
     // opened as a tab: the target is resolved from this document's own path (the answer's `path`)
-    // in the space the answer names, the engine folder for the manual and oculus's own guides and
+    // in the space the answer names, the engine folder for the manual and Oculus's own guides and
     // the workspace folder the document is read in for any other document (doc-link.ts,
     // `openingOf`). The manual opens the Help view at the heading the link names, a file of the
     // engine folder opens as the engine's document whichever document linked to it, and any other

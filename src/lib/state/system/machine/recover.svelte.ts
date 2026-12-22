@@ -5,7 +5,7 @@
 // after every action it sends and on its refresh control, and at no other time.
 //
 // Between those the runs come from the `recover` channel the server pushes: each run's state,
-// bytes, rate and last log lines, and each cluster's login node sessions, which that cluster's
+// bytes, rate and every log line, and each cluster's login node sessions, which that cluster's
 // Login node section draws. A target is this Mac (`mac`) or the key of a cluster of
 // `slurm.resource`. A pushed run reading is newer than the answer when its version is above the
 // channel's version the answer was given at. An action is a POST with the write token

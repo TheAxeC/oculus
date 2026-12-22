@@ -11,8 +11,8 @@
 // The triage notes are the one thing published that no provider gave. They are read from the file
 // at every publish and the file is polled on a clock (core/files/file-poll.ts says why it is not
 // watched), so a note the skill writes from outside reaches the page without a round of provider
-// calls, whenever it lands; a note whose thread has left the plate is dropped from the payload and
-// kept in the file for thirty days.
+// calls, whenever it lands; a note whose thread has left the plate is left out of the payload and
+// stays in the file.
 //
 // A machine that names no account publishes `unconfigured` and polls nothing, so an install with no
 // mailbox costs no timer and no request. When the machine's file names a new mail folder, the notes
@@ -60,7 +60,7 @@ import { ReadTimeout, timedFetcher } from '../../core/reader/timed.ts';
 import { readGoogleMail } from './google.ts';
 import { readMicrosoftMail } from './microsoft.ts';
 import { plate, type Candidate, type MailReadArgs, type PlateThread } from './plate.ts';
-import { pruneNotes, triageFile } from './triage.ts';
+import { readTriage, triageFile } from './triage.ts';
 
 export type MailOptions = {
     accounts: MailAccountConfig[];
@@ -192,12 +192,11 @@ export function watchMail(hub: Hub, options: MailOptions): MailWatcher {
                 rows.push({ key, thread, account });
             }
         }
-        const onPlate = new Set(rows.map((row) => `${row.key}-${row.thread.id}`));
         let notes: TriageFile = { run: null, notes: {} };
         let notesError: string | undefined;
         notesPoll?.reading();
         try {
-            notes = pruneNotes(loop.dir(), onPlate, now().getTime());
+            notes = readTriage(loop.dir());
         } catch (error) {
             notesError = reason(error);
         }

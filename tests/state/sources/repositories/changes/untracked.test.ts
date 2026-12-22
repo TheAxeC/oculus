@@ -32,21 +32,19 @@ const SMALL = git({
     untracked: [entry('a.ts', '?'), entry('b/c.ts', '?')]
 });
 
-/** Both lists cut at 200: 250 changed files and 300 new ones held. */
-const CUT = git({
-    unstaged: entries('m', 200, 'M'),
-    untracked: entries('n', 200, '?'),
-    held: { staged: 0, changes: 250, untracked: 300, merge: 0 }
+/** Long lists: 250 changed files and 300 new ones, every one listed. */
+const LONG = git({
+    unstaged: entries('m', 250, 'M'),
+    untracked: entries('n', 300, '?')
 });
 
-/** The lists and counts of a state, the part the change groups read. */
+/** The lists of a state, the part the change groups read. */
 function lists(state: GitState): unknown {
     const paths = (list: GitEntry[]): string[] => list.map((one) => `${one.path} ${one.status}`);
     return {
         staged: paths(state.staged),
         unstaged: paths(state.unstaged),
-        untracked: paths(state.untracked),
-        held: state.held
+        untracked: paths(state.untracked)
     };
 }
 
@@ -76,8 +74,7 @@ describe('the state the change groups show under each value of git.untracked_cha
             shown: {
                 staged: ['s.ts A'],
                 unstaged: ['a.ts ?', 'b/a.ts M', 'b/c.ts ?'],
-                untracked: [],
-                held: { staged: 1, changes: 3, untracked: 0, merge: 0 }
+                untracked: []
             }
         },
         {
@@ -87,8 +84,7 @@ describe('the state the change groups show under each value of git.untracked_cha
             shown: {
                 staged: ['s.ts A'],
                 unstaged: ['b/a.ts M'],
-                untracked: [],
-                held: { staged: 1, changes: 1, untracked: 0, merge: 0 }
+                untracked: []
             }
         },
         {
@@ -104,28 +100,26 @@ describe('the state the change groups show under each value of git.untracked_cha
             shown: lists(git())
         },
         {
-            row: 'mixed over two lists cut at 200 joins both and counts what git held of both',
-            state: CUT,
+            row: 'mixed over 250 changed and 300 new files joins all 550',
+            state: LONG,
             value: 'mixed',
             shown: {
                 staged: [],
                 unstaged: [
-                    ...entries('m', 200, 'M').map((one) => `${one.path} M`),
-                    ...entries('n', 200, '?').map((one) => `${one.path} ?`)
+                    ...entries('m', 250, 'M').map((one) => `${one.path} M`),
+                    ...entries('n', 300, '?').map((one) => `${one.path} ?`)
                 ],
-                untracked: [],
-                held: { staged: 0, changes: 550, untracked: 0, merge: 0 }
+                untracked: []
             }
         },
         {
-            row: 'hidden over two lists cut at 200 keeps the cut changed list and its count',
-            state: CUT,
+            row: 'hidden over 250 changed and 300 new files keeps the 250 changed',
+            state: LONG,
             value: 'hidden',
             shown: {
                 staged: [],
-                unstaged: entries('m', 200, 'M').map((one) => `${one.path} M`),
-                untracked: [],
-                held: { staged: 0, changes: 250, untracked: 0, merge: 0 }
+                unstaged: entries('m', 250, 'M').map((one) => `${one.path} M`),
+                untracked: []
             }
         }
     ];

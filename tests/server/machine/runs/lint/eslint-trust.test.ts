@@ -4,7 +4,7 @@
 // the marker is the proof that code of the repository ran.
 //
 // The repository's `eslint` package is a stand-in (lint-fixture.ts) that imports the configuration
-// it is given as ESLint does; the child that loads it is oculus's own eslint-child.mjs. The
+// it is given as ESLint does; the child that loads it is Oculus's own eslint-child.mjs. The
 // approvals file is under the scratch directory.
 //
 // What this does not cover: the real ESLint package and its plugins, and the palette's confirm

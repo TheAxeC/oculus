@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 /**
  * Walk up from a starting file until a directory holds both package.json and config/.
- * In development that lands on oculus's folder from src/lib/data/places; in the adapter-node
+ * In development that lands on Oculus's folder from src/lib/data/places; in the adapter-node
  * build it lands on the same directory from build/server/chunks or build-app/server/chunks.
  */
 export function engineDir(from: string = fileURLToPath(import.meta.url)): string {
@@ -21,7 +21,7 @@ export function engineDir(from: string = fileURLToPath(import.meta.url)): string
     for (;;) {
         if (existsSync(join(dir, 'package.json')) && existsSync(join(dir, 'config'))) return dir;
         const up = dirname(dir);
-        if (up === dir) throw new Error(`no oculus engine directory above ${from}`);
+        if (up === dir) throw new Error(`no Oculus engine directory above ${from}`);
         dir = up;
     }
 }

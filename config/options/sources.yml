@@ -7,7 +7,7 @@ options:
     portfolio_deck:
         heading: sources
         section: Portfolio deck
-        help: "The folder of the portfolio deck, the deck the Present view opens when a pane names none, written as a workspace folder and a path inside it, { root: <folder>, path: <path> }. It holds a present.yml and the Markdown slide files. A folder that is not there leaves the Present view with nothing to draw and says so. A value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and oculus's folder in the hub is used."
+        help: "The folder of the portfolio deck, the deck the Present view opens when a pane names none, written as a workspace folder and a path inside it, { root: <folder>, path: <path> }. It holds a present.yml and the Markdown slide files. A folder that is not there leaves the Present view with nothing to draw and says so. A value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and Oculus's folder in the hub is used."
         control: folder
     new_entry_folders:
         heading: sources
@@ -24,7 +24,7 @@ options:
     languages:
         heading: editor
         section: File languages
-        help: "The language each file opens in, for its colours, its comment keys and the status bar. A file's language is the first match of its whole name lowercased, then of its extension lowercased, so a file called CMakeLists.txt is CMake before its .txt is read; a file no entry matches opens as plain text, a dotfile such as .bashrc included, since it has no extension. A language the editor does not colour is refused, and so is an entry that is not an extension with its dot or a file name without a slash; two languages that claim one ending keep the first in the file. A workspace file's settings: overrides the endings of a language, adds a language, and takes one of oculus's out with <language>: null."
+        help: "The language each file opens in, for its colours, its comment keys and the status bar. A file's language is the first match of its whole name lowercased, then of its extension lowercased, so a file called CMakeLists.txt is CMake before its .txt is read; a file no entry matches opens as plain text, a dotfile such as .bashrc included, since it has no extension. A language the editor does not colour is refused, and so is an entry that is not an extension with its dot or a file name without a slash; two languages that claim one ending keep the first in the file. A workspace file's settings: overrides the endings of a language, adds a language, and takes one of Oculus's out with <language>: null."
         holds: lists
         fields:
             key:
@@ -37,17 +37,17 @@ options:
     collections:
         heading: sources
         section: Collections
-        help: "The hub's record files, each from one YAML file. An entry needs a key and a file, and two entries with one key are a finding, the first file being the one read. The hubs collection is the one collection with no file: oculus registers it itself and no entry names it, since every hub is a folder record, a folder whose project.yml says collection: hubs. An entry's registry says which registry or feed its file is, and its flags which features read it, so the key is the hub's own word: a registry or feed no entry names is read from oculus's entry of it, and one an entry names whose file is not there is a finding. The files of the datasets, venues, pillars, domains, leads and radar registries are drawn by the Data, Venues, Pillars, Domains, Position Leads and Lit Watch views; every other entry also becomes a collection view, a generic card list, placed by its group and order and named by its label and glyph. A domain's card colour, its label and whether it expects a dataset are its entry's color, title and expects_datasets in the domains registry, and the theme words are the options of the themes field of the venues and datasets registries. An entry of a file is found by its primary key, the one field of the file's schema flagged primary_key: true, or for a file with no schema the field its entry names as primary_key; a file with neither, or with both, is a finding, and its entries are drawn but take no edit, Add or remove."
+        help: "The hub's record files, each from one YAML file. An entry needs a key and a file, and two entries with one key are a finding, the first file being the one read. The hubs collection is the one collection with no file: Oculus registers it itself and no entry names it, since every hub is a folder record, a folder whose project.yml says collection: hubs. An entry's registry says which registry or feed its file is, and its flags which features read it, so the key is the hub's own word: a registry or feed no entry names is read from Oculus's entry of it, and one an entry names whose file is not there is a finding. The files of the datasets, venues, pillars, domains, leads and radar registries are drawn by the Data, Venues, Pillars, Domains, Position Leads and Lit Watch views; every other entry also becomes a collection view, a generic card list, placed by its group and order and named by its label and glyph. A domain's card colour, its label and whether it expects a dataset are its entry's color, title and expects_datasets in the domains registry, and the theme words are the options of the themes field of the venues and datasets registries. An entry of a file is found by its primary key, the one field of the file's schema flagged primary_key: true, or for a file with no schema the field its entry names as primary_key; a file with neither, or with both, is a finding, and its entries are drawn but take no edit, Add or remove."
         fields:
             key: the collection's key, which the view uses and a schema field's foreign_key names the collection by
             primary_key:
                 help: the field an entry of a file with no schema is found by, such as title for a leads file a scout writes; beside a schema that flags its own primary key it is a finding and the file's writes are refused
                 control: text
             file:
-                help: "the YAML file of the collection, a workspace folder and a path inside it, picked from the list of the workspace's folders with the path typed in its box or, in the desktop app, chosen, and written { root: <folder>, path: <path> }; oculus's own entries write a path with no folder, the file at that path in the hub"
+                help: "the YAML file of the collection, a workspace folder and a path inside it, picked from the list of the workspace's folders with the path typed in its box or, in the desktop app, chosen, and written { root: <folder>, path: <path> }; Oculus's own entries write a path with no folder, the file at that path in the hub"
                 control: file
             registry:
-                help: "the registry, collection kind or feed the file is: datasets, venues, pillars, domains, funding, people, organisations, resources, literature, statements, events, education, applications, tasks, projects, hubs, leads or radar; the schema oculus ships for the word is the file's, whatever its key, and one word on two entries is a finding, the first being the registry and the second a plain collection; an entry of hubs names no file, since its records are the hubs of the workspace"
+                help: "the registry, collection kind or feed the file is: datasets, venues, pillars, domains, funding, people, organisations, resources, literature, statements, events, education, applications, tasks, projects, hubs, leads or radar; the schema Oculus ships for the word is the file's, whatever its key, and one word on two entries is a finding, the first being the registry and the second a plain collection; an entry of hubs names no file, since its records are the hubs of the workspace"
                 control: choice
                 options:
                     [
@@ -137,7 +137,7 @@ options:
     feed_registries:
         heading: sources
         section: Collections
-        help: The registry words of the hub's collections list whose files are feeds, each read by its feed view and no collection. leads is the Position Leads view's feed and radar the Lit Watch view's, the only two feeds oculus draws; a registry the list leaves out is read as a collection. A word that is neither is a finding and is not read; a word given twice is a finding and is read once; a value that is no list of words is a finding and the default, no feed, is read in its place. This is a setting of the hub, kept in its .oculus/config.yml.
+        help: The registry words of the hub's collections list whose files are feeds, each read by its feed view and no collection. leads is the Position Leads view's feed and radar the Lit Watch view's, the only two feeds Oculus draws; a registry the list leaves out is read as a collection. A word that is neither is a finding and is not read; a word given twice is a finding and is read once; a value that is no list of words is a finding and the default, no feed, is read in its place. This is a setting of the hub, kept in its .oculus/config.yml.
         control: multi
         options: [leads, radar]
     leads_run_word:
@@ -149,7 +149,7 @@ options:
     update_tasks:
         heading: sources
         section: Update tasks
-        help: The update tasks the update tray offers for this hub, in the tray's order. A row's task names its file, .oculus/tasks/<task>.md, and the row is offered while the hub holds that file; its label and note are what the tray's row shows, its view is the view a notice of its run opens, last_run says where the tray reads its last run from, and stale_days how many days after that run the Focus board's refresh strip nudges to run the task again; a row without stale_days is never nudged. A row with an empty label, note or view, a view no view of oculus's has, a last_run outside the four, a stale_days that is no whole number from 0 up, or a task that is empty, repeats an earlier row's or is not lowercase letters, digits and dashes starting with a letter, is a finding and is not offered; a value that is no list is a finding and the default, no task, is read in its place. This is a setting of the hub, kept in its .oculus/config.yml; a change reaches the tray at once.
+        help: The update tasks the update tray offers for this hub, in the tray's order. A row's task names its file, .oculus/tasks/<task>.md, and the row is offered while the hub holds that file; its label and note are what the tray's row shows, its view is the view a notice of its run opens, last_run says where the tray reads its last run from, and stale_days how many days after that run the Focus board's refresh strip nudges to run the task again; a row without stale_days is never nudged. A row with an empty label, note or view, a view no view of Oculus's has, a last_run outside the four, a stale_days that is no whole number from 0 up, or a task that is empty, repeats an earlier row's or is not lowercase letters, digits and dashes starting with a letter, is a finding and is not offered; a value that is no list is a finding and the default, no task, is read in its place. This is a setting of the hub, kept in its .oculus/config.yml; a change reaches the tray at once.
         fields:
             task:
                 help: the name of the task's file under .oculus/tasks/, without .md
@@ -216,7 +216,7 @@ options:
     career_file:
         heading: sources
         section: Registry and feed files
-        help: "The career file: the goal, the next milestone with its day and the order of work, and the positions, degrees, awards, references and employer CV profiles the website's CV is written from, all shown in the Career view and edited in its editor. The per-scheme statements surface on the Funding tab. A hub writes it as a workspace folder and a path inside it, { root: <folder>, path: <path> }; a value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and oculus's file in the hub is used."
+        help: "The career file: the goal, the next milestone with its day and the order of work, and the positions, degrees, awards, references and employer CV profiles the website's CV is written from, all shown in the Career view and edited in its editor. The per-scheme statements surface on the Funding tab. A hub writes it as a workspace folder and a path inside it, { root: <folder>, path: <path> }; a value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and Oculus's file in the hub is used."
         control: file
     memories_dir:
         heading: sources
@@ -233,30 +233,30 @@ options:
     secrets_dir:
         heading: sources
         section: Folders
-        help: "The folder that holds this hub's secrets, such as tokens and keys, written as a workspace folder and a path inside it, { root: <folder>, path: <path> }. No file in it is given to a language server or changed by one, no app reaches it, no library file is looked for in it and the writing rules never fix a file in it. Empty names no such folder. A value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and oculus's folder in the hub is used. This is a setting of the hub, kept in its .oculus/config.yml."
+        help: "The folder that holds this hub's secrets, such as tokens and keys, written as a workspace folder and a path inside it, { root: <folder>, path: <path> }. No file in it is given to a language server or changed by one, no app reaches it, no library file is looked for in it and the writing rules never fix a file in it. Empty names no such folder. A value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and Oculus's folder in the hub is used. This is a setting of the hub, kept in its .oculus/config.yml."
         control: folder
         form: inner_path
         empty: true
     notes_dir:
         heading: sources
         section: Folders
-        help: "The folder that holds this hub's notes, written as a workspace folder and a path inside it, { root: <folder>, path: <path> }. Every .md file in it or in a folder under it is a note of the Notes section, read for Backlinks, Tags and the Notes Graph; its order.json keeps the order of the notes and its attachments folder what is pasted into one. A search reads it even inside a folder whose name starts with a dot. Oculus ships .oculus/notes in the hub. A value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and oculus's folder is used. This is a setting of the hub, kept in its .oculus/config.yml."
+        help: "The folder that holds this hub's notes, written as a workspace folder and a path inside it, { root: <folder>, path: <path> }. Every .md file in it or in a folder under it is a note of the Notes section, read for Backlinks, Tags and the Notes Graph; its order.json keeps the order of the notes and its attachments folder what is pasted into one. A search reads it even inside a folder whose name starts with a dot. Oculus ships .oculus/notes in the hub. A value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and Oculus's folder is used. This is a setting of the hub, kept in its .oculus/config.yml."
         control: folder
         form: inner_path
     bookmarks:
         heading: sources
         section: Saved files
-        help: "The file of the reader's own bookmarks, written as a workspace folder and a path inside it, { root: <folder>, path: <path> }; oculus's value is .oculus/bookmarks.yml in the primary hub. A value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and oculus's file is used. This is a setting of the hub, read from the primary hub's .oculus/config.yml; a change is read again at once."
+        help: "The file of the reader's own bookmarks, written as a workspace folder and a path inside it, { root: <folder>, path: <path> }; Oculus's value is .oculus/bookmarks.yml in the primary hub. A value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and Oculus's file is used. This is a setting of the hub, read from the primary hub's .oculus/config.yml; a change is read again at once."
         control: file
     schedules:
         heading: sources
         section: Saved files
-        help: "The file of the schedules, the entries the update tray's Schedules section lists and a reader may write by hand, written as a workspace folder and a path inside it, { root: <folder>, path: <path> }; oculus's value is .oculus/schedules.yml in the primary hub. A value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and oculus's file is used. This is a setting of the hub, read from the primary hub's .oculus/config.yml; a change is read again at once."
+        help: "The file of the schedules, the entries the update tray's Schedules section lists and a reader may write by hand, written as a workspace folder and a path inside it, { root: <folder>, path: <path> }; Oculus's value is .oculus/schedules.yml in the primary hub. A value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and Oculus's file is used. This is a setting of the hub, read from the primary hub's .oculus/config.yml; a change is read again at once."
         control: file
     apps_dir:
         heading: apps
         section: Apps folder
-        help: "Where the machine's apps live, one folder of web files per app. The hub's owner writes the shipped folder, and a git pull into the hub writes it too; an app kept approved stays approved through a change to any of its files but app.yml, a pulled change included, while the server runs. It is written as a workspace folder and a path inside it, { root: <folder>, path: <path> }; oculus's value is .oculus/apps in the primary hub. A value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and oculus's folder is used. This is a setting of the hub, read from the primary hub's .oculus/config.yml; a change is read again at once."
+        help: "Where the machine's apps live, one folder of web files per app. The hub's owner writes the shipped folder, and a git pull into the hub writes it too; an app kept approved stays approved through a change to any of its files but app.yml, a pulled change included, while the server runs. It is written as a workspace folder and a path inside it, { root: <folder>, path: <path> }; Oculus's value is .oculus/apps in the primary hub. A value with no root, a root naming no folder of the workspace or a path leaving its folder is a finding and Oculus's folder is used. This is a setting of the hub, read from the primary hub's .oculus/config.yml; a change is read again at once."
         control: folder
     repository_scan_depth:
         heading: sources

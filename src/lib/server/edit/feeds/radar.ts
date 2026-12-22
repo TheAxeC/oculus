@@ -53,7 +53,7 @@ const bucketKeysShape = z.array(z.looseObject({ key: z.string() })).catch([]);
 export type RadarWords = { buckets: string[]; relevances: string[] };
 
 /**
- * The radar's words a hub's merged configuration `config` holds: oculus's, or the hub's settings'
+ * The radar's words a hub's merged configuration `config` holds: Oculus's, or the hub's settings'
  * laid over them.
  */
 export function radarWords(config: Record<string, unknown>): RadarWords {

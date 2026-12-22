@@ -26,7 +26,7 @@
 // history.ts), after every refusal above and before the write. A copy that cannot be made does not
 // stop the save: the answer is `ok` and carries `refused: [{ field: 'history', reason }]`, which
 // the tab says. A save of a machine file (a hub's `.oculus/local.yml`, and under the `:local` root
-// oculus's own `config/local.yml`) is refused while a key in its text does not read
+// Oculus's own `config/local.yml`) is refused while a key in its text does not read
 // (`localRefusal`), and is otherwise a save like any other.
 //
 // The GET answers the one fact the tab needs before it draws anything, whether the file is writable
@@ -170,7 +170,7 @@ function localRefusal(list: Root[], path: string, content: string): string | nul
 }
 
 /**
- * Whether a save under the `:local` root names oculus's own `config/local.yml`, which only that
+ * Whether a save under the `:local` root names Oculus's own `config/local.yml`, which only that
  * root reaches from outside the workspace: the path as written, or what it leads to.
  */
 function engineLocal(list: Root[], path: string): boolean {

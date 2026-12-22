@@ -104,6 +104,11 @@ export type DesktopBridge = {
     fullScreen: () => Promise<boolean>;
     /** Whether the spell checker holds a word wrong, and what it suggests. */
     spelling: (word: string) => Promise<Spelling>;
+    /**
+     * The path on this machine of a file dragged in from outside the page, and the empty string for
+     * a file that has none.
+     */
+    pathForFile: (file: File) => string;
     /** Hand the host the open workspace's recent workspace files, for the menu's Open Recent. */
     recentWorkspaces: (entries: RecentEntry[]) => void;
     /**

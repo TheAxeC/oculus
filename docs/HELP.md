@@ -5,9 +5,9 @@ Oculus shows the research hub's YAML and Markdown files as boards, lists and doc
 - the [Data map](data-map.md): the files and their keys;
 - the [Decks guide](decks.md): how to write a deck;
 - the [Apps guide](apps.md): how to build an app;
-- the [templates](templates.md): every file oculus reads.
+- the [templates](templates.md): every file Oculus reads.
 
-`README.md` says how to run and check oculus.
+`README.md` says how to run and check Oculus.
 
 ## Contents
 
@@ -21,7 +21,7 @@ Oculus runs in a browser tab, or as its own app (`oculus.app`, the Linux folder 
 
 The app starts the server, and a quit stops it and leaves the tmux sessions running. When the server ends on its own, a dialog gives its exit code and reason and offers Restart, and the open windows reconnect to the new server.
 
-On Linux the folder panel is `zenity` and the opener `xdg-open`, and under WSL2 the opener is `wslview`. A missing one is named at start, and oculus starts all the same.
+On Linux the folder panel is `zenity` and the opener `xdg-open`, and under WSL2 the opener is `wslview`. A missing one is named at start, and Oculus starts all the same.
 
 ### The rail
 
@@ -34,7 +34,7 @@ The rail holds one button per entry of `rail:` in `config/defaults/layout.yml`, 
 - The entry carrying `unplaced_collections: true` (Registries) holds the collection views whose `collections:` entry names no group.
 - Update, at the foot, opens the update tray: the schedules of the schedules file and the four update tasks, each a file `.oculus/tasks/<task>.md` of a hub that a Claude session follows. The tray offers the task of every hub that holds its file.
 - Chat, in the update tray, starts a Claude session over the portfolio, whose index holds the projects of every hub and the files of the collections each hub's `chat_context` names.
-- A schedule runs a task, a command of a repository's `.oculus/commands.yml` or a prompt on a cron pattern, in local time. A run missed while oculus was stopped starts once when it starts again, and a due run while the last one still works is skipped. The entries' keys are in the [Data map](data-map.md#bookmarks-schedules-and-tasks).
+- A schedule runs a task, a command of a repository's `.oculus/commands.yml` or a prompt on a cron pattern, in local time. A run missed while Oculus was stopped starts once when it starts again, and a due run while the last one still works is skipped. The entries' keys are in the [Data map](data-map.md#bookmarks-schedules-and-tasks).
 - Run unattended starts Claude on a task or a prompt with `--dangerously-skip-permissions`. A scheduled command runs only while you have approved its chain of commands.
 
 ### Pages and panes
@@ -54,10 +54,11 @@ A page is a working surface: a tree of splits and panes, each pane a strip of ta
 - A pane from the arrangement stays, empty, when its last tab closes, and a pane you split off closes with its last tab.
 - Lock Group keeps a pane's tabs to the ones opened in it.
 - The tabs a page starts with are pinned, and only Close in a tab's menu closes one.
-- Reopen Closed Tab reopens the tabs the last close closed, and the window keeps twenty until it reloads.
-- Go Back and Go Forward walk the tabs you made active and, in a source tab, the places you jumped to. Each window keeps its last fifty steps until it reloads.
+- Reopen Closed Tab reopens the tabs the last close closed, and the window keeps every closed tab until it reloads.
+- Go Back and Go Forward walk the tabs you made active and, in a source tab, the places you jumped to. Each window keeps every step until it reloads.
 - The unsaved text of a source tab or a form survives a tab switch and a reload.
 - Shift+F10 or the menu key opens the right-click menu of the focused control.
+- A hover text taller than the window has room for scrolls: move the pointer onto it and turn the wheel, or press Page Up and Page Down while its control has the focus.
 
 ### Workbenches
 
@@ -67,7 +68,7 @@ A workbench is a page for one folder, laid out as the rail's Explorer page, with
 - Open in New Files, on a folder in Files, opens a workbench for that folder.
 - A folder has one workbench at most.
 - On a workbench Problems is limited to the folder and Terminal starts in it.
-- Closing a workbench keeps its layout, twenty at most, for the Workbenches view to reopen. Reset layout rebuilds it from `workbench:` in `config/defaults/layout.yml`.
+- Closing a workbench keeps its layout for the Workbenches view to reopen, until Forget drops it. Reset layout rebuilds it from `workbench:` in `config/defaults/layout.yml`.
 
 ### The palette
 
@@ -76,8 +77,8 @@ The palette finds views, projects, entries, files and commands by typing.
 - Cmd+K opens it outside the editor. In the editor Cmd+K starts the editor's chords, and Cmd+Shift+P, F1 and Cmd+P open the palette.
 - A typed word matches fuzzily, letters in order (`rpls` finds RAW-PLS). `:` starts a command, and `:` and a number goes to that line. Every command is listed in [the palette page](palette.md).
 - `#` searches the workspace's symbols through the language server.
-- Cmd+P finds a file by name across the served roots, the folders of the workspace, in at most 200 rows. It lists hidden files, honours `.gitignore`, and skips `node_modules`, `.git`, `.svelte-kit` and `.svelte-kit-app`. The list holds at most `search.max_names` names, and each root's list is given `search.timeout_s` seconds.
-- `:task-add <title>` adds a task, with the status of `statuses` that carries `default_task` (`todo` in oculus's), to the Tasks file of a hub that holds one. With more than one such hub it asks which.
+- Cmd+P finds every file whose name or path the query matches across the served roots, the folders of the workspace. It lists hidden files, honours `.gitignore`, and skips `node_modules`, `.git`, `.svelte-kit` and `.svelte-kit-app`. The list holds every name and grows as the names arrive; the palette says the files are being listed until the list has ended, and closing the palette ends it.
+- `:task-add <title>` adds a task, with the status of `statuses` that carries `default_task` (`todo` in Oculus's), to the Tasks file of a hub that holds one. With more than one such hub it asks which.
 
 ### The status bar
 
@@ -89,7 +90,7 @@ The status bar, along the window's foot, follows the repository and the file of 
   3. the repository picked from the repository item's list;
   4. the repository holding the primary hub's folder.
 - Switching branch and Sync ask first. Sync pushes when the branch is only ahead, and otherwise pulls then pushes.
-- The bar's right-click menu hides or shows an item, and writes what you hide into the open workspace file's `settings:`. With no workspace file open, the menu offers Save Workspace As... in place of the items.
+- The bar's right-click menu hides or shows an item or a whole group of items, and writes what you hide into the open workspace file's `settings:`, a group as `group:<name>`. With no workspace file open, the menu offers Save Workspace As... in place of the items.
 - Do Not Disturb, in the notifications list of the bell, keeps new notifications from showing as toasts. It holds on every page and after a reload.
 
 ## The views
@@ -114,7 +115,7 @@ The projects behind one name of the Awaiting box of Focus: a name of Waiting on 
 
 ### Project boards
 
-The projects a board's rule takes, as cards or as a list: Projects, Supervision, Coauthor, Archive, Personal and Software in oculus's `boards:`.
+The projects a board's rule takes, as cards or as a list: Projects, Supervision, Coauthor, Archive, Personal and Software in Oculus's `boards:`.
 
 - Each key of `boards:` in `config/defaults/layout.yml` is a board view. A project shows on every board whose keys it meets: its `tier`, your role on it, its `stages`, `chips` and `forms`, its `hub` and any `match` field.
 - Your role is the first row of `roles` whose field holds the person `self` names:
@@ -134,14 +135,14 @@ The projects a board's rule takes, as cards or as a list: Projects, Supervision,
 
 One project's page, in the layout every record page shares: the card with its fields in two columns (one in a narrow pane), a row of count buttons, one per row of `categories` and then the total, then the record's blocks under small labels. A count button opens the record's board, "Projects of <name>", with that row's projects picked, and the total opens it with all of them. A project's row counts the projects it is related to by `related:`, either way, and its blocks are its files, its subtasks and its follow-ups.
 
-- The FILES block lists the files of the extensions in `file_index.ext`, newest first, at most `file_index.max_per_project`.
+- The FILES block lists every file of the extensions in `file_index.ext`, newest first.
 - A follow-up's `after:` keeps it off Focus until that date, and Done keeps it on the card, struck through.
 
 ### Editor
 
 The form of one record: a project, an entry, a person, a lead, a Lit Watch paper or the career file. Edit, on a card's menu and on a record's page, opens it.
 
-- It has one control per field of the record's schema: the fields oculus ships for its collection with the fields the `schema:` of its file adds (for a project, the projects schema oculus ships with the rows of the hub's projects file), grouped by the `section:` of each field.
+- It has one control per field of the record's schema: the fields Oculus ships for its collection with the fields the `schema:` of its file adds (for a project, the projects schema Oculus ships with the rows of the hub's projects file), grouped by the `section:` of each field.
 - F2 on the primary key in the file renames it everywhere it is named.
 - Save writes only the changed fields and keeps the file's other lines and comments. A refused field keeps what you typed, and unsaved edits survive a tab switch and a reload.
 - A field that picks people offers Add person with the typed name when no person matches, and writes the person to the people file of the record's hub.
@@ -195,14 +196,14 @@ A LinkedIn post with its body rendered, opened from the title of its card in Lin
 
 The folders of the workspace as a tree, with Open Editors, Outline, Backlinks, Timeline, Bookmarks, Notes and Tags.
 
-- Every create, rename, move, copy, paste, upload and delete is undoable in History. Delete moves to the Trash after asking, and an undone delete restores files up to 5 MB.
-- Before each save the old text of a file up to 256 KB is kept in the local history (`~/.oculus/history`, the newest 50 copies per file). The Timeline section lists those copies and the file's commits.
+- Every create, rename, move, copy, paste, upload and delete is undoable in History. Delete moves to the Trash after asking, and an undone delete restores every file, whatever its size.
+- Before each save the old text of a file, whatever its size, is kept in the local history (`~/.oculus/history`, every copy kept). The Timeline section lists those copies and the file's commits.
 - The star on a row bookmarks it in the bookmarks file.
 - Show Hidden Files, Show Ignored Files and File Nesting are kept per tab.
 - A notes folder is `.oculus/notes/` of each hub. A note saves itself 800 ms after the last edit (`notes.autosave_ms`).
 - `[[name]]` links to a note of the same hub, and renaming or moving a note rewrites every link that names it in its hub.
-- A note's name is refused when it is empty, starts with a dot, is over 200 characters, or holds a control character or one of `/ \ : [ ] # ^ |`.
-- A pasted picture is saved to `attachments/` of the hub's notes folder, up to 32 MB.
+- A note's name is refused when it is empty, starts with a dot, or holds a control character or one of `/ \ : [ ] # ^ |`.
+- A pasted picture is saved to `attachments/` of the hub's notes folder, whatever its size.
 - Make Folder a Hub..., Make Folder a Project, Make Folder a Git Repository and Add Repository Configuration..., in a folder's menu, write the files the [Data map](data-map.md#the-files) names, from their templates. Make Folder a Hub... asks for the hub's key, the folder's name to start with, and refuses a key that is empty, holds `/` or `:`, or is another hub's key; it writes the hub's record `project.yml` at the folder's top (`collection: hubs`, the key as `id:` and `title:`) beside the files ticked, and writes nothing when a file it would write is there already, naming that file. On a folder that holds `.oculus/config.yml` and no hub record it writes the record alone. It is offered inside a hub's folder, and not on a folder that is a hub already. Make Folder a Project writes the folder's name as the project's id, and writes nothing when the name holds `/` or `:` or a project of the folder's hub holds that id already.
 - Attach Folder to Entry..., in the menu of a folder no record owns, picks an entry that is a row of its collection file, grouped under each collection's name as the rail shows it, and gives it the folder: the folder's `project.yml` takes the row's fields and the row leaves the file. It is not offered on a hub's folder or a folder inside a record's folder.
 - Detach Folder, in the menu of a record's own folder and of its card, moves the record back into a row of its collection file once asked: the folder and its files stay, and its `project.yml` goes to the Trash. It is refused when the `project.yml` holds a field the collection file has no place for, such as `repository:`.
@@ -219,7 +220,7 @@ VS Code's Source Control over every repository of the workspace: its folders, th
 - `git.autofetch_minutes` above 0 fetches every repository with a remote and every deposit mirror with a remote once each period, then runs the deposit checks. The default is 0.
 - A failed fetch is named with the kind and the fix of the first row of `connections.failures` whose `match` git's or ssh's error output holds.
 - A write that runs the repository's hooks, Stage All's add of new files, and each group action of a workbench's Repositories has no time limit and Cancel stops it. Other git commands time out after 10 seconds (60 for Fetch).
-- A git host you signed in to in Account setup answers git's requests for credentials at its `credential_address`, through oculus's credential helper.
+- A git host you signed in to in Account setup answers git's requests for credentials at its `credential_address`, through Oculus's credential helper.
 - Removing a worktree refuses while it holds uncommitted work.
 - Oculus keeps the repositories nested in the repository holding a hub's folder out of that repository's git, as the [Data map](data-map.md#repositories-below-a-hubs-repository) says.
 - `git.untracked_changes` lists new files in Changes with the letter U (mixed, the default), in an Untracked group of their own (separate), or nowhere and uncounted (hidden).
@@ -228,7 +229,7 @@ VS Code's Source Control over every repository of the workspace: its folders, th
 
 ### Sessions
 
-The agent sessions on this machine and oculus's terminals. The sections of the picked session stand under them.
+The agent sessions on this machine and Oculus's terminals. The sections of the picked session stand under them.
 
 - The sessions are grouped by workspace, in the order of the workspace's folders, other groups after them by name; inside a group pinned first, then by start time, newest first.
 - The sessions an update task started are taken out of their workspaces into the group Update tasks, drawn after the workspaces' groups and closed until you open it, each named as the update tray names its task. The session picker of a session view keeps them under their workspace.
@@ -239,13 +240,14 @@ The agent sessions on this machine and oculus's terminals. The sections of the p
 A pattern across the files of the workspace, with replace.
 
 - It runs ripgrep over the served roots and leaves out:
-  - ignored files and files over 2 MB;
+  - ignored files;
   - folders whose name starts with a dot, apart from each hub's `.oculus/notes/`;
   - `node_modules`, `.git`, `.svelte-kit` and `.svelte-kit-app`;
   - the private folders.
 - Find in Folder, in a folder's menu in Files, limits it to that folder.
-- An answer holds at most `search.max_hits` hits, and each root's search is given `search.timeout_s` seconds.
-- Replace All over the whole answer is one History record. A file changed since the search, locked, binary or over 256 KB stops Replace All at that file, and the answer names the files written before the stop.
+- An answer holds every hit. The files with hits appear as the search finds them, and the count, the time and the roots that failed come when it ends; a new search in the tab ends the one running.
+- A page opened again runs the last search of a Search tab again when the tab is shown, unless its text was changed since. Results you dismissed before are listed again.
+- Replace All over the whole answer is one History record. A file changed since the search, locked or binary stops Replace All at that file, and the answer names the files written before the stop.
 
 ### TeX view
 
@@ -265,7 +267,7 @@ Commands, Structure and Math Symbols for the LaTeX file in front.
 
 Terminals running Claude, Codex or a shell, inside tmux, so they survive a server restart.
 
-- A task's terminal (a LaTeX build, clean or citation check, a project command, Write the website, an app's task, a scheduled command) is a tab of the Terminal panel and never a row of the Sessions view's Terminals group. After its line ends, the tab shows its last output and its exit status until you close it, and a run again (a save, Rerun, Restart, Write the website again) shows the new run in the same tab; after a restart of oculus an ended task's tab is gone.
+- A task's terminal (a LaTeX build, clean or citation check, a project command, Write the website, an app's task, a scheduled command) is a tab of the Terminal panel and never a row of the Sessions view's Terminals group. After its line ends, the tab shows its last output and its exit status until you close it, and a run again (a save, Rerun, Restart, Write the website again) shows the new run in the same tab; after a restart of Oculus an ended task's tab is gone.
 - An option that makes the agent ask less (Accept edits, Auto, Bypass permissions, Full access) asks first, every time.
 - A start from a task's `agent` button runs the task's text only after Approve and Start, kept in the approvals file. A changed text asks again.
 - An agent typed in a shell terminal is detected from the process table within five seconds.
@@ -290,7 +292,7 @@ Find All References, implementations, call and type hierarchies, and the places 
 
 ### Debug
 
-The debugger: a program of cathedra's rite language (`.rite`) under oculus's own adapter `rite_dap`, or another language under an app's debugger. One debug session runs at a time.
+The debugger: a program of cathedra's rite language (`.rite`) under Oculus's own adapter `rite_dap`, or another language under an app's debugger. One debug session runs at a time.
 
 - Its configurations are `configurations:` of the repository's `.oculus/launch.yml` ([the files](data-map.md#the-files)). With none, Start runs the open file with its debugger's first configuration. `before` names a project command that runs first.
 - Each launch of `rite_dap` asks first, and the yes is kept. `rite_dap_bin` in this machine's values names the adapter's program.
@@ -327,13 +329,12 @@ One text file in the editor, with its language server.
 - An edit a server makes to other files is one History record. It is refused whole when a file it names is:
   - open in another page;
   - outside the workspace, or in `secrets` or `~/.oculus`;
-  - over 5 MB;
   - changed on disk.
 - A write over a hub file that a source tab of the page holds unsaved text of is refused, whichever control sent it, with a note to save or revert the tab first.
 
 ### File
 
-A picture, a PDF in oculus's viewer, or, for any other file the editor leaves to it, the file's name with a link.
+A picture, a PDF in Oculus's viewer, or, for any other file the editor leaves to it, the file's name with a link.
 
 ### Document
 
@@ -341,7 +342,7 @@ A local HTML file in one of the served roots, in a frame of its own so its style
 
 ### Doc
 
-A document of the hub's `docs:`, or a guide of oculus's own folder, rendered. A relative link to another Markdown file opens that document as a tab.
+A document of the hub's `docs:`, or a guide of Oculus's own folder, rendered. A relative link to another Markdown file opens that document as a tab.
 
 ### Markdown Preview
 
@@ -373,7 +374,7 @@ One file the Sessions view's Customizations section lists, read-only: an account
 
 ### Language server output
 
-The last 2000 lines one language server wrote to its standard error, read-only.
+Every line one language server wrote to its standard error, read-only.
 
 ### Collection views
 
@@ -469,7 +470,7 @@ The files of one dataset, fetched and checked on this Mac or on a cluster of `sl
 
 ### Literature search
 
-One query to the sources of `literature.sources`, oculus's rows laid over by the primary hub's by `key`.
+One query to the sources of `literature.sources`, Oculus's rows laid over by the primary hub's by `key`.
 
 - A source whose row's `auth` needs a `downloads` row is asked once you have set that row.
 - Results with one DOI, PubMed id or arXiv id merge, each field taken from the source `literature.prefer` puts first.
@@ -492,12 +493,12 @@ A deck on screen, with its overview, full screen, presenter screen and PDF expor
 The installed apps and the state of each.
 
 - An app needs your approval, and runs, in a sandboxed frame, only while its files are the ones you approved.
-- An app reaches the folders of the workspace apart from `~/.oculus`, oculus's `config/`, a hub's `secrets` folder and every `local.yml`.
+- An app reaches the folders of the workspace apart from `~/.oculus`, Oculus's `config/`, a hub's `secrets` folder and every `local.yml`.
 - What an app adds shows while it is approved and enabled. The [Apps guide](apps.md) has the rest.
 
 ### Help
 
-This manual. The Help page beside it holds the Keyboard Shortcuts view, oculus's guides and the hub's documents whose `docs:` entry names the group `help`.
+This manual. The Help page beside it holds the Keyboard Shortcuts view, Oculus's guides and the hub's documents whose `docs:` entry names the group `help`.
 
 ### Keyboard Shortcuts
 
@@ -515,7 +516,7 @@ The options by scope, with a search over them.
 - In the Workspace scope, each folder's row shows its name and its path; its edit button opens the boxes for both, with Choose... in the desktop app; a path that does not exist, is a file, or is another folder's path is refused under the row. Renaming a folder renames every place that names it in the hubs' settings and the workspace file's settings, in the same Save. The primary is picked among the hubs by key.
 - A change is held as unsaved until Save, and a save is one write of the file, its comments and its other keys kept.
 - A field whose text breaks its form is marked, with the sentence saying what it must be, and holds no change, so Save writes nothing for it until the text fits.
-- Reset takes your value out of its file. An entry of oculus's you remove is written as `removed: true` in a list or `null` in a map.
+- Reset takes your value out of its file. An entry of Oculus's you remove is written as `removed: true` in a list or `null` in a map.
 - New entries, in a hub's sources, has one row per collection the hub lists, its feeds left out, and for the projects one per tier ("Projects, research"), each with the place its Folder starts at and the box "Give it a folder", which ticks that box in Add at first: the hub's `new_entry_folders`.
 - A place, a setting that names a folder or a file, is a workspace folder picked from a list and a path inside it typed beside it, with Choose... in the desktop app, in a setting's row and in a field of a list or family card alike; a pick outside every folder of the workspace is refused under the row.
 - The value of a `downloads` secret stays on the server.
@@ -550,9 +551,9 @@ The problems found in the hubs' files, each with its file and line, and in the A
 
 ### History
 
-The writes oculus made on this machine, newest first, each with Undo.
+The writes Oculus made on this machine, newest first, each with Undo.
 
-- The log is `~/.oculus/changes.jsonl`, and `changes.keep` sets how many writes are kept. A source tab's saves go to the local history.
+- The log is `~/.oculus/changes.jsonl` and keeps every write. A source tab's saves go to the local history.
 
 ### Processes
 
@@ -609,7 +610,7 @@ A letter then a digit opens a view. The letter is the group's `chord` (on its `r
 | g g / G | top / bottom of the page |
 | n | new agent session in the page's Terminal tab |
 | Cmd+Shift+F / Cmd+Shift+H | Search / Search with replace |
-| Enter; Up / Down | in a Search box: run; walk the last twenty texts |
+| Enter; Up / Down | in a Search box: run; walk every text it ran |
 | Cmd+Alt+Enter / Cmd+Shift+1 / Cmd+Backspace | in Search: Replace All / replace the focused row / dismiss it |
 | Enter, F2 | on a Files row: rename |
 | Cmd+Down / Space | on a Files row: open / open in the background |

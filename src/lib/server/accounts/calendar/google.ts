@@ -3,7 +3,7 @@
 // Two calls per account plus one per calendar: `calendarList` for the calendars the reader has
 // selected in Google's own interface, then `events` on each of them with `singleEvents=true`, so a
 // recurring series arrives as the instances inside the window rather than as a rule this code would
-// have to expand. `nextPageToken` is followed until it stops or PAGE_MAX pages have been read.
+// have to expand. `nextPageToken` is followed until it stops or names a page already read.
 //
 // A time comes back as Google wrote it: `start.dateTime` carries the event's own offset and
 // `start.date` is an all-day event's date. Both go into the payload unchanged, and `allDay` says
@@ -15,7 +15,7 @@ import type {
     CalendarEventStatus,
     CalendarListEntry
 } from '../../../data/model/index.ts';
-import { getJson, httpsLink, PAGE_MAX, rowsOf, type ReadArgs, type Reading } from './api.ts';
+import { getJson, httpsLink, rowsOf, type ReadArgs, type Reading } from './api.ts';
 
 /** How many events one page asks for; a calendar with more is followed by its page token. */
 const PER_PAGE = 250;
@@ -62,14 +62,19 @@ const eventRowShape = z.object({
     end: edgeShape
 });
 
-/** Read one listing to its end, following `nextPageToken`. */
+/**
+ * Read one listing to its end, following `nextPageToken`; a token already followed ends it, so an
+ * answer that names a page twice is read once.
+ */
 async function paged(
     args: ReadArgs,
     url: (pageToken: string) => string
 ): Promise<Record<string, unknown>[]> {
     const rows: Record<string, unknown>[] = [];
+    const asked = new Set<string>();
     let pageToken = '';
-    for (let page = 0; page < PAGE_MAX; page += 1) {
+    while (!asked.has(pageToken)) {
+        asked.add(pageToken);
         const body = await getJson('google', url(pageToken), args);
         rows.push(...rowsOf(body, 'items'));
         const next = pageTokenShape.safeParse(body.nextPageToken);

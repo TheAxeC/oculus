@@ -2,7 +2,7 @@
 // (data/snapshot/references/): an option or a field of an options family whose `from` names a list
 // of the hub (`domains`, `clusters`, `people`) or a vocabulary list the catalog reads from
 // vocab.yml (`project_stages`, `project_forms`, `tiers`, `roles`, `status_chips`,
-// `entry_statuses`) is a place a key is written. A defaults file of oculus (config/defaults/) that
+// `entry_statuses`) is a place a key is written. A defaults file of Oculus (config/defaults/) that
 // has such an option is read as a record of those places; a file with none is not read. The open
 // workspace file's `settings:` is read with the places of every such file together, since it keys
 // its settings as they do. The primary hub's own `.oculus/local.yml` is read by the places of the

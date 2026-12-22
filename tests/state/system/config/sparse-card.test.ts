@@ -4,7 +4,7 @@
 // an Add field menu offers the others; a field added from the menu is held with its control's
 // empty value and Save writes it into the row; a `fields` value that is a path text or a
 // `{ path, op }` record and a `query` value that is a record are each held and read back as the
-// file has them. Every value of the rows oculus ships and of the fixture's rows, `else`, `each`, a
+// file has them. Every value of the rows Oculus ships and of the fixture's rows, `else`, `each`, a
 // step's `then` and `paging.total` at any depth among them, is held by a control of its own and
 // none is kept as the file has it, and each nested value changed is saved with the rest of its
 // row as it was. A constant `value` (a scalar) of a boolean, a number or a text is drawn as its
@@ -274,7 +274,7 @@ describe("a reader row's fields and query values, a text or a record", () => {
     });
 });
 
-/** The row of a key of behavior.yml as oculus ships it, with a hub file that sets none. */
+/** The row of a key of behavior.yml as Oculus ships it, with a hub file that sets none. */
 function shippedRowOf(key: string): ConfigRow {
     const read = fileRows(FILE, shipped[FILE], config, {
         hubFile: { text: text('{}\n'), present: true },

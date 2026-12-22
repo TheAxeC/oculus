@@ -277,7 +277,7 @@ export type ConfigKeyWrite = {
 };
 
 /**
- * One option's value taken out of the file it was set in, so oculus's own value is in force again:
+ * One option's value taken out of the file it was set in, so Oculus's own value is in force again:
  * the defaults file's name, the dotted key path and the hub `root` names, as for a config-key
  * write.
  */

@@ -7,23 +7,11 @@
 // one copy named by its id. An id is the time of the copy as `YYYYMMDDTHHMMSSmmm` in UTC, with
 // `-2`, `-3` and so on for a second copy in the same millisecond.
 //
-// A copy of kind `save` is made only for a file of at most 256 KB, and the newest 50 of them are
-// kept per file. A copy of kind `replace`, made before a replace in the Search view writes the
-// file, and again before the undo of a replace writes it back, has the limit and the pruning of a
-// `save`: a file of at most 256 KB, the newest 50 of that kind per file. A copy of kind `lsp-edit`,
-// made before an edit a language server asked for writes the file, is made for a file of at most
-// 5 MB, so a rename of a hub key keeps a copy of a large registry or feed file, and the newest 50
-// of that kind per file are kept. A copy of kind `writing-fix`, made before the writing rules'
-// folder Fix All writes the file, has the limit and the pruning of a `save`. A copy of kind
-// `delete`, made before a delete, is made for a file of at most 5 MB and is not counted in those
-// 50, since the undo of the delete reads it; the newest 50 copies of kind `delete` over all files
-// are kept, and when a delete adds one the oldest beyond 50 are removed, so an undo of an older
-// delete finds its copy gone. `deletes.json` beside the file folders lists the copies of kind
-// `delete` as `{ deletes: [{ folder, id, at }] }`, oldest first, so a delete reads one index and
-// the folders of the copies it removes, never every folder; a missing or unreadable index is built
-// again from the folders once. A folder left with no copy is removed. A file bigger than the limit
-// of its kind is not copied and that is not an error. A copy that cannot be written is an error the
-// caller says, and the save or the delete goes on.
+// A copy is made of a file of any size, and every copy is kept. Its kind says what it was made
+// before: `save`, a save of the file; `replace`, a replace in the Search view, and again the undo
+// of a replace that writes the file back; `lsp-edit`, an edit a language server asked for;
+// `writing-fix`, the writing rules' folder Fix All; `delete`, a delete, whose undo reads the copy.
+// A copy that cannot be written is an error the caller says, and the save or the delete goes on.
 //
 // A copy is read back only by an id taken from the file's own `entries.json`, so an id that names a
 // path (`../x`) or a copy the folder does not list reads as nothing.
@@ -37,42 +25,21 @@
 // never interleave in this process.
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { basename, dirname } from 'node:path';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
-import { WRITE_MAX_BYTES } from '../../../data/file-ops.ts';
 import { writeBytesAtomic, writeTextAtomic } from '../../core/json.ts';
 import { realPath } from '../../core/paths.ts';
 import { resolveRootPath, type Root } from '../files.ts';
-
-/** The most bytes of a file a copy of kind `save` is made of. */
-export const SAVE_MAX_BYTES = 256 * 1024;
-
-/** The most bytes of a file a copy of kind `delete` or `lsp-edit` is made of. */
-export const DELETE_MAX_BYTES = WRITE_MAX_BYTES;
-
-/** How many copies of kind `save` are kept per file. */
-export const SAVES_KEPT = 50;
-
-/** How many copies of kind `delete` are kept over all files. */
-export const DELETES_KEPT = 50;
 
 /**
  * What a copy was made before: a save of the file, a replace in it, an edit a language server asked
  * for in it, a fix of the writing rules' folder Fix All in it, or the delete of it.
  */
 export type HistoryKind = 'save' | 'replace' | 'lsp-edit' | 'writing-fix' | 'delete';
-
-/** The kinds of copy kept per file, newest `SAVES_KEPT` of each, which are the edits of a file. */
-const EDIT_KINDS: readonly HistoryKind[] = ['save', 'replace', 'lsp-edit', 'writing-fix'];
-
-/** The most bytes of a file a copy of this kind is made of. */
-export function copyLimit(kind: HistoryKind): number {
-    return kind === 'delete' || kind === 'lsp-edit' ? DELETE_MAX_BYTES : SAVE_MAX_BYTES;
-}
 
 /** One copy of a file: its id, the time it was made (ms), the file's size and why it was made. */
 export type HistorySave = { id: string; at: number; size: number; kind: HistoryKind };
@@ -129,15 +96,13 @@ function freeId(taken: HistorySave[], at: number): string {
     for (let n = 2; ; n += 1) if (!used.has(`${base}-${n}`)) return `${base}-${n}`;
 }
 
-/** What keeping a copy came to: its id, nothing because the file is over the limit, or a reason. */
+/** What keeping a copy came to: its id, nothing because there is no file, or a reason. */
 export type KeepResult = { ok: true; kept: HistorySave | null } | { ok: false; reason: string };
 
 /**
- * Copy the file at `file` into the history before it is changed. The file is not there, is not a
- * file, or is over the limit of `kind`: nothing is copied and that is `kept: null`. The copy is
- * written before `entries.json` names it, and the 51st and older copies of kind `save` and of kind
- * `replace` are removed after, as are the delete copies beyond the newest 50 over all files, so a
- * failure never leaves an entry without its copy.
+ * Copy the file at `file` into the history before it is changed. The file is not there or is not
+ * a file: nothing is copied and that is `kept: null`. The copy is written before `entries.json`
+ * names it, so a failure never leaves an entry without its copy.
  */
 export function keepCopy(
     history: string,
@@ -149,9 +114,7 @@ export function keepCopy(
     if (real === null) return { ok: true, kept: null };
     let bytes: Buffer;
     try {
-        const info = statSync(real);
-        const limit = copyLimit(kind);
-        if (!info.isFile() || info.size > limit) return { ok: true, kept: null };
+        if (!statSync(real).isFile()) return { ok: true, kept: null };
         bytes = readFileSync(real);
     } catch (error) {
         return { ok: false, reason: error instanceof Error ? error.message : String(error) };
@@ -160,10 +123,9 @@ export function keepCopy(
 }
 
 /**
- * Copy bytes the caller already read from the file at `real` (its real path) into the history, by
- * the limit and the pruning of `keepCopy`. A save keeps the text its compare saw this way, so the
- * copy is the text the save replaced and not whatever the file holds by the time a second read
- * runs.
+ * Copy bytes the caller already read from the file at `real` (its real path) into the history, as
+ * `keepCopy` does. A save keeps the text its compare saw this way, so the copy is the text the save
+ * replaced and not whatever the file holds by the time a second read runs.
  */
 export function keepBytes(
     history: string,
@@ -172,8 +134,6 @@ export function keepBytes(
     kind: HistoryKind,
     now: number = Date.now()
 ): KeepResult {
-    const limit = copyLimit(kind);
-    if (bytes.length > limit) return { ok: true, kept: null };
     try {
         const folder = historyFolder(history, real);
         mkdirSync(folder, { recursive: true });
@@ -185,111 +145,14 @@ export function keepBytes(
             kind
         };
         writeBytesAtomic(join(folder, save.id), bytes);
-        const saves = [...entries.saves, save];
-        const old = EDIT_KINDS.flatMap((edit) =>
-            saves.filter((one) => one.kind === edit).slice(0, -SAVES_KEPT)
-        );
-        const dropped = new Set(old.map((one) => one.id));
         writeTextAtomic(
             join(folder, 'entries.json'),
-            `${JSON.stringify({ path: real, saves: saves.filter((one) => !dropped.has(one.id)) })}\n`
+            `${JSON.stringify({ path: real, saves: [...entries.saves, save] })}\n`
         );
-        for (const one of old) rmSync(join(folder, one.id), { force: true });
-        if (kind === 'delete') {
-            try {
-                addDelete(history, { folder: basename(folder), id: save.id, at: save.at });
-            } catch {
-                // A copy that stays beyond the 50 is an unused file of the history.
-            }
-        }
         return { ok: true, kept: save };
     } catch (error) {
         return { ok: false, reason: error instanceof Error ? error.message : String(error) };
     }
-}
-
-/** One copy of kind `delete` as the index lists it: its file's folder name, its id and its time. */
-type DeleteRef = { folder: string; id: string; at: number };
-
-const indexShape = z.object({
-    deletes: z.array(z.object({ folder: z.string(), id: z.string(), at: z.number() }))
-});
-
-/** The index of the copies of kind `delete`, oldest first. */
-function indexPath(history: string): string {
-    return join(history, 'deletes.json');
-}
-
-/** The copies of kind `delete` the index lists, or, with no readable index, every folder lists. */
-function readDeletes(history: string): DeleteRef[] {
-    try {
-        const held = indexShape.safeParse(JSON.parse(readFileSync(indexPath(history), 'utf8')));
-        if (held.success) return held.data.deletes;
-    } catch {
-        // No index yet, or a broken one: it is built again from the folders.
-    }
-    const found: DeleteRef[] = [];
-    for (const name of readdirSync(history)) {
-        const entries = entriesIn(join(history, name));
-        if (entries === null) continue;
-        for (const copy of entries.saves) {
-            if (copy.kind === 'delete') found.push({ folder: name, id: copy.id, at: copy.at });
-        }
-    }
-    return found.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
-}
-
-/** One folder's `entries.json`, or null when it is missing or not ours. */
-function entriesIn(folder: string): HistoryEntries | null {
-    try {
-        const parsed = entriesShape.safeParse(
-            JSON.parse(readFileSync(join(folder, 'entries.json'), 'utf8'))
-        );
-        return parsed.success ? parsed.data : null;
-    } catch {
-        return null;
-    }
-}
-
-/** Write the index of the copies of kind `delete`. */
-function writeDeletes(history: string, deletes: DeleteRef[]): void {
-    writeTextAtomic(indexPath(history), `${JSON.stringify({ deletes })}\n`);
-}
-
-/**
- * Add a copy of kind `delete` to the index, and remove the copies beyond the newest
- * `DELETES_KEPT`, oldest first, from their folders' `entries.json` and from the disk; a folder left
- * with no copy is removed. A folder whose `entries.json` is missing or not ours is left alone.
- */
-function addDelete(history: string, added: DeleteRef): void {
-    const deletes = [
-        ...readDeletes(history).filter((one) => one.id !== added.id || one.folder !== added.folder),
-        added
-    ];
-    deletes.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
-    const dropped = deletes.slice(0, Math.max(0, deletes.length - DELETES_KEPT));
-    const byFolder = new Map<string, Set<string>>();
-    for (const one of dropped) {
-        const ids = byFolder.get(one.folder) ?? new Set<string>();
-        ids.add(one.id);
-        byFolder.set(one.folder, ids);
-    }
-    for (const [name, ids] of byFolder) {
-        const folder = join(history, name);
-        const entries = entriesIn(folder);
-        if (entries === null) continue;
-        const saves = entries.saves.filter((one) => !ids.has(one.id));
-        if (saves.length === 0) {
-            rmSync(folder, { recursive: true, force: true });
-            continue;
-        }
-        writeTextAtomic(
-            join(folder, 'entries.json'),
-            `${JSON.stringify({ path: entries.path, saves })}\n`
-        );
-        for (const id of ids) rmSync(join(folder, id), { force: true });
-    }
-    writeDeletes(history, deletes.slice(dropped.length));
 }
 
 /** The bytes of one copy by the id its file's `entries.json` lists, or null for any other id. */
@@ -369,13 +232,6 @@ export function forgetCopy(history: string, real: string, id: string): void {
             `${JSON.stringify({ path: real, saves: entries.saves.filter((one) => one.id !== id) })}\n`
         );
         rmSync(join(folder, id), { force: true });
-        if (entries.saves.some((one) => one.id === id && one.kind === 'delete')) {
-            const name = basename(folder);
-            writeDeletes(
-                history,
-                readDeletes(history).filter((one) => one.id !== id || one.folder !== name)
-            );
-        }
     } catch {
         // A copy that stays is an unused file of the history and harms nothing.
     }

@@ -32,7 +32,6 @@ import { namingStarted, type Naming } from '$lib/state/sources/explorer/naming';
 import { sameNaming } from '../naming/box-naming';
 import { actable } from '$lib/state/sources/explorer/acts/selection';
 import {
-    MAX_UPLOAD_BYTES,
     checkName,
     type Confirm,
     type ExplorerStore,
@@ -40,7 +39,6 @@ import {
     type Place,
     type Question
 } from '$lib/state/sources/explorer/ops.svelte';
-import { base64Of, encoded } from '$lib/ui/forms/file/file-data';
 import { refusalSentence as refusalWordSentence } from '$lib/state/shared/answers/answers';
 
 type Words = (key: string, ...args: (string | number)[]) => string;
@@ -62,7 +60,9 @@ export const ROW_COMPARE_SELECTED = 'compare-selected';
 /**
  * The questions the view draws: the delete of one row, the delete of several (their names, how many
  * are files and how many folders), a drag's move into a folder, and the undo of a delete. The
- * others are the explorer's own. A delete with `forGood` is a cluster's, which has no Trash.
+ * others are the explorer's own. A delete with `forGood` is a cluster's, which has no Trash. A
+ * replace with `upload` is an upload's over a file there, and with `folder` too a dropped folder's
+ * over a folder there.
  */
 export type AskedQuestion =
     | { kind: 'delete'; name: string; folder: boolean; unsaved: boolean; forGood?: true }
@@ -76,6 +76,7 @@ export type AskedQuestion =
       }
     | { kind: 'move'; names: string[]; into: string }
     | { kind: 'undo-delete' }
+    | { kind: 'merge'; name: string }
     | (Question & { upload?: boolean });
 
 /** What a pick needs: the store, the view's questions and name input, and its refusal line. */
@@ -156,40 +157,52 @@ function placeOf(row: TreeRow): Place {
     return { root: row.root, path: row.path };
 }
 
+/** One file to upload, and the folder it goes into. */
+export type Upload = { into: Place; file: File };
+
+/** What an upload came to: how many files landed, and each refusal in the words of the line. */
+export type Uploaded = { landed: number; refused: string[] };
+
 /**
- * Upload files into a folder one after another, as the Upload... pick and a drop from Finder do:
- * a file too large or unreadable is refused with its reason and the rest go on. The answer is the
- * sentence for the tree's line, how many landed and then each refusal, and whether every file
- * landed.
+ * The sentence for the tree's line of what uploads came to: how many files landed, then each
+ * refusal, and whether every file landed with no refusal at all.
+ */
+export function uploadLine(
+    { landed, refused }: Uploaded,
+    t: Words
+): { text: string; told: boolean } {
+    return {
+        text: [t('files.upload_done', landed), ...refused].join(' '),
+        told: refused.length === 0
+    };
+}
+
+/**
+ * Upload files one after another, each into its folder, as the Upload... pick and a drop from
+ * Finder do: a file the page cannot read is refused with its reason and the rest go on. The
+ * answer is how many landed and the refusals, those the caller met before the upload (`before`)
+ * first, then each file's.
  */
 export function uploader(
     deps: { explorer: Pick<ExplorerStore, 'upload'>; confirm: RowOpsDeps['confirm'] },
     t: Words
-): (into: Place, files: readonly File[]) => Promise<{ text: string; told: boolean }> {
+): (files: readonly Upload[], before?: readonly string[]) => Promise<Uploaded> {
     const replace: Confirm = (question) => deps.confirm({ ...question, upload: true });
-    return async (into, files) => {
+    return async (files, before = []) => {
         let landed = 0;
-        const refused: string[] = [];
-        for (const file of files) {
-            if (file.size > MAX_UPLOAD_BYTES) {
-                refused.push(t('files.upload_refused', file.name, t('files.refused_too_large')));
-                continue;
-            }
-            let data: string;
+        const refused: string[] = [...before];
+        for (const { into, file } of files) {
+            let outcome: Placed;
             try {
-                data = base64Of(await encoded(file));
+                outcome = await deps.explorer.upload(into, file.name, file, replace);
             } catch {
                 refused.push(t('files.upload_refused', file.name, t('files.refused_not_base64')));
                 continue;
             }
-            const outcome = await deps.explorer.upload(into, file.name, data, replace);
             if (outcome.ok) landed += 1;
             else refused.push(t('files.upload_refused', file.name, refusalLine(outcome, t)));
         }
-        return {
-            text: [t('files.upload_done', landed), ...refused].join(' '),
-            told: refused.length === 0
-        };
+        return { landed, refused };
     };
 }
 
@@ -267,7 +280,8 @@ export function rowOpsPicker(deps: RowOpsDeps, t: Words): (row: TreeRow, pick: s
     async function upload(into: TreeRow): Promise<void> {
         const files = await deps.choose();
         if (files.length === 0) return;
-        const said = await uploading(placeOf(into), files);
+        const sent = await uploading(files.map((file) => ({ into: placeOf(into), file })));
+        const said = uploadLine(sent, t);
         deps.say(said.text, said.told);
     }
 
@@ -295,9 +309,6 @@ export function rowOpsPicker(deps: RowOpsDeps, t: Words): (row: TreeRow, pick: s
     };
 }
 
-/** How many names a question lists before it says how many more there are. */
-const NAMES_SHOWN = 10;
-
 /**
  * What a question says: its message, its detail, its confirming words, and whether it may be
  * silenced.
@@ -306,16 +317,11 @@ export type AskedWords = {
     message: string;
     detail: string;
     confirm: string;
+    /** The words of the further answers, between Cancel and the confirm; none for most. */
+    others?: string[];
     /** Whether the question carries the "Do not ask me again" box. */
     forgettable: boolean;
 };
-
-/** The names of a question, one a line, with the count of those past the tenth. */
-function namesListed(names: readonly string[], t: Words): string {
-    const shown = names.slice(0, NAMES_SHOWN).join('\n');
-    const more = names.length - NAMES_SHOWN;
-    return more > 0 ? `${shown}\n${t('files.names_more', more)}` : shown;
-}
 
 /** The lines of a detail that are not empty, one a line. */
 function lines(...parts: string[]): string {
@@ -325,8 +331,10 @@ function lines(...parts: string[]): string {
 /**
  * The words of a question, in VS Code's English: the delete of one row, of several (what is
  * selected decides whether it says files, directories and their contents, or both), the move of a
- * drag, the undo of a delete, the permanent delete after a failed Trash and the replace of a name
- * that is taken. Only a delete to the Trash may be silenced. A delete for good names the row, or
+ * drag, the undo of a delete, the permanent delete after a failed Trash, the replace of a name
+ * that is taken, and the merge or replace of a folder dropped from Finder onto a folder of its name
+ * (fileImportExport.ts `confirmMergeOrReplace`), whose Replace is a further answer beside Merge.
+ * Only a delete to the Trash may be silenced. A delete for good names the row, or
  * lists the rows, and says it cannot be undone.
  */
 export function askedWords(question: AskedQuestion, t: Words): AskedWords {
@@ -337,7 +345,7 @@ export function askedWords(question: AskedQuestion, t: Words): AskedWords {
                 ? t('files.delete_for_good_many', question.names.length)
                 : t('files.delete_for_good_question', question.name),
             detail: lines(
-                many ? namesListed(question.names, t) : '',
+                many ? question.names.join('\n') : '',
                 t('files.delete_for_good_detail'),
                 question.unsaved ? t('files.delete_detail_unsaved') : ''
             ),
@@ -367,7 +375,7 @@ export function askedWords(question: AskedQuestion, t: Words): AskedWords {
                           ? t('files.delete_many_folders', count)
                           : t('files.delete_many_both', count),
                 detail: lines(
-                    namesListed(question.names, t),
+                    question.names.join('\n'),
                     t('files.delete_detail_many'),
                     question.unsaved ? t('files.delete_detail_unsaved') : ''
                 ),
@@ -381,7 +389,7 @@ export function askedWords(question: AskedQuestion, t: Words): AskedWords {
                     question.names.length === 1
                         ? t('files.move_question', question.names[0] ?? '', question.into)
                         : t('files.move_question_many', question.names.length, question.into),
-                detail: question.names.length === 1 ? '' : namesListed(question.names, t),
+                detail: question.names.length === 1 ? '' : question.names.join('\n'),
                 confirm: t('files.move_button'),
                 forgettable: false
             };
@@ -404,6 +412,14 @@ export function askedWords(question: AskedQuestion, t: Words): AskedWords {
                 message: t('files.replace_question', question.name),
                 detail: question.upload === true ? t('files.replace_detail_upload') : '',
                 confirm: t('files.replace_button'),
+                forgettable: false
+            };
+        case 'merge':
+            return {
+                message: t('files.merge_question', question.name),
+                detail: lines(t('files.merge_detail'), t('files.replace_detail_upload')),
+                confirm: t('files.merge_button'),
+                others: [t('files.replace_button')],
                 forgettable: false
             };
     }

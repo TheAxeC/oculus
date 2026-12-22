@@ -125,7 +125,7 @@ async function aheadNow(
 /**
  * Push the checked-out branch of `root`, whose state is `git`, behind its question. A count of 0
  * commits ahead is read again first, with the root held as a write holds it, since a commit made
- * outside oculus reaches the state only at its next read: none read, no question is asked, no
+ * outside Oculus reaches the state only at its next read: none read, no question is asked, no
  * write is sent and the view says there is nothing to push where it says a write's answer; some,
  * the server reads the root's state again inside the same hold, so the counts the views draw agree
  * with the question, and the question names the count read. A count of 1 or more is asked at once.

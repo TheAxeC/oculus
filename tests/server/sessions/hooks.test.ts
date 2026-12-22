@@ -1,10 +1,11 @@
-// Layer 2, server test. G1 for POST /api/hook/shown: the request without the write token, or with
-// a stale one, is refused and leaves the session waiting, with nothing published.
+// Layer 2, server test. A hook's body of any size marks its session, and the first payload of a
+// kind is logged once. G1 for POST /api/hook/shown: the request without the write token, or with a
+// stale one, is refused and leaves the session waiting, with nothing published.
 //
 // What this does NOT cover: the waiting state itself and the count the page makes from it, which
 // are checked by reading and at the look.
 
-import { describe, expect } from 'vitest';
+import { describe, expect, onTestFinished, vi } from 'vitest';
 import type { SessionsPayload } from '../../../src/lib/data/model/index.ts';
 import { TOKEN_HEADER } from '../../../src/lib/server/core/auth.ts';
 import {
@@ -68,6 +69,26 @@ const TEXT = (): Record<string, string> => ({
 });
 
 const STOP = ['Stop', {}] as const;
+
+describe('POST /api/hook', () => {
+    it.each([
+        ['Stop', { last_assistant_message: 'word '.repeat(40_000) }],
+        ['Notification', { notification_type: 'permission_prompt', message: 'w'.repeat(100_000) }]
+    ])('marks its session for a %s whose body is over 64 KiB', async (name, fields) => {
+        const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        onTestFinished(() => said.mockRestore());
+        const into = target();
+        for (let at = 0; at < 2; at += 1) {
+            const sent = hook(name, fields);
+            const length = String(Buffer.byteLength(await sent.clone().text(), 'utf8'));
+            sent.headers.set('content-length', length);
+            expect((await handleHookRequest(sent, into)).status).toBe(200);
+        }
+        expect(into.store.waiting(SESSION, NOW)).toBe(true);
+        expect(into.hub.published).toHaveLength(2);
+        expect(said.mock.calls).toEqual([[expect.stringContaining(`first ${name} payload`)]]);
+    });
+});
 
 describe('POST /api/hook/shown', () => {
     it.each([

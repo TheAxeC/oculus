@@ -1,14 +1,14 @@
 // Layer 2, server. Recover's section of the Live HPC batch of one cluster (machine/hpc/poll.ts),
-// which runs it in its one ssh command per poll. The section lists oculus's sessions on the socket
+// which runs it in its one ssh command per poll. The section lists Oculus's sessions on the socket
 // `oculus-recover`, each with the bytes of the folder of the dataset its name gives (`du -sb`),
-// and for each dataset Recover follows on the cluster the bytes of its folder and the last lines
-// of its fetch log and of its latest job's output. Every line the section prints that is not log
+// and for each dataset Recover follows on the cluster the bytes of its folder and every line of
+// its fetch log and of its latest job's output. Every line the section prints that is not log
 // text starts with a marker, so the answer is read back line by line.
 
 import { shellWord } from '../../../pty/shell-word.ts';
-import { clusterLogTails, sessionName, SOCKET, type ClusterPlace } from '../cluster.ts';
+import { clusterLogCommand, sessionName, SOCKET, type ClusterPlace } from '../cluster.ts';
 import { pathWord } from '../plan.ts';
-import { lastLines } from './log.ts';
+import { logLines } from './log.ts';
 
 const SESSION = '@@oculus:session ';
 const RUN = '@@oculus:run ';
@@ -46,7 +46,7 @@ export function sectionCommand(
         ...followed.flatMap((one) => [
             `printf '%s\\n' ${shellWord(`${RUN}${one.hub}/${one.key}`)}`,
             bytesLine(one.folder),
-            clusterLogTails(one, home, resource)
+            clusterLogCommand(one, home, resource)
         ]),
         'true'
     ].join('\n');
@@ -89,7 +89,7 @@ export function readSection(text: string): SectionAnswer {
             log.push(line);
         }
     }
-    for (const one of runs.values()) one.log = lastLines(one.log.join('\n'));
+    for (const one of runs.values()) one.log = logLines(one.log.join('\n'));
     return { sessions, runs };
 }
 

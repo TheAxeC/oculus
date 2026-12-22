@@ -1,6 +1,6 @@
 // Layer 2, server. The run record of the schedules: one machine-local file,
 // `~/.oculus/schedule.json`, holding for each schedule, by its name, the cron pattern it was last
-// read with, since when, the newest due time handled, and its latest runs, each a scheduled,
+// read with, since when, the newest due time handled, and every run it made, each a scheduled,
 // catch-up or hand run that started, was skipped or failed. A key of the file that no schedule
 // holds is kept by every write and is not shown.
 //
@@ -10,7 +10,7 @@
 // stays and no scheduled run starts while it does not read. The entries are held in a Map keyed by
 // the name as written, so a schedule named `__proto__`, `constructor` or `toString` has its own
 // entry like any other. Every change takes `schedule.json.lock` first (a file opened with `wx`),
-// reads the file again under it and writes once, so two oculus servers that share one home start
+// reads the file again under it and writes once, so two Oculus servers that share one home start
 // one run per due time. A lock older than a minute is taken over with one stderr line, and a
 // younger one is waited on for a short while.
 
@@ -30,9 +30,6 @@ import {
 
 /** The mode of the file: it names the runs of this machine. */
 const FILE_MODE = 0o600;
-
-/** How many runs the record keeps for each schedule, the oldest dropped by the next one. */
-const RUNS_KEPT = 20;
 
 /**
  * The wait between two tries of a lock another process holds, the longest total wait, and the age
@@ -56,7 +53,7 @@ export type ScheduleLog = {
     since: string;
     /** The newest due time a run was decided for, or null while none was. */
     handled: string | null;
-    /** The latest runs, newest first. */
+    /** Every run, newest first. */
     runs: ScheduleRun[];
 };
 
@@ -161,9 +158,9 @@ async function change<T>(
     }
 }
 
-/** The runs of a schedule with `run` newest, the oldest dropped past RUNS_KEPT. */
+/** The runs of a schedule with `run` newest. */
 function withRun(runs: ScheduleRun[], run: ScheduleRun): ScheduleRun[] {
-    return [run, ...runs].slice(0, RUNS_KEPT);
+    return [run, ...runs];
 }
 
 /**

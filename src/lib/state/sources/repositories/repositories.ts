@@ -3,7 +3,8 @@
 // files, a blame, the gutter marks, the three versions of a conflict), which repository one view
 // shows with which of its sections closed and in which mode, the rows its keyboard moves along, the
 // colour and word of a status letter both change lists draw, what the commit box's one button is,
-// and the words of the questions the sync, pull, push and publish controls ask.
+// the words of the questions the sync, pull, push and publish controls ask, and the words an
+// action says while it runs.
 //
 // The worktrees' names, planned paths and Open Worktree are worktrees.ts's, the identity of a diff
 // pane is diff/subject.ts's, and its view state (its layout, its folds, each file's key and editor
@@ -86,14 +87,6 @@ export function blameUrl(root: string, path: string, stage?: 'head' | 'index'): 
  */
 export function headUrl(root: string, path: string, stage: 'head' | 'index'): string {
     return gitUrl({ head: root, path, stage });
-}
-
-/**
- * The endpoint a repository's change lists are read from uncut, under one of its folders (a path
- * relative to its top) or, for the empty folder, whole.
- */
-export function changesUrl(root: string, folder: string): string {
-    return gitUrl(folder === '' ? { status: root } : { status: root, folder });
 }
 
 /** The endpoint the refs a picker lists (branches, remote branches, tags) are read from. */
@@ -487,22 +480,6 @@ export function preparedMessage(git: GitState): string {
 }
 
 /**
- * The change groups whose list was cut to its first 200 entries: those holding more than the
- * state shows, in the order they are drawn.
- */
-export function cutGroups(git: GitState): string[] {
-    const shown = {
-        merge: [git.conflicted.length, git.held.merge],
-        staged: [git.staged.length, git.held.staged],
-        changed: [git.unstaged.length, git.held.changes],
-        untracked: [git.untracked.length, git.held.untracked]
-    };
-    return Object.entries(shown)
-        .filter(([, [drawn, held]]) => held > drawn)
-        .map(([group]) => group);
-}
-
-/**
  * The colour token each git status letter is drawn in: the Source Control tokens for an added, a
  * modified and a deleted path, which every theme defines, and a hue for the rest. `U` is the letter
  * a new file's row in Changes draws (`NEW_LETTER`), in the added token as VS Code draws it.
@@ -588,8 +565,7 @@ export function tracksUpstream(git: GitState): boolean {
 /**
  * Whether the checked-out branch holds a commit: its log names one, or the branch listing marks it
  * as the one checked out. A branch no commit was made on, an orphan branch among them, has neither,
- * since git reads no log of it and lists no ref of it; the log is asked too because the listing is
- * cut at its most entries.
+ * since git reads no log of it and lists no ref of it.
  */
 export function holdsCommit(git: GitState): boolean {
     return git.log.length > 0 || git.branches.some((one) => one.current);
@@ -706,4 +682,31 @@ export function publishWords(git: GitState, remote: string): Words {
         message: t('repositories.publish_confirm', git.branch, remote),
         detail: t('repositories.publish_detail')
     };
+}
+
+/**
+ * The words an action says while it runs, by the name the page sends it under: the ones a reader
+ * waits on for long enough to ask what is happening, a commit message being written among them.
+ * Every other action says Working.
+ */
+const RUNNING_WORDS: Record<string, () => string> = {
+    commit: () => t('git.running_commit'),
+    push: () => t('git.running_push'),
+    pull: () => t('git.running_pull'),
+    fetch: () => t('git.running_fetch'),
+    sync: () => t('git.running_sync'),
+    publish: () => t('git.running_publish'),
+    switchBranch: () => t('git.running_checkout'),
+    checkoutDetached: () => t('git.running_checkout'),
+    merge: () => t('git.running_merge'),
+    stash: () => t('git.running_stash'),
+    stashApply: () => t('git.running_stash_apply'),
+    stashPop: () => t('git.running_stash_pop'),
+    stashDrop: () => t('git.running_stash_drop'),
+    suggest: () => t('git.running_suggest')
+};
+
+/** The words `action` says while it runs, or none for an action that says Working. */
+export function runningWords(action: string): string | undefined {
+    return Object.hasOwn(RUNNING_WORDS, action) ? RUNNING_WORDS[action]() : undefined;
 }

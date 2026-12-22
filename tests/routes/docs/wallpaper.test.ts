@@ -22,7 +22,7 @@ import { it, plantScratch } from '../../fixtures/scratch.ts';
 const { config } = loadConfig(engineDir());
 const CATALOG = textCatalog(config);
 
-/** The wallpaper folder oculus ships, `wallpaper_dir` of config/defaults/sources.yml. */
+/** The wallpaper folder Oculus ships, `wallpaper_dir` of config/defaults/sources.yml. */
 const WALLPAPER_DIR = String(config.wallpaper_dir);
 
 /** Two hubs, each with a wallpaper folder holding the named images. */

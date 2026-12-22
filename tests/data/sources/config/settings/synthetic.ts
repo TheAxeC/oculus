@@ -34,9 +34,6 @@ const DEFAULTS: Record<string, unknown> = {
     'calendar.poll_min': 20,
     'calendar.days_back': 10,
     'calendar.days_ahead': 20,
-    'search.max_hits': 300,
-    'search.timeout_s': 15,
-    'search.max_names': 7000,
     'search.skip_folders': ['vendor'],
     'literature.timeout_s': 40,
     'literature.per_source': 12,
@@ -44,7 +41,6 @@ const DEFAULTS: Record<string, unknown> = {
     'mail.poll_min': 12,
     'mail.per_signal': 30,
     'mail.todo_label': 'later',
-    'changes.keep': 400,
     'processes.patterns': ['perl', 'ruby'],
     'latex.formatter': 'tex-fmt',
     'latex.latexindent_path': '/a/latexindent',
@@ -87,7 +83,6 @@ const DEFAULTS: Record<string, unknown> = {
     'editor.paint_limit_kb': 100,
     'files.confirm_delete': false,
     'file_index.enabled': false,
-    'file_index.max_per_project': 50,
     'file_index.ext': ['.a'],
     'file_index.skip_folders': ['cache'],
     'files.hidden_folders': ['build'],
@@ -100,11 +95,7 @@ const DEFAULTS: Record<string, unknown> = {
     'apps.opens_per_min': 41,
     'apps.keys_per_s': 25,
     'apps.messages_per_min': 700,
-    'apps.max_files': 600,
-    'apps.max_mb': 25,
-    'apps.host_output_kb': 300,
-    'apps.host_stop_seconds': 6,
-    'apps.scan_entries': 12000
+    'apps.host_stop_seconds': 6
 };
 
 /** A merged map whose catalog gives each setting a synthetic default, with the given keys set. */

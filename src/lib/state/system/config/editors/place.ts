@@ -3,7 +3,7 @@
 // text, the folder's name and the path after it (`lab/hubs/main/data`), which reads back whole
 // since a folder's name holds no `/`; a place row, a place field of a card and each item of a list
 // of places draw a pick of the folder and a path box over that text
-// (views/system/workbench/editors/PlaceControl.svelte). A value written with no folder is oculus's
+// (views/system/workbench/editors/PlaceControl.svelte). A value written with no folder is Oculus's
 // own default, a path in the hub's folder: it shows as its text and is written back as it is while
 // it is unchanged, and the pick shows it as the place it comes to in the scope's hub (`heldPlace`,
 // and in a card `cardHeld`). A place is checked here before it is written (`placeTrouble`), against
@@ -24,7 +24,7 @@ export type PlaceValue = { root: string; path: string };
 
 /**
  * The place a value names as the row's pick shows it: a map of `root` and `path` as it is, a text
- * with no folder, oculus's default, as the place it comes to in the scope's hub `hub` (the
+ * with no folder, Oculus's default, as the place it comes to in the scope's hub `hub` (the
  * workspace folder holding the hub and the hub's path inside it); null for no place and for a
  * default while no hub is known.
  */
@@ -37,7 +37,7 @@ export function heldPlace(value: unknown, hub: PlaceValue | null): PlaceValue | 
 }
 
 /**
- * What a text a box held as it came, oculus's default with no folder, is written as: the place it
+ * What a text a box held as it came, Oculus's default with no folder, is written as: the place it
  * comes to in the scope's hub, since a user's file names a place by its folder; the text itself
  * while no hub is known.
  */
@@ -66,7 +66,7 @@ export function textPlace(text: string): PlaceValue {
 /**
  * The value a card's text of a place stands for, as a place's control reads it (`heldPlace`): none
  * for an empty text, a text whose first name is a folder of the workspace is that folder and the
- * path after it, and any other text is oculus's own default as a card shows it (`placeShown`), a
+ * path after it, and any other text is Oculus's own default as a card shows it (`placeShown`), a
  * path in the hub's folder.
  */
 export function cardHeld(text: string, lists: Lists): string | PlaceValue | null {
@@ -78,7 +78,7 @@ export function cardHeld(text: string, lists: Lists): string | PlaceValue | null
 
 /**
  * The text a place shows as in a box: a place with a folder as the folder's name and the path after
- * it, a text, the form of oculus's own defaults, as it is; null for no place.
+ * it, a text, the form of Oculus's own defaults, as it is; null for no place.
  */
 export function placeShown(held: unknown): string | null {
     const form = placeForm(held);

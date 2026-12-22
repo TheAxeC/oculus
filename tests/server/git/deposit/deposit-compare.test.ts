@@ -223,7 +223,7 @@ describe('the projects that have a deposit', () => {
     it('makes the Zenodo review copy from the pushed commit of the code folder of the project folder, never the one under .oculus', async () => {
         const { zenodoReview } =
             await import('../../../../src/lib/server/git/deposit/zenodo/zenodo.ts');
-        // The fake Zenodo's address laid over oculus's row, as a hub's settings file lays it.
+        // The fake Zenodo's address laid over Oculus's row, as a hub's settings file lays it.
         const shipped = into.config.merged.deposit as { zenodo: Record<string, unknown> };
         const row = { ...shipped.zenodo, address: ZENODO_ADDRESS };
         const merged = { ...into.config.merged, deposit: { zenodo: row } };

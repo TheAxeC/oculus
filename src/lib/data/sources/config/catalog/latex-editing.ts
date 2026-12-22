@@ -4,7 +4,7 @@
 // suggestion, a chord, a symbol or a group) and one when the unimath list lost a row. The reader
 // (catalog/latex-tables.ts) drops the row and keeps the rest, and the finding names the key of the
 // list, so the findings and the editor's commands cannot disagree about what was dropped. A finding
-// names the file the list was read from (keyPlace): oculus's catalog file, or the open workspace
+// names the file the list was read from (keyPlace): Oculus's catalog file, or the open workspace
 // file under `settings.<key>` for a value its `settings:` set.
 
 import { findingText } from '../../../helpers/findings/finding-text.ts';

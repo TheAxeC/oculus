@@ -6,7 +6,7 @@
 //
 // The repository must lie under a root the file browser serves, so the roots are the browser's own
 // fold, and the writes wait on the process's write chain beside the workspace and bookmark writes.
-// A new commands file is made from the template of oculus's own docs/templates.md.
+// A new commands file is made from the template of Oculus's own docs/templates.md.
 
 import { defaultApprovalsPath } from '$lib/server/machine/approvals/approvals';
 import { carriedOf, target } from '$lib/server/edit/writes';

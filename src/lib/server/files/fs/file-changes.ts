@@ -3,9 +3,9 @@
 //
 // A stamp (data/file-ops.ts FileStamp) is the kind, the size and the modification time of what is
 // at a path, a link not followed. A folder's size is the bytes below it and its time the newest
-// modification below it, over the first 5000 entries in name order, so a folder that something was
-// added to or changed in is not the folder an operation left. A file's content is kept in the local
-// history (fs/history.ts) before a trash or a delete, and its stamp names the copy.
+// modification below it, over every entry, so a folder that something was added to or changed in
+// is not the folder an operation left. A file's content is kept in the local history
+// (fs/history.ts) before a trash or a delete, and its stamp names the copy.
 //
 // Nothing here holds state between calls.
 
@@ -16,16 +16,12 @@ import { FILES_KIND, type FileField, type FileStamp } from '../../../data/file-o
 import { realPath } from '../../core/paths.ts';
 import { forgetCopy, keepCopy } from './history.ts';
 
-/** How many entries of a folder's tree its stamp reads. */
-const WALK_LIMIT = 5000;
-
-/** The bytes and the newest modification in a folder's tree, read in name order up to the limit. */
+/** The bytes and the newest modification in a folder's whole tree. */
 function treeOf(folder: string): { size: number; mtime: number } {
     let size = 0;
     let mtime = 0;
-    let seen = 0;
     const pending = [folder];
-    while (pending.length > 0 && seen < WALK_LIMIT) {
+    while (pending.length > 0) {
         const here = pending.pop() ?? '';
         let names: string[];
         try {
@@ -34,8 +30,6 @@ function treeOf(folder: string): { size: number; mtime: number } {
             continue;
         }
         for (const name of names) {
-            if (seen >= WALK_LIMIT) break;
-            seen += 1;
             try {
                 const info = lstatSync(join(here, name));
                 mtime = Math.max(mtime, info.mtimeMs);

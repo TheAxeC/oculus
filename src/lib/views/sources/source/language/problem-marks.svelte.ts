@@ -98,11 +98,7 @@ export function problemMarks(
         const draftState = () => {
             const draft = client.source.sourceDraft(instance);
             return {
-                clean:
-                    draft.loaded &&
-                    draft.text === draft.saved &&
-                    !draft.truncated &&
-                    !draft.notText,
+                clean: draft.loaded && draft.text === draft.saved && !draft.notText,
                 base: draft.base
             };
         };

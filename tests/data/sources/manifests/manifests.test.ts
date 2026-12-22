@@ -26,13 +26,13 @@ const PERSONAL =
 const NESTED_FILE = '.oculus/project.yml';
 const TOP_FILE = 'project.yml';
 
-/** The projects file of a hub, at the path oculus's collections list gives it. */
+/** The projects file of a hub, at the path Oculus's collections list gives it. */
 const PROJECTS_FILE = '.oculus/data/projects/projects.yml';
 
-/** The funding file of a hub, at the path oculus's collections list gives it. */
+/** The funding file of a hub, at the path Oculus's collections list gives it. */
 const FUNDING_FILE = '.oculus/data/academic/funding.yml';
 
-/** The events file of a hub, at the path oculus's collections list gives it. */
+/** The events file of a hub, at the path Oculus's collections list gives it. */
 const EVENTS_FILE = '.oculus/data/academic/events.yml';
 
 /** Where a row's folders are. */
@@ -131,6 +131,17 @@ const ROWS: Row[] = [
                 stage: 'building',
                 chips: []
             });
+        }
+    },
+    {
+        name: 'a manifest of 80 KB, read whole',
+        hub: plain([
+            'projects/f/project.yml',
+            project('f', 'research', 'nascent', `eli5: ${'w'.repeat(80 * 1024)}\n`)
+        ]),
+        check: (read) => {
+            expect(idsOf(read)).toEqual(withHub('f'));
+            expect(findingsOn(read, '', 'projects/f/project.yml')).toEqual([]);
         }
     },
     {

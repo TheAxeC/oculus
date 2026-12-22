@@ -1,6 +1,6 @@
 # ===========================================================================
 # schemas/collections/registries/statements.yml
-# oculus's own configuration, the schema of every collection whose collections: entry carries `registry: statements`, whatever its key. A hub file's own `schema:` adds fields after these; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below.
+# Oculus's own configuration, the schema of every collection whose collections: entry carries `registry: statements`, whatever its key. A hub file's own `schema:` adds fields after these; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below.
 # ===========================================================================
 
 statements:

@@ -1,4 +1,4 @@
-// Layer 2, server. The read-only view of oculus's own `config/` folder that the Settings view reads
+// Layer 2, server. The read-only view of Oculus's own `config/` folder that the Settings view reads
 // its defaults and its catalog, schema and text files from (Show Defaults and Show File): the text
 // of one file and the listing of one folder (`catalogs/`, `schemas/`, `text/`), under no workspace
 // folder and under no other path than that folder's. Nothing is written here and a path that leaves

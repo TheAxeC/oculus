@@ -55,11 +55,6 @@ function isGlyphSurface(path: string, settings: LintSettings): boolean {
     return settings.writingGlyphs.some((glob) => globTest(glob)(path));
 }
 
-/** Whether a file's text holds a character the rules mark there, read without the readers. */
-export function holdsBanned(path: string, text: string, settings: LintSettings): boolean {
-    return lastBanned(text, !isGlyphSurface(path, settings)) >= 0;
-}
-
 /** The end of the line that holds the text's last banned character, or 0 when none is. */
 function endOfLastBanned(text: string, arrows: boolean): number {
     const last = lastBanned(text, arrows);

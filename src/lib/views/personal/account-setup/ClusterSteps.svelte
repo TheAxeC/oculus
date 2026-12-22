@@ -1,6 +1,6 @@
 <script lang="ts">
     // Layer 3, view partial. The numbered steps of one cluster of `slurm.resource` in Account
-    // setup: the user name; the key file, filled from `clusters.key_file`, which oculus ships and
+    // setup: the user name; the key file, filled from `clusters.key_file`, which Oculus ships and
     // the primary hub may set, and changeable until the key is made; Make key; the host's key, read
     // when `~/.ssh/known_hosts` does not hold the host and shown as its fingerprints for the reader
     // to confirm, the next step offered only once it is trusted; Put the key on the cluster, with a

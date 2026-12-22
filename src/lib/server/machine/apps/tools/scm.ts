@@ -15,15 +15,12 @@
 // the one it is run on, as VS Code's does. A control id starts with the app's name and a dot, and a
 // second control of one id is refused `refused:registered`.
 
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { isWholeText } from '../../../../data/helpers/files/text-kind.ts';
 import type { AppScmState } from '../../../../data/model/index.ts';
 import { Refused, type HostHandler, type HostNotice } from '../host/connection.ts';
 import type { HostTools } from './registry.ts';
-
-/** The most resource states one group shows. */
-const RESOURCES_MAX = 10_000;
 
 const commandShape = z
     .object({
@@ -115,14 +112,12 @@ export type ScmHost = {
 
 /**
  * The text a quick diff's original URI names: the file when it is in the app's scope and a whole
- * text within the size the tools read, else the text the app's content provider serves for it.
- * Null when neither gives one.
+ * text, else the text the app's content provider serves for it. Null when neither gives one.
  */
 async function originalText(host: HostTools, uri: string): Promise<string | null> {
     const found = host.scope.resolve(host.app(), uri);
     if (found.ok) {
         try {
-            if (statSync(found.file.real).size > host.scope.env.maxBytes()) return null;
             const bytes = readFileSync(found.file.real);
             return isWholeText(bytes) ? bytes.toString('utf8') : null;
         } catch {
@@ -131,7 +126,7 @@ async function originalText(host: HostTools, uri: string): Promise<string | null
     }
     try {
         const text = await host.request('oculus/workspace/content/provide', { uri });
-        return typeof text === 'string' && text.length <= host.scope.env.maxBytes() ? text : null;
+        return typeof text === 'string' ? text : null;
     } catch {
         return null;
     }
@@ -204,7 +199,7 @@ export function scmHost(host: HostTools): ScmHost {
                     id: group.id,
                     label: group.label,
                     hideWhenEmpty: group.hideWhenEmpty,
-                    resources: group.resources.slice(0, RESOURCES_MAX).map((one) => {
+                    resources: group.resources.map((one) => {
                         const placed = host.scope.place(app, one.uri);
                         return {
                             ...one,

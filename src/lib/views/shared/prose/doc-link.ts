@@ -1,5 +1,5 @@
 // Layer 3, shared view helper. A relative link to a Markdown file, read from the document it is
-// drawn in. Help and the doc view draw oculus's manual, the Apps guide and the hub's documents,
+// drawn in. Help and the doc view draw Oculus's manual, the Apps guide and the hub's documents,
 // which link to one another by relative address (`docs/apps.md`, `docs/HELP.md#the-keys`), the
 // address a Markdown reader opening the file in place follows; the page resolves it against the
 // linking document's own folder, in the space that document is read in, and opens the file in a
@@ -7,7 +7,7 @@
 //
 // A document is read in one of two spaces (the answer's `engine`): a folder of the workspace,
 // whose paths are relative to that folder, or the engine folder, whose paths are relative to
-// oculus's own folder. The manual and the engine's guides are read in the engine's space, so their
+// Oculus's own folder. The manual and the engine's guides are read in the engine's space, so their
 // links reach one another on a hub that does not hold them, and `openingOf` says where a link
 // opens in either space: the Help view, a document of the engine, or a document of a folder.
 

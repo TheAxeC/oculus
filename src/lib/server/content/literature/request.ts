@@ -69,9 +69,7 @@ export function searchOf(
             q,
             from: params.get('from'),
             to: params.get('to'),
-            minCites: citesText,
-            venue,
-            author
+            minCites: citesText
         },
         now
     );

@@ -8,7 +8,7 @@
 //
 // A key no hub of the open workspace has, and a hub whose hubs record is gone, which is no hub any
 // more, are refused with the sentence that the workspace has no hub of that key. A hub whose
-// settings file is not there reads oculus's defaults. The Settings
+// settings file is not there reads Oculus's defaults. The Settings
 // view alone reads this: no channel carries it, and an app's frame cannot reach the /api routes.
 
 import type { HubSettings } from '../../../data/index.ts';

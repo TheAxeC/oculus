@@ -1,14 +1,14 @@
 <script lang="ts">
     // Layer 3, partial of views/sources/repositories/apps/AppSource.svelte. One group of an app's
     // source control: a head with the group's label and its count, then its resources, drawn
-    // through ui/tree/list/VirtualRows.svelte so a group of thousands draws the rows in view. In
+    // through ui/frame/list/VirtualRows.svelte so a group of thousands draws the rows in view. In
     // the view's tree mode the resources fall into folders that open and close, each folder a row
     // with the `scm/resourceFolder/context` entries. The entries of `scm/resourceGroup/context` in
     // the group `inline` are buttons on the head and the others its right-click menu; both act on
     // the group. A folder's commands act on the resources below it.
 
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
-    import VirtualRows from '$lib/ui/tree/list/VirtualRows.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
     import ActionStrip from '$lib/ui/tabs/ActionStrip.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';

@@ -30,9 +30,9 @@
     //
     // The pane's header holds Refresh, Clear, Clear History and Collapse All. A row's right-click
     // offers Copy, Copy Path and Dismiss, and a right-click on the count line Copy All. A cleared
-    // view says "No results." and, while it has a history, lists the last ten searches of the
-    // instance, each as "<title>: <word>", a press running it again. F4 and Shift+F4 walk the
-    // locations of the latest result from the source tab's editor
+    // view says "No results." and, while it has a history, lists every search of the instance,
+    // drawing those in view, each as "<title>: <word>", a press running it again. F4 and Shift+F4
+    // walk the locations of the latest result from the source tab's editor
     // (views/shared/prose/editor/lsp.ts).
     //
     // The result and the history are the instance's own state, kept with the layout
@@ -40,6 +40,7 @@
     // without asking a server. A search is run again by the editor that holds its file, which a
     // history row opens when no tab holds it.
 
+    import type { Attachment } from 'svelte/attachments';
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -48,6 +49,7 @@
     import type { MenuItem } from '$lib/ui/menu/menu-items';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import { openReference } from '../../shared/links/source-file';
     import { nameOf } from '$lib/state/sources/fs';
@@ -297,15 +299,30 @@
             />
             {#if held.history.length > 0}
                 <ul class="history" data-references-history>
-                    {#each held.history as search (searchKey(search))}
-                        <li>
-                            <ToolButton
-                                label={t('references.history_row', titleOf(search), search.word)}
-                                title={t('references.history_title', titleOf(search), search.word)}
-                                onclick={() => again(search)}
-                            />
-                        </li>
-                    {/each}
+                    <VirtualRows
+                        count={held.history.length}
+                        key={(at: number) => searchKey(held.history[at])}
+                        scroller="[data-references-history]"
+                    >
+                        {#snippet item(at: number, measure: Attachment<HTMLElement>)}
+                            {@const search = held.history[at]}
+                            <li {@attach measure}>
+                                <ToolButton
+                                    label={t(
+                                        'references.history_row',
+                                        titleOf(search),
+                                        search.word
+                                    )}
+                                    title={t(
+                                        'references.history_title',
+                                        titleOf(search),
+                                        search.word
+                                    )}
+                                    onclick={() => again(search)}
+                                />
+                            </li>
+                        {/snippet}
+                    </VirtualRows>
                 </ul>
             {/if}
         {:else}
@@ -458,6 +475,13 @@
     }
 
     .results {
+        min-height: 0;
+        overflow: auto;
+    }
+
+    /* The history scrolls in a box of its own under the empty view's words, drawing only the
+       searches in view. */
+    .history {
         min-height: 0;
         overflow: auto;
     }

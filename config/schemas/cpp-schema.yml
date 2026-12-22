@@ -1,7 +1,7 @@
 # ===========================================================================
 # cpp-schema.yml
-# oculus's own configuration - the keys of a repository's `.oculus/cpp.yml`, as the hub's `schema:`
-# blocks write them. The file tells clangd about the repository; oculus turns this schema into a JSON
+# Oculus's own configuration - the keys of a repository's `.oculus/cpp.yml`, as the hub's `schema:`
+# blocks write them. The file tells clangd about the repository; Oculus turns this schema into a JSON
 # Schema, so the YAML editor completes the keys, shows each help line and marks a key the reader
 # refuses. Whether `compile_commands` names a folder that holds a database is checked when the file
 # is read, since it depends on the disk.

@@ -7,12 +7,16 @@
 // the host does not answer is a refusal that holds no envelope, so it writes nothing.
 //
 // The spell checker's facts come from here, since Electron emits no `context-menu` event for a
-// right-click the page cancels, and oculus's text menu cancels it. The spell server of macOS can
+// right-click the page cancels, and Oculus's text menu cancels it. The spell server of macOS can
 // time out on the first lookup after a start, so one word is looked up as the preload loads.
+//
+// The path of a file dragged in from Finder comes from here too (`webUtils.getPathForFile`), since
+// a page's File object carries no path; like the spell checker's facts it is answered in the
+// preload itself and sends no message to the host.
 
 'use strict';
 
-const { contextBridge, ipcRenderer, webFrame } = require('electron');
+const { contextBridge, ipcRenderer, webFrame, webUtils } = require('electron');
 
 /** @typedef {import('../lib/state/shared/stores/desktop.ts').DesktopBridge} DesktopBridge */
 
@@ -41,6 +45,7 @@ const bridge = {
             misspelled: webFrame.isWordMisspelled(word),
             suggestions: webFrame.getWordSuggestions(word)
         }),
+    pathForFile: (file) => webUtils.getPathForFile(file),
     on: (event, listener) => {
         const heard = (_event, name, payload, argument) => {
             if (name === event) listener(payload, argument);

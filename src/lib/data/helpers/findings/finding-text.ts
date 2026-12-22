@@ -46,7 +46,7 @@ export type PluralForm = (typeof PLURAL_FORMS)[number];
 
 /**
  * The entry of the flat catalog that names the language its words are in, set by the display
- * language laid over the catalog (sources/config/merge/language.ts) and absent for oculus's own
+ * language laid over the catalog (sources/config/merge/language.ts) and absent for Oculus's own
  * English. No key of config/text/ is one word, so it is never a word of the interface; every
  * reader of the catalog picks a plural form by it, the server's and the page's alike, with no
  * locale handed round beside the catalog.
@@ -126,7 +126,7 @@ export function pluralFindingText(
 /**
  * Whether `key` is a plural form of a plural key `held` holds: its last segment one of the six
  * forms and the key before it holding an `other` form. A display language and a workspace's
- * `text:` may give such a form whether or not oculus's English words give it.
+ * `text:` may give such a form whether or not Oculus's English words give it.
  */
 export function isPluralForm(key: string, held: (key: string) => boolean): boolean {
     const at = key.lastIndexOf('.');

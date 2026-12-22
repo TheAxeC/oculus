@@ -1,14 +1,14 @@
 // Layer 3, view-helper tests of New project and of a Lit Watch paper's Idea, which are the Add of
 // a collection (`collectionAsk` of views/shared/forms/entry/entry-add.ts) over the projects
 // collection of each hub (`projectHolders` of state/shared/page/hub-lists.ts): the box asks the
-// fields of the projects schema oculus ships, read by the reader of every collection's schema, less
+// fields of the projects schema Oculus ships, read by the reader of every collection's schema, less
 // those the Add gives (the stage the hub's words mark `new_idea`, read from the schema's
 // `foreign_key`, the tier a board writes and the user in the field of the board's roles), then the
 // hub when more than one could take the project, then "Give it a folder" and the Folder; answered
 // with another hub it hands back the Add of that hub, its typed lines carried; the write names the
 // key the hub lists its projects under, `work` for a hub whose projects entry is keyed so, and its
 // answer opens the Project view. The client is a stub whose writes record the call; the words are
-// oculus's own.
+// Oculus's own.
 
 import { describe, expect, it } from 'vitest';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
@@ -45,7 +45,7 @@ const LISTED: Record<string, ListedCollection[]> = {
     [LAB]: [{ key: 'projects', file: '.oculus/data/projects/projects.yml', registry: 'projects' }]
 };
 
-/** The hub vocabularies of the stub: each hub's list, oculus's words and no folder setting. */
+/** The hub vocabularies of the stub: each hub's list, Oculus's words and no folder setting. */
 const VOCABS = {
     primary: PRIMARY,
     order: [PRIMARY, LAB],
@@ -112,7 +112,7 @@ function clientOf(sent: Sent[], asked: Asked[], opened: unknown[]): ClientState 
     return client as unknown as ClientState;
 }
 
-/** The projects schema of a hub: oculus's, the hubs of the stub adding no row. */
+/** The projects schema of a hub: Oculus's, the hubs of the stub adding no row. */
 const schemaOf = () => projectSchema(OWN);
 
 /** The Add of New project of a board writing the tier `research` and naming `role: [lead]`. */

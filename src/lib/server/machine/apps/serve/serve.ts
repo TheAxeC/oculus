@@ -39,16 +39,13 @@ import {
     SHARED_FILES
 } from './address.ts';
 import { appOf, type AppsHeld, type HeldApp } from '../read/held.ts';
-import { hashApp, walkApp, type AppFile, type WalkLimits } from '../read/record.ts';
+import { hashApp, walkApp, type AppFile } from '../read/record.ts';
 import { FS_MARKERS, serveFs, type FsContext } from '../reach/fs.ts';
 
 /** What a request for an app file is answered from. */
 export type ServeInput = {
     request: Request;
     held: AppsHeld;
-    /** The limits a folder walked again is held to, read only when a file differs from its record.
-     * */
-    limits: () => WalkLimits;
     /** The bytes of penpal's module, or null when they cannot be read. */
     penpal: () => Uint8Array | null;
     /** The text of oculus.js, the app half of the bridge. */
@@ -69,7 +66,7 @@ function decoded(segment: string): string | null {
 }
 
 /** Whether the file is what was recorded, or the app holds its approval. */
-function stillApproved(app: HeldApp, file: AppFile, limits: () => WalkLimits): boolean {
+function stillApproved(app: HeldApp, file: AppFile): boolean {
     let stat;
     try {
         stat = lstatSync(join(app.row.folder, file.path));
@@ -80,8 +77,7 @@ function stillApproved(app: HeldApp, file: AppFile, limits: () => WalkLimits): b
     if (stat.size === file.size && stat.mtimeMs === file.mtimeMs && stat.ctimeMs === file.ctimeMs) {
         return true;
     }
-    const walk = walkApp(app.row.folder, limits());
-    if (walk.tooLarge) return false;
+    const walk = walkApp(app.row.folder);
     try {
         const manifest = readFileSync(join(app.row.folder, 'app.yml'));
         if (app.row.kept) {
@@ -151,7 +147,7 @@ export function serveApp(input: ServeInput): Response {
     const path = segments.join('/');
     if (!pathSegmentsOpen(path)) return NOT_FOUND();
     const file = app.files.find((one) => one.path === path);
-    if (file === undefined || !stillApproved(app, file, input.limits)) return NOT_FOUND();
+    if (file === undefined || !stillApproved(app, file)) return NOT_FOUND();
     const full = join(app.row.folder, path);
     const real = realPath(full, true);
     if (real === null || !below(real, app.row.folder)) return NOT_FOUND();

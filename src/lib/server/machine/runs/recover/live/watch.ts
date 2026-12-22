@@ -1,5 +1,5 @@
 // Layer 2, server. The Recover watcher, which publishes the `recover` channel: each run it has
-// read, with its target, state, bytes, rate and last log lines, and each cluster's login node
+// read, with its target, state, bytes, rate and every log line, and each cluster's login node
 // sessions for that cluster's Login node section of Live HPC. The page polls nothing; the Recover
 // view and the Login node sections draw these pushes.
 //
@@ -44,7 +44,7 @@ import {
 } from '../local.ts';
 import { validName } from '../plan.ts';
 import { readSection, sectionCommand, sessionOwner } from './batch.ts';
-import { logTail } from './log.ts';
+import { readLog } from './log.ts';
 
 /** How often the runs followed on this Mac are read while one goes. */
 const EVERY_MS = 3000;
@@ -209,7 +209,7 @@ export function watchRecover(channels: Hub, options: RecoverWatchOptions): Recov
             size: sizeOf(listed),
             rate: prior?.state === 'running' ? rateOf(bytes, prior.bytes, seconds) : null,
             growing,
-            log: logTail(recoverFiles(options.home, hub, key).log)
+            log: readLog(recoverFiles(options.home, hub, key).log)
         });
     }
 

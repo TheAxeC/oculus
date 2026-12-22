@@ -7,11 +7,12 @@
 //
 // `HeldComments` is the client of that thread, one per server (the server context makes it and
 // closes it; nothing is held in a module). The first request starts the thread, two requests that
-// arrive together start one, and the thread loads each grammar once. A request that takes longer
-// than `limitMs` ends the thread and fails, and the next request starts a new one. A request after
-// `close` fails, and so does a request whose signal fires. A line longer than the thread reads
-// (`LONG_LINE` in comment-worker.mjs) ends the reading there: the comments after it are not found
-// and the run answers `ok`.
+// arrive together start one, and the thread loads each grammar once. A request waits for its answer
+// whatever time the grammar takes, so a file of long minified lines has every comment found. A
+// request after `close` fails, and so does a request whose signal fires; when the thread was
+// reading that request, the thread is ended and a new one is given the requests still waiting, so
+// the next answer does not wait on a reading no one wants. The thread reads every line, a long one
+// included.
 //
 // `languageOf` is the Shiki id of a path's extension. The map is written here because the server
 // imports nothing from `ui/`, where the editor keeps the names of its own languages
@@ -20,7 +21,6 @@
 
 import { Worker } from 'node:worker_threads';
 import { extname, join } from 'node:path';
-import { systemClock, type Clock } from '../../../../core/files/file-poll.ts';
 import { ownFolder } from '../../../lsp/servers.ts';
 
 /** The Shiki grammar of each extension the writing rules read comments of. */
@@ -60,9 +60,6 @@ export function languageOf(path: string): string | null {
     return LANGUAGES[extname(path).toLowerCase()] ?? null;
 }
 
-/** The milliseconds a request is given before the thread is ended. */
-const REQUEST_LIMIT_MS = 5000;
-
 /** A comment or a Python docstring: its offsets in the text, the end not included. */
 export type CommentRange = { from: number; to: number; docstring: boolean };
 
@@ -71,14 +68,11 @@ export type CommentRange = { from: number; to: number; docstring: boolean };
  * `grammar`, a grammar that could not be loaded among them.
  */
 export type CommentFailure = {
-    kind: 'grammar' | 'ended' | 'timeout' | 'closed' | 'stopped';
+    kind: 'grammar' | 'ended' | 'closed' | 'stopped';
     detail?: string;
 };
 
-/**
- * What a request came to: the ranges, or the failure. A line longer than the thread reads ends the
- * reading there, and the comments after it are not in the ranges.
- */
+/** What a request came to: the ranges of every comment of the text, or the failure. */
 export type CommentRun =
     { ok: true; ranges: CommentRange[] } | { ok: false; failure: CommentFailure };
 
@@ -89,21 +83,24 @@ type Answer = {
     error?: string;
 };
 
-/** What a test may set: another thread file, a clock, a limit. */
+/** What a test may set: another thread file. */
 export type HeldCommentsOptions = {
     /** The worker file; comment-worker.mjs beside this module unless a test names another. */
     file?: string;
-    clock?: Clock;
-    limitMs?: number;
+};
+
+/** A request on the thread, as it is posted, and what settles it. */
+type Waiting = {
+    request: { id: number; language: string; text: string };
+    settle: (run: CommentRun) => void;
 };
 
 /** The thread that reads comments and the requests waiting on it. */
 export class HeldComments {
     #file: string;
-    #clock: Clock;
-    #limitMs: number;
     #worker: Worker | null = null;
-    #waiting = new Map<number, (run: CommentRun) => void>();
+    /** The requests not yet answered, in the order they were posted. */
+    #waiting = new Map<number, Waiting>();
     #next = 1;
     #closed = false;
 
@@ -111,8 +108,6 @@ export class HeldComments {
         this.#file =
             options.file ??
             join(ownFolder(), 'src/lib/server/machine/runs/lint/writing/comment-worker.mjs');
-        this.#clock = options.clock ?? systemClock;
-        this.#limitMs = options.limitMs ?? REQUEST_LIMIT_MS;
     }
 
     /** The comments of `text`, a file's text up to some line's end, read as `language`. */
@@ -123,20 +118,20 @@ export class HeldComments {
         if (worker === null) return Promise.resolve(fail('ended'));
         const id = this.#next++;
         return new Promise((resolve) => {
-            const timer = this.#clock.setTimeout(() => {
-                settle(fail('timeout'));
-                this.#end(fail('ended'));
-            }, this.#limitMs);
-            const onAbort = (): void => settle(fail('stopped'));
+            const onAbort = (): void => {
+                if (!this.#waiting.has(id)) return;
+                settle(fail('stopped'));
+                this.#restart();
+            };
             const settle = (run: CommentRun): void => {
                 if (!this.#waiting.delete(id)) return;
-                this.#clock.clearTimeout(timer);
                 signal.removeEventListener('abort', onAbort);
                 resolve(run);
             };
-            this.#waiting.set(id, settle);
+            const request = { id, language, text };
+            this.#waiting.set(id, { request, settle });
             signal.addEventListener('abort', onAbort, { once: true });
-            worker.postMessage({ id, language, text });
+            worker.postMessage(request);
         });
     }
 
@@ -161,8 +156,25 @@ export class HeldComments {
         return worker;
     }
 
+    /**
+     * End the thread a stopped request was posted to, and give a new thread the requests still
+     * waiting, in their order, so none of them waits on the reading of the stopped one.
+     */
+    #restart(): void {
+        const old = this.#worker;
+        this.#worker = null;
+        if (old !== null) void old.terminate();
+        if (this.#waiting.size === 0) return;
+        const worker = this.#start();
+        if (worker === null) {
+            this.#settleAll(fail('ended'));
+            return;
+        }
+        for (const one of this.#waiting.values()) worker.postMessage(one.request);
+    }
+
     #answer(answer: Answer): void {
-        const settle = this.#waiting.get(answer.id);
+        const settle = this.#waiting.get(answer.id)?.settle;
         if (settle === undefined) return;
         if (answer.error !== undefined) {
             settle(fail('grammar', answer.error));
@@ -191,7 +203,7 @@ export class HeldComments {
     }
 
     #settleAll(run: CommentRun): void {
-        for (const settle of [...this.#waiting.values()]) settle(run);
+        for (const one of [...this.#waiting.values()]) one.settle(run);
     }
 }
 

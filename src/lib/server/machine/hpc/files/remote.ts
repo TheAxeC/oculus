@@ -101,9 +101,9 @@ export function parseList(output: string, folders: string[]): RemoteFolder[] {
     return read;
 }
 
-/** The command that prints at most `limit` and one bytes of a file. */
-export function readCommand(path: string, limit: number): string {
-    return `head -c ${String(limit + 1)} -- ${quoted(path)}`;
+/** The command that prints the whole of a file. */
+export function readCommand(path: string): string {
+    return `cat -- ${quoted(path)}`;
 }
 
 /** The exit code the write and the make commands leave when the file is not the one read. */

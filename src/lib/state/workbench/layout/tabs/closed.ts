@@ -1,9 +1,10 @@
-// Layer 2, client state. The tabs closed last in this browser window, which Reopen Closed Tab
-// brings back, as VS Code's Reopen Closed Editor brings back an editor. The list is memory only and
-// holds the last twenty tabs; the tabs one close command closed together (Close All, Close Others,
-// Close to the Right, Close Saved, Close pane) are one batch, and a reopen takes the last batch
-// whole. Only a close the reader commands is put on the list, through the store's `rememberClosed`:
-// a close the code makes (a file view closing itself, a document closing, an app going) is not.
+// Layer 2, client state. The tabs closed in this browser window, which Reopen Closed Tab brings
+// back, as VS Code's Reopen Closed Editor brings back an editor. The list is memory only and holds
+// every tab closed until the window reloads; the tabs one close command closed together (Close
+// All, Close Others, Close to the Right, Close Saved, Close pane) are one batch, and a reopen takes
+// the last batch whole. Only a close the reader commands is put on the list, through the store's
+// `rememberClosed`: a close the code makes (a file view closing itself, a document closing, an app
+// going) is not.
 //
 // Each tab is kept with its view, the state its instance held in the layout, its pin, the page or
 // float and the pane it was closed from and its index in that pane, the ids of the tabs that pane
@@ -14,9 +15,6 @@
 import { findInstance } from '../instance.ts';
 import { hostsOf, pinnedRun, type Instance, type Pages, type ViewId } from '../model.ts';
 import { paneAt } from '../tree.ts';
-
-/** How many closed tabs the list keeps, VS Code's number. */
-const CLOSED_KEPT = 20;
 
 /** One closed tab as it stood when it closed. */
 export type ClosedTab = {
@@ -76,22 +74,9 @@ export function closedTabsOf(
     });
 }
 
-/** The list with a batch put last, the oldest tabs dropped past `CLOSED_KEPT`. */
+/** The list with a batch put last. */
 export function withClosed(list: readonly ClosedBatch[], batch: ClosedBatch): ClosedBatch[] {
-    if (batch.length === 0) return [...list];
-    const kept = [...list, batch];
-    let over = kept.reduce((sum, one) => sum + one.length, 0) - CLOSED_KEPT;
-    while (over > 0 && kept.length > 0) {
-        const first = kept[0];
-        if (first.length <= over) {
-            kept.shift();
-            over -= first.length;
-        } else {
-            kept[0] = first.slice(over);
-            over = 0;
-        }
-    }
-    return kept;
+    return batch.length === 0 ? [...list] : [...list, batch];
 }
 
 /** Whether a pane already holds a tab of the same view with the same state. */

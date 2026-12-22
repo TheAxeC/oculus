@@ -84,7 +84,7 @@ export function tasksPath(root: string): string {
 
 /**
  * A collection file at the hub path config/defaults/sources.yml gives the `tasks` key, read with
- * the tasks schema oculus ships, whose primary key is `key`, here the task's title; the file adds
+ * the tasks schema Oculus ships, whose primary key is `key`, here the task's title; the file adds
  * the field `meta`.
  */
 export const TASKS = [
@@ -102,7 +102,7 @@ export const TASKS = [
 
 /**
  * A venues file with one venue, named `Existing Venue` and identified as `existing`, read with the
- * venues schema oculus ships: its primary key is `id`, and it is shown by its `name`.
+ * venues schema Oculus ships: its primary key is `id`, and it is shown by its `name`.
  */
 export const VENUES = [
     'title: Venues',

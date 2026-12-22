@@ -38,7 +38,7 @@ function readOver(
     return { value, problems: found.map(named) };
 }
 
-/** The key path oculus ships in config/defaults/behavior.yml. */
+/** The key path Oculus ships in config/defaults/behavior.yml. */
 const SHIPPED_FILE = '~/.ssh/id_{type}_{resource}';
 
 describe('clusterKeySettings', () => {

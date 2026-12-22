@@ -1,11 +1,11 @@
-// Layer 2, client state. The manifest edit form as data: what the projects schema oculus ships
+// Layer 2, client state. The manifest edit form as data: what the projects schema Oculus ships
 // (config/schemas/collections/projects/projects.yml) says a field is, and what a field of choices
 // may be set to. Pure, so the editor is tested without a browser and the form is changed in the
 // config rather than in a component.
 //
-// A project's form is the form of its own hub: oculus's projects schema with the rows of the hub's
+// A project's form is the form of its own hub: Oculus's projects schema with the rows of the hub's
 // `.oculus/data/projects/projects.yml` `schema:` laid into it (data/shapes/vocab-keys.ts,
-// `projectForm`), each added field after oculus's fields of its section, and a `vocab.<key>` list
+// `projectForm`), each added field after Oculus's fields of its section, and a `vocab.<key>` list
 // is the hub's own.
 //
 // The `foreign_key` of a field names where its choices come from: a collection by its key in the
@@ -146,7 +146,7 @@ const manifestSchemaShape = z.object({
 });
 
 /**
- * The project form as its two maps, either absent: the projects schema oculus ships in the merged
+ * The project form as its two maps, either absent: the projects schema Oculus ships in the merged
  * config with the rows the project's hub adds, the `project_fields` of `words`, laid into it.
  */
 function schemaOf(
@@ -159,7 +159,7 @@ function schemaOf(
 
 /**
  * The project form as the rows of a collection's schema (`projectSchemaRows`): the projects schema
- * oculus ships in the merged config with the rows the project's hub adds, the `project_fields` of
+ * Oculus ships in the merged config with the rows the project's hub adds, the `project_fields` of
  * `words`, a row that does not read left out alone.
  */
 export function projectSchema(
@@ -202,7 +202,7 @@ function rowFields(names: readonly string[]): FormField[] {
 
 /**
  * Every field of the form of a project whose hub's words are `words`, in file order, the hub's
- * added fields each after oculus's fields of its section. A field without a `type` or a `section`
+ * added fields each after Oculus's fields of its section. A field without a `type` or a `section`
  * is still returned, with the empty string for what it does not say, so a schema half edited shows
  * as itself rather than as a shorter form.
  */

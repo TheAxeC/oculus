@@ -1,4 +1,4 @@
-// Layer 1, data. What oculus's own catalogs and text files hold that their whole-file shape
+// Layer 1, data. What Oculus's own catalogs and text files hold that their whole-file shape
 // refuses (data/shapes/catalog-files.ts), as findings on the config channel: a key the file does
 // not take, a value of the wrong kind, a word outside the ones a key takes, and a text not in the
 // form a key takes. Each is worded from the catalog by the kind of the issue, never in the words of

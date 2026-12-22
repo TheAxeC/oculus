@@ -3,10 +3,7 @@
 // selection, a folder row and a project row act on each path by what git holds it as, a changed
 // path staged or reverted and a new path staged or moved to the Trash, and the Changes head's Stage
 // All and Discard All send one write per kind, the second only after the first answered. A Discard
-// that holds both kinds asks one question naming how many of each it changes. Discard All's read of
-// the lists the channel cut is the view's own (state/sources/repositories/changes/limited.ts
-// `readUncut`) over a GET that answers the lists, a refusal or a rejection, and a failed read is
-// said in place of a question.
+// that holds both kinds asks one question naming how many of each it changes.
 //
 // A file added with `add -N` (git's `A` in Changes, or `R` for the new path of a rename) is a new
 // file under every value: its Discard moves it to the Trash behind the Trash question, and a
@@ -14,17 +11,13 @@
 //
 // A new file handed to the revert is refused by git and its Trash never comes, and a changed file
 // handed to the Trash is a file the reader asked to have reverted, so each path goes to the write
-// that takes it. A Discard All that trashed the new files the channel listed (at most 200) after a
-// question that counted every one would leave files the reader was told were gone.
+// that takes it. A Discard All that trashed fewer new files than its question counted would leave
+// files the reader was told were gone.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GitEntry, GitState } from '../../../../src/lib/data/model/index.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
 import { setCatalog, t } from '../../../../src/lib/state/shared/words/text.ts';
-import {
-    readUncut,
-    type ChangeLists
-} from '../../../../src/lib/state/sources/repositories/changes/limited.ts';
 import { shownChanges } from '../../../../src/lib/state/sources/repositories/changes/untracked.ts';
 import {
     askDiscardParted,
@@ -130,8 +123,7 @@ function recorder(fail: { discard?: boolean; stage?: boolean } = {}) {
         discardListed: (_root: string, _folder: string, paths: readonly string[]) => {
             log.push(`discardListed ${paths.join(' ')}`);
             return answered(true);
-        },
-        fail: (sentence: string) => log.push(`fail ${sentence}`)
+        }
     };
 }
 
@@ -323,21 +315,8 @@ describe('the writes of a row, a selection, a folder row and a project row under
     );
 });
 
-/** Three changed files and 250 new ones, the new list cut at 200 by the channel. */
-const BIG = git({
-    unstaged: entries('m', 3, 'M'),
-    untracked: entries('n', 200, '?'),
-    held: { staged: 0, changes: 3, untracked: 250, merge: 0 }
-});
-
-/** The uncut read of BIG. */
-const BIG_READ: ChangeLists = {
-    staged: [],
-    unstaged: entries('m', 3, 'M'),
-    untracked: entries('n', 250, '?'),
-    conflicted: [],
-    held: { staged: 0, changes: 3, untracked: 250, merge: 0 }
-};
+/** Three changed files and 250 new ones, every one listed. */
+const BIG = git({ unstaged: entries('m', 3, 'M'), untracked: entries('n', 250, '?') });
 
 /** Three changed files and no new one. */
 const CHANGED = git({ unstaged: entries('m', 3, 'M') });
@@ -346,16 +325,10 @@ const CHANGED = git({ unstaged: entries('m', 3, 'M') });
 const NEW = git({ untracked: [entry('b.ts', '?')] });
 
 /** A changed file and a file added with `add -N`, no untracked file. */
-const INTENDED = git({
-    unstaged: [entry('a.ts', 'M'), entry('n.ts', 'A')],
-    held: { staged: 0, changes: 2, untracked: 0, merge: 0 }
-});
+const INTENDED = git({ unstaged: [entry('a.ts', 'M'), entry('n.ts', 'A')] });
 
 /** Only a file added with `add -N`. */
-const INTENDED_ONLY = git({
-    unstaged: [entry('n.ts', 'A')],
-    held: { staged: 0, changes: 1, untracked: 0, merge: 0 }
-});
+const INTENDED_ONLY = git({ unstaged: [entry('n.ts', 'A')] });
 
 /** A tab limited to the folder `f`: one changed and one new file listed under it. */
 const LIMITED = git({ unstaged: [entry('f/a.ts', 'M')], untracked: [entry('f/b.ts', '?')] });
@@ -442,20 +415,6 @@ describe("the writes of the Changes head's Stage All under each value of git.unt
     });
 });
 
-/** A read whose fetch rejects, as a fetch with no server to answer it does. */
-const REJECTS = Symbol('rejects');
-
-/**
- * What the GET of the uncut read answers: the lists, a refusal with its sentence, or a rejection;
- * a row that names no read answers a refusal saying none was expected.
- */
-function answerOf(read: ChangeLists | string | typeof REJECTS | undefined): Promise<Response> {
-    if (read === REJECTS) return Promise.reject(new TypeError('fetch failed'));
-    if (typeof read === 'object') return Promise.resolve(Response.json({ lists: read }));
-    const error = read ?? 'no read was expected';
-    return Promise.resolve(Response.json({ error }, { status: 400 }));
-}
-
 describe("the writes of the Changes head's Discard All under each value of git.untracked_changes", () => {
     const rows: {
         row: string;
@@ -463,21 +422,19 @@ describe("the writes of the Changes head's Discard All under each value of git.u
         group: 'changed' | 'untracked';
         state: GitState;
         folder?: string;
-        read?: ChangeLists | string | typeof REJECTS;
         question: string;
         detail: string;
         writes: string[];
     }[] = [
         {
-            row: 'mixed, both kinds and the new list cut: the uncut read, one question, the revert, then the Trash',
+            row: 'mixed, both kinds and 250 new files: one question, the revert, then the Trash of all 250',
             value: 'mixed',
             group: 'changed',
             state: BIG,
-            read: BIG_READ,
             question:
                 'Throw away the changes to 3 changed files and move 250 new files to the Trash?',
             detail: MIXED_DETAIL,
-            writes: ['uncut', 'discardAll', 'answered', 'trash 250', 'answered']
+            writes: ['discardAll', 'answered', 'trash 250', 'answered']
         },
         {
             row: 'mixed, only new files: the Trash question',
@@ -508,34 +465,13 @@ describe("the writes of the Changes head's Discard All under each value of git.u
             writes: ['discardListed f/a.ts', 'answered', 'trash f/b.ts', 'answered']
         },
         {
-            row: 'mixed, the uncut read refused: nothing is asked and the refusal is said',
-            value: 'mixed',
-            group: 'changed',
-            state: BIG,
-            read: 'The change lists could not be read.',
-            question: '',
-            detail: '',
-            writes: ['uncut', 'fail The change lists could not be read.']
-        },
-        {
-            row: 'mixed, the uncut read never answered (its fetch rejected): nothing is asked and the failure is said',
-            value: 'mixed',
-            group: 'changed',
-            state: BIG,
-            read: REJECTS,
-            question: '',
-            detail: '',
-            writes: ['uncut', 'fail The changes of this repository could not be read in full.']
-        },
-        {
-            row: 'separate, Discard All Untracked Changes with the list cut: the uncut read names and trashes all 250',
+            row: 'separate, Discard All Untracked Changes names and trashes all 250',
             value: 'separate',
             group: 'untracked',
             state: BIG,
-            read: BIG_READ,
             question: 'Are you sure you want to DELETE the 250 untracked files?',
             detail: 'You can restore these files from the Trash.',
-            writes: ['uncut', 'trash 250', 'answered']
+            writes: ['trash 250', 'answered']
         },
         {
             row: 'separate, Discard All Changes reverts the changed group and keeps the new files',
@@ -574,26 +510,12 @@ describe("the writes of the Changes head's Discard All under each value of git.u
             writes: ['trash n.ts', 'answered']
         }
     ];
-    it.each(rows)(
-        '$row',
-        async ({ value, group, state, folder, read, question, detail, writes }) => {
-            const held = recorder();
-            const target = {
-                root: '/r',
-                folder: folder ?? '',
-                git: state,
-                group,
-                untracked: value
-            };
-            const uncut = async (at: string, under: string): Promise<ChangeLists | string> => {
-                held.log.push('uncut');
-                const answer = await readUncut(() => answerOf(read), at, under);
-                return answer.lists ?? answer.failure;
-            };
-            await discardHead(target, { ...held, uncut }, t);
-            await held.settled();
-            expect(held.asked).toEqual(question === '' ? [] : [{ message: question, detail }]);
-            expect(held.log).toEqual(writes);
-        }
-    );
+    it.each(rows)('$row', async ({ value, group, state, folder, question, detail, writes }) => {
+        const held = recorder();
+        const target = { root: '/r', folder: folder ?? '', git: state, group, untracked: value };
+        discardHead(target, held, t);
+        await held.settled();
+        expect(held.asked).toEqual(question === '' ? [] : [{ message: question, detail }]);
+        expect(held.log).toEqual(writes);
+    });
 });

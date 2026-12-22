@@ -1,8 +1,8 @@
 // Layer 3, view support. Which rows of a transcript the page holds: the flat rows in view and
-// OVERSCAN rows past each edge (ui/tree/list/virtual.ts), through @tanstack/virtual-core's
+// OVERSCAN rows past each edge (ui/frame/list/virtual.ts), through @tanstack/virtual-core's
 // virtualizer driven from this state, so a session of any size keeps only the turns near the view
 // in the page. It is made in TranscriptBody.svelte rather than in the list, so the heights outlive
-// the error box that takes the list away. ui/tree/list/VirtualRows.svelte draws `li` elements at a
+// the error box that takes the list away. ui/frame/list/VirtualRows.svelte draws `li` elements at a
 // tree's row height, which a Transcript's rows are not, so this file shares its rules and none of
 // its markup.
 //
@@ -48,7 +48,7 @@ import {
     offsetIn,
     rowWindow,
     type RowWindow
-} from '$lib/ui/tree/list/virtual';
+} from '$lib/ui/frame/list/virtual';
 import { rowBox, rowKey } from './reader-place';
 import { nextStopRow, rowEstimate, rowPlace, type FlatRow } from './turn-rows';
 

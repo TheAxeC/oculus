@@ -15,13 +15,13 @@
 //
 // A folder is refused when it is already there (`exists`), when it lies inside the folder of a
 // record, where a record is never read (`in_record`), when it passes a symbolic link on the way
-// (`link`), lies in oculus's own state folder `~/.oculus` (`own_folder`), lies under a dot folder
+// (`link`), lies in Oculus's own state folder `~/.oculus` (`own_folder`), lies under a dot folder
 // (`dot_folder`) or under `node_modules` (`packages`), and when an attach names a hub's folder
 // (`hub_folder`); a place outside the workspace's folders is refused as `outside`. An entry whose
 // key holds `/` or `:`, which a row may hold and the `id:` of a `project.yml` never does, is given
 // no folder (`id_unusable`). Detach is refused when the `project.yml` holds a field the
 // collection's schema has no place for, naming the fields, and when the file holds a row of the key
-// already; a collection file that is not there is made from its template in oculus's
+// already; a collection file that is not there is made from its template in Oculus's
 // docs/templates.md first.
 
 import {
@@ -183,7 +183,7 @@ function passesLink(into: PrimaryTarget, dir: string): boolean {
  * The title a record's folder file gives it, as an entry of its collection is shown
  * (`entryTitleOf`): the field of the lowest `display:` rank of the schema of the collection the
  * file names (`collection:`, the hub's projects collection when it names none), as the hub's file
- * of that collection reads it and else as oculus ships it, else its `id:`. A file that does not
+ * of that collection reads it and else as Oculus ships it, else its `id:`. A file that does not
  * read, or holds neither, is named by its path.
  */
 function titleIn(into: PrimaryTarget, file: string): string {
@@ -428,7 +428,7 @@ function settingPlace(
 }
 
 /**
- * The primary key of a collection whose file is not there: the field the schema oculus ships for
+ * The primary key of a collection whose file is not there: the field the schema Oculus ships for
  * it flags, else the one its `collections:` entry names, else null.
  */
 function identOf(into: PrimaryTarget, collection: string): string | null {
@@ -704,7 +704,7 @@ function placedFields(held: Collection): Set<string> {
 }
 
 /**
- * The collection file of `collection` a row is written into, made from its template in oculus's
+ * The collection file of `collection` a row is written into, made from its template in Oculus's
  * docs/templates.md when it is not there: the file read, the path made (none when it was there),
  * or the sentence that says why there is none.
  */

@@ -3,16 +3,15 @@
 // linked from the note: the source tab hands the files here and inserts the `![[<file name>]]`
 // this answers at the caret.
 //
-// Each file goes through `/api/ops`'s upload, so it is logged and undone, and the upload's limit
-// and refusals are the ones every upload has. The folder is made first when the hub has none,
+// Each file goes through `/api/ops`'s upload, so it is logged and undone, and the upload's
+// refusals are the ones every upload has. The folder is made first when the hub has none,
 // through the create every new folder of the Notes section goes through (note-tree.ts's
 // noteMaking). A pasted picture is named `Pasted image <yyyymmddhhmmss>.<ext>` by the time it was
-// pasted, and a dropped file keeps its own name (decision 10); a name the folder already holds
-// gets ` 1`, ` 2` and on before its extension, and an upload answered `exists` (another page
-// wrote that name first) tries the next free name. A file refused says why, and its link is not
-// inserted.
+// pasted, and a dropped file keeps its own name; a name the folder already holds gets ` 1`, ` 2`
+// and on before its extension, however many the folder holds, and an upload answered `exists`
+// (another page wrote that name first) tries the next free name. A file refused says why, and its
+// link is not inserted.
 
-import { MAX_UPLOAD_BYTES } from '../../../../data/file-ops.ts';
 import type { HubNotes } from '../../../../data/model/index.ts';
 import { ATTACHMENTS_FOLDER, nameKey } from '../../../../data/prose/markdown/note-names.ts';
 import { refusalSentence } from '../../../shared/answers/answers.ts';
@@ -32,9 +31,6 @@ const PICTURE_EXTENSIONS: Partial<Record<string, string>> = {
     'image/avif': 'avif'
 };
 
-/** How many numbered names are tried before a file is given up as taken. */
-const MOST_TRIES = 1000;
-
 /** One file handed in: the file, and whether it was pasted (a picture) rather than dropped. */
 export type Attached = { file: File; pasted: boolean };
 
@@ -44,9 +40,8 @@ export type Attachment = { inserted: string; said: string };
 /** The two writes attaching makes, as the explorer store makes them. */
 export type AttachDeps = {
     create: (into: Place, name: string, folder: boolean) => Promise<Outcome>;
-    upload: (into: Place, name: string, data: string) => Promise<Outcome>;
-    /** A file's bytes as base64, or null when it cannot be read. */
-    data: (file: File) => Promise<string | null>;
+    /** Write a file's bytes; the promise rejects when the page cannot read the file. */
+    upload: (into: Place, name: string, body: Blob) => Promise<Outcome>;
     now: () => Date;
     t: Words;
 };
@@ -84,7 +79,7 @@ function numberedName(name: string, number: number): string {
 function freeNumber(name: string, taken: readonly string[], from: number): number {
     const keys = new Set(taken.map(nameKey));
     let number = from;
-    while (keys.has(nameKey(numberedName(name, number))) && number < MOST_TRIES) number += 1;
+    while (keys.has(nameKey(numberedName(name, number)))) number += 1;
     return number;
 }
 
@@ -131,21 +126,18 @@ export async function attachFiles(
     for (const { file, pasted } of files) {
         const name = pasted ? pastedName(file.type, deps.now()) : file.name;
         if (name === null) continue;
-        if (file.size > MAX_UPLOAD_BYTES) {
-            said.push(t('files.upload_refused', name, t('files.refused_too_large')));
-            continue;
-        }
-        const data = await deps.data(file);
-        if (data === null) {
+        let number = freeNumber(name, taken, 0);
+        let outcome: Outcome;
+        try {
+            outcome = await deps.upload(into, numberedName(name, number), file);
+            while (!outcome.ok && outcome.error === 'exists') {
+                taken.push(numberedName(name, number));
+                number = freeNumber(name, taken, number + 1);
+                outcome = await deps.upload(into, numberedName(name, number), file);
+            }
+        } catch {
             said.push(t('files.upload_refused', name, t('files.refused_not_base64')));
             continue;
-        }
-        let number = freeNumber(name, taken, 0);
-        let outcome = await deps.upload(into, numberedName(name, number), data);
-        while (!outcome.ok && outcome.error === 'exists' && number < MOST_TRIES) {
-            taken.push(numberedName(name, number));
-            number = freeNumber(name, taken, number + 1);
-            outcome = await deps.upload(into, numberedName(name, number), data);
         }
         const written = numberedName(name, number);
         if (!outcome.ok) {

@@ -3,7 +3,7 @@
 // `saveAction` gives it as an action of a record card's menu. The hubs it offers are those that
 // could take a new entry of the Literature collection (`hubsTaking` of state/shared/page/hubs.ts):
 // a hub holds the collection of the entry of its list that names the `literature` registry, and
-// also the one its list leaves to oculus's entry when the file is there. With more than one, Save
+// also the one its list leaves to Oculus's entry when the file is there. With more than one, Save
 // is a menu of them, the primary first, each by its name, and the pick saves the paper there; with
 // one, a press saves there at once, primary or not. The save names the hub, so the server writes
 // where the card looks. Once any of those hubs' collections holds the paper by the rule the server

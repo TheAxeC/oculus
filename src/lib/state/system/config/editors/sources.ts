@@ -17,7 +17,7 @@
 // of the two it is waiting on instead of offering an empty list. A folder is listed by the
 // workspace folder holding it and its path inside that folder (`places`), which is also how a
 // folder or file box finds the entries of the folder it has typed so far, and the place of the
-// scope's hub is where oculus's defaults, paths in the hub, come to.
+// scope's hub is where Oculus's defaults, paths in the hub, come to.
 
 import type { Person, Project } from '../../../../data/model/index.ts';
 import { registered } from '../../../../data/prose/languages.ts';

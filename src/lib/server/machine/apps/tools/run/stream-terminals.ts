@@ -4,17 +4,17 @@
 // this module as its `StreamTerminals`), so a page draws, moves, splits and closes them as any
 // terminal.
 //
-// The server keeps the last `RING_BYTES` the stream wrote, which a page that attaches or reloads is
-// painted from, as a tmux pane's capture is. What the pages type is written to the stream as bytes
-// (the host's `Pseudoterminal.handleInput`), and the terminal's size is the size a page last
-// asked, sent as the stream's control message, as a tmux pane takes the size of the grid last typed
-// in, clicked, focused or mounted; the channel sends every other page the replay at that size
-// (pty/channel.ts), so every grid draws the program at the size it draws for. The bytes of a
-// stream are taken by the listeners one chunk at a time, and the credit for a chunk goes back to
-// the host when they settle, so a page that does not read holds the host and not the server's
-// memory. In the other direction the stream tells this module to stop writing while the host's
-// credit is out: what the pages type then waits here as one run of bytes, and is written when
-// credit returns. A terminal whose host leaves more than `TYPED_BYTES` typed bytes unread is ended.
+// The server keeps every byte the stream wrote, which a page that attaches or reloads is painted
+// from, as a tmux pane's capture is. What the pages type is written to the stream as bytes (the
+// host's `Pseudoterminal.handleInput`), and the terminal's size is the size a page last asked, sent
+// as the stream's control message, as a tmux pane takes the size of the grid last typed in,
+// clicked, focused or mounted; the channel sends every other page the replay at that size
+// (pty/channel.ts), so every grid draws the program at the size it draws for. The bytes of a stream
+// are taken by the listeners one chunk at a time, and the credit for a chunk goes back to the host
+// when they settle, so a page that does not read holds the host and not the server's memory. In the
+// other direction the stream tells this module to stop writing while the host's credit is out: what
+// the pages type then waits here, however much it is, and is written in order as one run of bytes
+// when credit returns.
 //
 // A terminal ends when the host ends its stream or the host stops. It stays in the list with the
 // code it ended with and a line saying so in its output, until a reader closes it.
@@ -23,12 +23,6 @@ import { randomBytes } from 'node:crypto';
 import type { Terminal, TerminalJob } from '../../../../../data/model/index.ts';
 import type { StreamTerminals } from '../../../pty/channel.ts';
 import type { AppStream } from '../streams.ts';
-
-/** The most bytes of a terminal's output the server keeps. */
-const RING_BYTES = 1024 * 1024;
-
-/** The most typed bytes that wait for the host's credit before the terminal is ended. */
-const TYPED_BYTES = 8 * 1024 * 1024;
 
 /** What a terminal needs to be made. */
 export type StreamTerminalInit = {
@@ -46,14 +40,12 @@ type Entry = {
     record: Terminal;
     stream: AppStream;
     chunks: Buffer[];
-    bytes: number;
     /** The size the stream was last sent, null before a page asked one. */
     sent: { cols: number; rows: number } | null;
     ended: (code: number) => string;
     over: boolean;
     /** What the pages typed that the stream has not been given, oldest first. */
     typed: Buffer[];
-    typedBytes: number;
     /** Whether the stream asked for no more bytes until the host's credit returns. */
     blocked: boolean;
 };
@@ -76,11 +68,9 @@ export class StreamTerminalSet implements StreamTerminals {
     readonly #claims = new Map<string, Claim>();
     readonly #changed: (() => void)[] = [];
     readonly #output: ((id: string, bytes: Buffer) => void | Promise<void>)[] = [];
-    readonly #ringBytes: number;
     readonly #now: () => Date;
 
-    constructor(ringBytes: number = RING_BYTES, now: () => Date = () => new Date()) {
-        this.#ringBytes = ringBytes;
+    constructor(now: () => Date = () => new Date()) {
         this.#now = now;
     }
 
@@ -165,12 +155,10 @@ export class StreamTerminalSet implements StreamTerminals {
             record,
             stream: init.stream,
             chunks: [],
-            bytes: 0,
             sent: null,
             ended: init.ended,
             over: false,
             typed: [],
-            typedBytes: 0,
             blocked: false
         };
         this.#entries.set(id, entry);
@@ -186,10 +174,8 @@ export class StreamTerminalSet implements StreamTerminals {
         entry.stream = stream;
         entry.over = false;
         entry.typed = [];
-        entry.typedBytes = 0;
         entry.blocked = false;
         entry.chunks = [];
-        entry.bytes = 0;
         entry.sent = null;
         entry.record = { ...entry.record, exit: null, ...(job === undefined ? {} : { job }) };
         this.#wire(id, entry);
@@ -222,7 +208,6 @@ export class StreamTerminalSet implements StreamTerminals {
         const entry = this.#entries.get(id);
         if (entry === undefined) return false;
         entry.chunks = [];
-        entry.bytes = 0;
         return true;
     }
 
@@ -252,22 +237,14 @@ export class StreamTerminalSet implements StreamTerminals {
         const entry = this.#entries.get(id);
         if (entry === undefined || entry.over || entry.stream.closed) return;
         entry.typed.push(bytes);
-        entry.typedBytes += bytes.length;
         this.#type(entry);
     }
 
     /** Give the stream what was typed, as one run, unless it asked for no more. */
     #type(entry: Entry): void {
-        if (entry.typedBytes > TYPED_BYTES) {
-            entry.typed = [];
-            entry.typedBytes = 0;
-            if (!entry.stream.closed) entry.stream.close();
-            return;
-        }
         if (entry.blocked || entry.typed.length === 0 || entry.stream.closed) return;
         const run = Buffer.concat(entry.typed);
         entry.typed = [];
-        entry.typedBytes = 0;
         entry.stream.sendBytes(run);
     }
 
@@ -289,7 +266,7 @@ export class StreamTerminalSet implements StreamTerminals {
         return this.#entries.get(id)?.sent ?? null;
     }
 
-    /** Write the stream's output into the ring and to the listeners; the credit returns after. */
+    /** Keep the stream's output and write it to the listeners; the credit returns after. */
     #wire(id: string, entry: Entry): void {
         const stream = entry.stream;
         stream.backpressure(
@@ -304,7 +281,7 @@ export class StreamTerminalSet implements StreamTerminals {
         );
         stream.onBytes(async (bytes) => {
             if (entry.stream !== stream) return;
-            this.#keep(entry, bytes);
+            entry.chunks.push(bytes);
             await Promise.all(
                 this.#output.map(async (listener) => {
                     await listener(id, bytes);
@@ -321,29 +298,13 @@ export class StreamTerminalSet implements StreamTerminals {
         });
     }
 
-    #keep(entry: Entry, bytes: Buffer): void {
-        entry.chunks.push(bytes);
-        entry.bytes += bytes.length;
-        while (entry.bytes > this.#ringBytes && entry.chunks.length > 0) {
-            const first = entry.chunks[0];
-            const over = entry.bytes - this.#ringBytes;
-            if (first.length <= over) {
-                entry.chunks.shift();
-                entry.bytes -= first.length;
-            } else {
-                entry.chunks[0] = first.subarray(over);
-                entry.bytes -= over;
-            }
-        }
-    }
-
     /** The terminal ended: its exit and the line saying so, and the row stays. */
     #end(id: string, entry: Entry, code: number): void {
         if (entry.over) return;
         entry.over = true;
         entry.record = { ...entry.record, exit: code };
         const line = Buffer.from(`\r\n${entry.ended(code)}\r\n`, 'utf8');
-        this.#keep(entry, line);
+        entry.chunks.push(line);
         for (const listener of this.#output) void listener(id, line);
         if (!entry.stream.closed) entry.stream.close();
         this.#tell();

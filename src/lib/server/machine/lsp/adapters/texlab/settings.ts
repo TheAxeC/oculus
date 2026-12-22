@@ -1,6 +1,6 @@
 // Layer 2, server. What texlab is answered when it asks for its `texlab` section of
-// `workspace/configuration`: the build folders of oculus's LaTeX settings in texlab's terms, and
-// the switches that keep texlab from doing what oculus does itself. texlab never builds
+// `workspace/configuration`: the build folders of Oculus's LaTeX settings in texlab's terms, and
+// the switches that keep texlab from doing what Oculus does itself. texlab never builds
 // (`build.onSave` is off and no build is requested), never runs ChkTeX, and formats nothing: Format
 // Document is the LaTeX formatter of `latex.formatter`.
 //

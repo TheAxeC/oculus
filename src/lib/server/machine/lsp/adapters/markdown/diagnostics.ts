@@ -59,7 +59,7 @@ export function markdownDiagnostics(
                 },
                 severity: WARNING,
                 code: NO_SUCH_PATH,
-                source: 'oculus',
+                source: 'Oculus',
                 message
             }
         ];

@@ -1,4 +1,4 @@
-// Layer 2, client state. The Claude Code hooks block oculus asks to be installed, as data: a pure
+// Layer 2, client state. The Claude Code hooks block Oculus asks to be installed, as data: a pure
 // function over the address the page was served on, with no rune and no other module behind it;
 // and the reading of a session's last hook that says it waits on a permission prompt, which the
 // notifications (workbench/navigation/notice-sources.ts) and the browser tab's heading
@@ -6,13 +6,13 @@
 //
 // The block is a settings fragment, so it is built here as data: the shape is what Claude Code
 // reads, and its one variable is the origin the hook posts to. `-m 1` caps the transfer at a second
-// and `timeout: 1` caps the hook the runner waits for, so a session whose oculus is down costs a
+// and `timeout: 1` caps the hook the runner waits for, so a session whose Oculus is down costs a
 // second at most; `|| true` keeps a refused post from failing the session.
 
 /** One command hook as Claude Code's settings file holds it. */
 type CommandHook = { type: string; timeout: number; command: string };
 
-/** The two events oculus listens for, each a matcher carrying one command hook. */
+/** The two events Oculus listens for, each a matcher carrying one command hook. */
 type Block = { hooks: Record<string, { hooks: CommandHook[] }[]> };
 
 /** How long the runner waits for the hook, in seconds, and how long curl waits for the transfer. */
@@ -40,8 +40,8 @@ type HookWords = { event: string; kind?: string };
 
 /**
  * Whether a session's last hook leaves it waiting on a permission prompt, Claude Code's
- * `permission_prompt`. The browser tab's heading counts a session that runs in no oculus terminal
- * by it; a session of an oculus terminal it counts by the server's `waiting`, which a Stop sets too
+ * `permission_prompt`. The browser tab's heading counts a session that runs in no Oculus terminal
+ * by it; a session of an Oculus terminal it counts by the server's `waiting`, which a Stop sets too
  * (terminal/session/heading.svelte.ts).
  */
 export function waitsOnReader(hook: HookWords | null | undefined): boolean {

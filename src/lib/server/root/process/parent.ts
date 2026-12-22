@@ -1,5 +1,5 @@
 // Layer 2, server. What the server process and the process that started it say to each other, and
-// the body that identifies an oculus. The desktop host forks `src/server.ts` as a utility process;
+// the body that identifies an Oculus. The desktop host forks `src/server.ts` as a utility process;
 // the process's parent port is the one channel between them, and both ends import the shapes from
 // here so a message is spelled once.
 //
@@ -14,7 +14,7 @@
 // (desktop/windows/start-colours.ts).
 //
 // `HEALTH_BODY` is what `GET /api/health` answers. The host asks that route on a port that refused
-// the server, so a port held by an oculus is told from a port held by another program.
+// the server, so a port held by an Oculus is told from a port held by another program.
 
 import type { AppThemeFile, AppThemeFiles } from '../../../data/helpers/files/apps/choices.ts';
 

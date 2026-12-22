@@ -87,8 +87,6 @@ describe('the names of a workspace folder holding a repository', () => {
         for (const row of ROWS) {
             const dir = row.plant();
             const outcome = await runNames([{ key: 'hub', dir }], 'all', {
-                timeout: 10000,
-                max: 100,
                 skipFolders: ['node_modules', '.git'],
                 withheld: [],
                 repositories: [dir, `${dir}/${row.inner}`]

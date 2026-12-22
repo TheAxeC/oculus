@@ -1,12 +1,12 @@
 // Layer 2, server. The debug client: one debug session at a time, the server being the client of
 // a debug adapter and the page sending commands by POST /api/debug (routes.ts). The adapter is
-// oculus's own (`rite_dap`, a child process) or the one an app's debugger declares (the stream its
+// Oculus's own (`rite_dap`, a child process) or the one an app's debugger declares (the stream its
 // host opens, app/adapter.ts); the client follows what the adapter declares in its answer to
 // `initialize` (app/capabilities.ts) and draws or sends nothing the adapter did not declare.
 // The session's state is published on the `debug` channel and its console on `debug-console`
 // (console.ts), so every page draws the same session and a page that opens late reads it whole.
 //
-// A launch of oculus's adapter spawns `[rite_dap, program]` with no shell, the program one
+// A launch of Oculus's adapter spawns `[rite_dap, program]` with no shell, the program one
 // argument, through the `spawn` function it is given. The adapter's path is read at each launch, so
 // a changed `rite_dap_bin` holds from the next one. A launch of an app's debugger asks the app's
 // host for the adapter (the providers resolve the configuration first) and speaks to the stream
@@ -15,7 +15,7 @@
 // exception filters the adapter declared (session/send.ts), and `configurationDone`, which starts
 // the program. On each stop the stack, the selected frame's scopes and variables and the watch
 // expressions are read (inspect.ts), and one state is published. A breakpoint the adapter answered
-// as pending is verified by its later `breakpoint` event or by a stop at it. The oculus adapter
+// as pending is verified by its later `breakpoint` event or by a stop at it. The Oculus adapter
 // cannot be stopped by the protocol (`disconnect` lets the program run to its end), so Stop is
 // SIGTERM to the process this client spawned and SIGKILL two seconds later; the route runs it only
 // after the page confirmed the process it names. An app's adapter is stopped with `terminate` when
@@ -664,7 +664,7 @@ export class DebugClient {
 
     /**
      * Stop the adapter. The sentence naming the process or the debugger is the answer until
-     * `confirmed`. The oculus adapter gets SIGTERM and SIGKILL later, since the protocol has no
+     * `confirmed`. The Oculus adapter gets SIGTERM and SIGKILL later, since the protocol has no
      * request that stops a running program. An app's adapter is asked to `terminate`, or to
      * `disconnect` with `terminateDebuggee` when it did not declare `terminate`, and its stream is
      * closed later if it has not ended.

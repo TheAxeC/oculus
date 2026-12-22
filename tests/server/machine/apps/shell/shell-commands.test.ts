@@ -1,6 +1,6 @@
 // Layer 4, server test. Running a command by its id for a host's `executeCommand`
 // (lib/server/machine/apps/shell/commands.ts) over the registry of what the hosts registered
-// (shell/registry.ts): the commands of oculus's own that a page runs and the ones closed to every
+// (shell/registry.ts): the commands of Oculus's own that a page runs and the ones closed to every
 // app, the command of another app, a command nothing owns, `setContext`, and the command of an app
 // that is disabled. These are the `executeCommand` rows of G77.
 //
@@ -71,7 +71,7 @@ function world(disable: string[] = []) {
     return { shell, app, started, asked, hosts };
 }
 
-describe('executeCommand for the commands of oculus', () => {
+describe('executeCommand for the commands of Oculus', () => {
     it('hands a page command to the first page that answers, which settles it once', async () => {
         const { shell, app } = world();
         const running = executeCommand(shell, app('notes'), 'oculus.theme', ['light']);

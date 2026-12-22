@@ -35,9 +35,7 @@
 // (`NOTES_SCOPE`), which searches the notes folder of every hub and nothing of a root that is no
 // hub: the search a press on a tag opens.
 
-import { z } from 'zod';
 import { inNotes } from '../../prose/markdown/note-names.ts';
-import { fields } from '../guards.ts';
 import { ROOT_FOLDER } from '../hub-names.ts';
 import { replaceTemplate } from './replace.ts';
 
@@ -50,14 +48,15 @@ export const ALL_ROOTS = 'all';
  */
 export const NOTES_SCOPE = '#notes';
 
-/** The longest pattern a query may carry. A longer one is a paste, not a search. */
-const MAX_QUERY = 1000;
-
 /** How much of the matching line one hit carries, centred on the match. */
 export const HIT_WIDTH = 240;
 
-/** The largest file ripgrep opens, as ripgrep's own size word. */
-const MAX_FILESIZE = '2M';
+/**
+ * The start of the name of the copy an upload lands by when its pieces lie on another file system
+ * than its target (server/files/fs/operations/staged.ts `landStaged`), which no list of names and
+ * no listing of a folder shows; a search reads no dotfile, so it reads none either.
+ */
+export const LANDING_PREFIX = '.oculus-landing-';
 
 /**
  * ripgrep's globs for the folders no search or name list descends into, whatever a .gitignore
@@ -80,30 +79,26 @@ export type SearchQuery = {
     case: boolean;
     /** Read the pattern as a regular expression. */
     regex: boolean;
-    /** How many hits the answer may carry. */
-    max: number;
     /** A folder under the root the search is scoped to, `''` for the whole root. */
     under: string;
 };
 
 /** Why a query was refused before anything ran, as a key each side says in its own words. */
-export type QueryRefusal = 'empty' | 'too_long' | 'unknown_root' | 'outside' | 'missing';
+export type QueryRefusal = 'empty' | 'unknown_root' | 'outside' | 'missing';
 
 /**
  * Why a search was refused, as a key each side says in its own words: a refusal of the query, the
- * write token, a pattern ripgrep could not read, and a search that ran out of time.
+ * write token and a pattern ripgrep could not read.
  */
-export type SearchRefusal = QueryRefusal | 'token' | 'pattern' | 'timed_out';
+export type SearchRefusal = QueryRefusal | 'token' | 'pattern';
 
 const REFUSAL_WORDS: readonly string[] = [
     'empty',
-    'too_long',
     'unknown_root',
     'outside',
     'missing',
     'token',
-    'pattern',
-    'timed_out'
+    'pattern'
 ];
 
 /** The refusal a server answer names, or null for a value that is none of them. */
@@ -117,23 +112,13 @@ export function refusalFrom(value: unknown): SearchRefusal | null {
 export type SearchPlan = { ok: true; args: string[] } | { ok: false; refused: QueryRefusal };
 
 /** The query as it would be typed into a fresh view. */
-export function emptyQuery(max: number): SearchQuery {
-    return { q: '', root: ALL_ROOTS, word: false, case: false, regex: false, max, under: '' };
-}
-
-/**
- * A hit count held between one and the configured cap, so neither side can ask for nothing or for
- * everything.
- */
-export function clampMax(max: number, cap: number): number {
-    if (!Number.isFinite(max) || max < 1) return cap;
-    return Math.min(Math.floor(max), cap);
+export function emptyQuery(): SearchQuery {
+    return { q: '', root: ALL_ROOTS, word: false, case: false, regex: false, under: '' };
 }
 
 /** Why this query is refused, and null when it is not. */
 export function refusalOf(query: SearchQuery, rootKeys: string[]): QueryRefusal | null {
     if (query.q.trim() === '') return 'empty';
-    if (query.q.length > MAX_QUERY) return 'too_long';
     if (query.root !== ALL_ROOTS && !rootKeys.includes(query.root)) return 'unknown_root';
     if (query.under !== '' && !scopedInside(query)) return 'outside';
     return null;
@@ -160,18 +145,6 @@ export function rootsOf<T extends { key: string }>(query: SearchQuery, list: T[]
 /** The directory ripgrep is pointed at, the working directory the call site sets. */
 const SEARCH_PATH = '.';
 
-/**
- * How many matches ripgrep may print per file: one more than the answer can hold.
- *
- * ripgrep's `end` record counts the lines it printed rather than the lines the file holds, so a
- * file cut short by --max-count looks exactly like a file that held that many. Asking for one past
- * the cap makes the loss visible instead: a file with more matches than the answer has room for
- * sends one record the fold has nowhere to put, and that is what says the answer was cut.
- */
-function perFileCount(max: number): number {
-    return max + 1;
-}
-
 /** The half of a query that decides what matches. */
 type MatchQuery = Pick<SearchQuery, 'q' | 'word' | 'case' | 'regex'>;
 
@@ -188,11 +161,11 @@ function matchArgs(query: MatchQuery): string[] {
 }
 
 /**
- * ripgrep's arguments for this query. The order is fixed so a test reads the list word for word:
- * the JSON stream, the caps, the skipped folders (`skipped`, the names of `search.skip_folders`), a
- * root's own globs, the options that say how the pattern is read (with the replacement template in
- * regular-expression mode), the pattern, and the directory, or the paths a root's place names in
- * its place.
+ * ripgrep's arguments for this query, every match of every file. The order is fixed so a test reads
+ * the list word for word: the JSON stream, the skipped folders (`skipped`, the names of
+ * `search.skip_folders`), a root's own globs, the options that say how the pattern is read (with
+ * the replacement template in regular-expression mode), the pattern, and the directory, or the
+ * paths a root's place names in its place.
  */
 function searchArgs(
     query: SearchQuery,
@@ -200,13 +173,7 @@ function searchArgs(
     globs: string[] = [],
     paths?: string[]
 ): string[] {
-    const args = [
-        '--json',
-        '--max-count',
-        String(perFileCount(query.max)),
-        '--max-filesize',
-        MAX_FILESIZE
-    ];
+    const args = ['--json'];
     for (const glob of [...skipGlobs(skipped), ...globs]) args.push('--glob', glob);
     const scoped = query.under === '' ? SEARCH_PATH : `./${query.under}`;
     args.push(...matchArgs(query), ...(paths ?? [scoped]));
@@ -319,8 +286,7 @@ function searchParams(query: SearchQuery): URLSearchParams {
         q: query.q,
         word: query.word ? '1' : '0',
         case: query.case ? '1' : '0',
-        regex: query.regex ? '1' : '0',
-        max: String(query.max)
+        regex: query.regex ? '1' : '0'
     });
     if (query.under !== '') parameters.set('under', query.under);
     return parameters;
@@ -345,8 +311,8 @@ const NAMES_LIST = 'names';
  * a search; `list` given once with the value `names` lists names, and an empty, repeated or other
  * `list` is refused, so a typo never runs a search nobody asked for.
  */
-export function requestFrom(parameters: URLSearchParams, cap: number): SearchRequest {
-    if (!parameters.has('list')) return { kind: 'search', query: queryFrom(parameters, cap) };
+export function requestFrom(parameters: URLSearchParams): SearchRequest {
+    if (!parameters.has('list')) return { kind: 'search', query: queryFrom(parameters) };
     const lists = parameters.getAll('list');
     if (lists.length !== 1 || lists[0] !== NAMES_LIST) return { kind: 'refused', refused: 'list' };
     return { kind: 'names', root: parameters.get('root') ?? ALL_ROOTS };
@@ -371,43 +337,29 @@ function globEscape(path: string): string {
 
 /**
  * ripgrep's arguments for the names of one root: every file with hidden ones, the skipped folders
- * (`skipped`, the names of `search.skip_folders`), and one anchored glob for each folder inside the
- * root that no name may be answered from (the machine's private folders, given as paths inside the
- * root). The directory is named `.` as a search names it, and the paths come back as `./<path>`,
- * which `pathIn` reads.
+ * (`skipped`, the names of `search.skip_folders`), the copy an upload lands by (`LANDING_PREFIX`),
+ * and one anchored glob for each folder inside the root that no name may be answered from (the
+ * machine's private folders, given as paths inside the root). The directory is named `.` as a
+ * search names it, and the paths come back as `./<path>`, which `pathIn` reads.
  */
 export function namesArgs(withheld: string[], skipped: readonly string[]): string[] {
     const args = ['--files', '--hidden'];
     for (const glob of skipGlobs(skipped)) args.push('--glob', glob);
+    args.push('--glob', `!${LANDING_PREFIX}*`);
     for (const path of withheld) args.push('--glob', `!/${globEscape(path)}`);
     args.push(SEARCH_PATH);
     return args;
 }
 
-/** The query a request carries, with the cap applied and every absent parameter at its default. */
-function queryFrom(parameters: URLSearchParams, cap: number): SearchQuery {
+/** The query a request carries, every absent parameter at its default. */
+function queryFrom(parameters: URLSearchParams): SearchQuery {
     const flag = (name: string): boolean => parameters.get(name) === '1';
-    const max = Number(parameters.get('max') ?? '');
     return {
         q: parameters.get('q') ?? '',
         root: parameters.get('root') ?? ALL_ROOTS,
         word: flag('word'),
         case: flag('case'),
         regex: flag('regex'),
-        max: clampMax(max, cap),
         under: parameters.get('under') ?? ''
     };
-}
-
-/** The configured cap: a finite number above zero, cut to its whole part. */
-const searchCapShape = z.number().positive().transform(Math.floor);
-
-/**
- * The hit cap of config/defaults/behavior.yml's `search:` block, which the page reads off the
- * configuration the config channel carries. Zero until that push has landed; the server clamps a
- * query's `max` to its own cap when it arrives, so a query sent before then is answered at the
- * configured cap rather than at a number written here.
- */
-export function searchCap(config: Record<string, unknown>): number {
-    return searchCapShape.safeParse(fields(config.search).max_hits).data ?? 0;
 }

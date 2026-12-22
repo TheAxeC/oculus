@@ -1,4 +1,4 @@
-// Layer 2, server. A fetch with a time limit, the one every request oculus sends out waits by: the
+// Layer 2, server. A fetch with a time limit, the one every request Oculus sends out waits by: the
 // reader's (call.ts), and the calendar's and the mail's pollers and token calls
 // (server/accounts/). It sits at the foot of the server layer so each of them imports it downward.
 

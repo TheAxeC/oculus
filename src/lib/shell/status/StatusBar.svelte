@@ -1,34 +1,33 @@
 <script lang="ts">
     // Layer 3, shell. The status bar along the foot of the window, drawn as VS Code's: 22 px high,
     // its items 12 px words after an icon, flush one against the next, in a left group and a right
-    // group (shell/status/status-items.ts names them and their order). Every item is a button that
-    // says more in its tooltip and opens what it names.
+    // group. Every item is a button that says more in its tooltip and opens what it names.
     //
-    // What the items say comes from three places. The page hands in the words made from stores the
-    // shell's row of the boundary table does not name (state/workbench/navigation/status.ts): the
-    // machine, the repository the bar follows, the findings, the problems, the HPC poll, the usage
-    // refreshers, the server connection and the live sessions, with the git writes the branch and
-    // sync items ask for. The source tab on screen publishes its own items' state to the editor
-    // status store, which the shell reads; while a view tab of another pane is on screen the bar
-    // keeps the items of the source tab on screen last, until that tab closes or is covered. The
-    // unsaved tabs and the notifications are the shell's own, from the layout, ui and notices
-    // stores.
+    // Each item is made once as an entry (entries/entry.ts) by the module of its part of the bar:
+    // the bar's own (entries/bar-entries.svelte.ts), the repository's (repo-entries.svelte.ts),
+    // the source tab's (source-entries.svelte.ts), its language server's and linters'
+    // (language-entries.svelte.ts) and the LaTeX build's (latex-entry.svelte.ts). What they say
+    // comes from three places. The page hands in the words made from stores the shell's row of the
+    // boundary table does not name (state/workbench/navigation/status.ts): the machine, the
+    // repository the bar follows, the findings, the problems, the HPC poll, the usage refreshers,
+    // the server connection and the live sessions, with the git writes the branch and sync items
+    // ask for. The source tab on screen publishes its own items' state to the editor status store,
+    // which the shell reads; while a view tab of another pane is on screen the bar keeps the items
+    // of the source tab on screen last, until that tab closes or is covered. The unsaved tabs and
+    // the notifications are the shell's own, from the layout, ui and notices stores.
     //
-    // The problems item is VS Code's: the error and warning counts after their icons, and the info
-    // count when there are infos, packed as `1K` from 1000 and `10K+` from 10000. Its tooltip names
-    // the severities that have problems, and a press shows the Problems view or hides it.
+    // The groups of the `status_groups` setting gather items into one item each, a menu of its
+    // members (entries/GroupItem.svelte); where each group and each item stands, what a group says
+    // and the right-click menu are entries/groups.ts. A write an item asks a confirm for is asked
+    // here, on the body, and when it is answered the keyboard goes back to the item, or to the
+    // group item the item is drawn in.
     //
-    // The findings item counts the open findings, and a press opens Focus, its one tab, at its
-    // findings section, unfolded and scrolled into view. While `focus.sections` draws no findings
-    // section the item shows its count, takes no press, and its tooltip says the section is off.
+    // While a debug session runs or is paused the whole bar is painted in the orange the theme
+    // defines, with the ink derived for it.
     //
-    // The debug item is drawn once a debug session has run since the server started: the name of
-    // the last configuration with the bug glyph, and a press lists the repository's configurations,
-    // whose pick starts it. While a session runs or is paused the whole bar is painted in the
-    // orange the theme defines, with the ink derived for it.
-    //
-    // A right-click anywhere on the bar lists every item with a check, and unchecking one hides it;
-    // the hidden set is the ui store's, saved with the appearance. The items apps add stand last in
+    // A right-click anywhere on the bar lists the groups and the items with their own place, each
+    // with a check, and unchecking one hides it; a group's row opens Show <name> and its members.
+    // The hidden set is the ui store's, saved with the appearance. The items apps add stand last in
     // the list, each named as `<name> (<app title>)` and kept hidden under `<view id>/<item id>`.
     //
     // The bar is one row and never wraps, and every item is drawn. When the items fit, the left
@@ -44,36 +43,32 @@
     // An item is at most 40 % of the window wide, a longer text ends in an ellipsis, and the
     // several buttons of the linter item share its width, each ending in an ellipsis.
 
+    import { tick } from 'svelte';
+    import { Portal } from 'bits-ui';
+    import Confirm from '$lib/ui/controls/confirm/Confirm.svelte';
     import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
-    import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
-    import Glyph from '$lib/ui/display/Glyph.svelte';
-    import Menu from '$lib/ui/menu/Menu.svelte';
-    import type { MenuItem } from '$lib/ui/menu/menu-items';
+    import { focusQuietly } from '$lib/ui/frame/quiet-focus';
     import AppItems from './AppItems.svelte';
     import Bell from './notices/Bell.svelte';
-    import LatexItem from './LatexItem.svelte';
-    import RepoItems from './RepoItems.svelte';
-    import SourceItems from './SourceItems.svelte';
-    import { toggleView } from '$lib/shell/keys/keys';
+    import EntryItem from './entries/EntryItem.svelte';
+    import GroupItem from './entries/GroupItem.svelte';
+    import { barEntries } from './entries/bar-entries.svelte';
+    import { languageEntries } from './entries/language-entries.svelte';
+    import { latexEntry } from './entries/latex-entry.svelte';
+    import { repoEntries } from './entries/repo-entries.svelte';
+    import { sourceEntries, type SourceInput } from './entries/source-entries.svelte';
+    import type { Ask, StatusEntry } from './entries/entry';
+    import { barSlots, groupKey, groupView, hideChoices, type Slot } from './entries/groups';
     import { horizontalWheelDelta } from '$lib/ui/tabs/tab-strip';
-    import {
-        STATUS_ITEMS,
-        isStatusItem,
-        itemName,
-        packNumber,
-        type StatusItem
-    } from './status-items';
-    import { firstUnsaved, unsavedCount } from '$lib/state/workbench/navigation/pages';
     import { sourceKept } from '$lib/state/workbench/navigation/editor-status.svelte';
     import {
         NO_GIT,
-        findingsTip,
-        hpcTip,
-        openFocusFindings,
+        statusGroups,
         type StatusGit,
+        type StatusItem,
         type StatusWords
     } from '$lib/state/workbench/navigation/status';
-    import { plural, t } from '$lib/state/shared/words/text';
+    import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
 
     const {
@@ -81,10 +76,11 @@
         debug,
         editorStatus: { statusOf },
         layout,
+        selectors: { configMap },
         ui
     } = useState();
-    const { setStatusHidden, statusHidden, unsaved } = ui;
-    const { activeInstance, activateInstance, hosts, openView, switchPage } = layout;
+    const { setStatusHidden, statusHidden } = ui;
+    const { activeInstance } = layout;
 
     type Props = {
         status: StatusWords;
@@ -103,13 +99,25 @@
         ongoto = () => undefined
     }: Props = $props();
 
-    const held = $derived(hosts());
-    const dirty = $derived(unsavedCount(held, unsaved));
     const hidden = $derived(statusHidden());
 
-    /** Whether an item is hidden: every item is while no settings are installed. */
+    /** Whether an item or a group is hidden: every one is while no settings are installed. */
     function isHidden(key: string): boolean {
         return hidden === null || hidden.includes(key);
+    }
+
+    const groups = $derived(statusGroups(configMap()).groups);
+    const slots = $derived(barSlots(groups));
+
+    /** The group an item is a member of, or undefined for an item with its own place. */
+    function groupOf(id: StatusItem): string | undefined {
+        return groups.find((one) => one.members.includes(id))?.name;
+    }
+
+    /** Whether an item is shown: not hidden, and in no group or in a group that is shown. */
+    function shown(id: StatusItem): boolean {
+        const group = groupOf(id);
+        return !isHidden(id) && (group === undefined || !isHidden(groupKey(group)));
     }
 
     /** The source tab on screen last, which the bar keeps while a view tab of another pane is. */
@@ -121,82 +129,97 @@
 
     /** The source tab whose items the bar draws, once it has said what it holds. */
     const source = $derived(sourceKept(activeInstance(), kept, layout.layout(), statusOf));
+    const sourceInput = $derived<SourceInput | null>(
+        source === null
+            ? null
+            : { instance: source.instance, status: source.status, onpalette, ongoto }
+    );
 
-    /**
-     * Every item in the right-click menu, checked while it is drawn: the bar's own, then those the
-     * apps add, each as its name and the app's title.
-     */
-    const choices = $derived<MenuItem[]>([
-        ...STATUS_ITEMS.map((item) => ({
-            id: item,
-            label: itemName(item),
-            active: !isHidden(item)
-        })),
-        ...(['left', 'right'] as const).flatMap((side) =>
-            appShell.statusItems(side).map(({ key, appTitle, item }) => ({
-                id: key,
-                label: t('statusbar.item_app', item.name === '' ? item.id : item.name, appTitle),
-                active: !isHidden(key)
-            }))
+    /** Whether the notification centre is open. */
+    let bellOpen = $state(false);
+
+    /** The write waiting on the reader's confirm, or null when none is. */
+    let asking = $state<Ask | null>(null);
+
+    const bar = barEntries(() => ({
+        status,
+        debugShown: shown('debug'),
+        bellOpen,
+        onbell: () => (bellOpen = !bellOpen)
+    }));
+    const repo = repoEntries(() => ({
+        repo: status.repo,
+        git,
+        choices: status.choices,
+        ask: (one: Ask) => (asking = one)
+    }));
+    const text = sourceEntries(() => sourceInput);
+    const language = languageEntries(() => sourceInput);
+    const latex = latexEntry(() => shown('latex'));
+
+    /** Every item made, by its id. */
+    const entries = $derived(
+        new Map<StatusItem, StatusEntry>(
+            [
+                ...bar.entries,
+                ...repo.entries,
+                ...text.entries,
+                ...language.entries,
+                ...latex.entries
+            ].map((entry) => [entry.id, entry])
         )
-    ]);
+    );
 
-    function shown(item: StatusItem): boolean {
-        return !isHidden(item);
-    }
+    /** The right-click menu: the groups and the items in the bar's order, then the apps' items. */
+    const choices = $derived(
+        hideChoices(
+            [...slots.left, ...slots.right],
+            isHidden,
+            (['left', 'right'] as const).flatMap((side) =>
+                appShell.statusItems(side).map(({ key, appTitle, item }) => ({
+                    id: key,
+                    label: t(
+                        'statusbar.item_app',
+                        item.name === '' ? item.id : item.name,
+                        appTitle
+                    ),
+                    active: !isHidden(key)
+                }))
+            )
+        )
+    );
 
     function toggled(id: string): void {
-        if (isStatusItem(id)) setStatusHidden(id, shown(id));
-        else setStatusHidden(id, !isHidden(id));
+        setStatusHidden(id, !isHidden(id));
     }
 
-    /** The problems of the page by severity, which the problems item counts. */
-    const counts = $derived(status.problems);
-    /** The tooltip: the severities that have problems, as VS Code words them. */
-    const problemsTip = $derived.by(() => {
-        const parts = [
-            counts.errors > 0 ? t('statusbar.problems_part_errors', counts.errors) : '',
-            counts.warnings > 0 ? t('statusbar.problems_part_warnings', counts.warnings) : '',
-            counts.infos > 0 ? t('statusbar.problems_part_infos', counts.infos) : ''
-        ].filter((part) => part !== '');
-        return parts.length === 0
-            ? t('statusbar.problems_none')
-            : parts.join(t('statusbar.problems_join'));
-    });
+    let footer = $state<HTMLElement | null>(null);
 
-    /** The repository's launch file is read while the debug item is drawn. */
-    const debugRepo = $derived(debug.ran() && shown('debug') ? debug.repo() : null);
-    $effect(() => {
-        const path = debugRepo;
-        if (path === null) return undefined;
-        return debug.watch(path);
-    });
-    const debugListed = $derived(debugRepo === null ? null : debug.launches(debugRepo));
-    const debugChosen = $derived(debugRepo === null ? null : debug.chosen(debugRepo, debugListed));
-    /** The configurations the item lists; a repository with none offers the open file. */
-    const debugChoices = $derived<MenuItem[]>(
-        debugListed === null || debugListed.configurations.length === 0
-            ? [{ id: '', label: t('debug.default_name') }]
-            : debugListed.configurations.map((one) => ({
-                  id: one.name,
-                  label: one.name,
-                  active: one.name === debugChosen?.name
-              }))
-    );
-    /** The configuration that ran last, which the server names in the session it holds. */
-    const debugName = $derived(debug.payload().session?.name ?? t('debug.default_name'));
-
-    function debugPicked(name: string): void {
-        if (debugRepo !== null && name !== '') debug.choose(debugRepo, name);
-        void debug.start();
+    /**
+     * Give the keyboard to an item: its own button where it has its place, else the group item it
+     * is drawn in.
+     */
+    function focusItem(id: StatusItem): void {
+        const group = groupOf(id);
+        const own =
+            id === 'sync'
+                ? '[data-status="sync"], [data-status="publish"]'
+                : `[data-status="${id}"]`;
+        const box =
+            group === undefined
+                ? footer?.querySelector(own)
+                : footer?.querySelector(`[data-group-item="${CSS.escape(group)}"]`);
+        const button = box?.querySelector('button');
+        if (button instanceof HTMLElement) focusQuietly(button);
     }
 
-    /** Show the first tab holding unsaved text, on its own page; a float needs no page switch. */
-    function openUnsaved(): void {
-        const found = firstUnsaved(held, unsaved);
-        if (found === null) return;
-        switchPage(found.page);
-        activateInstance(found.instance, found.page);
+    /** The confirm answered or put away: the write runs on a yes, and the keyboard goes back. */
+    function settled(confirmed: boolean): void {
+        const held = asking;
+        asking = null;
+        if (held === null) return;
+        if (confirmed) held.act();
+        void tick().then(() => focusItem(held.from));
     }
 
     /**
@@ -204,12 +227,12 @@
      * moves the bar sideways, and the page neither scrolls nor goes back.
      */
     function wheeled(event: WheelEvent & { currentTarget: HTMLElement }): void {
-        const bar = event.currentTarget;
-        if (bar.scrollWidth <= bar.clientWidth) return;
+        const box = event.currentTarget;
+        if (box.scrollWidth <= box.clientWidth) return;
         const delta = horizontalWheelDelta(event.deltaX, event.deltaY);
         if (delta === 0) return;
         event.preventDefault();
-        bar.scrollLeft += delta;
+        box.scrollLeft += delta;
     }
 
     /**
@@ -223,6 +246,24 @@
     }
 </script>
 
+{#snippet place(slot: Slot, side: 'left' | 'right')}
+    {#if slot.kind === 'apps'}
+        {#if hidden !== null}
+            <AppItems {side} {hidden} />
+        {/if}
+    {:else if slot.kind === 'item'}
+        {@const entry = entries.get(slot.id)}
+        {#if entry !== undefined && !isHidden(slot.id)}
+            <EntryItem {entry} />
+        {/if}
+    {:else if slot.kind === 'group'}
+        {@const view = groupView(slot.group, entries, isHidden)}
+        {#if view !== null}
+            <GroupItem name={slot.group.name} glyph={slot.group.glyph} {view} />
+        {/if}
+    {/if}
+{/snippet}
+
 <ContextMenu label={t('statusbar.hide_menu')} items={choices} onpick={toggled}>
     <footer
         class="bar"
@@ -231,164 +272,37 @@
         data-status-bar
         onwheel={wheeled}
         onfocusin={focused}
+        bind:this={footer}
     >
         <div class="group" data-status-group="left">
-            {#if shown('host')}
-                <span data-status="host">
-                    <ToolButton
-                        label={status.host?.name ?? t('statusbar.host_waiting')}
-                        glyph="host"
-                        title={status.host === null
-                            ? t('statusbar.host_waiting_tip')
-                            : t('statusbar.host_tip', status.host.name, status.host.address)}
-                        status
-                        onclick={() => openView('status')}
-                    />
-                </span>
-            {/if}
-            {#if status.repo !== null}
-                <RepoItems
-                    repo={status.repo}
-                    {git}
-                    choices={status.choices}
-                    repository={shown('repository')}
-                    branch={shown('branch')}
-                    sync={shown('sync')}
-                />
-            {/if}
-            {#if shown('problems')}
-                <span data-status="problems">
-                    <ToolButton
-                        label={problemsTip}
-                        glyph="cross"
-                        title={problemsTip}
-                        status
-                        onclick={() => toggleView(layout, ui, 'problems', layout.currentPage().id)}
-                    >
-                        {packNumber(counts.errors)}
-                        <Glyph name="warn" />
-                        {packNumber(counts.warnings)}
-                        {#if counts.infos > 0}
-                            <Glyph name="info" />
-                            {packNumber(counts.infos)}
-                        {/if}
-                    </ToolButton>
-                </span>
-            {/if}
-            {#if shown('findings')}
-                <span data-status="findings">
-                    <ToolButton
-                        label={plural('statusbar.findings_name', status.findings, status.findings)}
-                        glyph="warn"
-                        title={findingsTip(status.findings, status.findingsSection)}
-                        status
-                        inert={!status.findingsSection}
-                        onclick={() => openFocusFindings(openView, ui)}
-                    >
-                        {status.findings}
-                    </ToolButton>
-                </span>
-            {/if}
-            {#if debug.ran() && shown('debug')}
-                <span data-status="debug">
-                    <Menu
-                        status
-                        label={t('statusbar.debug_name', debugName)}
-                        words={debugName}
-                        glyph="debug"
-                        title={t('statusbar.debug_tip', debugName)}
-                        items={debugChoices}
-                        onpick={debugPicked}
-                    />
-                </span>
-            {/if}
-            {#if shown('hpc')}
-                <span data-status="hpc">
-                    <ToolButton
-                        label={status.hpc.short}
-                        glyph="hpc"
-                        title={hpcTip(status.hpc.long)}
-                        warning={status.hpc.warning}
-                        status
-                        onclick={() => openView('hpc')}
-                    />
-                </span>
-            {/if}
-            {#if shown('usage')}
-                <span data-status="usage">
-                    <ToolButton
-                        label={status.usage}
-                        glyph="usage"
-                        title={status.usageTip}
-                        status
-                        onclick={() => openView('usage')}
-                    />
-                </span>
-            {/if}
-            {#if shown('server')}
-                <span data-status="server">
-                    <ToolButton
-                        label={status.socket}
-                        glyph="server"
-                        title={t('statusbar.server_tip', status.socket)}
-                        status
-                        onclick={() => openView('status')}
-                    />
-                </span>
-            {/if}
-            {#if shown('latex')}
-                <LatexItem />
-            {/if}
-            {#if hidden !== null}
-                <AppItems side="left" {hidden} />
-            {/if}
+            {#each slots.left as slot, at (at)}
+                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                {@render place(slot, 'left')}
+            {/each}
         </div>
         <div class="group" data-status-group="right">
-            {#if source !== null}
-                <SourceItems
-                    instance={source.instance}
-                    status={source.status}
-                    {shown}
-                    {onpalette}
-                    {ongoto}
-                />
-            {/if}
-            {#if hidden !== null}
-                <AppItems side="right" {hidden} />
-            {/if}
-            {#if shown('sessions')}
-                <span data-status="sessions">
-                    <ToolButton
-                        label={plural('statusbar.sessions_name', status.live, status.live)}
-                        glyph="agents"
-                        title={plural('statusbar.sessions_tip', status.live, status.live)}
-                        status
-                        onclick={() => openView('session-list')}
-                    >
-                        {status.live}
-                    </ToolButton>
-                </span>
-            {/if}
-            {#if shown('unsaved')}
-                <span data-status="unsaved">
-                    <ToolButton
-                        label={plural('statusbar.unsaved_name', dirty, dirty)}
-                        glyph="save"
-                        title={dirty === 0
-                            ? t('statusbar.unsaved_none')
-                            : plural('statusbar.unsaved_tip', dirty, dirty)}
-                        status
-                        disabled={dirty === 0}
-                        onclick={openUnsaved}
-                    >
-                        {dirty}
-                    </ToolButton>
-                </span>
-            {/if}
-            <Bell drawn={shown('bell')} />
+            {#each slots.right as slot, at (at)}
+                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                {@render place(slot, 'right')}
+            {/each}
         </div>
+        <Bell bind:open={bellOpen} onclose={() => focusItem('bell')} />
     </footer>
 </ContextMenu>
+{#if asking !== null}
+    <!-- On the body, through bits-ui's Portal: over a wallpaper the bar filters what it holds, and
+         a dialog drawn inside it would be laid out in the bar's own box. -->
+    <Portal>
+        <Confirm
+            message={asking.message}
+            detail={asking.detail}
+            confirm={asking.verb}
+            cancel={t('ui.confirm_cancel')}
+            onconfirm={() => settled(true)}
+            oncancel={() => settled(false)}
+        />
+    </Portal>
+{/if}
 
 <style>
     /* VS Code's status bar (statusbarpart.css): one row the bar's height, a left group and a right
@@ -444,8 +358,7 @@
     /* A session runs or is paused: the whole bar takes the orange and the ink derived for it. A
        hovered or open item takes the fill derived from the orange (themes/derive.ts), and an item
        in the warning tone, whose amber does not read on the orange, takes the bar's ink in bold;
-       the status ToolButton reads both from these properties, and the status MenuOpener reads
-       the fill. */
+       the status ToolButton and the status MenuOpener read both from these properties. */
     .bar.debugging {
         background: var(--c-orange);
         color: var(--on-c-orange);

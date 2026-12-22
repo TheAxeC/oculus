@@ -25,9 +25,9 @@
     // of the root. The uses of one symbol of a Python, C or C++ file, and no other word of the same
     // spelling, are the References view's (References.svelte), which a language server answers.
     //
-    // The query, the root, the toggles, the replace row and the last answer belong to the instance,
-    // so a saved page draws the results it had without running anything, and two tabs are two
-    // searches.
+    // The query, the root, the toggles and the replace row belong to the instance, so two tabs are
+    // two searches. The answer is the page's: a page opened again runs the query a tab last ran,
+    // once the tab is drawn, unless its text was changed since.
     //
     // The pane's header holds the one icon action, Search; the bar holds the Toggle Replace
     // control, the query box, the root picker and the three option toggles (search/Query.svelte),
@@ -49,7 +49,7 @@
     // the `input[data-search]` of the focused pane, which is this view's query box, so nothing here
     // takes that key for itself.
 
-    import { tick } from 'svelte';
+    import { tick, untrack } from 'svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -69,7 +69,7 @@
         type SearchHit,
         type SearchMode
     } from '$lib/state/sources/search/search';
-    import { hitKey, rowFor, totals, type Chosen } from '$lib/state/sources/search/hits';
+    import { hitKey, rowFor, type Chosen } from '$lib/state/sources/search/hits';
     import { searchKeymap, searchPlan } from '$lib/state/sources/search/keys';
     import { createWalk } from '$lib/state/sources/search/walk';
     import { servesRoot } from '$lib/state/sources/fs-transport';
@@ -79,12 +79,13 @@
 
     const client = useState();
     const {
-        fs: { workspaces },
+        fs: { workspaces, notes },
         search: {
             searchState,
             setSearchState,
             searchRunning,
             runSearch,
+            runAgain,
             toggleMode,
             rescope,
             replaceRunning,
@@ -110,7 +111,8 @@
     /** Whether the tab's root is one this workspace serves, or the tab searches every root. */
     const served = $derived(held.root === ALL_ROOTS || servesRoot(saved, held.root));
     const keymap = searchKeymap(onMac());
-    const listed = $derived(totals(held.answer?.files ?? []).hits);
+    /** Whether some hit is listed, which Replace All needs. */
+    const listed = $derived((held.answer?.files ?? []).some((file) => file.hits.length > 0));
 
     let queryInput: HTMLInputElement | null = $state(null);
     let replaceInput: HTMLInputElement | null = $state(null);
@@ -134,6 +136,18 @@
             focusBox(request.target === 'replace' ? replaceInput : queryInput);
             focusTaken(instance.id);
         });
+    });
+
+    /** The tab's last run as one text, so an edit of a box is not taken for another run. */
+    const lastRun = $derived(JSON.stringify([held.ran, held.error]));
+
+    /** Whether the notes a tag's search is kept to have been read. */
+    const indexed = $derived(held.tag === '' || !notes().loading);
+
+    /** The search of a tab whose last query ran on a page that is gone, or on another page. */
+    $effect(() => {
+        const [ready, keys] = [served && indexed && lastRun !== '', roots];
+        if (ready) untrack(() => void runAgain(instance.id, keys));
     });
 
     function run(): void {
@@ -261,7 +275,7 @@
         <ReplaceRow
             replace={held.replace}
             preserve={held.preserve}
-            disabled={busy || listed === 0}
+            disabled={busy || !listed}
             onreplace={(replace: string) => {
                 replaceWalk.reset();
                 setSearchState(instance.id, { replace });
@@ -278,7 +292,7 @@
 <Pane title={t('views.search')} toolbar={tools} {bar} tinted>
     <div class="search-view" data-instance={instance.id} data-search-root={held.root}>
         <Intro html={t('search.help')} trusted />
-        <div class="results">
+        <div class="results" data-search-scroll>
             {#if !served}
                 <Empty message={t('search.root_gone', held.root)} glyph="info" />
             {:else}
@@ -288,7 +302,6 @@
                     {running}
                     error={held.error}
                     all={held.root === ALL_ROOTS}
-                    max={held.max}
                     replacing={held.replacing}
                     {busy}
                     {said}

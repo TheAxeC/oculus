@@ -7,17 +7,16 @@
 // A state read asks git for about a dozen commands one after another, each awaited, so the event
 // loop serves requests between them and one read runs one git process at a time. A repository on a
 // slow mount must not stall a watcher: a read that fails is collapsed into the empty shape with a
-// short reason, and nothing here rejects. `readState` also says whether every command of the read
-// finished within its time limit, since a state read from a git that ran out of time is a state
-// nobody saw, which the git watcher reads again. A failed fetch is built here too, from the error
-// output and the hub's `connections.failures`, and held per root until a fetch, a pull or a sync
-// of the root succeeds; the watcher puts it on the state it reads.
+// one-line reason, and nothing here rejects. `readState` also says whether every command of the
+// read finished within its time limit, since a state read from a git that ran out of time is a
+// state nobody saw, which the git watcher reads again. A failed fetch is built here too, from the
+// error output and the hub's `connections.failures`, and held per root until a fetch, a pull or a
+// sync of the root succeeds; the watcher puts it on the state it reads.
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { isAbsolute, join, sep } from 'node:path';
 import type {
     GitCommit,
-    GitEntry,
     GitFetchFailure,
     GitSequence,
     GitStash,
@@ -35,6 +34,7 @@ import {
     parseStashes,
     parseRefs,
     parseWorktrees,
+    reasonLine,
     statusCollector,
     type RefRows
 } from './parse.ts';
@@ -50,14 +50,11 @@ import {
     run,
     runRecords,
     seen,
-    short,
     whole,
     type Outcome
 } from './run.ts';
 import { words } from '../words.ts';
 
-/** One workspace with 4000 untracked files, or 4000 branches, must not become the payload. */
-export const MAX_ENTRIES = 200;
 /**
  * How many commits the log carries: the view is a glance, and a terminal reads a longer history.
  */
@@ -91,8 +88,6 @@ export function empty(error: string | null = null): GitState {
         unstaged: [],
         untracked: [],
         conflicted: [],
-        held: { staged: 0, changes: 0, untracked: 0, merge: 0 },
-        untrackedByFolder: [],
         sequence: '',
         mergeMessage: '',
         remotes: [],
@@ -155,7 +150,7 @@ export async function readState(
         const found = await state(root, text, worktreesDir, git);
         return { state: found, finished };
     } catch (error) {
-        return { state: empty(short(error)), finished };
+        return { state: empty(reasonLine(error)), finished };
     }
 }
 
@@ -174,8 +169,8 @@ function sentenceOf(line: string): string {
  * `reason`, the line git's own failure is said by everywhere else (its last `fatal: ` line, or the
  * sentence of a fetch that ran out of time). Rows are tried in their order, as `toldFailure` tries
  * them. With no row matching, the last line ssh wrote (one that begins `ssh: `), which names the
- * cause git's line does not, comes first as a sentence of its own, cut as `reason` is, and `reason`
- * after it; a `reason` that is that same line is not said twice.
+ * cause git's line does not, comes first as a sentence of its own and `reason` after it; a `reason`
+ * that is that same line is not said twice.
  */
 export function fetchFailureOf(
     output: string,
@@ -200,9 +195,8 @@ export function fetchFailureOf(
     }
     const ssh = lines.findLast((one) => one.startsWith('ssh: '));
     if (ssh === undefined) return { line: reason, at: time };
-    const cause = short(ssh);
-    const said = reason === '' || reason === cause ? [] : [reason];
-    return { line: [sentenceOf(cause), ...said].join(' '), at: time };
+    const said = reason === '' || reason === ssh ? [] : [reason];
+    return { line: [sentenceOf(ssh), ...said].join(' '), at: time };
 }
 
 /**
@@ -293,11 +287,10 @@ async function state(
     sequenceOf(root, gitDir.text.trim(), found);
     // Every untracked file is listed on its own line, as VS Code's status read lists them, so a new
     // folder's files are rows of their own; a nested repository is listed as its folder alone. The
-    // records are taken as git writes them, each list keeping its first MAX_ENTRIES and counting
-    // the rest, so no number of untracked files makes the read fail; the line counts are read
-    // first, since an entry is made with its counts.
+    // records are taken as git writes them, every one of them; the line counts are read first,
+    // since an entry is made with its counts.
     const counts = await git(['diff', '--numstat', '-z']);
-    const lists = statusCollector(parseNumstat(counts.ok ? counts.text : ''), MAX_ENTRIES);
+    const lists = statusCollector(parseNumstat(counts.ok ? counts.text : ''));
     const listing = await git.records(
         ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--renames'],
         lists.add
@@ -307,23 +300,7 @@ async function state(
         return found;
     }
     Object.assign(found, lists.lists());
-    if (found.held.untracked > found.untracked.length)
-        found.untrackedByFolder = await byFolder(git);
     return found;
-}
-
-/**
- * The untracked paths folder by folder, read when the untracked list was cut: a folder holding
- * only untracked files is one entry, so the Explorer marks every file under it, the files the cut
- * list leaves out included. A read that fails gives none.
- */
-async function byFolder(git: Git): Promise<GitEntry[]> {
-    const lists = statusCollector(new Map(), MAX_ENTRIES);
-    const done = await git.records(
-        ['status', '--porcelain=v1', '-z', '--untracked-files=normal'],
-        lists.add
-    );
-    return done.ok ? lists.lists().untracked : [];
 }
 
 /**
@@ -361,22 +338,15 @@ async function log(git: Git): Promise<GitCommit[]> {
     return done.ok ? parseLog(done.text) : [];
 }
 
-/** Every list this module puts on the channel is cut here: one repository is never the payload. */
-export function capped<Row>(rows: Row[]): Row[] {
-    return rows.slice(0, MAX_ENTRIES);
-}
-
 /**
  * The branches with their upstreams and which one is checked out, the tags with the commits they
- * point at, and whether a stash is kept, from one `for-each-ref` over the three namespaces, each
- * list capped like the change lists. One process reads all three, where a listing each would be
- * three processes per root on every event.
+ * point at, and whether a stash is kept, from one `for-each-ref` over the three namespaces, every
+ * one of each. One process reads all three, where a listing each would be three processes per root
+ * on every event.
  */
 async function refs(git: Git): Promise<RefRows> {
     const done = await git(['for-each-ref', REFS_FORMAT, 'refs/heads', 'refs/tags', 'refs/stash']);
-    if (!done.ok) return { branches: [], tags: [], stash: false };
-    const read = parseRefs(done.text);
-    return { branches: capped(read.branches), tags: capped(read.tags), stash: read.stash };
+    return done.ok ? parseRefs(done.text) : { branches: [], tags: [], stash: false };
 }
 
 /**
@@ -385,13 +355,13 @@ async function refs(git: Git): Promise<RefRows> {
  */
 async function stashes(git: Git): Promise<GitStash[]> {
     const done = await git(['log', '--walk-reflogs', STASH_FORMAT, 'refs/stash', '--']);
-    return done.ok ? capped(parseStashes(done.text)) : [];
+    return done.ok ? parseStashes(done.text) : [];
 }
 
 /** The repository's remotes by name. */
 async function remotes(git: Git): Promise<string[]> {
     const done = await git(['remote']);
-    return done.ok ? capped(done.text.split('\n').filter((one) => one.trim() !== '')) : [];
+    return done.ok ? done.text.split('\n').filter((one) => one.trim() !== '') : [];
 }
 
 /**
@@ -427,7 +397,7 @@ function sequenceOf(root: string, gitDir: string, found: GitState): void {
  * Every worktree of the repository, the checkout itself first. `list` is the one form run here.
  *
  * git answers with real paths, and a root reached through a symbolic link is therefore named
- * differently there than it is everywhere else in oculus, where the root is the key the channel and
+ * differently there than it is everywhere else in Oculus, where the root is the key the channel and
  * the file browser use. Each path under the real root is put back under the root as asked for, so
  * one vocabulary reaches the page and the checks a write makes.
  */
@@ -444,7 +414,7 @@ async function worktreesOf(root: string, git: Run): Promise<GitWorktree[]> {
     const done = await git(['worktree', 'list', '--porcelain']);
     if (!done.ok) return [];
     const real = realpath(root);
-    return capped(parseWorktrees(done.text)).map((one) => ({
+    return parseWorktrees(done.text).map((one) => ({
         ...one,
         path: under(one.path, real, root)
     }));

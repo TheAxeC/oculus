@@ -6,14 +6,11 @@
 // own, and a caret move is one only when it moves more than `CARET_LINES` lines from the step's
 // line; a smaller move carries the step's line along.
 //
-// A new step after a walk back drops the steps ahead of it, and the list keeps the last
-// `HISTORY_MAX`. Each step keeps its tab as a reopen would bring it back (`ClosedTab`), so a walk
-// to a tab that was closed since opens it again.
+// A new step after a walk back drops the steps ahead of it, and the list keeps every other step.
+// Each step keeps its tab as a reopen would bring it back (`ClosedTab`), so a walk to a tab that
+// was closed since opens it again.
 
 import type { ClosedTab } from '../layout/tabs/closed.ts';
-
-/** How many steps the history keeps, VS Code's number. */
-const HISTORY_MAX = 50;
 
 /** How far a caret moves, in lines, before the move is a step of its own, VS Code's number. */
 const CARET_LINES = 10;
@@ -35,16 +32,16 @@ function current(history: History): Step | null {
 }
 
 /**
- * The history with a step put after the one the reader is at, the steps ahead of it dropped and
- * the oldest past `HISTORY_MAX` let go. A step of the tab and line the reader is at is no new
- * step: it replaces that one, which keeps the tab's newest form.
+ * The history with a step put after the one the reader is at and the steps ahead of it dropped. A
+ * step of the tab and line the reader is at is no new step: it replaces that one, which keeps the
+ * tab's newest form.
  */
 export function visited(history: History, step: Step): History {
     const here = current(history);
     if (here !== null && here.tab === step.tab && here.line === step.line) {
         return replaced(history, step);
     }
-    const steps = [...history.steps.slice(0, history.at + 1), step].slice(-HISTORY_MAX);
+    const steps = [...history.steps.slice(0, history.at + 1), step];
     return { steps, at: steps.length - 1 };
 }
 

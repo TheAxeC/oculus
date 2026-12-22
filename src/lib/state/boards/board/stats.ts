@@ -96,10 +96,10 @@ function skipped(skip: When | undefined, fields: Record<string, unknown>): boole
 
 /**
  * The entries of the collections flagged `dissemination` (talks, teaching and applications on
- * oculus's own list) whose `related:` names one project, which is where the work was disseminated:
+ * Oculus's own list) whose `related:` names one project, which is where the work was disseminated:
  * a key of `related:` names the project its entry's hub resolves it to, its own hub's first, then
  * the one other hub's that holds it. An entry its collection's `dissemination_skip:` matches is not
- * one: on oculus's list, an events entry whose `role` says `attend`, since attending somebody
+ * one: on Oculus's list, an events entry whose `role` says `attend`, since attending somebody
  * else's conference is not this project appearing anywhere. Each is named by its collection's key.
  */
 export function disseminated(snapshot: Snapshot, id: Id): Dissemination[] {

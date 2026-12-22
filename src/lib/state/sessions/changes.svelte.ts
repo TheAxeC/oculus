@@ -109,7 +109,7 @@ export function matching(rows: Change[], filter: string): Change[] {
 
 /**
  * One recorded write, handed on as the endpoint wrote it. A row needs the four fields the log's own
- * reader needs (server/core/changes.ts), and a line oculus did not write may lack the rest, so the
+ * reader needs (server/core/changes.ts), and a line Oculus did not write may lack the rest, so the
  * rest is not asked for.
  */
 const changeShape = unchangedAs<Change>(

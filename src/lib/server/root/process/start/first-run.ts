@@ -1,5 +1,5 @@
-// Layer 2, server. What a machine lacks before oculus starts, answered as a list of lacks, each
-// with the sentence that says what is missing, what of oculus needs it and how to fix it. The
+// Layer 2, server. What a machine lacks before Oculus starts, answered as a list of lacks, each
+// with the sentence that says what is missing, what of Oculus needs it and how to fix it. The
 // module decides nothing about printing or dialogs: the built server (src/server.ts), the app
 // (src/desktop/main.ts, app.ts) and the `predev`, `preapp` and `prepreview` hooks of package.json
 // are its callers, and run as a program it is the hook.
@@ -12,11 +12,11 @@
 // data/places/platform.ts only (and the
 // type of the catalog's reader, which is erased); the config reader is loaded with `import()` after
 // the first part passes. The second part (`machineLacks`) is asked after the packages load, with
-// the catalog's sentences: the programs oculus runs by name.
+// the catalog's sentences: the programs Oculus runs by name.
 //
-// A lack is required (the Node version, the packages: oculus cannot run without it) or optional
+// A lack is required (the Node version, the packages: Oculus cannot run without it) or optional
 // (git, tmux and the Claude CLI, and on Linux the folder panel `zenity` and the opener, `xdg-open`
-// of xdg-utils or `wslview` of wslu under WSL2: oculus runs and the parts that need the program do
+// of xdg-utils or `wslview` of wslu under WSL2: Oculus runs and the parts that need the program do
 // not work). The packages are compared with `package-lock.json` through the hidden lockfile npm
 // writes at `npm ci` and `npm install` (`node_modules/.package-lock.json`): every entry of the
 // lockfile other than the root and those marked optional must be there at the same version.
@@ -33,7 +33,7 @@ import { openProgram } from '../../../../data/places/platform.ts';
 import type { Words } from '../words.ts';
 
 /**
- * The Node versions oculus runs on: the 24 line from minor 15, and every major from 26. It is the
+ * The Node versions Oculus runs on: the 24 line from minor 15, and every major from 26. It is the
  * range every installed package accepts (write-file-atomic declares `^22.22.2 || ^24.15.0 ||
  * >=26.0.0`), and `engines` in package.json says the same, so `npm ci` with `engine-strict` refuses
  * the same versions this check does.
@@ -54,9 +54,9 @@ export type Lack = {
      * or `opener` for the program that opens files and addresses.
      */
     kind: 'node' | 'packages' | 'git' | 'tmux' | 'claude' | 'zenity' | 'opener';
-    /** Whether oculus cannot run without it. */
+    /** Whether Oculus cannot run without it. */
     required: boolean;
-    /** What is missing, what of oculus needs it and its fix, in one text. */
+    /** What is missing, what of Oculus needs it and its fix, in one text. */
     sentence: string;
 };
 
@@ -103,7 +103,7 @@ function nodeLacks(version: string): Lack[] {
         {
             kind: 'node',
             required: true,
-            sentence: `Node ${version} is not supported: oculus needs ${range}. Install it with: nvm install ${NODE_LINE}`
+            sentence: `Node ${version} is not supported: Oculus needs ${range}. Install it with: nvm install ${NODE_LINE}`
         }
     ];
 }
@@ -235,7 +235,7 @@ export async function machineFacts(
 
 /** Hand every lack to `write` as a line, and answer whether one of them is required. */
 export function reportLacks(lacks: Lack[], write: (line: string) => void): boolean {
-    for (const lack of lacks) write(`oculus: ${lack.sentence}`);
+    for (const lack of lacks) write(`Oculus: ${lack.sentence}`);
     return lacks.some((lack) => lack.required);
 }
 

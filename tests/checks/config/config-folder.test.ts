@@ -1,7 +1,7 @@
-// Layer 4, tree check. The config folder oculus ships, read the way the server reads it: which keys
+// Layer 4, tree check. The config folder Oculus ships, read the way the server reads it: which keys
 // sit in which file, that no key is defined in two, that every file carries a description line, the
 // one the Settings view shows, and that the catalogue groups the files name resolve. The files are
-// oculus's defaults (config/defaults/), the options files that describe them (config/options/),
+// Oculus's defaults (config/defaults/), the options files that describe them (config/options/),
 // the catalogs, the schemas and the texts; options/local.yml is the description of a hub's
 // local.yml keys and holds no machine's values. The glyphs and icons are glyph-config.test.ts's.
 
@@ -95,7 +95,7 @@ function everyFile(dir: string): string[] {
     return MERGED.flatMap(under).sort();
 }
 
-describe("oculus's own config directory", () => {
+describe("Oculus's own config directory", () => {
     /** Every non-text top-level key, by the file of the config folder that defines it. */
     const EXPECTED: Record<string, string[]> = {
         'defaults/appearance.yml': [
@@ -140,7 +140,6 @@ describe("oculus's own config directory", () => {
             'latex',
             'writes',
             'notes',
-            'changes',
             'files',
             'git',
             'deposit',
@@ -151,7 +150,8 @@ describe("oculus's own config directory", () => {
             'links',
             'open',
             'apps',
-            'status_bar'
+            'status_bar',
+            'status_groups'
         ],
         'catalogs/agents.yml': ['agents'],
         'catalogs/file-nesting.yml': ['patterns'],
@@ -453,7 +453,7 @@ describe("oculus's own config directory", () => {
         for (const group of groups) expect(group).not.toHaveProperty('keys');
     });
 
-    /** Every view oculus's config registers: the modules', the collections' and the boards'. */
+    /** Every view Oculus's config registers: the modules', the collections' and the boards'. */
     function registerOculus(config: Record<string, unknown>): void {
         registerAll(client.registry);
         const collections = collectionViews(config, unplacedGroup(config));
@@ -553,8 +553,8 @@ describe("oculus's own config directory", () => {
     );
 
     // Every YAML file of the folder is matched to a schema generated from the catalogs, and the
-    // files oculus ships pass it, both under a workspace folder that is oculus's config folder and
-    // under one that is oculus's own repository holding it as config/. The schemas list the
+    // files Oculus ships pass it, both under a workspace folder that is Oculus's config folder and
+    // under one that is Oculus's own repository holding it as config/. The schemas list the
     // registries' keys, so the portfolio is the demo hub's.
     it('passes every config file through the schema it is matched to', () => {
         const { config } = loadConfig(engineDir(), { hub: DEMO_HUB });

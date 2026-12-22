@@ -25,7 +25,7 @@
     // section's words and its table stand under the heading's name. First "App programs", the
     // programs the apps run (their hosts), from the `app-hosts` channel: each row opens the output
     // the program wrote and has Stop behind a question that names the app, and Restart; the server
-    // ends the program, not this view. Then one group per terminal oculus started in tmux, its
+    // ends the program, not this view. Then one group per terminal Oculus started in tmux, its
     // heading reading "{terminal} | {n} processes" with the terminal named as the Sessions view
     // names it and Stop among its controls, which ends the terminal behind a question; it holds its
     // own table, the program it runs first and bold, with its shells folded under it, the open

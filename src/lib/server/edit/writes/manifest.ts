@@ -159,7 +159,7 @@ type Coerced = { value: FieldValue } | { reason: string };
  * How the values of one write are read. A `form` value is what a control posted, so an empty
  * control clears its field (`coerce`). A `record` value is what a change record holds, the value
  * the file had, and is written as it is, so an empty list, an empty text and `false` go back into
- * the file and `null` takes the field out. A `machine` value is one oculus computed itself (the
+ * the file and `null` takes the field out. A `machine` value is one Oculus computed itself (the
  * Zenodo deposit's DOI, status, date and share link): it is read as a form value, and it may be
  * written to a `readonly` field, which is read-only to the form alone.
  */

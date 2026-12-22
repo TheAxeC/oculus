@@ -1,12 +1,13 @@
-In flight (1 of 6 slots in use):
-- O235 (the status bar's groups: Connections, Repository and File, each one item opening a menu of its members, under one setting `status_groups`; the findings item's glyph flag; the software's name written Oculus, with a capital O, in place of oculus) (ruling 969, ruling "Oculus with a capital O"); a Collapse All button in Settings and the Workspace scope's Folders and primary hub rows in a section (ruling "O235 additions"); the sessions list kept until archived with a Last active filter, and files dropped from Finder opening in a pane or copied whole into a folder (ruling "O235 round additions"); repair round 3 and its send-back built and reviewed; repair round 4 built and reviewed (ruling "O235 round 4"); repair round 5 built and reviewed (ruling "O235 round 5"); repair round 6 building (ruling "O235 round 6": the older limits that hide or lose something removed, from the change log to an app's secret).
+In flight (0 of 6 slots in use): none.
 
-Queued, in order: none.
+Queued, in order:
+- O236 (session names shared with Claude both ways, the names already given copied over once, a third Oculus hook for running sessions, the Status page's hooks part naming it) (ruling "O236 session names"). Held: nothing of it starts, not even `/spec`, until Axel says so.
 
 Owed looks: none.
 
 
 Landed, newest first:
+- O235 (the status bar's groups Repository, Connections and File; the name Oculus; Collapse All and Folders and primary hub in Settings; sessions kept until archived with Last active and Show older; files dropped from Finder; the limits on what a reader sees or saves removed; each session's account; Focus's To fix group removed and its deposits in At a glance), 2026-12-22; `agents/reviews/O235-landing.md`. `~/Applications/oculus.app` not replaced.
 - `~/Applications/oculus.app` replaced by the build of main with O234 staged, 2026-12-20, no release; the builds before it moved to the Trash at each swap.
 - O234 (headings and narrow rows: Live HPC's sections with the explorer heading, Your jobs with Pending, Running, Finished and Log, a job as one row with its details where a table does not fit, a finished job's start and end, the Files section over ssh, the Login node's own programs and sessions with Stop, the GPU read; Usage drawn as Live HPC; Processes as rows where its table does not fit; Settings' strips and one box per file; collection views grouped by status; the Views catalogue as thin rows; the Apps state line; Debug's buttons and Recover's Log; Focus's command center groups; the deposits line), 2026-12-20; `agents/reviews/O234-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of main with O230 staged, 2026-12-20, no release; the builds before it in the Trash as `oculus-O230-first` to `oculus-O230-ninth`.

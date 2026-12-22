@@ -254,6 +254,7 @@ export function contextFixture(overrides: Partial<ServerContext> = {}): ServerCo
             close: noop
         },
         rescan: noop,
+        olderSessions: () => Promise.resolve(),
         wallpaper: wallpaperMemory(),
         icons: { set: {} },
         close: () => {

@@ -145,17 +145,12 @@ describe('the answer to prepareRename and rename of a hub key', () => {
         );
     });
 
-    it.each<[string, () => FileText, string]>([
-        ['is larger than the write limit', () => ({ large: true }), 'rename_large'],
-        ['cannot be read as text', () => null, 'rename_unread']
-    ])('refuses a rename when a file %s, at prepareRename', (_name, read, key) => {
+    it('refuses a rename when a file cannot be read as text, at prepareRename', () => {
         const hub = plantHub();
+        const read = (): FileText => null;
         const answer = ask(hub, 'textDocument/prepareRename', VENUE_AT, { read });
-        const named = messageOf(answer);
-        expect(named).toBe(
-            key === 'rename_large'
-                ? words(TEXT, `source.${key}`, '.oculus/data/research/venues.yml', 5)
-                : words(TEXT, `source.${key}`, '.oculus/data/research/venues.yml')
+        expect(messageOf(answer)).toBe(
+            words(TEXT, 'source.rename_unread', '.oculus/data/research/venues.yml')
         );
     });
 

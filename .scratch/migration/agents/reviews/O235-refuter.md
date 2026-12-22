@@ -1055,3 +1055,155 @@ Earlier rounds: I found no item that this delta undoes. Round 4's item 8 now hol
 - The five things left to the landing and the two `.tmp` files: known. I found none of them described wrongly.
 
 Reviewer usage: a178f82cfff2c3713, claude-opus-5-6, 350312 tokens, 67 tool uses, 888 s.
+
+## Repair round 6, refuted
+
+Reviewed: `/Users/axelfaes/workspace/oculus/.agents/worktrees/migration-O235` against `../O235-base` and `../migration-O235-round-6`. Nothing in the repository was changed. `ps aux | grep -E "[v]itest|[s]velte-check"` at the end prints no line.
+
+```
+npm run check
+COMPLETED 4967 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+
+npx prettier --check --ignore-unknown <the changed files, local.yml and .tmp left out>
+All matched files use Prettier code style!
+(run a second time over the paths with brackets, escaped: All matched files use Prettier code style!)
+
+npx eslint --no-warn-ignored <the changed .ts .svelte .js .mjs .cjs>
+no output
+
+npx vitest run tests/checks --testTimeout 0 --hookTimeout 0 --maxWorkers=4 --reporter=dot
+Test Files  23 passed (23)
+Tests  345 passed | 9 skipped (354)
+
+The six folders whole and the 127 other changed test files, split in four runs, one after another,
+--maxWorkers=4 --reporter=dot --testTimeout 60000:
+tests/state tests/data/sources/config
+Test Files  1 failed | 131 passed (132)     Tests  1 failed | 1931 passed (1932)
+tests/server/sessions tests/views tests/ui tests/server/desktop
+Test Files  63 passed (63)                  Tests  535 passed (535)
+other changed test files, the first 70
+Test Files  70 passed (70)                  Tests  1179 passed (1179)
+other changed test files, the last 57
+Test Files  57 passed (57)                  Tests  692 passed (692)
+Sum: 322 files, 4338 tests, 1 failed: settings-readers.test.ts, left to the landing.
+
+sh utils/unused-exports.sh
+Unused exports (216)
+
+grep -rnwE <changesKeep, ACT_KINDS, actStart, UNPLACED_MAX, TAIL_MAX, REASON_WIDTH, MAX_STDERR, MAX_SAID,
+HEAD_BYTES, JOIN_MAX, AUX_DEPTH, max_depth, MAX_BODY_BYTES, MOST_TRIES, SECRET_MAX_BYTES, shortReason,
+LINE_MAX> src tests config docs utils --exclude=local.yml
+no line
+grep -rnF changes.keep, same folders
+no line
+
+Sizes: the largest changed .ts is 880 lines, the largest changed .svelte 520.
+```
+
+The report's counts (4338 tests, 322 files, 4967 files, 216 exports) are reproduced. `servers.test.ts` was green in my run.
+
+`latex-reads.test.ts` "follow a document of 2100 files to its last file" (round 5's case, tagged slow) timed out in two runs of its file alone at the default 5 s, at load 13 to 17. It passed in 4810 ms at the 20 s that `npm run test:slow` gives a tagged test. It is no finding.
+
+### Verdicts
+
+Items:
+
+1. Holds. `core/changes.ts:261-340` reads from the end and stops at its answer; only `writtenWith` reads the whole log. Nothing in `src` deletes an undo file.
+2. Holds. `tmux.ts:116`, `:142`, `:144`; all three history captures carry `-S -`, which `readsHistory` looks for. What still stands between pane and page is Node's longest string, which the report names.
+3. Holds as worded: `matchers.ts:59`, `commands.svelte.ts:630-657`. What is held of a listed terminal's open line can now grow without end, which no sentence of the item covers: Behaviour 1.
+4. Violated: Spec 1.
+5. Holds. No width is left in `parse.ts`, the four git runners, `git-message.ts`, `search.ts` or `ps.ts`. By reading, every place that shows a reason wraps it or shows it on hover, and none breaks on 1000 characters.
+6. Holds. `methods.ts:353` gives the whole text; in `Confirm.svelte` the detail scrolls and the buttons stand outside it. No key scrolls the text; the report says so and the item keeps the keys.
+7. Holds as worded, all five parts. The unbounded `stoppedAt` widens an old defect: Behaviour 3.
+8. Holds. `reader.ts:416`: the ids on the way down end a loop, and a folder held by two folders is listed under both.
+9. Holds. Both refusals are gone, and `src/server.ts:75` lifts the server's own body limit.
+10. Holds. `note-attach.ts:82` and `:133`.
+11. Holds. `secrets.ts:143` answers a refused value as `refused:<line>` and tells it from a keyring that is away. `docs/apps.md` agrees.
+12. Holds. I listed the numeric constants, counted patterns, `.max(n)`, `slice` and `max-height` of the changed source files and compared them with the section. The hits it does not name are of the kinds it says it leaves out, or bound nothing the reader loses.
+13. Holds. `folders.ts:122`, `fold.ts:227`, `stores/transcripts.ts`, `root/watch/sessions.ts:388`: the order of the rules is the brief's, the page gets the label alone, and a new sign-in and a new label both arrive without a restart.
+
+Cases, each read and each green in my runs:
+
+- Item 1, 1201 writes, Load older to the first and its undo; the bytes a write and a page read: met.
+- Item 2, a stand-in that answers more than 32 MiB: met (40 MiB).
+- Item 3, a line of 20000 characters; one in pieces past 16384; nine unlisted terminals: met.
+- Item 4, a link 600 characters into its line: met. It tests the answer's text, not that the hover shows all of it.
+- Item 5, whole reasons from git, a clone, a deposit, the GitHub CLI, the message program and `ps`: met.
+- Item 6, a write of 5000 characters with both buttons: met.
+- Item 7, the class past 64 KiB with a character on the edge; the twelve-line warning; the error on its tenth row; the script of 60; `.aux` ten deep and two that read each other; the two deeper headings: met.
+- Item 8, twelve folders deep; a folder that holds itself: met.
+- Item 9, a Stop over 64 KiB: met.
+- Item 10, 1000 numbered files: met.
+- Item 11, a value of 8000 bytes: met.
+- Item 13, every case the item lists: met. The case of Claude Code's default folder is outside the tests, as the test file says.
+
+Earlier rounds: I found nothing of their items that this delta undoes.
+
+### Findings
+
+**Spec**
+
+1. `src/lib/ui/menu/Tooltip.svelte:393`: "max-width: min(max(280px, calc(var(--length) * 0.2px)), calc(100vw - 16px));", with `pointer-events: none` at `:406` and no scroll.
+   - What is wrong: the 200-character cut of a backlink is replaced by the edge of the window. The item says the reader can read all of the line, "the link in it included, without opening the note", and the brief says a change that leaves another cut in its place does not build the item. The report says so itself: "A line longer than a bubble as large as the window runs past its edge", and names pressing the row, which opens the note, as the way to the rest.
+   - Failure scenario: a note keeps a paragraph on one line, as this project's own prose rule asks. A paragraph of about 5000 characters with its link near the end, hovered in a popped-out window of about 700 by 500, runs off the window and the link cannot be read. In a full window that takes about 15,000 characters. Both figures are my estimates from the font size and the width rule, not measured in a page.
+   - Makes item 4 violated. Not small: the bubble is shared by every control and takes no pointer, so a long text needs a way to be scrolled or another place to stand.
+
+**Proof**
+
+None.
+
+**Standards**
+
+1. `src/lib/state/sessions/terminal/pty/matchers.ts:41`: "const LINE_END = /\r\n|\r|\n|\u001b\[[01]?G/;"
+   - What is wrong: a move of the cursor to the first column now ends a line. The brief names only the carriage return ("ends a line here as it does now"). It changes which problems the reader sees, and the report names it neither under item 3 nor under "Visible changes", which was to hold every one. It stands only in a comment and in the title of the case at `matchers.client.test.ts:228`.
+   - Failure scenario: the landing's before and after lines go to Axel without it, so a visible change lands that he was not told of.
+   - Makes no verdict violated. Small: one line in the report.
+
+2. The report, "Broken, each named" (`O235-report.md:191-193`): `changes.ts`, one case of `changes.test.ts`, `changes-long.test.ts` and `lines-back.ts` were written by an inline Python program and `cat >`.
+   - What is wrong: the round's rules allow Edit, Write and `mv` only. The builder discloses it. I read the four files as they stand and found nothing damaged.
+   - Failure scenario: none in the tree as it is.
+   - Makes no verdict violated. Small: nothing to change in the code.
+
+**Behaviour**
+
+1. `src/lib/state/sessions/terminal/pty/matchers.ts:65`: "if (last === undefined) return { lines: [], open: { text: open.text + first, returned } };"
+   - What is wrong: only a newline, a carriage return and `ESC[G`, `ESC[0G` or `ESC[1G` end a line. A program that redraws by moving the cursor to a row and column (`ESC[H`, `ESC[r;cH`) or by backspaces ends none, so all it writes is held. `TAIL_MAX` bounded this before the round. The comment at `:37-39` says that what is held of a line redrawn without end "does not grow". The report does not name the case.
+   - Evidence: a scratch script calling `readChunk` held 738,000 characters after 20,000 redraws by cursor position, and 120,000 after 20,000 redraws by three backspaces.
+   - Failure scenario: a command of the Commands view runs a full-screen monitor, or a tool whose spinner uses backspaces, and is left running. The page's memory grows with every redraw for as long as no newline or carriage return comes, and at the engine's longest string the join throws in `note`, after which that terminal's output is no longer read for problems. How often a given program happens to write a carriage return in between was not measured.
+   - Makes no verdict violated, since the item's words speak of carriage returns and of unlisted terminals. Small: let any move of the cursor to a position, and a backspace, end the line, with a case for each.
+
+2. `src/lib/state/sessions/terminal/pty/matchers.ts:63`: "const [first, ...rest] = read.split(LINE_END);"
+   - What is wrong: the split looks at the new chunk alone, so an `ESC[1G` that arrives in two chunks is not seen, and two lines become one. `returned` covers the same cut for `\r\n` and nothing covers it here.
+   - Evidence: the chunks "built 1 ESC[" and "1Gsrc/a.ts:1:1: error: x" gave the single line "built 1src/a.ts:1:1: error: x".
+   - Failure scenario: a build that redraws its progress with `ESC[1G` prints an error just as a chunk ends inside the code. The problem is listed under a file named "built 1src/a.ts", or not listed by a matcher that expects the path at the start of the line. It needs the cut to fall inside four bytes, so it is rare.
+   - Makes no verdict violated. Small: carry an unfinished escape code at the end of a chunk over to the next.
+
+3. `src/lib/server/content/latex.ts:252-259`, `stoppedAt`: "if (lines[at].trim() === '') break;"
+   - What is wrong: it stops at a blank row only, where `continued` above it also stops at a row that opens a new message. An error with no `l.N` row of its own takes the line of the next error. It did so within eight rows before; now it does at any distance. The comment of `parseLog` says that "a wrong file and line read worse than none".
+   - Evidence: `parseLog` on "! First has no line.", a context row, "! Second." and "l.10 z" gave line 10 to both errors.
+   - Failure scenario: a log with two `!` errors and no blank row between them. The first error opens the source at the line of the second. How often TeX writes such a log was not measured.
+   - Makes no verdict violated, since the item keeps the rules the function has. Small: also stop at a row that starts with `!` or has the `file:line:` form.
+
+### Declined to judge
+
+- The first failing runs on the code before each change. I judged them by the failure quoted in the report and by reading, since running them again needs the change taken out.
+- `npm run diagrams`, which writes into the tree.
+- How the hover bubble, the scrolling text of the app's question and the two deeper levels of Structure look in a page. No browser was opened. The look on landing settles it, and Spec 1 should be measured there in a small window.
+- What a real keyring answers to a very large value. The tests use a stand-in.
+- The account file of Claude Code's default folder, read by code only.
+- `docs/HELP.md`, `docs/data-map.md` and `docs/decks.md` line by line, and any ADR: the worktree has no `docs/adr`.
+- Whether the builder started an agent or ran a git command it may not. Its transcript was not part of what I was given.
+- Every hash cut in files the step did not change, such as the 12 characters of a checksum at `RecoverPlan.svelte:49`, which has the whole value on hover.
+
+Reviewer usage: a6cd4b400e619495b, claude-opus-5-6, 176548 tokens, 71 tool uses, 1394 s
+
+### Closed, round 6
+
+The orchestrator ran the examples of Behaviour 1 to 3 on the worktree's code and got the same results. Its own read of the round's whole delta found nothing beyond these.
+
+- Spec 1: open item 1003, ruled (a): at the landing, the hover bubble stops at the window's height, stays open under the pointer and scrolls by the wheel and the keys, with a case.
+- Standards 1: at the landing, the cursor's move to the first column is named in the before and after lines.
+- Standards 2: closed, nothing to change in the code; the reviewer read the four files.
+- Behaviour 1: at the landing, a cursor move to a position and a backspace end an open line, with a case for each.
+- Behaviour 2: at the landing, an unfinished code at the end of a chunk is carried to the next, with a case.
+- Behaviour 3: at the landing, `stoppedAt` stops at a row that opens a new error, with a case.

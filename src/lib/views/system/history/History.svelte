@@ -14,7 +14,7 @@
 </script>
 
 <script lang="ts">
-    // Layer 3, view. Every write oculus made on this machine, newest first: when it was made, what
+    // Layer 3, view. Every write Oculus made on this machine, newest first: when it was made, what
     // kind of write it was, which file it wrote, what it addressed, and the value that file held
     // before it against the value it holds after.
     //

@@ -1,4 +1,4 @@
-// Layer 3, themes. The mapping of a VS Code colour theme to oculus's theme tokens and to the
+// Layer 3, themes. The mapping of a VS Code colour theme to Oculus's theme tokens and to the
 // TextMate rules of the editor. The converter utils/migrations/convert-vscode-themes.ts writes the
 // shipped themes of Visual Studio Code with it, and an app's colour theme is converted into its
 // block by `themeSheet`, which the page calls (ui/theme/app-theme.ts), the server calls for the
@@ -11,11 +11,11 @@
 //
 // `mapTheme` is a function of a resolved theme (`colors` and `tokenColors`, the `include` chain
 // applied), its `uiTheme` and a context: the git extension's registered colours (`GIT_DEFAULTS`)
-// and oculus's base tokens of a light and a dark theme (`basesOf`, over tokens.css and themes.css).
+// and Oculus's base tokens of a light and a dark theme (`basesOf`, over tokens.css and themes.css).
 // Nothing here reads a file or the document. Each token takes the first key of its list that the
 // theme holds; when it holds none, the first key of the list with a registered default (the git
 // extension's colours for `gitDecoration.*`, the table `WORKBENCH` for the others); when that
-// comes out null or transparent, oculus's own base token of the theme's type. A colour with an
+// comes out null or transparent, Oculus's own base token of the theme's type. A colour with an
 // alpha is composited over `--panel`. The tab label colours that fall under 4.5:1 on the strip or
 // the shown tab are nudged in lightness by derive.ts's `readable`, as are the foreground of each
 // rule on `--panel` and on the Source Control tints.
@@ -70,7 +70,7 @@ const TYPE_OF: Record<UiTheme, keyof TypeDefaults> = {
     'hc-light': 'hcLight'
 };
 
-/** What `mapTheme` reads besides the theme: the git extension's colours and oculus's base ones. */
+/** What `mapTheme` reads besides the theme: the git extension's colours and Oculus's base ones. */
 export type Context = {
     git: Record<string, TypeDefaults>;
     bases: Record<'dark' | 'light', Record<string, string>>;
@@ -226,7 +226,7 @@ const GRAPH_KEYS: [string, string[]][] = [
 
 /**
  * The outlines the diff draws round inserted and removed text, which VS Code registers for its two
- * high contrast themes alone; every other theme takes oculus's base, a transparent outline.
+ * high contrast themes alone; every other theme takes Oculus's base, a transparent outline.
  */
 const OUTLINE_KEYS: [string, string][] = [
     ['--diff-added-outline', 'diffEditor.insertedTextBorder'],
@@ -302,7 +302,7 @@ export const GIT_DEFAULTS: Record<string, TypeDefaults> = {
     'gitDecoration.submoduleResourceForeground': table('#8db9e2', '#1258a7', '#8db9e2', '#1258a7')
 };
 
-/** oculus's own base tokens: `:root`, and `body.dark` over it. */
+/** Oculus's own base tokens: `:root`, and `body.dark` over it. */
 export function basesOf(tokens: string, themes: string): Context['bases'] {
     const blocks = parseBlocks(`${tokens}\n${themes}`);
     return { light: blocks[':root'], dark: { ...blocks[':root'], ...blocks.dark } };
@@ -310,7 +310,7 @@ export function basesOf(tokens: string, themes: string): Context['bases'] {
 
 // --- colours -------------------------------------------------------------------------------------
 
-/** A hex colour that a table of oculus holds; the text of a colour that is none is a defect. */
+/** A hex colour that a table of Oculus holds; the text of a colour that is none is a defect. */
 function known(text: string | undefined): Rgba {
     const colour = parseColour(text ?? '');
     if (colour === null) throw new Error(`Not a colour: ${text ?? 'undefined'}`);
@@ -514,7 +514,7 @@ export function mapTheme(theme: ResolvedTheme, ui: UiTheme, context: Context): M
         if (colour !== null) tokens[`--c-code-${name}`] = settle(colour, over());
     }
 
-    // Whatever no key gave takes oculus's own base token of the theme's type.
+    // Whatever no key gave takes Oculus's own base token of the theme's type.
     const complete = [
         '--bg',
         '--panel',
@@ -604,7 +604,7 @@ export const APP_THEME_STYLE_ID = 'oculus-app-theme';
 export type ThemeSheet = { css: string; rules: OutRule[]; dark: boolean };
 
 /**
- * A resolved theme as the block `body.<cls>` of `mapTheme`'s tokens, over oculus's base tokens of
+ * A resolved theme as the block `body.<cls>` of `mapTheme`'s tokens, over Oculus's base tokens of
  * the text of tokens.css and themes.css (`sheets`), with its editor rules. The class is handed in,
  * since the name an app's theme is drawn under is the apps' and not this folder's.
  */

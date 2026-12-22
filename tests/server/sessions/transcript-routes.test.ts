@@ -641,7 +641,7 @@ describe('the reads of older turns', () => {
         const result = answered('toolu_far', { status: 'completed' }, 300);
         writeFileSync(path, `${[calls(['toolu_far'], 0), ...rest, result].join('\n')}\n`);
         expect((await endOf(path)).results).toEqual({
-            toolu_far: { ok: true, result: { text: 'answered', lines: 1, cut: false } }
+            toolu_far: { ok: true, result: { text: 'answered', lines: 1 } }
         });
     });
 

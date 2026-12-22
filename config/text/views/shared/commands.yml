@@ -31,7 +31,7 @@ text:
         no_default_build: This repository has no default build command. Give a command the default Build in its form or in .oculus/commands.yml.
         no_default_test: This repository has no default test command. Give a command the default Test in its form or in .oculus/commands.yml.
         no_file: Open a file in a source tab to run its repository's command.
-        no_repo: The file in the source tab is in no repository oculus watches.
+        no_repo: The file in the source tab is in no repository Oculus watches.
         ok_glyph: check
         open_entry: Open File at Entry
         refused: The server refused the command.

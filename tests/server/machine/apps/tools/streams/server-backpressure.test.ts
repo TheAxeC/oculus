@@ -2,7 +2,7 @@
 // them: the relay (lsp/relay/) over the real stream hub (apps/tools/streams.ts) with small
 // windows, and a host that is a script in this process. The host takes no message and grants no
 // credit until the case lets it, so the relay's messages for the server wait and the relay pauses
-// the page's socket, and oculus holds no more than the window and the bound of what the page sent
+// the page's socket, and Oculus holds no more than the window and the bound of what the page sent
 // and the host was not given (a stream with more is closed with a line in the output). This is the
 // app-server row of G75.
 //
@@ -150,7 +150,7 @@ describe('a page that sends an app server more than the host takes', { tags: ['s
             );
             sent += 1;
             await turn();
-            // What oculus holds: what the page sent that the host has not been given.
+            // What Oculus holds: what the page sent that the host has not been given.
             peak = Math.max(peak, sent - versions.length);
         };
         while (sent < TOTAL && !isPaused()) await next();
@@ -172,7 +172,7 @@ describe('a page that sends an app server more than the host takes', { tags: ['s
         await everything;
         await relay.close();
         console.info(
-            `measured: the page's socket was paused after ${sentWhilePaused} of ${TOTAL} didChange messages; oculus held at most ${peak} the host had not been given (window ${WINDOW}, bound ${HELD_MESSAGES}); paused ${pauses} times; ${versions.length} arrived`
+            `measured: the page's socket was paused after ${sentWhilePaused} of ${TOTAL} didChange messages; Oculus held at most ${peak} the host had not been given (window ${WINDOW}, bound ${HELD_MESSAGES}); paused ${pauses} times; ${versions.length} arrived`
         );
         expect([
             pauses > 0,

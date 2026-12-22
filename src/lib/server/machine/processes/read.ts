@@ -1,4 +1,4 @@
-// Layer 2, server. One read of the Processes view: the process table, oculus's own processes (the
+// Layer 2, server. One read of the Processes view: the process table, Oculus's own processes (the
 // trees under the pane of every terminal session), the processes the pattern list matches, the
 // agents of the whole table, the working folder of each listed process, whether each listed process
 // is a shell, and the count of projects in flight. The table, the tmux panes, `lsof`, the project
@@ -16,7 +16,7 @@ import { isShell, type Entry } from './table.ts';
 export type ReadDeps = {
     /** The process table of the machine; aborting the signal ends the run that reads it. */
     table: (signal?: AbortSignal) => Promise<Entry[]>;
-    /** Every pane of every terminal and usage session of oculus; null when the list fails. */
+    /** Every pane of every terminal and usage session of Oculus; null when the list fails. */
     panes: () => Promise<Pane[] | null>;
     /** The working folder of each pid `lsof` answered for. */
     folders: (pids: number[], signal?: AbortSignal) => Promise<Map<number, string>>;

@@ -19,14 +19,11 @@ import { join } from 'node:path';
 /** One recorded file of an app: its path under the app folder with `/`, and what a stat says. */
 export type AppFile = { path: string; size: number; mtimeMs: number; ctimeMs: number };
 
-/** What a walk found: the recorded files, their bytes, and whether a limit was passed. */
-export type AppWalk = { files: AppFile[]; bytes: number; tooLarge: boolean };
+/** What a walk found: the recorded files and their bytes. */
+type AppWalk = { files: AppFile[]; bytes: number };
 
-/** The most files and bytes an app folder may hold. */
-export type WalkLimits = { files: number; bytes: number };
-
-/** The recorded files of an app folder in sorted path order, stopping once a limit is passed. */
-export function walkApp(dir: string, limits: WalkLimits): AppWalk {
+/** The recorded files of an app folder, every one of them, in sorted path order. */
+export function walkApp(dir: string): AppWalk {
     const files: AppFile[] = [];
     let bytes = 0;
     const pending: string[] = [''];
@@ -54,13 +51,10 @@ export function walkApp(dir: string, limits: WalkLimits): AppWalk {
             }
             files.push({ path, size: stat.size, mtimeMs: stat.mtimeMs, ctimeMs: stat.ctimeMs });
             bytes += stat.size;
-            if (files.length > limits.files || bytes > limits.bytes) {
-                return { files: [], bytes, tooLarge: true };
-            }
         }
     }
     files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-    return { files, bytes, tooLarge: false };
+    return { files, bytes };
 }
 
 /** Add one field to the hash, framed by its byte length. */

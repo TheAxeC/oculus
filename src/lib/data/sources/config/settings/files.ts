@@ -30,28 +30,17 @@ import {
 
 /** The search settings of behavior.yml. */
 export type SearchSettings = {
-    /** How many hits one answer carries before it says it was cut. */
-    maxHits: number;
-    /** How long one root's search is given, in seconds. */
-    timeoutS: number;
-    /** How many file names the palette's file mode lists before it says the list was cut. */
-    maxNames: number;
     /** The names of the folders no search and no name list descends into. */
     skipFolders: string[];
 };
 
-/** Read `search:`'s four keys, each its default when it is missing or wrong. */
+/** Read `search:`'s key, its default when it is missing or wrong. */
 export function searchSettings(
     config: Record<string, unknown>,
     problems: SettingProblem[] = []
 ): SearchSettings {
     const read = settingReader(config, problems);
-    return {
-        maxHits: read.number('search.max_hits'),
-        timeoutS: read.number('search.timeout_s'),
-        maxNames: read.number('search.max_names'),
-        skipFolders: read.strings('search.skip_folders')
-    };
+    return { skipFolders: read.strings('search.skip_folders') };
 }
 
 /** The open action's settings of behavior.yml. */
@@ -125,13 +114,12 @@ export function confirmDelete(
 }
 
 /** The file finder of a project card, as the `file_index` block sets it. */
-type FileIndex = { enabled: boolean; ext: string[]; cap: number; skipFolders: string[] };
+type FileIndex = { enabled: boolean; ext: string[]; skipFolders: string[] };
 
 /**
  * The file finder of a project card: whether it lists at all (`file_index.enabled`), the
- * extensions it lists in lower case (`file_index.ext`), how many files of one project at most
- * (`file_index.max_per_project`) and the names of the folders it never enters
- * (`file_index.skip_folders`), each the entry's default when it is missing or wrong.
+ * extensions it lists in lower case (`file_index.ext`) and the names of the folders it never
+ * enters (`file_index.skip_folders`), each the entry's default when it is missing or wrong.
  */
 export function fileIndexSettings(
     config: Record<string, unknown>,
@@ -141,7 +129,6 @@ export function fileIndexSettings(
     return {
         enabled: read.flag('file_index.enabled'),
         ext: read.strings('file_index.ext').map((one) => one.toLowerCase()),
-        cap: read.number('file_index.max_per_project'),
         skipFolders: read.strings('file_index.skip_folders')
     };
 }
@@ -213,7 +200,7 @@ export function autofetchMin(
 }
 
 /**
- * Read `git.worktrees_dir`, the folder relative to a repository that holds the worktrees oculus
+ * Read `git.worktrees_dir`, the folder relative to a repository that holds the worktrees Oculus
  * makes, the entry's default when the key is missing or wrong.
  */
 export function worktreesDir(
@@ -296,7 +283,7 @@ function contextWords(
  * default is read in its place. The list is the one the entry's `from` names, the keys of every
  * entry of `collections:`, the entries naming the feeds `leads` and `radar` among them; a word that
  * names none of them adds nothing and is no problem, since the merged map cannot tell a word the
- * hub wrote from oculus's default and a hub whose own list is shorter wrote nothing wrong, while
+ * hub wrote from Oculus's default and a hub whose own list is shorter wrote nothing wrong, while
  * the Settings view and the server's write refuse such a word by the same `from`. It throws only
  * when the catalog holds no entry for the key, or a default of another kind.
  */
@@ -506,7 +493,7 @@ export type WebsiteSettings = {
 
 /**
  * The Zenodo deposit of a hub's projects: the base of every call, the seconds one upload is given,
- * and the entries the token is read and sent by. A field the hub's file does not set is oculus's
+ * and the entries the token is read and sent by. A field the hub's file does not set is Oculus's
  * own, since each is a key of the hub list of its own (data/shapes/hub-keys.ts).
  */
 export type ZenodoSettings = { address: string; timeoutS: number; auth: Auth[] };
@@ -632,7 +619,7 @@ const keyOf = (row: { key: string }): string => row.key;
 /**
  * Read `website:`'s keys, each its default when it is missing or wrong. A key of `website.files` is
  * a key of the hub list of its own (data/shapes/hub-keys.ts), so a hub that sets one keeps
- * oculus's other three, and so is a key of `website.cv_words`, `website.cv_fields`,
+ * Oculus's other three, and so is a key of `website.cv_words`, `website.cv_fields`,
  * `website.code_statuses` and `website.author_places`. A row of a list of rows its own shape
  * refuses is left out with a `shape` problem at the row, and a row whose name an earlier row holds
  * with a `repeat` problem naming it, the earlier one standing.

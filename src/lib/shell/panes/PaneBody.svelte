@@ -37,15 +37,27 @@
     // Every drop it reports has an item in the pane menu, which is the keyboard path. The pane of a
     // float takes a drop on its strip and on its centre and no drop on an edge, since a float holds
     // one pane and is never split.
+    //
+    // Files dragged in from Finder are reported by the same edges and middle, through the browser's
+    // drag events, and the body opens them where they were dropped (state/workbench/
+    // palette-source.svelte.ts `openDropped`): in the app by the path the preload reads off each
+    // file, in a browser tab as a copy. A part of a view that takes such files itself is marked
+    // `data-takes-drop` (the Files tree, which uploads them, a note's editor and a slide), and a
+    // drop there is that view's alone.
 
     import { tick, untrack } from 'svelte';
     import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
     import type { MenuItem } from '$lib/ui/menu/menu-items';
-    import { edgeAt } from '$lib/state/workbench/drag.svelte';
+    import { edgeAt, type Drop, type Rect } from '$lib/state/workbench/drag.svelte';
     import { t } from '$lib/state/shared/words/text';
     import TabView from './TabView.svelte';
-    import { showable, stillPreview, type Instance } from '$lib/state/workbench/layout';
+    import {
+        outsideTaker,
+        showable,
+        stillPreview,
+        type Instance
+    } from '$lib/state/workbench/layout';
     import { useState } from '$lib/state/client/use';
     import { useTabFrames } from '$lib/ui/tabs/tab-frames.svelte';
 
@@ -61,8 +73,10 @@
             keepPreview,
             pages
         },
-        drag: { dragging, hover },
-        registry: { viewFor }
+        drag: { dragging, hover, filesOver },
+        paletteSource: { openDropped },
+        registry: { viewFor },
+        desktop
     } = useState();
 
     /** The frames of the workbench's tabs, which are not drawn in this body (frames/FrameLayer). */
@@ -85,9 +99,21 @@
         items: MenuItem[];
         /** An item of that menu was picked. */
         onpick: (id: string) => void;
+        /** Say a line under the strip: what a drop from outside opened nothing for. */
+        onsaid: (words: string) => void;
     };
 
-    let { instances, left = [], active, page, path, keeps, items, onpick }: Props = $props();
+    let {
+        instances,
+        left = [],
+        active,
+        page,
+        path,
+        keeps,
+        items,
+        onpick,
+        onsaid
+    }: Props = $props();
 
     /**
      * The line an empty pane says: the collection keys it left out when it left some out, else
@@ -307,10 +333,79 @@
         if (dragging() === null) return;
         hover(null);
     }
+
+    /**
+     * Whose a drag event over the body is (layout's `outsideTaker`): the view's, the pane's or
+     * none.
+     */
+    function takesOutside(event: DragEvent): 'pane' | 'view' | null {
+        return outsideTaker([...(event.dataTransfer?.types ?? [])], dragging(), event.target);
+    }
+
+    /** Where files from outside would land: an edge of the body, or its middle. */
+    function outsideDrop(event: DragEvent): { drop: Drop; rect: Rect } | null {
+        if (body === undefined) return null;
+        const rect = body.getBoundingClientRect();
+        const point = { x: event.clientX, y: event.clientY };
+        const edge = floats().some((one) => one.id === page) ? null : edgeAt(rect, point);
+        const drop: Drop =
+            edge === null ? { kind: 'centre', path, page } : { kind: 'edge', path, edge, page };
+        return { drop, rect };
+    }
+
+    /**
+     * Files from outside over the body: the drop is let happen and its place drawn, before the view
+     * under the pointer hears of it, so an editor draws no place of its own. Over a part of a view
+     * that takes the files itself no place is drawn, and the drag is that view's.
+     */
+    function outsideOver(event: DragEvent): void {
+        const taker = takesOutside(event);
+        if (taker === null) return;
+        const point = { x: event.clientX, y: event.clientY };
+        const at = taker === 'pane' ? outsideDrop(event) : null;
+        if (at === null) {
+            filesOver(point);
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'copy';
+        filesOver(point, at.drop, at.rect);
+    }
+
+    /** Files from outside leaving the body for a place outside it: no place is drawn. */
+    function outsideLeave(event: DragEvent): void {
+        if (dragging()?.kind !== 'outside') return;
+        const next = event.relatedTarget;
+        if (next instanceof Node && body?.contains(next) === true) return;
+        filesOver({ x: event.clientX, y: event.clientY });
+    }
+
+    /**
+     * Files from outside dropped on the body: each file opens as a tab of this pane, or in a new
+     * pane on the edge it was dropped on, by its path in the app and as a copy in a browser tab; a
+     * folder opens nothing, and the line under the strip says so.
+     */
+    function outsideDropped(event: DragEvent): void {
+        if (takesOutside(event) !== 'pane') return;
+        const at = outsideDrop(event);
+        if (at === null) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const things = [...(event.dataTransfer?.items ?? [])].flatMap((item) => {
+            const file = item.kind === 'file' ? item.getAsFile() : null;
+            if (file === null) return [];
+            const directory = item.webkitGetAsEntry()?.isDirectory === true;
+            const path = desktop === undefined ? null : desktop.bridge.pathForFile(file);
+            return [{ name: file.name, directory, path, file: directory ? null : file }];
+        });
+        filesOver(null);
+        void openDropped(things, at.drop, page).then((said) => onsaid(said));
+    }
 </script>
 
 <!-- The body is where a view is mounted, and the two pointer handlers only report where a drop
-     would land while a drag is in progress. -->
+     would land while a drag is in progress; the three drag handlers take files from outside. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
     class="body"
@@ -318,6 +413,9 @@
     bind:this={body}
     onpointermove={bodyHover}
     onpointerleave={bodyLeave}
+    ondragovercapture={outsideOver}
+    ondragleave={outsideLeave}
+    ondropcapture={outsideDropped}
 >
     {#if armed !== null || pressing}
         <!-- The layer takes the press of a double click only; every key goes to the tab. -->

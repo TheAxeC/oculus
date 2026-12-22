@@ -12,16 +12,14 @@
 // by `replacementOf` of data/helpers/search/replace.ts, never taken from the page.
 //
 // Files are checked in the order `outside`, `missing`, `denied` (the file's mode locks it),
-// `binary`, `too_large` (over what the history keeps a copy of, as the file is and as the
-// replace would leave it, so the undo and the redo can keep a copy of each), `marker` (the file
-// holds one of the private-use characters the group template is read with), `search-failed` and
-// `changed`. A list of files stops at the first refusal and names the files done before it and the
-// one it stopped at. Each file is written once: its copy is kept in the local history first (kind
-// `replace`), the matches are spliced in from the end of the file back at their byte offsets so
-// every other byte stays as it was, and the result is checked to hold the replacements at the
-// places they were made before the file is written through the same atomic write a save uses. The
-// whole request is one `files` record, with the stamps of the files as they were (each naming its
-// copy) and as they are.
+// `binary`, `marker` (the file holds one of the private-use characters the group template is read
+// with), `search-failed` and `changed`. A list of files stops at the first refusal and names the
+// files done before it and the one it stopped at. Each file is written once: its copy is kept in
+// the local history first (kind `replace`), the matches are spliced in from the end of the file
+// back at their byte offsets so every other byte stays as it was, and the result is checked to hold
+// the replacements at the places they were made before the file is written through the same atomic
+// write a save uses. The whole request is one `files` record, with the stamps of the files as they
+// were (each naming its copy) and as they are.
 //
 // Once a file is written, ripgrep reads it again and the answer carries its hits as they are now
 // (`Reread`), the same hit a search answers. A hit whose match sits on text the write left alone
@@ -31,7 +29,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 import {
-    TEXT_LIMIT,
     type OpsAnswer,
     type OpsRefusal,
     type Reread,
@@ -59,7 +56,7 @@ import {
     type SearchRunner
 } from '../../search/search.ts';
 import { stampOf } from '../file-changes.ts';
-import { SAVE_MAX_BYTES, keepCopy } from '../history.ts';
+import { keepCopy } from '../history.ts';
 
 /** A refusal before or at a file. */
 export type Fail = { ok: false; error: OpsRefusal };
@@ -69,8 +66,6 @@ export const fail = (error: OpsRefusal): Fail => ({ ok: false, error });
 /** What a preview runs over: the roots and how ripgrep is run. */
 type ReadScope = {
     roots: Root[];
-    /** Milliseconds one file's search is given, from `search.timeout_s`; absent refuses a run. */
-    timeout?: number;
     /** How ripgrep is run; the real binary when absent. */
     run?: SearchRunner;
 };
@@ -129,29 +124,24 @@ function endsWithCrlf(bytes: Buffer): boolean {
 /**
  * The file a root's key and a path name, read: its refusal, or where it is and what it holds. A
  * file that is to be written is refused `denied` when its mode locks it, before its bytes are
- * looked at. The checks are `outside`, `missing`, `denied`, `binary` and `too_large`, in that
- * order; a file the server may read and write is returned with its bytes.
+ * looked at. The checks are `outside`, `missing`, `denied` and `binary`, in that order; a file the
+ * server may read and write is returned with its bytes.
  */
 export function readChecked(
     scope: Pick<ReadScope, 'roots'>,
     root: string,
     path: string,
-    limit: number,
     writing: boolean
 ): Loaded | Fail {
     const found = resolveRootPath(scope.roots, root, path);
     if ('error' in found) return fail(found.error);
-    let size: number;
     try {
-        const info = statSync(found.path);
-        if (!info.isFile()) return fail('missing');
-        size = info.size;
+        if (!statSync(found.path).isFile()) return fail('missing');
     } catch {
         return fail('missing');
     }
     if (writing && isReadonly(found.path)) return fail('denied');
     if (isBinaryFile(found.path)) return fail('binary');
-    if (size > limit) return fail('too_large');
     let bytes: Buffer;
     try {
         bytes = readFileSync(found.path);
@@ -162,14 +152,8 @@ export function readChecked(
 }
 
 /** A file read as `readChecked` does, refused `marker` when its text holds the replace marker. */
-function loaded(
-    scope: ReadScope,
-    root: string,
-    path: string,
-    limit: number,
-    writing: boolean
-): Loaded | Fail {
-    const read = readChecked(scope, root, path, limit, writing);
+function loaded(scope: ReadScope, root: string, path: string, writing: boolean): Loaded | Fail {
+    const read = readChecked(scope, root, path, writing);
     if (refused(read)) return read;
     return hasMarker(read.bytes.toString('utf8')) ? fail('marker') : read;
 }
@@ -180,29 +164,22 @@ async function matchesIn(
     real: string,
     query: ReplaceQuery
 ): Promise<Map<string, LineMatch> | Fail> {
-    if (scope.timeout === undefined) return fail('search-failed');
     const found = new Map<string, LineMatch>();
     const outcome = await (scope.run ?? runRipgrep)(
         dirname(real),
         fileArgs(query, basename(real)),
-        scope.timeout,
         (line) => {
             const parsed = ripgrepRecord(line);
             if (parsed?.type === 'match') {
                 for (const one of lineMatches(parsed.data)) found.set(`${one.line}:${one.at}`, one);
             }
             return true;
-        }
+        },
+        new AbortController().signal
     );
-    if (outcome.timedOut || outcome.code >= 2) return fail('search-failed');
+    if (outcome.code >= 2) return fail('search-failed');
     return found;
 }
-
-/**
- * The most hits one written file is read again for. A file with more is left to a new search, and
- * its answer says the read failed, so the page asks the reader to search again.
- */
-const REREAD_MAX = 2000;
 
 /** The matches a replace or a preview names; a write names the text each one covered. */
 type Wanted = { line: number; at: number; match?: string };
@@ -324,14 +301,13 @@ async function replaceFile(
     request: ReplaceRequest,
     item: ReplaceRequest['items'][number]
 ): Promise<{ before: FileStamp[]; after: FileStamp[]; reread: Reread } | Fail> {
-    const file = loaded(scope, item.root, item.path, SAVE_MAX_BYTES, true);
+    const file = loaded(scope, item.root, item.path, true);
     if (refused(file)) return file;
     const planned = await splicesFor(scope, file, request, item.hits, true);
     if (refused(planned)) return planned;
     const { splices, found } = planned;
     const result = spliced(file.bytes, splices);
     if (result === null || !reparsed(result, file.bytes, splices)) return fail('changed');
-    if (result.length > SAVE_MAX_BYTES) return fail('too_large');
     const was = stampOf(file.real);
     if (was === null) return fail('missing');
     let kept: string | undefined;
@@ -401,7 +377,7 @@ async function rereadFile(
 ): Promise<Reread> {
     const failed: Reread = { root: item.root, path: item.path, hits: [], failed: true };
     const now = await matchesIn(scope, real, query);
-    if (refused(now) || now.size > REREAD_MAX) return failed;
+    if (refused(now)) return failed;
     const old = new Map<number, LineMatch>();
     for (const one of before.values()) old.set(one.offset + one.start, one);
     const regions = writtenRegions(splices);
@@ -471,7 +447,7 @@ export async function replaceFiles(
 
 /**
  * POST /api/ops `preview`: one file with the named matches replaced, as the text the Replace
- * Preview shows on the right. The file is held to what a comparison reads and to the checks a
+ * Preview shows on the right. The file is read whole, as a comparison reads it, under the checks a
  * write makes of its content.
  */
 export async function previewReplace(
@@ -483,7 +459,7 @@ export async function previewReplace(
 ): Promise<{ ok: true; original: string; modified: string } | Fail> {
     const refusal = queryRefusal(scope, request.query, [place.root]);
     if (refusal !== null) return refusal;
-    const file = loaded(scope, place.root, place.path, TEXT_LIMIT, false);
+    const file = loaded(scope, place.root, place.path, false);
     if (refused(file)) return file;
     const planned = await splicesFor(scope, file, request, request.hits, false);
     if (refused(planned)) return planned;

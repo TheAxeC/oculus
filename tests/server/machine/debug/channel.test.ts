@@ -3,7 +3,7 @@
 // view, the status bar and the editor draw only a payload that schema accepted
 // (`entities.payloadOf`), so each state the debug client publishes is read here through that same
 // schema. A session of an app's debugger is started as the Debug view's Start starts it, with the
-// debugger's first initial configuration given whole; a session of oculus's own adapter is
+// debugger's first initial configuration given whole; a session of Oculus's own adapter is
 // launched with the scripted adapter standing in for `rite_dap`. A page that reloads is handed the
 // channel's current message, which is read the same way.
 //
@@ -233,7 +233,7 @@ describe('the debug channel as the page reads it', () => {
         ]);
     }, 60000);
 
-    it("shows a session of oculus's own adapter paused with its frame and variables", async () => {
+    it("shows a session of Oculus's own adapter paused with its frame and variables", async () => {
         const dir = scratchDir('oculus-dbg-channel-');
         const program = join(dir, 'adapter.js');
         writeFileSync(program, adapterProgram());

@@ -21,16 +21,12 @@
     // The lines of Needs attention and At a glance are the views' own, each handed by its
     // registration's `attention` hook over the portfolio the Focus filter keeps, already worded,
     // and gathered in the order of the group's list of the layout's `command_center:`
-    // (state/boards/focus/fix.ts `commandCenter`, command-lines.ts). The lines of To fix are the
-    // audit's open findings of the kinds its list names, read from the open rows of the findings
-    // store (state/system/findings/findings.svelte.ts), over the projects the Focus filter keeps
-    // (fix.ts `fixItems`), each naming its project by the board's label mode and saying the
-    // finding's sentence. A press on a line opens what the line names: a view, a record revealed
-    // in it or the tab state it is opened with, or a session; a line of To fix opens the view where
-    // its finding is set right. A line that covers several items (the threads of the plate, the
-    // repositories with work not pushed) folds open to them, closed until the reader opens it, the
-    // fold kept in the tab's state by the board; a thread's sender and subject are drawn as the
-    // characters they hold, since a mail header is not Markdown.
+    // (state/boards/focus.ts `commandCenter`, command-lines.ts). A press on a line opens what the
+    // line names: a view, a record revealed in it or the tab state it is opened with, or a session.
+    // A line that covers several items (the threads of the plate, the repositories with work not
+    // pushed) folds open to them, closed until the reader opens it, the fold kept in the tab's
+    // state by the board; a thread's sender and subject are drawn as the characters they hold,
+    // since a mail header is not Markdown.
     //
     // The right of the heading row holds one button per usage account with a window read, its label
     // and its windows' use (command-lines.ts `usageButtons`), a click on it opening the Usage view;
@@ -44,14 +40,13 @@
         tickerCategories,
         type TickerItem
     } from '$lib/state/boards/ticker';
-    import { focusLabel, type FoldKey, type Snapshot } from '$lib/state/boards/focus';
-    import { commandCenter, fixItems } from '$lib/state/boards/focus/fix';
+    import { commandCenter, type FoldKey, type Snapshot } from '$lib/state/boards/focus';
     import { refresh } from '$lib/state/feeds/feeds';
     import { t } from '$lib/state/shared/words/text';
     import { instanceMap, recordField } from '$lib/state/workbench/layout';
-    import { openFocusFindings } from '$lib/state/workbench/navigation/status';
     import { act, fileBlock, openLine, rowMaker, type SectionProps } from './rows';
-    import { attentionRun, fixRun, usageButtons, type CommandPress } from './command-lines';
+    import type { AttentionPress } from '$lib/state/workbench/navigation/registry';
+    import { attentionRun, usageButtons } from './command-lines';
     import CommandCenterView from './CommandCenterView.svelte';
     import { useState } from '$lib/state/client/use';
     import { vocabOf } from '$lib/state/shared/words/tones';
@@ -60,7 +55,6 @@
 
     const {
         entities: { usage },
-        findings,
         inbox: { state: inboxState },
         layout: { openView },
         registry,
@@ -162,34 +156,25 @@
         };
     });
 
-    /** The words of the three listed groups in drawing order, by the layout's `command_center:`. */
+    /** The words of the two listed groups in drawing order, by the layout's `command_center:`. */
     const lists = $derived(commandCenter(configMap()).groups);
 
     /**
-     * The lines of Needs attention, To fix and At a glance over the portfolio the Focus filter
-     * keeps, each with what its rows open and which of them fold.
+     * The lines of Needs attention and At a glance over the portfolio the Focus filter keeps, each
+     * with what its rows open and which of them fold.
      */
     const attention = $derived.by(() => {
         if (snapshot === null) return null;
         const scope = { snapshot, now };
-        const projects = Object.values(snapshot.entities.projects);
-        const mode = configMap().focus_label_mode;
         return {
             needs: attentionRun(lists.needs_attention, registry, client, scope, isOpen),
-            fix: fixRun(fixItems(lists.to_fix, findings.open(), projects), (project) =>
-                focusLabel(project, mode)
-            ),
             glance: attentionRun(lists.at_a_glance, registry, client, scope, isOpen)
         };
     });
 
-    /** The press of one row of the three listed groups, by the row's id. */
-    function pressOf(id: string): CommandPress | undefined {
-        return (
-            attention?.needs.presses.get(id) ??
-            attention?.fix.presses.get(id) ??
-            attention?.glance.presses.get(id)
-        );
+    /** The press of one row of the two listed groups, by the row's id. */
+    function pressOf(id: string): AttentionPress | undefined {
+        return attention?.needs.presses.get(id) ?? attention?.glance.presses.get(id);
     }
 
     /** The buttons of the heading row for the usage accounts, by account. */
@@ -247,18 +232,13 @@
     }
 
     /**
-     * Open what one line of the command center names: a session in the page's Terminal tab, the
-     * board's own Findings section opened and scrolled into view, or a view, opened with the tab
-     * state the line gives and with the fields it sets written over the state of the tab it lands
-     * on.
+     * Open what one line of the command center names: a session in the page's Terminal tab, or a
+     * view, opened with the tab state the line gives and with the fields it sets written over the
+     * state of the tab it lands on.
      */
     function pickAttention(id: string): void {
         const press = pressOf(id);
         if (press === undefined) return;
-        if ('findings' in press) {
-            openFocusFindings(openView, { instanceState, setInstanceState });
-            return;
-        }
         if ('session' in press) {
             openSession({
                 session: press.session,
@@ -298,7 +278,6 @@
     {hidden}
     {ontoggle}
     attentionRows={attention?.needs.rows ?? []}
-    fixRows={attention?.fix.rows ?? []}
     glanceRows={attention?.glance.rows ?? []}
     onfold={foldAttention}
     {usageRow}

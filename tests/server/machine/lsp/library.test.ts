@@ -8,7 +8,6 @@ import { mkdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, vi } from 'vitest';
-import { TEXT_LIMIT } from '../../../../src/lib/data/file-ops.ts';
 import type { LibraryRules } from '../../../../src/lib/server/machine/lsp/library/rules.ts';
 import type { Relay } from '../../../../src/lib/server/machine/lsp/relay/relay.ts';
 import { it, scratchDir } from '../../../fixtures/scratch.ts';
@@ -275,7 +274,7 @@ const ROWS: Row[] = [
         'dropped'
     ),
     naming(
-        'drops a file under the machine folder of oculus',
+        'drops a file under the machine folder of Oculus',
         'home/.oculus/changes.jsonl',
         { rules: (outside) => ({ closed: [], withheld: [join(outside, 'home', '.oculus')] }) },
         'dropped'
@@ -530,12 +529,16 @@ const ROWS: Row[] = [
         () => undefined,
         Buffer.from([0x89, 0x50, 0x00, 0x00, 0x01, 0x02, 0x00])
     ),
-    refused(
-        'answers too_large for a file over the limit of a source tab',
-        'too_large',
-        () => undefined,
-        Buffer.alloc(TEXT_LIMIT + 1, 'a')
-    ),
+    {
+        name: 'reads a file of three megabytes whole',
+        steps: async () => {
+            const scene = sceneOf();
+            const text = `${'a'.repeat(3 * 1024 * 1024)}\n`;
+            const { address } = await libraryFile(scene, planted(scene, 'lib/os.py', text));
+            const answer = await read(scene, { root: 'repo', uri: address });
+            expect(answer).toEqual({ oculus: 'file', root: 'repo', uri: address, text });
+        }
+    },
     {
         name: 'drops from a notification the file no answer named to the page, and gives the address of one it holds',
         steps: async () => {

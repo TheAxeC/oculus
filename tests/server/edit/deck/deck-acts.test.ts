@@ -313,7 +313,7 @@ describe('the deck write and the served roots', () => {
         const held = made();
         const before = files(held);
         const logged = changesOf(held.into).length;
-        const outside = 'That path is outside the folders oculus serves';
+        const outside = 'That path is outside the folders Oculus serves';
         const bodies: { row: string; body: unknown; reason: string }[] = [
             {
                 row: 'new on a deck that leaves the root',

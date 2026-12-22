@@ -83,7 +83,7 @@ export type LatexTarget = {
     tools?: Tools;
     /**
      * What the last build of a main file came to, by the folder it runs in, the label its terminal
-     * is named for the folder by, and the main file: no oculus terminal built it when it is absent.
+     * is named for the folder by, and the main file: no Oculus terminal built it when it is absent.
      */
     outcome?: (dir: string, label: string, main: string) => BuildOutcome;
     /** The text catalog the token refusal is worded from, read when a refusal is made. */
@@ -519,7 +519,7 @@ function failure(
     words: { missing: LatexRefusal; timeout: LatexRefusal; failed: LatexRefusal }
 ): Response {
     if (ran.kind === 'missing') return refuse(502, words.missing);
-    if (ran.kind === 'timeout' || ran.kind === 'overflow') return refuse(504, words.timeout);
+    if (ran.kind === 'timeout') return refuse(504, words.timeout);
     return refuse(502, words.failed);
 }
 

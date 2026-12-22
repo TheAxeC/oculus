@@ -12,7 +12,7 @@
 // - Add to Workspace: the folder is added as Add Folder to Workspace adds one, by the same write,
 //   so it is one entry of the History and its Undo takes the folder back.
 //
-// There is no Open in New Window: oculus keeps one workspace that every window shows. Closing the
+// There is no Open in New Window: Oculus keeps one workspace that every window shows. Closing the
 // question without an answer does nothing, and the clone stays on disk.
 
 import { t } from '../../shared/words/text.ts';

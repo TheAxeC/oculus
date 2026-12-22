@@ -103,20 +103,12 @@ describe('the rows of Group by Owner', () => {
         expect(prunedCollapsed(closed, HUB, state, '')).toEqual(closed);
     });
 
-    it('keeps every closed kind and record while the records are unread or a list is cut', () => {
-        const index = owners();
+    it('keeps every closed kind and record while the records are unread', () => {
         const kind = `owner:${HUB}:changed:projects`;
         const beta = `${kind}:project:hub:beta`;
         const closed = ['changes', kind, beta];
         const state = git({ unstaged: [changed('projects/alpha/a.txt')] });
         const unread = ownerFoldIds(HUB, state, null);
         expect(prunedCollapsed(closed, HUB, state, '', unread)).toEqual(closed);
-        const cut = git({
-            unstaged: [changed('projects/alpha/a.txt')],
-            held: { staged: 0, changes: 300, untracked: 0, merge: 0 }
-        });
-        expect(prunedCollapsed(closed, HUB, cut, '', ownerFoldIds(HUB, cut, index))).toEqual(
-            closed
-        );
     });
 });

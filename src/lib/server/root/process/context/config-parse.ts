@@ -39,7 +39,7 @@ export function contextConfig(
     open: () => OpenWorkspace,
     loadConfig: ContextDependencies['loadConfig']
 ): ContextConfig {
-    // Until the watcher's first read the holder holds no app and the words are oculus's own, and
+    // Until the watcher's first read the holder holds no app and the words are Oculus's own, and
     // the read that changes a language republishes the config.
     const appsHeld = { now: (): AppsHeld => noApps() };
     const language = languageSource(() => appsHeld.now());

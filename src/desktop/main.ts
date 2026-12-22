@@ -21,7 +21,7 @@ const lacks = packageLacks(engineDir());
 if (lacks.length > 0) {
     const sentences = lacks.map((lack) => lack.sentence).join('\n');
     void app.whenReady().then(async () => {
-        await say({ message: `oculus did not start: ${sentences}`, buttons: ['Quit'] }, (line) =>
+        await say({ message: `Oculus did not start: ${sentences}`, buttons: ['Quit'] }, (line) =>
             dropClosed(() => console.error(line))
         );
         app.exit(1);

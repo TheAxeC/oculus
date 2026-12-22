@@ -2,7 +2,8 @@
 // is for, the items it reads from the right-click, and what each pick does over the stores. The
 // pane's strip menu shares the right-click, so a pick that is not a tab's goes back to the pane.
 // The items and the picks' dispatch are tab-menu.ts's; this is the part that holds a value between
-// the right-click and the pick, and the refusal a pick said. Add Front Matter is offered on a tab
+// the right-click and the pick, and the refusal a pick said, which is also where the pane says what
+// a drop of files from outside opened nothing for (`tell`). Add Front Matter is offered on a tab
 // whose published editor status lists the action (`FRONT_MATTER_ACTION`), which a source tab
 // publishes while its view is mounted, on screen or hidden behind another tab, so a tab not shown
 // since the page loaded is offered none. Its pick shows a hidden tab first, by the call a press on
@@ -250,5 +251,11 @@ export function createTabMenu(deps: TabMenuDeps) {
         });
     }
 
-    return { read, pick, said: () => said };
+    return {
+        read,
+        pick,
+        said: () => said,
+        /** Say a line of the pane's own under the strip, until the next right-click. */
+        tell: (words: string) => (said = words)
+    };
 }

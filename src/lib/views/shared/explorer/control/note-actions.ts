@@ -27,7 +27,6 @@ import { headingLine, notePressed } from '$lib/state/sources/explorer/notes/note
 import { ALL_ROOTS } from '$lib/state/sources/search/search';
 import { readText } from '$lib/state/sources/fs-transport';
 import { t } from '$lib/state/shared/words/text';
-import { base64Of, encoded } from '$lib/ui/forms/file/file-data';
 import { openSourceFile } from '$lib/views/shared/links/source-file';
 
 /** Open the Search view over the notes folder of every hub, searching for a tag, and run it. */
@@ -99,18 +98,11 @@ export async function attachToNote(
 ): Promise<Attachment> {
     const hub = notesHolding(client.fs.notes().hubs, file.root, file.path)?.hub;
     if (hub?.state !== 'ok') return { inserted: '', said: '' };
-    const upload = (into: { root: string; path: string }, name: string, data: string) =>
-        client.explorer.upload(into, name, data, () => Promise.resolve(false));
+    const upload = (into: { root: string; path: string }, name: string, body: Blob) =>
+        client.explorer.upload(into, name, body, () => Promise.resolve(false));
     return attachFiles(hub, files, {
         create: client.explorer.create,
         upload,
-        data: async (file) => {
-            try {
-                return base64Of(await encoded(file));
-            } catch {
-                return null;
-            }
-        },
         now: () => new Date(),
         t
     });

@@ -1,21 +1,21 @@
-// Layer 1, data. The hub's settings file, `<hub>/.oculus/config.yml`, laid over oculus's values:
+// Layer 1, data. The hub's settings file, `<hub>/.oculus/config.yml`, laid over Oculus's values:
 // the keys of the hub list (data/shapes/hub-keys.ts), which describe the hub rather than the
-// reader. A key of config/catalogs/vocab.yml is laid over oculus's value by its shape
-// (in-place.ts): a map by its words in oculus's place, `categories` by its rows' `key`, and the
-// lists whose order is their meaning whole, oculus's list standing when a row is of the wrong kind
+// reader. A key of config/catalogs/vocab.yml is laid over Oculus's value by its shape
+// (in-place.ts): a map by its words in Oculus's place, `categories` by its rows' `key`, and the
+// lists whose order is their meaning whole, Oculus's list standing when a row is of the wrong kind
 // or two rows name one key, save `focus_clusters`, which its reader takes row by row. A key of the
 // hub's own `deck_order` that no row of the merged `categories:` holds is a finding and is not
 // read. A word the hub's values no longer give, taken out with `<word>: null` or by a list replaced
 // whole, also leaves every word list that names it, each option and each field of an option's rows
-// the options catalog describes with a `from` naming that list: in oculus's own values, a row left
+// the options catalog describes with a `from` naming that list: in Oculus's own values, a row left
 // with no word stays, a board's one-word `tier` or `role` becomes an empty list and a Focus lane's
 // `move_writes` loses the word; in a list or row the hub wrote, each such word is one finding
 // naming the hub's file at the word's place there. The options' defaults lose the word the same
-// way. The lists of service rows oculus ships (`literature.sources`, `recover.sources`, `links`,
-// `sign_in` and `connections.failures`, in-place.ts's `ROW_SHAPES`) are laid over oculus's row by
-// row, with the same findings as `categories`. Every other key replaces oculus's value whole. A
+// way. The lists of service rows Oculus ships (`literature.sources`, `recover.sources`, `links`,
+// `sign_in` and `connections.failures`, in-place.ts's `ROW_SHAPES`) are laid over Oculus's row by
+// row, with the same findings as `categories`. Every other key replaces Oculus's value whole. A
 // place the file writes (data/helpers/keys/place-keys.ts) names its workspace folder; one written
-// as a text, which only oculus's defaults write, is a finding and is not used.
+// as a text, which only Oculus's defaults write, is a finding and is not used.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -44,10 +44,10 @@ import { setAt, valueAt } from './tree.ts';
 import { checkedPlaces, placeIssueText } from '../../../helpers/keys/place-keys.ts';
 
 /**
- * A value the hub's settings file holds for a key of oculus's vocabulary or a list of its service
- * rows, laid over oculus's by the key's shape (`hubShapeOf`), with the finding of each part that
- * cannot be applied, oculus's entry standing for it; a value of the wrong kind, and a list replaced
- * whole two of whose rows name one key, leave oculus's value whole, the second marked `refused` so
+ * A value the hub's settings file holds for a key of Oculus's vocabulary or a list of its service
+ * rows, laid over Oculus's by the key's shape (`hubShapeOf`), with the finding of each part that
+ * cannot be applied, Oculus's entry standing for it; a value of the wrong kind, and a list replaced
+ * whole two of whose rows name one key, leave Oculus's value whole, the second marked `refused` so
  * its rows are still read for their kind. Undefined for a key merged whole.
  */
 function vocabValue(
@@ -157,7 +157,7 @@ function lostOf(
 
 /**
  * The fields of a row, by the option that holds the rows, whose record (`holds: record`) loses a
- * word the hub's values no longer give: a Focus lane's `move_writes`, so a lane of oculus's whose
+ * word the hub's values no longer give: a Focus lane's `move_writes`, so a lane of Oculus's whose
  * word is gone takes no move rather than a move its lane does not list. A collection's `ticker`
  * keeps its word, which the collections reader words as a category the hub's words do not hold.
  */
@@ -241,7 +241,7 @@ type Say = (key: string, before: unknown, after: unknown) => void;
 
 /**
  * The place in the hub's file of the row at `index` of the list `value` the merged config holds
- * at `path`, or null for a row of oculus's: every row of a list the hub's file wrote whole, and a
+ * at `path`, or null for a row of Oculus's: every row of a list the hub's file wrote whole, and a
  * row of a keyed list the hub's file names by its field, at its index there.
  */
 function rowPlace(
@@ -262,7 +262,7 @@ function rowPlace(
  * The value `value` an option `entry` at `path` describes without the words of `lost`, as
  * `dropRemovedWords` says. `written` is the hub's file's value at `path`, and `say`, when given,
  * words each word taken out of a list or a row the hub's file wrote, at its place there; without
- * `say` no part of the value is the hub's (oculus's default of the option).
+ * `say` no part of the value is the hub's (Oculus's default of the option).
  */
 function prunedValue(
     path: string,
@@ -327,12 +327,12 @@ function prunedValue(
  * (config/options/catalogs/vocab.yml). A field that takes a word or a list of words (`control:
  * multi`, a board's `tier` or `role`) and holds the one word taken out is left an empty list, a
  * field of a Focus lane's `move_writes` (`WORD_RECORDS`) that takes one word is taken out of the
- * record, and any other field that takes one word alone is left as it is. A row of oculus's left
+ * record, and any other field that takes one word alone is left as it is. A row of Oculus's left
  * with no word stays with its other fields. A word taken out of a list or a row the hub's file
  * wrote is one finding naming the hub's file `file` and the word's place there, so no reader words
  * it again at the merged place. `hub` holds the values of the hub's file the merge applied. Each
  * option's `default` loses the words the same way, so the Settings view compares a value with
- * oculus's as this hub reads it. The machine's own options (local.yml) hold no value of the merge
+ * Oculus's as this hub reads it. The machine's own options (local.yml) hold no value of the merge
  * and are not read.
  */
 function dropRemovedWords(
@@ -412,19 +412,19 @@ function orderNamingRows(
 }
 
 /**
- * The hub's settings file, read after oculus's config. A value the file holds at a path of the hub
- * list is laid over oculus's value at that path: a key of the vocabulary by its shape, any other
+ * The hub's settings file, read after Oculus's config. A value the file holds at a path of the hub
+ * list is laid over Oculus's value at that path: a key of the vocabulary by its shape, any other
  * key whole. A map is walked only while its path is a strict prefix of a listed path, so
  * `slurm: { resource: x, poll_min: 3 }` applies `slurm.resource` and names `slurm.poll_min`. A key
  * outside the list is a finding that names the hub's file and the key, and nothing of it is
  * applied; a file that is empty, is no map or does not parse (a key twice included) is a finding
- * and oculus's values stand. The file is not required, and a hub without it adds nothing. The
- * merged values are checked against the shape of oculus's file their key belongs to, and a list of
- * the vocabulary replaced whole holding a row that shape refuses is not applied, oculus's list
+ * and Oculus's values stand. The file is not required, and a hub without it adds nothing. The
+ * merged values are checked against the shape of Oculus's file their key belongs to, and a list of
+ * the vocabulary replaced whole holding a row that shape refuses is not applied, Oculus's list
  * standing, save `focus_clusters`, which its reader takes row by row. A key of the hub's own
  * `deck_order` that no row of the merged `categories:` holds is taken out once the hub's values are
  * laid in, with a finding. `from` names the hub's file for every key it set, and for a map of the
- * vocabulary, oculus's file for each of oculus's words the merged map holds and the hub did not
+ * vocabulary, Oculus's file for each of Oculus's words the merged map holds and the hub did not
  * write. `text` is the file's text to read instead of the disk, null for the file removed. `other`
  * is the hub's key when it is not the workspace's primary: a key the primary hub alone is read for
  * (`primaryOnly`) is then a finding naming the hub, its file and the key, and is not applied.

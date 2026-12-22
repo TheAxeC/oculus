@@ -1,4 +1,4 @@
-// Layer 1, data. The JSON Schema of one defaults file of oculus (its `config/defaults/*.yml`), made
+// Layer 1, data. The JSON Schema of one defaults file of Oculus (its `config/defaults/*.yml`), made
 // from its options file (`config/options/*.yml`): each entry's control says what its key may hold,
 // the entry's `help` is the key's description, a group of dotted options takes its help line from
 // the file's `groups:`, and a family describes the records of a list, the values of a map or the
@@ -22,11 +22,11 @@
 // that holds lists (`holds: lists`), refused by the rule, is taken here.
 //
 // A keyed family, one whose fields hold a `key` field, takes one form here, the form its reader
-// takes, since each reader takes the form oculus's own file is written in: a key/value family a
-// map, and any other keyed family the form of oculus's value of it, its entry's `default`. A family
+// takes, since each reader takes the form Oculus's own file is written in: a key/value family a
+// map, and any other keyed family the form of Oculus's value of it, its entry's `default`. A family
 // field's map is the form the rule holds it to (familyProblem); the rule reads no form of a
 // top-level family, which has no control, and the schema holds such a family to the form its
-// reader takes. A keyed family written in the other form is told so in oculus's checker's words
+// reader takes. A keyed family written in the other form is told so in Oculus's checker's words
 // (`boards must be a map, not a list`), and any other value of the wrong type keeps the editor's
 // own message (heldToForm).
 
@@ -55,18 +55,18 @@ export type OptionLists = {
     items: (source: Source) => string[] | null;
     /**
      * True for the schema of a workspace file's `settings:`, whose keyed lists and map families
-     * take the rows and keys that take oculus's entries out.
+     * take the rows and keys that take Oculus's entries out.
      */
     overrides?: boolean;
     /** The text catalog that words the editor's message for a keyed family in the wrong form. */
     text: TextCatalog;
 };
 
-/** The description of the field that takes oculus's entry of a keyed list out. */
-const REMOVED_HELP = "true takes oculus's entry with this row's key out of the list.";
+/** The description of the field that takes Oculus's entry of a keyed list out. */
+const REMOVED_HELP = "true takes Oculus's entry with this row's key out of the list.";
 
 /** The description of a key of a map family set to null. */
-const NULL_HELP = "null takes oculus's entry of this key out of the map.";
+const NULL_HELP = "null takes Oculus's entry of this key out of the map.";
 
 /**
  * The families whose records hold a value the options catalog cannot describe, and whose own
@@ -228,7 +228,7 @@ function controlSchema(spec: FieldSpec, lists: OptionLists): JsonSchema {
             return { anyOf: [textSchema(spec), { type: 'number' }, { type: 'boolean' }] };
         case 'folder':
         case 'file':
-            // A place: the text oculus's own defaults write, or a workspace folder and a path
+            // A place: the text Oculus's own defaults write, or a workspace folder and a path
             // inside it, the form a hub writes (data/helpers/keys/setting-place.ts).
             return { anyOf: [textSchema(spec), PLACE_SCHEMA] };
         default: {
@@ -338,9 +338,9 @@ function pickedByKey(
  * The schema of a family: a list of its records, or for a field that holds one record (`holds:
  * record`) that record. A keyed family, one whose fields hold a `key` field, takes the one form
  * its reader takes: a key/value family a map from a key to a value, and any other keyed family the
- * form of `shipped`, oculus's own value of it, a map from a key to a record when that value is a
+ * form of `shipped`, Oculus's own value of it, a map from a key to a record when that value is a
  * map and a list of its records otherwise (a family field passes none, and is the list of records
- * the rule reads). Each reader takes the form oculus's own file is written in, so a family written
+ * the rule reads). Each reader takes the form Oculus's own file is written in, so a family written
  * in the other form is refused here as its reader refuses it, in the words of `heldToForm` under
  * `name`, the key or the field the family is.
  */
@@ -388,7 +388,7 @@ function familySchema(
 
 /**
  * A keyed family's schema in its one form, `form` a map or a list of rows, with the message the
- * editor shows for a value of the other form: oculus's checker's sentence (`findings.schema.type`,
+ * editor shows for a value of the other form: Oculus's checker's sentence (`findings.schema.type`,
  * `boards must be a map, not a list`). yaml-language-server shows a schema's `errorMessage` for
  * every value whose type it refuses, a text, a number and an empty key among them, so the message
  * sits on the branch an `if` takes for the other form alone, and every other value is read against

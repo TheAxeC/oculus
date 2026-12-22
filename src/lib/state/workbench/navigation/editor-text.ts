@@ -7,7 +7,7 @@
 // its own model.
 
 import type { Indent, SourceDraft } from '../../sessions/source/draft.ts';
-import type { SaveRules } from '../../sessions/source/source.svelte.ts';
+import type { SaveRules } from '../../sessions/source/draft.ts';
 import { languageOfFile, settingsOf, type FsRoot, type LanguageMap } from '../../sources/fs.ts';
 import { PLAIN } from '../../shared/words/languages.ts';
 import { resolveEditor } from '../../../data/helpers/editor/editor.ts';

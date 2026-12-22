@@ -24,7 +24,6 @@ import { answerRefusal, failedAnswer, refusedAnswer } from '../shared/answers/an
 import type { WriteAnswer } from '../shared/stores/shapes.ts';
 import {
     SHOWN_DEFAULT,
-    TEXT_LIMIT,
     treeKey,
     type FsEntry,
     type FsRoot,
@@ -95,10 +94,10 @@ export type WorkspacesState = {
     hubs: WorkspaceHubRef[];
     /** The key of the primary hub, or null with no primary. */
     primary: string | null;
-    /** Where oculus's own `config/` folder lies among the folders, or null when none holds it. */
+    /** Where Oculus's own `config/` folder lies among the folders, or null when none holds it. */
     engine: { root: string; path: string } | null;
     /**
-     * The absolute path of oculus's own `config/` folder, which the findings of the configuration
+     * The absolute path of Oculus's own `config/` folder, which the findings of the configuration
      * name their files under; empty before the server has answered.
      */
     config: string;
@@ -130,11 +129,9 @@ export type BookmarksState = {
 /** The notes of every hub as the Files view reads them, one answer per hub. */
 export type NotesState = { hubs: HubNotes[]; error: string; loading: boolean };
 
-/** One file's text as the code window reads it. */
+/** One file's text as the code window reads it, whole. */
 export type FileText = {
     text: string;
-    /** True when the file is longer than the window draws and the text is its first part. */
-    truncated: boolean;
     error: string;
     loading: boolean;
 };
@@ -228,7 +225,7 @@ export function noWorkspaces(): WorkspacesState {
     };
 }
 
-export const NO_TEXT: FileText = { text: '', truncated: false, error: '', loading: true };
+export const NO_TEXT: FileText = { text: '', error: '', loading: true };
 
 export const NO_BOOKMARKS: BookmarksState = { entries: [], error: '', loading: true };
 
@@ -371,7 +368,7 @@ export const FS_PATH = '/api/fs';
 
 /**
  * The address one directory's entries are read at, with `hidden=1` and `ignored=1` for the two
- * toggles that ask for more than the default. The folder of oculus's own `config/` is listed by the
+ * toggles that ask for more than the default. The folder of Oculus's own `config/` is listed by the
  * read-only route over it.
  */
 export function listingUrl(root: string, path: string, shown = SHOWN_DEFAULT): string {
@@ -532,18 +529,9 @@ export async function notesAnswer(): Promise<NotesState> {
 }
 
 /**
- * At most `limit` bytes of a response, with the transfer stopped once the limit is in. The limit is
- * bytes; a multi-byte character split by the cut decodes as the replacement character.
+ * At most `limit` bytes of a response, with the transfer stopped once the limit is in: what the
+ * sniff of a file's kind reads of its head, and what a reader whose own write is bounded reads.
  */
-export async function readCapped(
-    response: Response,
-    limit: number
-): Promise<{ text: string; truncated: boolean }> {
-    const held = await readCappedBytes(response, limit);
-    return { text: new TextDecoder().decode(held.bytes), truncated: held.truncated };
-}
-
-/** The same cut, before it is decoded: what a rule over the file's own bytes is handed. */
 export async function readCappedBytes(
     response: Response,
     limit: number
@@ -597,9 +585,9 @@ export async function digestOf(bytes: Uint8Array): Promise<string> {
 }
 
 /**
- * One file's text, read through the file route and stopped at the window's limit. The read asks
- * the server to revalidate, since the route lets a browser keep an address for a minute, and a
- * text read again after a save or a push must be the file as it is now.
+ * One file's text, read whole through the file route. The read asks the server to revalidate, since
+ * the route lets a browser keep an address for a minute, and a text read again after a save or a
+ * push must be the file as it is now.
  */
 export async function readText(root: string, path: string): Promise<FileText> {
     try {
@@ -607,8 +595,7 @@ export async function readText(root: string, path: string): Promise<FileText> {
         if (!response.ok) {
             return { ...NO_TEXT, error: refusedAnswer(response.status), loading: false };
         }
-        const body = await readCapped(response, TEXT_LIMIT);
-        return { ...body, error: '', loading: false };
+        return { text: await response.text(), error: '', loading: false };
     } catch (error) {
         return { ...NO_TEXT, error: reasonOf(error), loading: false };
     }

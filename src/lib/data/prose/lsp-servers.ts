@@ -16,7 +16,7 @@
 // declares it under in its `initialize` answer and the method it is registered under with
 // `client/registerCapability` (`FEATURES`): the relay counts a feature a server registers as
 // declared (server/machine/lsp/held/held.ts) and registers with the page's client each feature a
-// server of an app declares that oculus's own server of the language does not
+// server of an app declares that Oculus's own server of the language does not
 // (server/machine/lsp/relay/relay-join.ts), and the page's client counts a registration it is
 // handed as the feature declared (ui/controls/editor/kit/lsp/client.ts). The protocol registers
 // semantic tokens under `textDocument/semanticTokens`, which is here for a server's own

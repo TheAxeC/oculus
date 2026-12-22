@@ -1,20 +1,25 @@
 // Layer 2, server (the desktop host). The steps of `npm run app:release`: reading the script's
 // arguments, checking the platform and the architecture, finding Electron's version, and the icon,
-// signing and archive steps and running them. They sit in a file of their own because release.ts
+// bundle and archive steps and running them. They sit in a file of their own because release.ts
 // runs its build when it is loaded, so a test could not import them from it.
 //
-// On macOS the icon is assets/app-icon.png made into an .icns with sips and iconutil, the bundle is
-// signed ad hoc so `codesign --verify --deep --strict` passes on Apple silicon, and ditto packs it
-// with its metadata. On Linux none of those programs exists: the PNG is the icon and tar packs the
-// folder. The steps of each platform are plain data (`iconSteps`, `signSteps`, `archiveStep`), so a
-// test reads them for either platform on any machine and runs none.
+// On macOS the icon is assets/app-icon.png made into an .icns with sips and iconutil, the bundle
+// and its helper programs are packaged under the name Oculus while its file stays oculus.app
+// (`appNames`), the bundle is signed ad hoc so `codesign --verify --deep --strict` passes on Apple
+// silicon, and ditto packs it with its metadata. On Linux none of those programs exists: the PNG is
+// the icon and tar packs the folder. The steps of each platform are plain data (`iconSteps`,
+// `bundleSteps`, `archiveStep`), so a test reads them for either platform on any machine and runs
+// none.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 
-/** The app's name, which names its bundle, its folders and its archives. */
+/** The app's file name, which names its bundle, its folders and its archives. */
 export const NAME = 'oculus';
+
+/** The app's name as macOS shows it, in the menu bar and the Dock. */
+const DISPLAY_NAME = 'Oculus';
 
 /** The platforms the app is packaged for, as Electron names them. */
 export type AppPlatform = 'darwin' | 'linux';
@@ -51,13 +56,13 @@ export function scriptArgs(argv: readonly string[], names: readonly string[]): M
 /** Check that `platform` is one the app is packaged for, refusing one with no app. */
 export function appPlatform(platform: string): AppPlatform {
     if (platform === 'darwin' || platform === 'linux') return platform;
-    throw new Error(`there is no oculus app for the platform ${platform}`);
+    throw new Error(`there is no Oculus app for the platform ${platform}`);
 }
 
 /** Check that `arch` is one the app is packaged for, refusing one with no app. */
 export function appArch(arch: string): AppArch {
     if (arch === 'arm64' || arch === 'x64') return arch;
-    throw new Error(`there is no oculus app for the architecture ${arch}`);
+    throw new Error(`there is no Oculus app for the architecture ${arch}`);
 }
 
 /** The version of the Electron package installed in the checkout. */
@@ -107,12 +112,30 @@ export function archiveStep(platform: AppPlatform, folder: string, archive: stri
 }
 
 /**
- * The steps that sign a macOS bundle ad hoc and verify the signature, deep and strict, and no step
- * on Linux, which has no codesign.
+ * The names the packager is given: the app's, and its program file's. On macOS the app's is
+ * `DISPLAY_NAME`, which the menu bar shows (`CFBundleName`). Electron finds its helper programs by
+ * that same key and ends at the start when they are named otherwise, so the packager names both
+ * from it and the key is never changed after. On Linux the name is the folder's.
  */
-export function signSteps(platform: AppPlatform, bundle: string): Step[] {
+export function appNames(platform: AppPlatform): { name: string; executableName: string } {
+    return { name: platform === 'darwin' ? DISPLAY_NAME : NAME, executableName: NAME };
+}
+
+/**
+ * The steps that finish a macOS bundle once it is packaged and no step on Linux, which has neither
+ * program: the name Finder and the Dock show, set to `DISPLAY_NAME` in the bundle's Info.plist with
+ * plutil, since the packager writes the program file's name there; then the bundle signed ad hoc
+ * and the signature verified, deep and strict. The name is set before the signing, so the signature
+ * covers it.
+ */
+export function bundleSteps(platform: AppPlatform, bundle: string): Step[] {
     if (platform === 'linux') return [];
+    const plist = join(bundle, 'Contents', 'Info.plist');
     return [
+        {
+            program: 'plutil',
+            args: ['-replace', 'CFBundleDisplayName', '-string', DISPLAY_NAME, plist]
+        },
         { program: 'codesign', args: ['--force', '--deep', '--sign', '-', bundle] },
         { program: 'codesign', args: ['--verify', '--deep', '--strict', bundle] }
     ];

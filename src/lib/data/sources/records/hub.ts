@@ -3,7 +3,7 @@
 // it in the workspace its settings name (manifests.ts), each folder record added to its collection
 // and, when its collection carries a registry word, to that registry. The projects file is read by
 // the reader of every collection file (collections.ts `readCollections`), its schema the one
-// oculus ships for its registry word with the file's own `schema:` rows added, as every
+// Oculus ships for its registry word with the file's own `schema:` rows added, as every
 // collection's is, and its rows are taken as the hub's projects with no folder.
 //
 // The rows of every file are claimed before the walk, so a row wins over a folder holding the same
@@ -54,7 +54,7 @@ export function projectsEntry(
 
 /**
  * The `schema:` rows of the projects file of the hub at `hub` as the file writes them, the fields
- * the hub adds to its projects, which the project form lays in after oculus's (`projectForm`) by
+ * the hub adds to its projects, which the project form lays in after Oculus's (`projectForm`) by
  * the merge every collection's schema is read with; none for a hub that lists no projects file or
  * whose file holds no list there. The schema run checks the rows as it checks every collection
  * file's `schema:`.
@@ -76,7 +76,7 @@ export function withProjectForm(hub: string, config: PortfolioConfig): Portfolio
 
 /**
  * What a hub leaves unnamed, read against its folder `hub`: a hub that names no `collections:`
- * list and holds the `.oculus/data/` folder keeps its collection files at oculus's paths there, so
+ * list and holds the `.oculus/data/` folder keeps its collection files at Oculus's paths there, so
  * every registry, feed and collection of the list counts as named and a missing file of it is a
  * finding, as it is for a hub that names its list.
  */
@@ -98,7 +98,7 @@ function scopeOf(config: PortfolioConfig): HubScope {
     };
 }
 
-/** The schema oculus ships for a registry word, out of a merged config. */
+/** The schema Oculus ships for a registry word, out of a merged config. */
 function shippedOf(merged: Record<string, unknown>): Shipped {
     return (word) => shippedSchema(merged, word);
 }
@@ -143,7 +143,7 @@ export type HubRecords = {
  * of its collections' files and the records whose folders the walk gives the hub
  * (`readHubRecords`), each folder record added to its collection, and to its registry when its
  * collection is one. The projects file is read with the other collection files and leaves the
- * collections as projects. `unnamed` is what the hub's settings leave to oculus's defaults
+ * collections as projects. `unnamed` is what the hub's settings leave to Oculus's defaults
  * (`heldUnnamed`).
  */
 export function hubRecordsOf(

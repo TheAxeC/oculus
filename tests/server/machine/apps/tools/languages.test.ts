@@ -595,8 +595,8 @@ describe('the providers an app registers', () => {
     }, 30000);
 });
 
-describe('the providers of an app beside oculus own Markdown server', () => {
-    it('answer a hover of the document and add their diagnostics with the collection as the source, while oculus own server stays ready', async () => {
+describe("the providers of an app beside Oculus's own Markdown server", () => {
+    it("answer a hover of the document and add their diagnostics with the collection as the source, while Oculus's own server stays ready", async () => {
         const host = `export function activate(oculus) {
   oculus.languages.registerHoverProvider({ language: 'markdown' }, {
     provideHover(document, position) { return new oculus.Hover('provider says ' + document.lineAt(position.line).text); }

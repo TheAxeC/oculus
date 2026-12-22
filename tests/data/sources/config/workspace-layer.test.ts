@@ -1,8 +1,8 @@
-// Layer 1, data tests. The open workspace file's `settings:` laid over oculus's values by
+// Layer 1, data tests. The open workspace file's `settings:` laid over Oculus's values by
 // loadConfig: an option the file sets is the workspace's and `from` names the file; a keyed list
 // is merged entry by entry by its key field and a map family by its keys, with `removed: true` and
-// `null` taking oculus's entry out; any other value replaces oculus's whole; and every key the
-// layer does not apply is a finding naming the workspace file and the key, oculus's value then
+// `null` taking Oculus's entry out; any other value replaces Oculus's whole; and every key the
+// layer does not apply is a finding naming the workspace file and the key, Oculus's value then
 // standing. The workspace file is given as text, so no file is read for it.
 
 import { describe, expect, it } from 'vitest';
@@ -11,10 +11,10 @@ import { engineDir, loadConfig } from '../../../../src/lib/data/sources/config.t
 /** A workspace file's path; the text is given, so nothing is read at it. */
 const FILE = '/scratch/hub/.oculus/workspaces/main.yml';
 
-/** oculus's own merged values, with no workspace, and the file each came from. */
+/** Oculus's own merged values, with no workspace, and the file each came from. */
 const { config: OCULUS, from: OCULUS_FROM } = loadConfig(engineDir());
 
-/** The merge of oculus's files and a workspace file holding `settings` as YAML text. */
+/** The merge of Oculus's files and a workspace file holding `settings` as YAML text. */
 function withSettings(settings: string) {
     const text = `folders: []\nsettings:\n${settings}`;
     return loadConfig(engineDir(), { workspace: { file: FILE, text } });
@@ -44,7 +44,7 @@ describe('the workspace layer of loadConfig', () => {
         expect(read.from['terminal.cursor_style']).not.toBe(FILE);
     });
 
-    it("words a hub key, a key no option names and a value its option refuses, and keeps oculus's value", () => {
+    it("words a hub key, a key no option names and a value its option refuses, and keeps Oculus's value", () => {
         const read = withSettings('  wallpaper: { image: x }\n  colour: red\n  code_theme: 3\n');
         expect(said(read)).toEqual([
             "settings.wallpaper.image: wallpaper.image belongs in the hub's config.yml",
@@ -56,7 +56,7 @@ describe('the workspace layer of loadConfig', () => {
         expect(read.config).not.toHaveProperty('colour');
     });
 
-    it("takes the workspace's arrangement of one page and oculus's for every other page", () => {
+    it("takes the workspace's arrangement of one page and Oculus's for every other page", () => {
         const read = withSettings(
             '  arrangements:\n    focus: { root: { kind: pane, view: [notes] } }\n'
         );
@@ -81,7 +81,7 @@ describe('the workspace layer of loadConfig', () => {
         expect(pages(rail)).toEqual(['help', ...pages(shipped).filter((page) => page !== 'help')]);
     });
 
-    it("takes oculus's rail entry out with removed: true", () => {
+    it("takes Oculus's rail entry out with removed: true", () => {
         const read = withSettings('  rail:\n    - { page: focus, removed: true }\n');
         expect(said(read)).toEqual([]);
         expect(pages(read.config.rail)).toEqual(
@@ -89,7 +89,7 @@ describe('the workspace layer of loadConfig', () => {
         );
     });
 
-    it("takes oculus's key of a map family out with null and keeps the others", () => {
+    it("takes Oculus's key of a map family out with null and keeps the others", () => {
         const read = withSettings('  usage_tiers:\n    prolite: null\n    team: Team\n');
         expect(said(read)).toEqual([]);
         const shipped = { ...(OCULUS.usage_tiers as Record<string, unknown>) };
@@ -103,7 +103,7 @@ describe('the workspace layer of loadConfig', () => {
         expect(read.config.audit_ignore).toEqual(['x']);
     });
 
-    it("words an entry it cannot apply, and oculus's entry stands", () => {
+    it("words an entry it cannot apply, and Oculus's entry stands", () => {
         const read = withSettings(
             [
                 '  rail:',

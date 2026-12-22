@@ -25,7 +25,7 @@ import { idleDriver, noop } from '../../../../../fixtures/doubles.ts';
 import { it } from '../../../../../fixtures/scratch.ts';
 import { creditSender } from '../../world/credit-sender.ts';
 
-/** The window oculus grants the host for the terminal's bytes, and the size of each chunk. */
+/** The window Oculus grants the host for the terminal's bytes, and the size of each chunk. */
 const WINDOW = 1024;
 const CHUNK = 128;
 const TOTAL = 100 * 1024;
@@ -123,11 +123,14 @@ describe('a page that reads the output of a stream terminal slowly', () => {
 });
 
 describe('what a page types into a stream terminal while the host grants no credit', () => {
-    it('waits and reaches the host in order once the credit returns', async () => {
-        const { toHost, streams, set, row, terminals } = rig(WINDOW);
+    it.each([
+        { title: '4000 bytes', window: WINDOW, chunks: 40, size: 100 },
+        { title: 'more than 8 MiB', window: 1024 * 1024, chunks: 12, size: 1024 * 1024 }
+    ])('$title wait and reach the host in order once the credit returns', async (one) => {
+        const { toHost, streams, set, row, terminals, stream } = rig(one.window);
         const typed = createHash('sha256');
-        for (let step = 0; step < 40; step += 1) {
-            const chunk = Buffer.alloc(100, step);
+        for (let step = 0; step < one.chunks; step += 1) {
+            const chunk = Buffer.alloc(one.size, step);
             typed.update(chunk);
             set.input(row.id, chunk);
         }
@@ -148,25 +151,19 @@ describe('what a page types into a stream terminal while the host grants no cred
         };
         const before = take();
         streams.notices()['oculus/stream/control']({ id: 'big', credit: before });
-        while (arrivedBytes < 4000) {
+        const total = one.chunks * one.size;
+        while (arrivedBytes < total && !stream.closed) {
             await turn();
             const credit = take();
             if (credit > 0) streams.notices()['oculus/stream/control']({ id: 'big', credit });
         }
+        const running = !stream.closed && set.record(row.id)?.exit === null;
         terminals.close();
         expect([
-            before <= WINDOW,
+            before <= one.window,
             arrivedBytes,
-            arrived.digest('hex') === typed.digest('hex')
-        ]).toEqual([true, 4000, true]);
-    });
-
-    it('ends the terminal when more than 8 MiB waits for the host', async () => {
-        const { set, row, terminals, stream } = rig(WINDOW);
-        for (let step = 0; step < 10; step += 1) set.input(row.id, Buffer.alloc(1024 * 1024, 1));
-        await turn();
-        const exit = set.record(row.id)?.exit;
-        terminals.close();
-        expect([stream.closed, exit !== null]).toEqual([true, true]);
+            arrived.digest('hex') === typed.digest('hex'),
+            running
+        ]).toEqual([true, total, true, true]);
     });
 });

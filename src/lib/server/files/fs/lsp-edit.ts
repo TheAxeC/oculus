@@ -13,11 +13,9 @@
 // than a hub's own `.oculus/` folder and its notes folder (its `notes_dir`, which the served root
 // is marked with), or a file in the folder of secrets of every hub (its `secrets_dir`) or in
 // `~/.oculus`, none of which is ever edited here), `missing`, `denied` (the file's mode locks it),
-// `binary` (a NUL byte in the first 8 KB), `too_large` (over the most a copy of the operation's
-// kind is kept for, 5 MB for `lsp-edit` and 256 KB for `writing-fix`, as the file is and as the
-// edit would leave it), `changed` (the bytes are not the ones the edit was computed for, or a range
-// names a line the file lacks), and after `changed` `binary` again for a file with a NUL byte
-// anywhere or bytes that are not UTF-8 throughout (the whole-file rule of
+// `binary` (a NUL byte in the first 8 KB), `changed` (the bytes are not the ones the edit was
+// computed for, or a range names a line the file lacks), and after `changed` `binary` again for a
+// file with a NUL byte anywhere or bytes that are not UTF-8 throughout (the whole-file rule of
 // data/helpers/files/text-kind.ts), and last `local` for a hub's `.oculus/local.yml` (the machine's
 // own file, recognised by server/files/workspace/machine-file.ts) the edit would leave with a key
 // the machine does not read, refused with the reader's sentence for it as a save of the file is
@@ -44,7 +42,7 @@ import { under } from '../../core/paths.ts';
 import { resolveRootPath, type Root } from '../files.ts';
 import { namesMachineFile } from '../workspace/machine-file.ts';
 import { stampOf } from './file-changes.ts';
-import { copyLimit, keepCopy } from './history.ts';
+import { keepCopy } from './history.ts';
 import { fail, readChecked, refused, type Fail } from './operations/replace.ts';
 
 /** What an `lsp-edit` runs over: the roots, the folders withheld, the history and the record. */
@@ -68,17 +66,12 @@ type Planned = { name: string; real: string; before: Buffer; after: Buffer };
 type LocalFail = { ok: false; error: 'local'; reason: string };
 
 /** One file of the request, read and checked, with the bytes its edit makes. */
-function plan(
-    scope: LspEditScope,
-    file: LspEditFile,
-    operation: LspEditOperation
-): Planned | LocalFail | Fail {
+function plan(scope: LspEditScope, file: LspEditFile): Planned | LocalFail | Fail {
     const root = scope.roots.find((one) => one.key === file.root);
     if (outsideEdits(file.path, root?.hubs ?? [], notesMarks(root))) return fail('outside');
     const found = resolveRootPath(scope.roots, file.root, file.path);
     if ('path' in found && under(found.path, scope.withheld)) return fail('outside');
-    const limit = copyLimit(operation);
-    const read = readChecked(scope, file.root, file.path, limit, true);
+    const read = readChecked(scope, file.root, file.path, true);
     if (refused(read)) return read;
     const { bytes } = read;
     if (hashOf(bytes) !== file.hash) return fail('changed');
@@ -87,7 +80,6 @@ function plan(
     const edited = applyTextEdits(body.toString('utf8'), file.edits);
     if (!edited.ok) return fail(edited.reason === 'overlap' ? 'not-an-action' : 'changed');
     const after = withMark(Buffer.from(edited.text, 'utf8'), marked);
-    if (after.length > limit) return fail('too_large');
     if (namesMachineFile(read.real, scope.roots)) {
         const reason = checkLocal(edited.text, LOCAL_NAME);
         if (reason !== null) return { ok: false, error: 'local', reason };
@@ -148,7 +140,7 @@ export function lspEditFiles(
     if (malformed(files)) return fail('not-an-action');
     const planned: Planned[] = [];
     for (const file of files) {
-        const one = plan(scope, file, operation);
+        const one = plan(scope, file);
         if (refused(one)) {
             const reason = 'reason' in one ? { reason: one.reason } : {};
             return {

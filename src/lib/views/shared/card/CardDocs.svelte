@@ -11,17 +11,20 @@
     //
     // The files of the project are the Files view's tree rooted at the project's folder
     // (shared/explorer/ProjectTree.svelte), under a finder box. While the box holds text the
-    // matching files of the whole project are listed flat, most recent first, with their sizes, and
-    // the project's file listing is asked for only then. The text lives in the card's tree record
-    // (state/sources/explorer/view/card-tree.ts), so a card keeps what was typed across a tab
-    // switch.
+    // matching files of the whole project, every one of them, are listed flat, most recent first,
+    // with their sizes, drawn only as far as they are in view (ui/frame/list/VirtualRows.svelte),
+    // and the project's file listing is asked for only then. The text lives in the card's tree
+    // record (state/sources/explorer/view/card-tree.ts), so a card keeps what was typed across a
+    // tab switch.
     //
     // The documents and the files are each a field of the project page's right column, under its
     // small label (record/RecordField.svelte). The list of the project's documents is left out
     // where the view drawing the card draws the documents itself
     // (views/boards/project/Project.svelte), so a reader meets one Documents label.
 
+    import type { Attachment } from 'svelte/attachments';
     import Empty from '$lib/ui/frame/Empty.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import Tag from '$lib/ui/controls/Tag.svelte';
     import Search from '$lib/ui/controls/text/Search.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -136,41 +139,46 @@
     {:else if held.rows.length === 0}
         <Empty message={t('project.card.files_none')} />
     {:else}
-        {#if held.truncated}
-            <p class="capped">{t('project.card.files_capped', held.rows.length)}</p>
-        {/if}
-        <div class="files">
-            {#each rows as row (row.path)}
-                <div class="frow">
-                    {#if READABLE.test(row.path)}
-                        <ToolButton
-                            small
-                            label={nameOf(row.path)}
-                            onclick={() => openReadable(row.path)}
-                        />
-                    {:else if opensInProgram(row.path, programApps())}
-                        <ProgramButton
-                            root={hub}
-                            path={below(held.folder, row.path)}
-                            label={nameOf(row.path)}
-                            {onsaid}
-                        />
-                    {:else}
-                        <!-- eslint-disable svelte/no-navigation-without-resolve -- the address is data, an external link or the api/file endpoint, rather than a route id resolve() takes -->
-                        <a
-                            class="fname"
-                            href={urlOf(held.folder, row.path, hub)}
-                            target="_blank"
-                            rel="noopener"
-                        >
-                            {nameOf(row.path)}
-                        </a>
-                        <!-- eslint-enable svelte/no-navigation-without-resolve -->
-                    {/if}
-                    <span class="fsub">{subOf(row.path)}</span>
-                    <span class="fsize">{humanSize(row.size)}</span>
-                </div>
-            {/each}
+        <div class="files" data-card-files={owner}>
+            <VirtualRows
+                tag="div"
+                count={rows.length}
+                key={(at: number) => rows[at].path}
+                scroller={`[data-card-files="${owner}"]`}
+            >
+                {#snippet item(at: number, measured: Attachment<HTMLElement>)}
+                    {@const row = rows[at]}
+                    <div class="frow" {@attach measured}>
+                        {#if READABLE.test(row.path)}
+                            <ToolButton
+                                small
+                                label={nameOf(row.path)}
+                                onclick={() => openReadable(row.path)}
+                            />
+                        {:else if opensInProgram(row.path, programApps())}
+                            <ProgramButton
+                                root={hub}
+                                path={below(held.folder, row.path)}
+                                label={nameOf(row.path)}
+                                {onsaid}
+                            />
+                        {:else}
+                            <!-- eslint-disable svelte/no-navigation-without-resolve -- the address is data, an external link or the api/file endpoint, rather than a route id resolve() takes -->
+                            <a
+                                class="fname"
+                                href={urlOf(held.folder, row.path, hub)}
+                                target="_blank"
+                                rel="noopener"
+                            >
+                                {nameOf(row.path)}
+                            </a>
+                            <!-- eslint-enable svelte/no-navigation-without-resolve -->
+                        {/if}
+                        <span class="fsub">{subOf(row.path)}</span>
+                        <span class="fsize">{humanSize(row.size)}</span>
+                    </div>
+                {/snippet}
+            </VirtualRows>
         </div>
     {/if}
 </RecordField>
@@ -191,19 +199,21 @@
     .files {
         display: flex;
         flex-direction: column;
-        gap: 2px;
         margin-top: 4px;
         max-height: 220px;
         overflow: auto;
     }
 
     /* A file is one row of the tree's height, its name in the main size and its folder and size
-       beside it in the secondary one. */
+       beside it in the secondary one. The space under it is its own padding, so the height the
+       long list measures a row at holds it. */
     .frow {
         display: flex;
+        flex: none;
         align-items: center;
         gap: 6px;
         min-height: calc(var(--tree-row) * var(--text-scale, 1));
+        padding-bottom: 2px;
         font-size: var(--fs-md);
     }
 
@@ -225,11 +235,5 @@
         color: var(--muted-txt, var(--muted));
         font-size: var(--fs-sm);
         white-space: nowrap;
-    }
-
-    .capped {
-        margin: 4px 0 0;
-        font-size: var(--fs-sm);
-        color: var(--muted-txt, var(--muted));
     }
 </style>

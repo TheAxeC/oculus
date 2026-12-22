@@ -3,7 +3,7 @@
 // URI turned into a root and a path under it, and the checks that decide whether the host may have
 // the file. The checks are the ones `open({ file })` and the app files route make
 // (apps/reach/open.ts `locate`): the segment rule and `closed_paths`, a shown root, the real path
-// inside the root and outside oculus's config folder, and never a private folder, whichever root
+// inside the root and outside Oculus's config folder, and never a private folder, whichever root
 // covers it. A file that does not exist yet is allowed when the folder it would be created in is.
 //
 // A refusal is one of the words `outside` (a URI that names no file of the scope, or a scheme that
@@ -20,17 +20,16 @@ import { locate, type OpenContext } from '../reach/open.ts';
 import type { HeldApp } from '../read/held.ts';
 import type { TerminalsEnv } from './run/terminals.ts';
 
-/** The operations of the Files view's writer: every one but the read-only preview. */
-export type WriteOperation = Exclude<OpsRequest, { op: 'preview' }>;
+/**
+ * The operations of the Files view's writer: every one but the read-only preview and a piece of
+ * an upload, which the page sends before the upload that names it.
+ */
+export type WriteOperation = Exclude<OpsRequest, { op: 'preview' | 'upload-part' }>;
 
 /** What the scope reads of the install. */
 export type ToolsEnv = {
     /** The roots the file browser shows, with their directories written out. */
     context: () => OpenContext;
-    /** The most bytes a file read or written whole may hold. */
-    maxBytes: () => number;
-    /** The most names a folder lists. */
-    scanEntries: () => number;
     /**
      * The names of the folders `files.hidden_folders` gives, which a file search with no exclude
      * and a `workspaceContains` look leave out as the Files view does.
@@ -165,7 +164,7 @@ export class ToolsScope {
     }
 
     /**
-     * Whether a folder holds a place closed to every app: a private folder or file, oculus's own
+     * Whether a folder holds a place closed to every app: a private folder or file, Oculus's own
      * config folder, or a folder `closed_paths` names under any root of the workspace, below it.
      * The folder itself was judged by `resolve`; this is the question of what an operation on the
      * whole folder would reach.

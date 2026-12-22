@@ -4,9 +4,9 @@
 // (`PointHelpers`); the checked entries go to the app's `AppContributes`.
 //
 // A fault refuses the app: a regular expression that does not compile, a path the app does not
-// hold, a debugger or a matcher named as oculus's own, a pattern name no `problemPatterns` entry
+// hold, a debugger or a matcher named as Oculus's own, a pattern name no `problemPatterns` entry
 // carries. Two things leave the app offered and drop the entry: a `jsonValidation` whose schema is
-// no JSON file of the app, and a `configurationDefaults` name that no option of oculus takes. The
+// no JSON file of the app, and a `configurationDefaults` name that no option of Oculus takes. The
 // ids two apps may not share (a debugger type, a task type, a matcher name) are compared across
 // apps by `across/ids.ts`; a language is shared on purpose and is joined by
 // `data/helpers/files/apps/tools/languages.ts`.
@@ -24,7 +24,7 @@ import type {
 import { placeOf, type PointHelpers } from './place.ts';
 import type { ProblemPatternDefShape, ProblemPatternShape } from './shape-tools.ts';
 
-/** The debugger oculus ships, which no app declares. */
+/** The debugger Oculus ships, which no app declares. */
 const RITE = 'rite';
 
 /** The files a JSON-with-comments point names. */

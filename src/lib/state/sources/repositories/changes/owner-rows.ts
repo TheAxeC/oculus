@@ -31,7 +31,7 @@ import {
     type KeyRow,
     type TreeRow
 } from '../change-tree.ts';
-import { entryPaths, wantsUncut } from './limited.ts';
+import { entryPaths } from './limited.ts';
 import { groupByOwner, type OwnerIndex } from './owners.ts';
 
 /**
@@ -76,15 +76,14 @@ function foldersUnder(id: string, entries: readonly GitEntry[]): string[] {
  * The ids of every kind, record and folder row the staged, changed and untracked groups of the
  * repository `root` draw under the owners `owners`, every row open and in tree mode: what the
  * closed list keeps of the repository's `owner:` ids. Undefined, which keeps every such id, while
- * the records are not read (`owners` null) or a list of `git` is cut and not yet read uncut, since
- * a record whose paths lie past the cut owns changes the lists do not show.
+ * the records are not read (`owners` null).
  */
 export function ownerFoldIds(
     root: string,
     git: GitState,
     owners: OwnerIndex | null
 ): Set<string> | undefined {
-    if (owners === null || wantsUncut(git)) return undefined;
+    if (owners === null) return undefined;
     const ids = new Set<string>();
     const groups = { staged: git.staged, changed: git.unstaged, untracked: git.untracked };
     for (const group of TREE_GROUPS) {

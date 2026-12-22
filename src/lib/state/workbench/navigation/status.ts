@@ -25,7 +25,9 @@
 // The language picker's entries are `languageActions`, and Configure File Association
 // (`associateEnding`) writes `sources.yml`'s `languages:` as a `config-value` write recorded in
 // History. Language and indent choices are kept in the tab's instance state, and the hidden set of
-// items, Do Not Disturb and the repository last chosen are kept in the ui store.
+// items, Do Not Disturb and the repository last chosen are kept in the ui store. The bar's item ids
+// and the groups of `status_groups` are read by data/sources/config/sections/status-groups.ts,
+// which this module hands the shell.
 
 import { z } from 'zod';
 import type {
@@ -69,6 +71,14 @@ import { plural, t } from '../../shared/words/text.ts';
 import { byScore, fuzzyMatches, textParts, type TextPart } from '../../shared/words/fuzzy.ts';
 import type { FolderRef } from '../layout/index.ts';
 import type { Caret, Indent } from './editor-text.ts';
+
+export {
+    LEFT_ITEMS,
+    STATUS_ITEMS,
+    statusGroups,
+    type StatusGroup,
+    type StatusItem
+} from '../../../data/sources/config/sections/status-groups.ts';
 
 /** The socket's three states, as state/client/socket.svelte.ts names them. */
 export type SocketState = 'connecting' | 'open' | 'closed';
@@ -157,15 +167,22 @@ export const NO_GIT: StatusGit = {
     show: () => undefined
 };
 
-/** The HPC item's label, its tooltip's lines, and whether it is in the warning tone. */
-export type HpcWords = { short: string; long: string; warning: boolean };
+/**
+ * The HPC item's label, its tooltip's lines, whether it is in the warning tone, and how many jobs
+ * run on the clusters whose queue is current, which the Connections group names.
+ */
+export type HpcWords = { short: string; long: string; warning: boolean; running: number };
 
 /** What the page hands the status bar. */
 export type StatusWords = {
     /** The machine the server runs on, or null before the first config push. */
     host: HostInfo | null;
     socket: string;
+    /** Whether the socket is closed, which is when the server item needs attention. */
+    socketClosed: boolean;
     usage: string;
+    /** Whether a usage refresher is down, which is when the usage item needs attention. */
+    usageDown: boolean;
     /** The usage item's hover (`usageTip`). */
     usageTip: string;
     hpc: HpcWords;
@@ -188,9 +205,11 @@ export type StatusWords = {
 export const NO_STATUS: StatusWords = {
     host: null,
     socket: '',
+    socketClosed: false,
     usage: '',
+    usageDown: false,
     usageTip: '',
-    hpc: { short: '', long: '', warning: false },
+    hpc: { short: '', long: '', warning: false, running: 0 },
     live: 0,
     findings: 0,
     findingsSection: false,
@@ -248,15 +267,33 @@ export function socketWords(state: SocketState): string {
  * has one.
  */
 export function usageWords(usage: UsagePayload | null): string {
+    switch (usageState(usage)) {
+        case 'none':
+            return t('statusbar.usage_none');
+        case 'logged_out':
+            return t('statusbar.usage_logged_out');
+        case 'down':
+            return t('statusbar.usage_down');
+        case 'refreshing':
+            return t('statusbar.usage_refreshing');
+        case 'ok':
+            return t('statusbar.usage_ok');
+    }
+}
+
+/** The usage refreshers taken together, by the rule `usageWords` words. */
+function usageState(
+    usage: UsagePayload | null
+): 'none' | 'logged_out' | 'down' | 'refreshing' | 'ok' {
     const states = (usage?.accounts ?? []).flatMap((account) =>
         account.refresher === undefined ? [] : [account.refresher.state]
     );
-    if (states.length === 0) return t('statusbar.usage_none');
+    if (states.length === 0) return 'none';
     const kept = states.filter((state) => state !== 'logged_out');
-    if (kept.length === 0) return t('statusbar.usage_logged_out');
-    if (kept.includes('down')) return t('statusbar.usage_down');
-    if (kept.includes('refreshing')) return t('statusbar.usage_refreshing');
-    return t('statusbar.usage_ok');
+    if (kept.length === 0) return 'logged_out';
+    if (kept.includes('down')) return 'down';
+    if (kept.includes('refreshing')) return 'refreshing';
+    return 'ok';
 }
 
 /**
@@ -297,24 +334,28 @@ function clusterLine(one: HpcPayload): string {
  * While no cluster's queue is current the item says the first failed cluster's failure word, and
  * while every cluster starts it says it is polling. A hub that names no cluster shows its sentence
  * in the tooltip, with no failure word. The item is in the warning tone while any cluster's poll
- * failed.
+ * failed. The jobs running are counted over the clusters whose queue is current, none while no
+ * queue is.
  */
 export function hpcWords(message: HpcMessage | null): HpcWords {
     const clusters = clustersOf(message);
     if (message === null) {
-        return { short: t('statusbar.hpc_polling'), long: t('hpc.polling'), warning: false };
+        const short = t('statusbar.hpc_polling');
+        return { short, long: t('hpc.polling'), warning: false, running: 0 };
     }
     if (clusters.length === 0) {
-        return { short: t('hpc.unconfigured'), long: message.hint ?? '', warning: false };
+        const short = t('hpc.unconfigured');
+        return { short, long: message.hint ?? '', warning: false, running: 0 };
     }
     const warning = clusters.some(failed);
     const long = clusters.map(clusterLine).join('\n');
     if (clusters.some((one) => queueIsCurrent(one))) {
         const sum = summedCounts(clusters);
-        return { short: t('statusbar.hpc_live', sum.running, sum.pending), long, warning };
+        const short = t('statusbar.hpc_live', sum.running, sum.pending);
+        return { short, long, warning, running: sum.running };
     }
     const first = clusters.map(failureWords).find((one) => one !== null);
-    return { short: first?.word ?? t('statusbar.hpc_polling'), long, warning };
+    return { short: first?.word ?? t('statusbar.hpc_polling'), long, warning, running: 0 };
 }
 
 /**
@@ -557,7 +598,9 @@ export function statusWords(
     return {
         host: held.host,
         socket: socketWords(state),
+        socketClosed: state === 'closed',
         usage: usageWords(usage),
+        usageDown: usageState(usage) === 'down',
         usageTip: usageTip(usage),
         hpc: hpcWords(hpc),
         live: liveCount(sessions),

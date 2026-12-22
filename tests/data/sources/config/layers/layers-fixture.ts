@@ -1,4 +1,4 @@
-// Layer 1, data test fixture. The merges the tests of the config's layers read: oculus's own merged
+// Layer 1, data test fixture. The merges the tests of the config's layers read: Oculus's own merged
 // values, the merge under a hub's settings file and the merge under a workspace file's `settings:`,
 // each file given as text so nothing is read at its path, and the findings of the config's readers
 // over a merge. One copy, so each test file says only its rows.
@@ -18,10 +18,10 @@ export const HUB_SETTINGS = `${HUB}/${HUB_FILE}`;
 /** A workspace file's path; its text is given, so nothing is read at it. */
 export const WORKSPACE_FILE = `${HUB}/.oculus/workspaces/main.yml`;
 
-/** oculus's own merged values, with no hub and no workspace. */
+/** Oculus's own merged values, with no hub and no workspace. */
 export const OCULUS = loadConfig(engineDir()).config;
 
-/** The merge of oculus's files and a hub settings file holding `text`. */
+/** The merge of Oculus's files and a hub settings file holding `text`. */
 export function withHub(text: string): ReturnType<typeof loadConfig> {
     return loadConfig(engineDir(), {
         hub: HUB,
@@ -30,7 +30,7 @@ export function withHub(text: string): ReturnType<typeof loadConfig> {
 }
 
 /**
- * The merge of oculus's files and a workspace file whose `settings:` holds `settings`, with the
+ * The merge of Oculus's files and a workspace file whose `settings:` holds `settings`, with the
  * other options of the merge `options` gives (the source of a display language).
  */
 export function withSettings(
@@ -42,7 +42,7 @@ export function withSettings(
 }
 
 /**
- * The findings the config's readers give over a merge, under the hub `hub` or none, with oculus's
+ * The findings the config's readers give over a merge, under the hub `hub` or none, with Oculus's
  * files read from the folder `engine`.
  */
 export function readerFindings(

@@ -6,7 +6,7 @@
 // files (pty/latex/approval.ts).
 //
 // The folder is `<lsp folder>/texlab/bin` and holds a link to `latex`, to `kpsewhich` and to
-// `tectonic` for each of them oculus's own PATH finds. It is made again at each start: each link is
+// `tectonic` for each of them Oculus's own PATH finds. It is made again at each start: each link is
 // written beside its name and renamed over it, and every entry that is not wanted is removed, so
 // two starts at once leave a whole folder and a program that is gone since the last start leaves no
 // link behind.
@@ -16,7 +16,7 @@ import { mkdirSync, readdirSync, renameSync, rmSync, symlinkSync } from 'node:fs
 import { join } from 'node:path';
 import { programPath } from '../../../../core/program.ts';
 
-/** The programs of the TeX distribution texlab is given, each when oculus's PATH finds it. */
+/** The programs of the TeX distribution texlab is given, each when Oculus's PATH finds it. */
 const LINKED_PROGRAMS = ['latex', 'kpsewhich', 'tectonic'] as const;
 
 /** How many times a link is written again when another start removed its temporary name. */

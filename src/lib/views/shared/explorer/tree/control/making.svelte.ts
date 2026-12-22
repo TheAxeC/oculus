@@ -12,7 +12,7 @@
 // may keep, each with every field its template line sets, and which repository configuration files
 // are there, and opens the dialog on it; the server asks the offer again before it writes and
 // refuses a file that is there already, so what the page holds decides only what is drawn. A
-// folder whose marks a program outside oculus changed is listed again by the git watcher
+// folder whose marks a program outside Oculus changed is listed again by the git watcher
 // (server/root/watch/git.ts).
 //
 // The hub dialog asks the hub's key, starting at the folder's name, and a key the route refuses is

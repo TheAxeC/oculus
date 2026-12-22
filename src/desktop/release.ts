@@ -14,16 +14,25 @@
 // `packageLacks`) compares the packages it holds with the lock that lists them.
 //
 // The archive is release/oculus-<version>-<platform>-<arch>, a .zip made by ditto for macOS, after
-// the bundle is signed ad hoc, and a .tar.gz made by tar for Linux, holding the app's folder by its
-// name. A macOS app is made on a Mac only, since its icon is made with sips and iconutil; the Linux
-// ones are made on either.
+// the bundle packaged as Oculus.app is renamed to oculus.app, given the name Finder shows and
+// signed ad hoc (release-steps.ts, `appNames` and `bundleSteps`), and a .tar.gz made by tar for
+// Linux, holding the app's folder by its name. A macOS app is made on a Mac only, since its icon is
+// made with sips and iconutil; the Linux ones are made on either.
 //
 // Usage: node src/desktop/release.ts [--platform darwin|linux] [--arch arm64|x64]
 // The default of each is this machine's.
 
 import { packager } from '@electron/packager';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    cpSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    renameSync,
+    rmSync,
+    writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SHIPPED_SOURCES } from '../lib/data/places/shipped.ts';
@@ -31,14 +40,15 @@ import { APP_FOLDERS } from '../lib/server/root/process/build-folders.ts';
 import {
     NAME,
     appArch,
+    appNames,
     appPlatform,
     archiveStep,
+    bundleSteps,
     checkout,
     electronVersion,
     iconSteps,
     runSteps,
     scriptArgs,
-    signSteps,
     type AppArch,
     type AppPlatform
 } from './release-steps.ts';
@@ -78,7 +88,9 @@ async function main(argv: readonly string[]): Promise<void> {
     const platform = appPlatform(args.get('--platform') ?? process.platform);
     const arch = appArch(args.get('--arch') ?? process.arch);
     if (platform === 'darwin' && process.platform !== 'darwin') {
-        throw new Error('the macOS app is made on a Mac, which has sips, iconutil and codesign');
+        throw new Error(
+            'the macOS app is made on a Mac, which has sips, iconutil, plutil and codesign'
+        );
     }
     const { version } = JSON.parse(readFileSync(join(checkout, 'package.json'), 'utf8')) as {
         version: string;
@@ -99,10 +111,11 @@ async function main(argv: readonly string[]): Promise<void> {
         const icon = iconSteps(platform, join(checkout, 'assets', 'app-icon.png'), work);
         if (icon.folder !== null) mkdirSync(icon.folder);
         runSteps(icon.steps);
+        const names = appNames(platform);
         const built = await packager({
             dir: staging,
             out: join(work, 'out'),
-            name: NAME,
+            ...names,
             appBundleId: BUNDLE_ID,
             appVersion: version,
             icon: icon.icon,
@@ -118,13 +131,14 @@ async function main(argv: readonly string[]): Promise<void> {
         const made = built.at(0);
         if (made === undefined) throw new Error('the packager made no app');
         const folder = platform === 'darwin' ? join(made, `${NAME}.app`) : made;
+        if (platform === 'darwin') renameSync(join(made, `${names.name}.app`), folder);
         // The packager leaves every package-lock.json out of an app; the start check reads it.
         const shipped =
             platform === 'darwin'
                 ? join(folder, 'Contents', 'Resources', 'app')
                 : join(folder, 'resources', 'app');
         cpSync(lockFile, join(shipped, 'package-lock.json'));
-        runSteps(signSteps(platform, folder));
+        runSteps(bundleSteps(platform, folder));
         const releases = join(checkout, 'release');
         mkdirSync(releases, { recursive: true });
         const kind = platform === 'darwin' ? 'zip' : 'tar.gz';

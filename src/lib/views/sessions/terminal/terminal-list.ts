@@ -9,7 +9,7 @@
 // an armed Kill stays armed, and what else ends it, is list/kill-arm.svelte.ts's; the list's width
 // is list/list-width.svelte.ts's.
 //
-// The right-click menus are VS Code's terminal menus, with the items oculus runs: the grid's (Copy
+// The right-click menus are VS Code's terminal menus, with the items Oculus runs: the grid's (Copy
 // and Copy as HTML while it holds a selection, Paste, Select All, Clear, then Split Terminal,
 // Rename, Change Icon, Change Color and Kill Terminal as the list's controls do), a list row's
 // (Split Terminal and Kill Terminal, Rename, Change Icon, Change Color and Clear, Unsplit Terminal
@@ -23,7 +23,7 @@
 // grid's menu, which xterm would otherwise send to the shell (`holdMenuKeys`). Every label is
 // `t(...)` of a catalog key, except a terminal's own name in Join Terminals and Attach to Session,
 // which is passed through as the list hands it. The grid's menu and a row's leave out Kill, Rename,
-// Change Icon, Change Color and Clear for a by-hand terminal, whose tmux session oculus does not
+// Change Icon, Change Color and Clear for a by-hand terminal, whose tmux session Oculus does not
 // write to.
 
 import type { ISearchOptions } from '@xterm/addon-search';
@@ -177,7 +177,7 @@ export function transcriptZoom(chosen: number | null, scale: number): number {
 
 /**
  * The rows of one Terminal tab: the rows of the terminals the tab owns, in the tab's own order. A
- * terminal the tab owns that no row carries (one started and not listed yet, or one oculus did not
+ * terminal the tab owns that no row carries (one started and not listed yet, or one Oculus did not
  * start) is passed over.
  */
 export function tabRows<T extends { terminal: string }>(
@@ -396,7 +396,7 @@ function taskItems(task: TaskState, t: Words): MenuItem[] {
 }
 
 /**
- * Split Terminal, for a terminal whose folder oculus knows only, since a split starts the new
+ * Split Terminal, for a terminal whose folder Oculus knows only, since a split starts the new
  * terminal in that folder.
  */
 function splitItems(t: Words, splittable: boolean): MenuItem[] {
@@ -445,7 +445,7 @@ function styleItems(t: Words): MenuItem[] {
 
 /**
  * The grid's items: Copy and Copy as HTML while it holds a selection, Paste, Select All, Clear,
- * then Split (for a terminal whose folder oculus knows), Rename, Change Icon, Change Color and
+ * then Split (for a terminal whose folder Oculus knows), Rename, Change Icon, Change Color and
  * Kill, Kill with its armed label while the grid's terminal is armed. A by-hand terminal has no
  * Clear, no style items and no Kill.
  */
@@ -492,7 +492,7 @@ function inShownRow(tab: TerminalTabState, terminal: string): boolean {
 
 /**
  * A row's items: Rerun (once a task terminal's line ended) and Restart for a task terminal, Split
- * Terminal (for a terminal whose folder oculus knows) and Kill Terminal, Kill with its armed label
+ * Terminal (for a terminal whose folder Oculus knows) and Kill Terminal, Kill with its armed label
  * while the row's terminal is armed; Rename, Change Icon, Change Color and Clear; then Unsplit
  * Terminal on a terminal of the row the tab shows, and Join Terminals, a submenu of the terminals
  * other Terminal tabs own, each by the name it is handed. A by-hand terminal has no Kill, no style
@@ -669,16 +669,17 @@ export function profileOf(id: string): ComposerAgent | null {
     return TERMINAL_PROFILES.find((kind) => `${PROFILE}${kind}` === id) ?? null;
 }
 
-/** How many matches the search addon marks, its own default; the count says more as `1000+`. */
-export const FIND_LIMIT = 1000;
+/**
+ * How many matches the search addon marks and counts: every one, so the count is the whole count.
+ */
+export const FIND_EVERY = Number.POSITIVE_INFINITY;
 
 /** What the search addon reports after a search: the active match's index and the count. */
 export type FindResults = { resultIndex: number; resultCount: number };
 
 /**
  * The find bar's count, as VS Code's find widget words it: "No results", else the active match's
- * place and the count, "3 of 12". A place the addon does not know (-1, past its limit) is the
- * catalog's `?`, and a count at the limit reads as the limit and a plus, in the catalog's words.
+ * place and the count, "3 of 12". A place the addon does not know (-1) is the catalog's `?`.
  */
 export function findCount(results: FindResults | null, t: Words): string {
     if (results === null || results.resultCount <= 0) return t('sessions.find_none');
@@ -686,11 +687,7 @@ export function findCount(results: FindResults | null, t: Words): string {
         results.resultIndex >= 0
             ? String(results.resultIndex + 1)
             : t('sessions.find_place_unknown');
-    const count =
-        results.resultCount >= FIND_LIMIT
-            ? t('sessions.find_over_limit', FIND_LIMIT)
-            : results.resultCount;
-    return t('sessions.find_count', place, count);
+    return t('sessions.find_count', place, results.resultCount);
 }
 
 /** The find bar's three toggles. */

@@ -1,7 +1,7 @@
 // Layer 1, data tests. The display language: the workspace's `settings.locale` names a language an
-// approved, enabled app contributes by its `localizations` point, its words are laid over oculus's
+// approved, enabled app contributes by its `localizations` point, its words are laid over Oculus's
 // English catalog key by key, a key it lacks keeps the English word, and the workspace's own
-// `settings.text` is laid over both. A key oculus lacks, a `locale` no app gives and a word of
+// `settings.text` is laid over both. A key Oculus lacks, a `locale` no app gives and a word of
 // `text` naming no key are findings. The app is planted in a scratch folder and read as the apps
 // watcher reads it; its language is found by the server's reader of a localization's folder.
 // @module-tag slow: its slowest case takes 808 ms in a run of its own, and its cases time out under
@@ -24,7 +24,7 @@ import { approvedHeld, plant, PAGE } from '../../../../routes/apps/apps-fixture.
 import { it } from '../../../../fixtures/scratch.ts';
 import { OCULUS, WORKSPACE_FILE as FILE, withSettings } from './layers-fixture.ts';
 
-/** oculus's English catalog. */
+/** Oculus's English catalog. */
 const ENGLISH = textCatalog(OCULUS);
 
 /** The manifest of an app contributing Dutch with the translation `translation`. */
@@ -40,7 +40,7 @@ function manifest(translation = '{ id: oculus, path: i18n/nl }'): string {
     ].join('\n');
 }
 
-/** The words of the Dutch file: two keys of oculus's catalog and one it lacks. */
+/** The words of the Dutch file: two keys of Oculus's catalog and one it lacks. */
 const DUTCH = [
     'text:',
     '  ui:',
@@ -51,7 +51,7 @@ const DUTCH = [
     '    key: Niets',
     '  findings:',
     '    config:',
-    '      settings_text_unknown: "{0} is geen sleutel van de woordenlijst van oculus"',
+    '      settings_text_unknown: "{0} is geen sleutel van de woordenlijst van Oculus"',
     ''
 ].join('\n');
 
@@ -90,7 +90,7 @@ function polishApp(words: string): AppsHeld {
     );
 }
 
-/** The merge of oculus's files and a workspace `settings:` block, the languages of `held` known. */
+/** The merge of Oculus's files and a workspace `settings:` block, the languages of `held` known. */
 function withLanguages(settings: string, held: AppsHeld): ReturnType<typeof loadConfig> {
     return withSettings(settings, { language: languageSource(() => held) });
 }
@@ -101,14 +101,14 @@ function said(read: ReturnType<typeof loadConfig>): string[] {
 }
 
 describe('the display language', () => {
-    it('reads oculus in English with locale en and no finding', () => {
+    it('reads Oculus in English with locale en and no finding', () => {
         const read = loadConfig(engineDir());
         expect(read.config.locale).toBe('en');
         expect(said(read)).toEqual([]);
         expect(ENGLISH['views.settings']).toBe('Settings');
     });
 
-    it("draws the language's words for its keys, English for the rest, and words a key oculus lacks", () => {
+    it("draws the language's words for its keys, English for the rest, and words a key Oculus lacks", () => {
         const held = heldApp();
         expect(held.apps.map((one) => one.row.contributes.localizations.length)).toEqual([1]);
         const read = withLanguages('  locale: nl\n', held);
@@ -148,7 +148,7 @@ describe('the display language', () => {
         expect(textCatalog(off.config)).toEqual(ENGLISH);
     });
 
-    it('sets a word of the interface by its key, and words a key oculus lacks and a value that is no text', () => {
+    it('sets a word of the interface by its key, and words a key Oculus lacks and a value that is no text', () => {
         const read = withLanguages("  text: { 'views.settings': Hello }\n", heldApp());
         expect(said(read)).toEqual([]);
         expect(textCatalog(read.config)['views.settings']).toBe('Hello');
@@ -165,7 +165,7 @@ describe('the display language', () => {
     it("words a finding in the language where the finding's key is translated", () => {
         const read = withLanguages("  locale: nl\n  text: { 'no.such.key': x }\n", heldApp());
         expect(said(read)).toContain(
-            'settings.text.no.such.key | settings.text.no.such.key is geen sleutel van de woordenlijst van oculus'
+            'settings.text.no.such.key | settings.text.no.such.key is geen sleutel van de woordenlijst van Oculus'
         );
     });
 
@@ -197,7 +197,7 @@ describe('the display language', () => {
 
     it.each([
         [
-            'lays a plural form oculus lacks of a plural key over the catalogue, and 3 draws it',
+            'lays a plural form Oculus lacks of a plural key over the catalogue, and 3 draws it',
             '    cites:\n      few: "{0} cytowania"\n',
             []
         ],
@@ -219,7 +219,7 @@ describe('the display language', () => {
         }
     });
 
-    it('words a plural form of a key oculus holds as a plain text', () => {
+    it('words a plural form of a key Oculus holds as a plain text', () => {
         const read = withLanguages(
             '  locale: pl\n',
             polishApp('text:\n  views:\n    settings:\n      few: Ustawienia\n')
@@ -235,7 +235,7 @@ describe('the display language', () => {
         expect(textCatalog(read.config)['literature.cites.few']).toBe('{0} cites');
     });
 
-    it('reads no language from a translation that is not for oculus', () => {
+    it('reads no language from a translation that is not for Oculus', () => {
         const held = heldApp(manifest('{ id: other, path: i18n/nl }'));
         expect(held.apps.map((one) => one.row.contributes.localizations)).toEqual([[]]);
         const read = withLanguages('  locale: nl\n', held);

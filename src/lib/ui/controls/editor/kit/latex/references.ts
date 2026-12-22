@@ -72,9 +72,6 @@ const MATH_ENVIRONMENTS = [
     'displaymath'
 ];
 
-/** The most lines a label's block shows. */
-const BLOCK_LINES = 12;
-
 /**
  * The block of the text a label on the 1-based `line` sits in: the innermost environment that
  * opens before the line and closes after it, else the line alone. `math` is set when that
@@ -102,7 +99,7 @@ export function blockOf(text: string, line: number): { text: string; math: boole
         }
     }
     if (found === null) return { text: lines[at].trim(), math: false };
-    const kept = lines.slice(found.from, Math.min(found.to + 1, found.from + BLOCK_LINES));
+    const kept = lines.slice(found.from, found.to + 1);
     const bare = found.name.replace(/\*$/, '');
     return { text: kept.join('\n'), math: MATH_ENVIRONMENTS.includes(bare) };
 }
@@ -110,6 +107,6 @@ export function blockOf(text: string, line: number): { text: string; math: boole
 /** The bodies of the sub- and superscripts a text uses, each once, in the order first used. */
 export function scriptsOf(text: string): string[] {
     const seen = new Set<string>();
-    for (const match of text.matchAll(/[_^]\{([^{}\n]{1,40})\}/g)) seen.add(match[1]);
+    for (const match of text.matchAll(/[_^]\{([^{}\n]+)\}/g)) seen.add(match[1]);
     return [...seen];
 }

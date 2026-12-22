@@ -5,7 +5,7 @@
 // with what owns it and what closes it.
 
 import type { LocalConfig } from '../../../data/sources/config.ts';
-import type { HostInfo } from '../../../data/model/index.ts';
+import type { HostInfo, OlderAsk } from '../../../data/model/index.ts';
 import type { FolderGlobs } from '../../../data/sources/documents/folder-globs.ts';
 import type { AccountBook } from '../../accounts/connect/actions.ts';
 import type { CalendarWatcher } from '../../accounts/calendar/poll.ts';
@@ -156,7 +156,7 @@ export type ServerContext = {
      */
     fetchFailures: FetchFailures;
     /**
-     * The git credentials every git oculus starts and every terminal is handed: the credential
+     * The git credentials every git Oculus starts and every terminal is handed: the credential
      * helper's pairs for the hosts signed in to whose `sign_in` row in force names the address.
      */
     credentials: GitCredentials;
@@ -230,6 +230,11 @@ export type ServerContext = {
     recover: RecoverWatcher;
     /** Read the portfolio again, for a change no watched file says (a repository cloned). */
     rescan: () => void;
+    /**
+     * Read the sessions a page asks for besides what is read (root/watch/sessions.ts `older`);
+     * settles once their payload is published.
+     */
+    olderSessions: (ask: OlderAsk) => Promise<void>;
     /** The random wallpaper pick, kept for the life of the process. */
     wallpaper: WallpaperMemory;
     /**

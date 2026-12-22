@@ -6,7 +6,7 @@
 import { readFileSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
-import { sessions } from '../../../src/lib/server/sessions/index.ts';
+import { sessionBatches } from '../../../src/lib/server/sessions/index.ts';
 import { UsageTranscriptFold } from '../../../src/lib/server/machine/usage/transcripts.ts';
 import { it, plantScratch } from '../../fixtures/scratch.ts';
 
@@ -51,7 +51,7 @@ function account(): { dir: string; state: string } {
 describe('the transcripts a usage refresh leaves', () => {
     it('are in no list of sessions, and their tokens are in the usage spend', async () => {
         const { dir, state } = account();
-        const payload = sessions({
+        const { payload } = sessionBatches({
             stores: [join(dir, 'projects')],
             codexStores: [],
             registries: [],
@@ -89,7 +89,7 @@ describe('the transcripts a usage refresh leaves', () => {
             utimesSync(join(dir, 'projects/hub', `${name}.jsonl`), now - index, now - index);
         });
         const cachePath = join(state, 'cache.json');
-        const payload = sessions({
+        const { payload } = sessionBatches({
             stores: [join(dir, 'projects')],
             codexStores: [],
             registries: [],

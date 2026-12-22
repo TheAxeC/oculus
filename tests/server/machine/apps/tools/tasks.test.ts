@@ -281,4 +281,32 @@ describe('the tasks of an app over a private tmux server', { tags: ['slow'] }, (
         await s.close();
         expect(names).toEqual(['build', 'proc', 'custom', 'slow', 'npm: build']);
     }, 60000);
+
+    it('lists every task a provider gives, however many', async () => {
+        const many = `
+export function activate(oculus) {
+  oculus.tasks.registerTaskProvider('many.task', {
+    provideTasks: () => Array.from({ length: 600 }, (_, at) => new oculus.Task(
+      { type: 'many.task', target: 't' + at }, oculus.TaskScope.Workspace, 't' + at, 'many',
+      new oculus.ShellExecution('echo ' + at), []
+    )),
+    resolveTask: () => undefined
+  });
+}
+`;
+        const keys =
+            'activation: [onTab]\ncontributes:\n  taskDefinitions:\n    - type: many.task\n      required: [target]\n      properties:\n        target:\n          type: string\n';
+        const { env, terminals } = build({ poll: 20 });
+        const w = world(
+            { many: { host: many, keys } },
+            {},
+            { real: true, terminals: env, roots: { r: { 'a.txt': 'x\n' } } }
+        );
+        const repo = realpathSync(w.fixture.roots[0].dir);
+        mkdirSync(join(repo, '.oculus'), { recursive: true });
+        const given = await w.hosts.tools.tasks.commands(repo, { commands: [], findings: [] });
+        await w.hosts.close();
+        terminals.close();
+        expect([given.commands.length, given.commands.at(-1)?.name]).toEqual([600, 'many: t599']);
+    }, 60000);
 });

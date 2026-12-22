@@ -1,4 +1,4 @@
-// Layer 2, server. The requests the Markdown server makes of its client, answered in the oculus
+// Layer 2, server. The requests the Markdown server makes of its client, answered in the Oculus
 // process: it runs with no read access beyond its own packages, so it asks for the parse of a text,
 // the bytes of a file, the kind of a path, the entries of a folder, the Markdown files of the
 // workspace, and watchers for the paths its links lead to. Every path is judged first by places.ts:
@@ -11,11 +11,10 @@
 // file created or moved after that. `introduceMarkdown` words the request that makes it read such
 // a file through `markdown/fs/readFile`, after which the notice is taken.
 
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import MarkdownIt from 'markdown-it';
-import { TEXT_LIMIT } from '../../../../../data/file-ops.ts';
 import { FRONT_MATTER, headerLines } from '../../../../../data/prose/markdown/front-matter.ts';
 import type { Introduction } from '../asks.ts';
 import type { ServerAsk } from '../../servers.ts';
@@ -55,14 +54,11 @@ function paramsOf(params: unknown): Record<string, unknown> {
     return typeof params === 'object' && params !== null ? (params as Record<string, unknown>) : {};
 }
 
-/** The bytes of a served file, refused when it is over the text limit before they are read. */
+/** The bytes of a served file, read whole. */
 async function bytesOf(uri: unknown, ask: ServerAsk): Promise<Buffer> {
     const real = reachable(uri, ask);
     if (real === null) throw new Error('the file is not one the server may read');
-    if ((await stat(real)).size > TEXT_LIMIT) throw new Error('the file is too large to read');
-    const bytes = await readFile(real);
-    if (bytes.length > TEXT_LIMIT) throw new Error('the file is too large to read');
-    return bytes;
+    return readFile(real);
 }
 
 /**

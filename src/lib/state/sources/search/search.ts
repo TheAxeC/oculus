@@ -2,17 +2,18 @@
 // hit as.
 //
 // The answer arrives grouped by file, so nothing here regroups it; what it does is read the saved
-// instance state back safely, since a page restored from storage carries whatever was written
-// there, and cut each hit's line into the three pieces a row draws: what is before the match, the
-// match, and what follows. The view therefore emboldens without matching the pattern a second time,
-// which is the only way a regular-expression hit can be drawn at all.
+// instance state back safely, since a page restored from storage carries whatever was written there
+// (`SearchRecord`), and cut each hit's line into the three pieces a row draws: what is before the
+// match, the match, and what follows. The view therefore emboldens without matching the pattern a
+// second time, which is the only way a regular-expression hit can be drawn at all.
 //
 // A hit is one match, so a line holding two matches is two hits. It carries `at`, where the match
-// starts in its whole line, which is what a replace names it by; a hit without `at` reads as no
-// answer, so the tab runs again rather than drawing hits that cannot be replaced. `ran` is the
-// query the answer was found by: a replace is made over what was searched, and not over what the
-// boxes hold now. The replace row, the replace text, Preserve Case and the last texts each box ran
-// are the tab's own state beside the query. A hit the reader dismissed is kept as a place
+// starts in its whole line, which is what a replace names it by. `ran` is the query the answer was
+// found by: a replace is made over what was searched, and not over what the boxes hold now. The
+// answer itself is the page's and never in the saved state, which is written whole at every change
+// of a tab and would carry every hit each time; `ran` is saved, so a page opened again can run the
+// same query (`dueAgain`). The replace row, the replace text, Preserve Case and the last texts each
+// box ran are the tab's own state beside the query. A hit the reader dismissed is kept as a place
 // (`Dismissed`) beside the answer, so a replace that reads the written files' hits again leaves out
 // the ones the reader had taken out. A tab a press on a tag opened holds the tag (`tag`), and its
 // run keeps the hits the tag index holds and dismisses the others, so a replace's re-read leaves
@@ -20,15 +21,11 @@
 
 import { z } from 'zod';
 import type { Reread, ReplaceQuery } from '../../../data/file-ops.ts';
-import {
-    ALL_ROOTS,
-    clampMax,
-    emptyQuery,
-    type SearchQuery
-} from '../../../data/helpers/search/query.ts';
+import { ALL_ROOTS, emptyQuery, type SearchQuery } from '../../../data/helpers/search/query.ts';
 import type {
-    NamesAnswer,
+    NamesRoot,
     SearchAnswer,
+    SearchEnd,
     SearchFailure,
     SearchFile,
     SearchHit
@@ -45,27 +42,20 @@ import {
 // boundary table lets a view import `state/` and not `data/`, so the one place that names both is
 // here.
 export { ALL_ROOTS };
-export type { NamesAnswer, ReplaceQuery, SearchAnswer, SearchFile, SearchHit };
+export type { ReplaceQuery, SearchAnswer, SearchFile, SearchHit };
 
 /** A hit the reader took out of the results: its file, the place it had and the length it took. */
 export type Dismissed = { root: string; path: string; line: number; at: number; length: number };
 
-/** How many texts each box of a tab remembers. */
-const HISTORY_KEPT = 20;
-
 /** The toggles of a query. */
 export type SearchMode = 'word' | 'case' | 'regex';
 
-/** Everything one Search tab holds: its query, its toggles and the last answer it was given. */
-export type SearchState = SearchQuery & {
-    /** The last answer, and null for a tab that has not run one. */
-    answer: SearchAnswer | null;
+/** What is saved of one Search tab: its query, its toggles and what its boxes ran. */
+export type SearchRecord = SearchQuery & {
     /** What the last run failed with, or the empty string. */
     error: string;
-    /** The query the answer was found by, and null while the tab holds no answer. */
+    /** The query of the last run, or null for a tab that has run none or whose run was refused. */
     ran: ReplaceQuery | null;
-    /** The hits of the answer the reader dismissed, which a replace's re-read leaves out. */
-    dismissed: Dismissed[];
     /** Whether the replace row is shown. */
     replacing: boolean;
     /** The replace text as typed. */
@@ -80,14 +70,20 @@ export type SearchState = SearchQuery & {
     tag: string;
 };
 
+/** Everything one Search tab holds: what is saved of it, and the last answer it was given. */
+export type SearchState = SearchRecord & {
+    /** The last answer, and null while the page holds none. */
+    answer: SearchAnswer | null;
+    /** The hits of the answer the reader dismissed, which a replace's re-read leaves out. */
+    dismissed: Dismissed[];
+};
+
 /** The state a Search tab opens with. */
-function emptySearchState(max: number): SearchState {
+function emptySearchRecord(): SearchRecord {
     return {
-        ...emptyQuery(max),
-        answer: null,
+        ...emptyQuery(),
         error: '',
         ran: null,
-        dismissed: [],
         replacing: false,
         replace: '',
         preserve: false,
@@ -105,28 +101,19 @@ const hitFields = z.object({
     text: z.string()
 });
 
-/** One hit out of stored or fetched data: the fields of a hit, where it starts and its groups. */
+/** One hit out of fetched data: the fields of a hit, where it starts and its groups. */
 const hitShape = hitFields.extend({
     at: anyNumberShape,
     groups: mapOfShape(z.string()).optional().catch(undefined)
 }) satisfies z.ZodType<SearchHit>;
 
-/** One file's hits out of stored or fetched data: a root and a path, and the hits it can read. */
+/** One file's hits out of fetched data: a root and a path, and the hits it can read. */
 const fileShape = z.object({
     root: z.string(),
     path: z.string(),
     hits: rowsShape(hitShape).catch([]),
     rereadFailed: z.boolean().optional().catch(undefined)
 }) satisfies z.ZodType<SearchFile>;
-
-/** One dismissed hit out of stored data. */
-const dismissedShape = z.object({
-    root: z.string(),
-    path: z.string(),
-    line: anyNumberShape,
-    at: anyNumberShape,
-    length: anyNumberShape.catch(0)
-}) satisfies z.ZodType<Dismissed>;
 
 /** One hit of a written file read again: a hit, and the place it had before the write. */
 const rereadHitShape = hitShape.extend({
@@ -155,90 +142,85 @@ export function rereadsOf(value: unknown): Reread[] {
     return readAs(rereadsShape, value) ?? [];
 }
 
-/** Whether some hit of the files holds the other fields of a hit and no `at`. */
-function hasHitWithoutAt(value: unknown): boolean {
-    const files = readAs(z.object({ files: z.array(z.unknown()) }), value)?.files ?? [];
-    return files.some((file) => {
-        const hits = readAs(z.object({ hits: z.array(z.unknown()) }), file)?.hits ?? [];
-        return hits.some(
-            (hit) => hitFields.safeParse(hit).success && !hitShape.safeParse(hit).success
-        );
-    });
-}
-
-/** One failed root out of stored or fetched data. */
+/** One failed root out of fetched data. */
 const failureShape = z.object({
     root: z.string(),
-    why: z.enum(['timed-out', 'failed']).catch('failed'),
     reason: z.string().catch('')
 }) satisfies z.ZodType<SearchFailure>;
 
-/** One answer out of stored or fetched data; `total` is absent when it is not a number. */
-const answerShape = z.object({
-    files: rowsShape(fileShape),
-    total: anyNumberShape.optional().catch(undefined),
-    truncated: z.boolean().catch(false),
+/** One file of a streamed search, and null for a value that is not one. */
+export function streamedFile(value: unknown): SearchFile | null {
+    return readAs(fileShape, value);
+}
+
+/** The end of a streamed search: the count, the time and the roots ripgrep could not run. */
+const endShape = z.object({
+    total: anyNumberShape.catch(0),
     ms: anyNumberShape.catch(0),
     failed: rowsShape(failureShape).catch([])
 });
 
-/** One answer out of stored or fetched data, and null for anything that is not one. */
-export function answerOf(value: unknown): SearchAnswer | null {
-    const held = readAs(answerShape, value);
-    if (held === null || hasHitWithoutAt(value)) return null;
-    return {
-        files: held.files,
-        total: held.total ?? countHits(held.files),
-        truncated: held.truncated,
-        ms: held.ms,
-        failed: held.failed
+/** The end of a streamed search, and null for a value that is not one. */
+export function streamedEnd(value: unknown): SearchEnd | null {
+    return readAs(endShape, value);
+}
+
+/** The names of one root as a streamed list sends them. */
+const namesRootShape = z.object({ root: z.string(), paths: stringItemsShape });
+
+/** One part of a streamed list of names, and null for a value that is not one. */
+export function namesOf(value: unknown): NamesRoot | null {
+    return readAs(namesRootShape, value);
+}
+
+/** The roots a streamed list of names ended with as failed, and none for anything else. */
+export function failedRootsOf(value: unknown): string[] {
+    return readAs(z.object({ failed: stringItemsShape }), value)?.failed ?? [];
+}
+
+/**
+ * Read a streamed answer, one JSON value a line, handing each value to `onValue` as its line
+ * arrives, so a long answer is drawn while the rest is read. A line that does not parse is passed
+ * over. The promise settles when the answer has ended, or rejects when the read is aborted.
+ */
+export async function streamedLines(
+    response: Response,
+    onValue: (value: unknown) => void
+): Promise<void> {
+    const reader = response.body?.getReader();
+    if (reader === undefined) return;
+    const decoder = new TextDecoder();
+    // The parts of the line that has not ended, joined once when it does.
+    let rest: string[] = [];
+    const take = (line: string): void => {
+        if (line.trim() === '') return;
+        try {
+            onValue(JSON.parse(line) as unknown);
+        } catch {
+            return;
+        }
     };
+    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+        const lines = decoder.decode(part.value, { stream: true }).split('\n');
+        const last = lines.pop() ?? '';
+        for (const line of lines) {
+            take([...rest, line].join(''));
+            rest = [];
+        }
+        rest.push(last);
+    }
+    take([...rest, decoder.decode()].join(''));
 }
 
-/** The names of one root out of a fetched answer: a root key, its paths and why it is not whole. */
-const namesRootShape = z.object({
-    root: z.string(),
-    paths: stringItemsShape,
-    error: z.enum(['timed_out', 'failed']).optional().catch(undefined)
-});
-
-/** A names answer out of a fetched value. */
-const namesShape = z.object({
-    roots: rowsShape(namesRootShape),
-    cut: z.boolean().catch(false)
-});
-
-/** A names answer out of a fetched value, and null for anything that is not one. */
-export function namesOf(value: unknown): NamesAnswer | null {
-    const held = readAs(namesShape, value);
-    if (held === null) return null;
-    return {
-        roots: held.roots.map((one) =>
-            one.error === undefined
-                ? { root: one.root, paths: one.paths }
-                : { root: one.root, paths: one.paths, error: one.error }
-        ),
-        cut: held.cut
-    };
-}
-
-/** How many hits a file list carries. */
-function countHits(files: SearchFile[]): number {
-    return files.reduce((sum, file) => sum + file.hits.length, 0);
-}
-
-/** What a tab's saved state is read for; the answer is read by `answerOf` and `max` by the cap. */
+/** What a tab's saved state is read for. */
 const searchStateShape = z.object({
     q: z.string().catch(''),
     root: z.string().optional().catch(''),
     word: z.boolean().catch(false),
     case: z.boolean().catch(false),
     regex: z.boolean().catch(false),
-    max: anyNumberShape.optional().catch(undefined),
-    answer: z.unknown().optional(),
     error: z.string().catch(''),
     under: z.string().catch(''),
-    dismissed: rowsShape(dismissedShape).catch([]),
     ran: z
         .object({
             q: z.string(),
@@ -258,48 +240,44 @@ const searchStateShape = z.object({
 });
 
 /** One instance's saved state, read back safely from whatever the store holds. */
-export function parseSearchState(value: unknown, max: number): SearchState {
+export function parseSearchState(value: unknown): SearchRecord {
     const held = readAs(searchStateShape, value);
-    if (held === null) return emptySearchState(max);
+    if (held === null) return emptySearchRecord();
     return {
         q: held.q,
         root: held.root ?? ALL_ROOTS,
         word: held.word,
         case: held.case,
         regex: held.regex,
-        max: clampMax(held.max ?? max, max),
         under: held.under,
-        answer: held.ran === null ? null : answerOf(held.answer),
         error: held.error,
         ran: held.ran,
-        dismissed: held.ran === null ? [] : held.dismissed,
         replacing: held.replacing,
         replace: held.replace,
         preserve: held.preserve,
-        queries: held.queries.slice(0, HISTORY_KEPT),
-        replaces: held.replaces.slice(0, HISTORY_KEPT),
+        queries: held.queries,
+        replaces: held.replaces,
         tag: held.tag
     };
 }
 
 /**
- * The texts of a box after it ran `text`: the text first, any earlier copy of it taken out, and no
- * more than `HISTORY_KEPT` of them. An empty text is not remembered.
+ * The texts of a box after it ran `text`: the text first and any earlier copy of it taken out. An
+ * empty text is not remembered.
  */
 export function remembered(texts: string[], text: string): string[] {
     if (text === '') return texts;
-    return [text, ...texts.filter((one) => one !== text)].slice(0, HISTORY_KEPT);
+    return [text, ...texts.filter((one) => one !== text)];
 }
 
 /** The query half of a tab's state, which is what a run sends. */
-export function queryOf(state: SearchState): SearchQuery {
+export function queryOf(state: SearchRecord): SearchQuery {
     return {
         q: state.q,
         root: state.root,
         word: state.word,
         case: state.case,
         regex: state.regex,
-        max: state.max,
         under: state.under
     };
 }
@@ -313,6 +291,26 @@ export function ranOf(query: SearchQuery): ReplaceQuery {
         regex: query.regex,
         under: query.under
     };
+}
+
+/** Whether two runs were made with one query. */
+export function sameRun(one: ReplaceQuery | null, other: ReplaceQuery | null): boolean {
+    if (one === null || other === null) return one === other;
+    return (
+        one.q === other.q &&
+        one.word === other.word &&
+        one.case === other.case &&
+        one.regex === other.regex &&
+        one.under === other.under
+    );
+}
+
+/**
+ * Whether a tab ran the query it shows and the page holds no answer to it, as a page opened again
+ * does, so its search is due again.
+ */
+export function dueAgain(state: SearchState): boolean {
+    return state.answer === null && state.ran !== null && sameRun(state.ran, ranOf(queryOf(state)));
 }
 
 /** One hit's line cut into what precedes the match, the match, and what follows it. */

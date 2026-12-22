@@ -27,18 +27,18 @@ text:
             host_no_function: The API of the host has no function {0}
             host_no_handler: The host registered no request handler
             host_not_started: 'The host could not be started: {0}'
-            host_refused_import: 'The host loaded {0} (import of {1}), which is not one of the recorded files of the app, so oculus refused it'
-            host_stream_broken: 'The host wrote to the message stream ({0}), so oculus is stopping it'
-            host_stream_bad: 'oculus sent a message to the stream {0} that is not a message, so the stream is closed'
+            host_refused_import: 'The host loaded {0} (import of {1}), which is not one of the recorded files of the app, so Oculus refused it'
+            host_stream_broken: 'The host wrote to the message stream ({0}), so Oculus is stopping it'
+            host_stream_bad: 'Oculus sent a message to the stream {0} that is not a message, so the stream is closed'
             host_stream_error: 'The message stream of the host failed: {0}'
-            host_stream_full: 'oculus sent the stream {0} more than it could take, so the stream is closed'
-            host_stream_unknown: 'oculus sent a {0} to the stream {1}, which is not open'
+            host_stream_full: 'Oculus sent the stream {0} more than it could take, so the stream is closed'
+            host_stream_unknown: 'Oculus sent a {0} to the stream {1}, which is not open'
+            secrets_not_taken: The keyring of this machine did not take the value
             secrets_unavailable: The keyring of this machine is not available
             stream_bad: 'The host sent data to the stream {0} that is not what the stream carries, so the stream is closed'
-            stream_full: 'The host sent the stream {0} more than oculus could hold while the stream had no credit, so the stream is closed'
+            stream_full: 'The host sent the stream {0} more than Oculus could hold while the stream had no credit, so the stream is closed'
             stream_unknown: 'The host sent a {0} for the stream {1}, which is not open'
             terminal_ended: 'The terminal ended with code {0}'
-            terminals_full: 'The app already holds {0} terminals, the most it may, so this terminal was not opened'
         auth:
             body_not_json: The body is not JSON
             token_refused: The write token is missing or stale
@@ -53,7 +53,7 @@ text:
         chat:
             chat_focus_note: "FOCUS: answer specifically about project `{0}` ({1}). Your working directory is the project's own folder `{2}` (absolute); read its files for depth."
             chat_index_note: The portfolio index is the file {0}; read it first.
-            chat_instruction: "You are an assistant embedded in the private, local-only research hub of {2} (oculus). This chat runs in the hub whose folder is `{0}`. The portfolio index holds one section per hub of the workspace, each headed by the hub's key and its absolute folder; every folder in a section is relative to that hub's folder unless it is absolute. Your working directory is `{1}`; for a project chat this is the project's own folder, also named in the focus note. The portfolio index file named below is your authoritative INDEX (every project's id, status, venue, headline results, and folder paths); it is real, so do not doubt it or claim you have no source. Answer surface questions from it directly. For depth (methods, full results, dead-ends, manuscript text, code), read the project's own files with your read tools. Resolve its index folder against the folder of the hub whose section lists it before reading its {3}; use those absolute paths from any working directory. Cite what you read (project id + file). Be concise. The data is private (dead-ends, unpublished numbers) and can be discussed here. Do not read human-only files named NOTES.md or DIARY.md. If neither the index nor the files say, say so."
+            chat_instruction: "You are an assistant embedded in the private, local-only research hub of {2} (Oculus). This chat runs in the hub whose folder is `{0}`. The portfolio index holds one section per hub of the workspace, each headed by the hub's key and its absolute folder; every folder in a section is relative to that hub's folder unless it is absolute. Your working directory is `{1}`; for a project chat this is the project's own folder, also named in the focus note. The portfolio index file named below is your authoritative INDEX (every project's id, status, venue, headline results, and folder paths); it is real, so do not doubt it or claim you have no source. Answer surface questions from it directly. For depth (methods, full results, dead-ends, manuscript text, code), read the project's own files with your read tools. Resolve its index folder against the folder of the hub whose section lists it before reading its {3}; use those absolute paths from any working directory. Cite what you read (project id + file). Be concise. The data is private (dead-ends, unpublished numbers) and can be discussed here. Do not read human-only files named NOTES.md or DIARY.md. If neither the index nor the files say, say so."
             chat_name: Chat {0}
             chat_name_focus: '{0}'
             chat_user_fallback: its user
@@ -136,22 +136,20 @@ text:
             not_kept: The edit would change more than this one value, so the file is left as it is
         deck_edit:
             changed: 'The file {0} changed on disk while you were working. Read the deck again and make the change again.'
-            file_large: 'The file {0} is too large to outline'
             has_deck: 'The folder {0} already holds a present.yml'
             image_empty: 'The image {0} holds no bytes'
-            image_large: 'The image {0} is larger than {1} MB'
             image_name: 'The name {0} cannot be given to an image file'
             image_type: 'The file {0} is not a PNG, JPEG, GIF, WebP or SVG image'
             new_slide_heading: New slide
-            no_deck: There is no deck at that path that oculus can read
+            no_deck: There is no deck at that path that Oculus can read
             no_file: 'The file {0} is not there'
-            no_folder: 'The folder {0} is not in the folders oculus serves'
+            no_folder: 'The folder {0} is not in the folders Oculus serves'
             no_slide: 'The deck has no slide {0}'
             not_a_deck: That path is not a present.yml
             not_kept: The deck files would not keep the change, so they were left as they were
             not_markdown: 'The file {0} is not a Markdown file'
             not_own: 'The slide {0} is not in a file of this deck'
-            outside: That path is outside the folders oculus serves
+            outside: That path is outside the folders Oculus serves
             title_empty: A presentation needs a title
         deck_slides:
             changed: The group's slides list changed on disk while you were working. Read the deck again and make the change again.
@@ -168,13 +166,13 @@ text:
             not_kept: The deck file did not keep the new lists, so it was left as it was
             order_changed: The order of the deck changed on disk while you were working. Read the deck again and make the change again.
             order_not_a_permutation: The new order must hold the same entries as the order the file holds
-            outside: That deck is outside the folders oculus serves
+            outside: That deck is outside the folders Oculus serves
             repeated: A deck is listed twice in the group
             unknown_name: 'No deck named {0} belongs to the group'
         cpp:
             bad_body: 'The body must name the repository, the place of the configuration or null for a new one, and its changes or null to delete it'
             changed: 'cpp.yml no longer holds configuration {0} as it was read; read the list again'
-            exists: 'The name {0} is taken by another configuration or by a compile database oculus found'
+            exists: 'The name {0} is taken by another configuration or by a compile database Oculus found'
             fault: 'The configuration is not written: {0}'
             name: A configuration needs a name
             unreadable: 'cpp.yml is not a map with a configurations list: {0}'
@@ -184,7 +182,7 @@ text:
             field: 'The field {0} is not one the file can be found by: a primary key is a field its entries hold that is no list or map, and in a file with a schema one the schema describes'
             half: '{0} now flags the primary key, but {1}'
             keyed: 'The file of {0} has a primary key already, or a schema that does not read, so there is no key to choose'
-            no_entry: "the hub's .oculus/config.yml lists no collections entry for {0}, since the hub reads oculus's own list; the key of a file with no schema is written on the hub's own entry"
+            no_entry: "the hub's .oculus/config.yml lists no collections entry for {0}, since the hub reads Oculus's own list; the key of a file with no schema is written on the hub's own entry"
             no_file: 'The hub lists no readable file for the collection {0}'
             no_hub: 'No hub of the workspace is named {0}'
             unwritable: '{0} could not be written with the primary key changed'
@@ -228,7 +226,6 @@ text:
             signal: rite_dap ended with signal {0}
             start_failed: "rite_dap could not be started: {0}. Set rite_dap_bin in the .oculus/local.yml of the primary hub to the adapter's path."
             stopped: The debug session was stopped
-            too_many_lines: lines must hold at most 10,000 numbers
             unserved: '{0} is under no root the file browser serves, so it cannot be debugged'
         config_value:
             local: a hub's .oculus/local.yml is the machine's own file and is not written from here
@@ -282,7 +279,6 @@ text:
             commit_needs_message: A commit needs a message
             deposit_change: "{0} was changed in the deposit's own folder, so Stage leaves it as it is; undo that change there first"
             diff_not_listed: 'The deposit has no change to {0} to show'
-            diff_too_large: '{0} is too large to show'
             diff_unknown_side: 'The comparison {0} is not one the deposit offers'
             fetched: Fetched {0}
             folder_not_mirror: "The deposit's folder on this machine holds files but is no git repository, so no deposit is made there; empty that folder first"
@@ -475,7 +471,7 @@ text:
             listed_commit_in_progress: A commit of the listed files waits until the merge, cherry pick or rebase in progress is finished
             listed_conflicted: The path {0} is in conflict, so nothing was committed
             listed_with_folder: A commit names a folder or a list of paths, not both
-            main_worktree_unknown: The main worktree is not a workspace oculus knows
+            main_worktree_unknown: The main worktree is not a workspace Oculus knows
             merge_no_branch: This repository has no branch checked out, so there is nothing to merge into
             merge_not_text: The merge result is not text
             mirror_commit: "This is a project's deposit: commit and push it with the Deposits view's Commit and Push, after which its checks run again"
@@ -518,7 +514,7 @@ text:
             nothing_changed: Nothing is staged, changed or untracked, so there is nothing to describe
             nothing_to_stash: There is nothing here for that stash to take
             nothing_untracked: Nothing is untracked, so there is nothing to stage
-            outside_worktrees: That path is not a worktree oculus made under this repository
+            outside_worktrees: That path is not a worktree Oculus made under this repository
             patch_names_no_path: The patch names no path
             path_leaves_worktree: The path {0} leaves the worktree
             path_not_found: The path {0} could not be found
@@ -545,13 +541,9 @@ text:
             timed_out:
                 one: '{0} did not finish within {1} second, so it was stopped'
                 other: '{0} did not finish within {1} seconds, so it was stopped'
-            too_much_output: '{0} wrote more than {1} MB of output, so it was stopped'
             trash_failed: The path {0} could not be moved to the Trash
-            unknown_directory: That directory is not a workspace oculus knows
-            untracked_large: 'A new text file of {0} bytes, too large for its content to be read here'
+            unknown_directory: That directory is not a workspace Oculus knows
             untracked_not_file: 'A new path that is not a file (a folder or a repository of its own), so its content is not read'
-            untracked_left_out: '{0} more new paths are left out, since the diff holds as much as it may'
-            untracked_past_limit: 'A new path whose content is not read, since the diff holds as much as it may'
             worktree_dirty: That worktree holds uncommitted changes or untracked files, so it is not taken away
             worktree_name: The name {0} is not one a worktree folder can carry
         latex:
@@ -599,10 +591,10 @@ text:
             exists: '{0} already exists'
             in_record: '{0} lies inside the folder of {1}, so a record there is never read'
             hub_folder: "{0} is a hub's folder"
-            dot_folder: '{0} lies under a folder whose name starts with a dot, where oculus never looks'
-            packages: '{0} lies under node_modules, where oculus never looks'
-            link: '{0} passes a link, which oculus never follows'
-            own_folder: "{0} lies in oculus's own folder {1}"
+            dot_folder: '{0} lies under a folder whose name starts with a dot, where Oculus never looks'
+            packages: '{0} lies under node_modules, where Oculus never looks'
+            link: '{0} passes a link, which Oculus never follows'
+            own_folder: "{0} lies in Oculus's own folder {1}"
             outside: "{0} lies outside the workspace's folders"
             owned: '{0} is the folder of {1} already'
             holds_record: '{0} holds the folder of {1}, which would then never be read'
@@ -613,26 +605,26 @@ text:
             unfit: '{0} holds {1}, which the {2} file has no place for'
             key_taken: 'the {0} file holds a row with the key {1} already'
             id_unusable: '{0} holds a slash or a colon, which the id of an entry in a folder of its own never holds'
-            no_template: 'the {0} file is not there, and oculus has no template to make it from'
+            no_template: 'the {0} file is not there, and Oculus has no template to make it from'
         memories:
             no_wall: No hub of the workspace holds a photo wall, so the picture was not added
         start:
-            already_running: oculus is already running; its window is brought to the front
+            already_running: Oculus is already running; its window is brought to the front
             fix_brew: Run brew install {0}.
             fix_claude: Install the Claude CLI from https://code.claude.com/docs/en/setup, or set claude_bin in the .oculus/local.yml of the primary hub to its path.
             fix_install: Install {0} with your package manager.
             fix_xcode: Run xcode-select --install.
-            handler_failed: 'oculus: the server handler {0} could not be loaded: {1}'
-            handler_not_built: 'oculus: the server handler {0} does not exist; run npm run build in {1} to make it'
+            handler_failed: 'Oculus: the server handler {0} could not be loaded: {1}'
+            handler_not_built: 'Oculus: the server handler {0} does not exist; run npm run build in {1} to make it'
             lack_program: '{0} was not found, so {1} do not work. {2}'
             lack_stub: git is the macOS stub at /usr/bin/git and the Command Line Tools are not installed, so {0} do not work. {1}
-            listening: 'oculus on http://{0}:{1} over the workspace {2}'
+            listening: 'Oculus on http://{0}:{1} over the workspace {2}'
             needs_claude: the chat terminals, the worktree agents, the usage refresh, the update tasks, the prompts of schedules and the suggested commit messages
             needs_git: Source Control and History
             needs_opener: opening a file in its program, showing a folder and opening a link
             needs_tmux: the terminals and their sessions
             needs_zenity: the folder panel of Add Folder to Workspace and Open Folder
-            port_in_use: 'oculus: port {0} is in use'
+            port_in_use: 'Oculus: port {0} is in use'
             workspace_unsaved: an unsaved workspace
         state:
             bad_write: The page state write names no kind this route takes, or a field of the wrong type

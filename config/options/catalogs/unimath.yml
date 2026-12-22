@@ -1,7 +1,7 @@
 # ===========================================================================
 # options/catalogs/unimath.yml
 # The Unicode math symbols of catalogs/unimath.yml described once. loadConfig() reads it into the merged map under `options`, named catalogs/unimath.yml, the entry carrying as its `default` the value catalogs/unimath.yml holds. The shape of an entry is the one the head of options/appearance.yml gives.
-# The workspace sets this catalog in its file's settings:, under the key the catalog holds in the merged config, and lays its value over oculus's by shape (src/lib/data/sources/config/merge/in-place.ts): a row naming oculus's command replaces it in oculus's place, a row with a new command comes after oculus's rows, and `{ command: <command>, removed: true }` takes one out. A finding about a value the workspace set names the workspace file and settings.latex_unimath.
+# The workspace sets this catalog in its file's settings:, under the key the catalog holds in the merged config, and lays its value over Oculus's by shape (src/lib/data/sources/config/merge/in-place.ts): a row naming Oculus's command replaces it in Oculus's place, a row with a new command comes after Oculus's rows, and `{ command: <command>, removed: true }` takes one out. A finding about a value the workspace set names the workspace file and settings.latex_unimath.
 # ===========================================================================
 
 options:

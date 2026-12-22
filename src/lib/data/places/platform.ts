@@ -1,4 +1,4 @@
-// Layer 1, data. The programs that differ between the platforms oculus runs on: the opener that
+// Layer 1, data. The programs that differ between the platforms Oculus runs on: the opener that
 // hands a file, a folder or an address to the desktop (macOS `open`, `xdg-open` on Linux,
 // `wslview` on Linux under WSL2, where /proc/version names Microsoft's kernel), the shell a plain
 // terminal starts when the environment names none, and the words of the reveal, which name Finder

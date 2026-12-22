@@ -85,7 +85,7 @@ export type AddHolder = Pick<Collection, 'id' | 'root' | 'primary_key' | 'regist
 /**
  * The projects collection of each hub of `hubs`, as an Add writes to it: named by the key the hub
  * lists it under (`projectsKeyOf`), with the registry word of its entry and the schema of its
- * projects in that hub (`schemaOf`, oculus's projects schema with the fields the hub adds), keyed
+ * projects in that hub (`schemaOf`, Oculus's projects schema with the fields the hub adds), keyed
  * by that schema's primary key.
  */
 export function projectHolders(

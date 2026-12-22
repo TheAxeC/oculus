@@ -3,21 +3,19 @@
 //
 // The folder chosen must hold an `app.yml` and have a name that matches the app name pattern and
 // that no entry of the machine's apps folder holds (an app, a refused folder or any file). It must
-// lie neither inside the apps folder nor hold it, and it must fit `apps.max_files` and
-// `apps.max_mb`; every check is made before a byte is copied, and a link is never followed. The
-// copy leaves out links and dot-led names, as the approval hash does, goes into a temporary folder
-// beside the apps folder, and is renamed into place, so no partial app folder is ever read. The
-// copied app appears unapproved and asks as any app does.
+// lie neither inside the apps folder nor hold it, and may hold any number of files; every check is
+// made before a byte is copied, and a link is never followed. The copy leaves out links and dot-led
+// names, as the approval hash does, goes into a temporary folder beside the apps folder, and is
+// renamed into place, so no partial app folder is ever read. The copied app appears unapproved and
+// asks as any app does.
 
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { APP_NAME } from '../../../../data/helpers/files/apps/apps.ts';
 import { below, realPath } from '../../../core/paths.ts';
-import { walkApp, type WalkLimits } from '../read/record.ts';
 
 /** The words an addition is refused with. */
-type AddRefusal =
-    'not_folder' | 'no_manifest' | 'name' | 'exists' | 'inside' | 'holds' | 'too_large' | 'copy';
+type AddRefusal = 'not_folder' | 'no_manifest' | 'name' | 'exists' | 'inside' | 'holds' | 'copy';
 
 /** What an addition came to: the name of the new app, or the word it was refused with. */
 type AddOutcome = { ok: true; name: string } | { ok: false; error: AddRefusal };
@@ -57,7 +55,7 @@ function resolvedFolder(path: string): string {
 }
 
 /** Copy the folder chosen into the apps folder as a new app. */
-export function addApp(chosen: string, appsFolder: string, limits: WalkLimits): AddOutcome {
+export function addApp(chosen: string, appsFolder: string): AddOutcome {
     const source = realPath(chosen, true);
     if (source === null || !lstatSync(source).isDirectory())
         return { ok: false, error: 'not_folder' };
@@ -70,7 +68,6 @@ export function addApp(chosen: string, appsFolder: string, limits: WalkLimits): 
     if (source === target || below(source, target)) return { ok: false, error: 'inside' };
     if (below(target, source)) return { ok: false, error: 'holds' };
     if (present(join(target, name))) return { ok: false, error: 'exists' };
-    if (walkApp(source, limits).tooLarge) return { ok: false, error: 'too_large' };
     const parent = dirname(target);
     mkdirSync(target, { recursive: true });
     const staging = mkdtempSync(join(parent, '.app-adding-'));

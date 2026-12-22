@@ -1,6 +1,6 @@
 # Templates
 
-Every YAML file oculus reads, and the Markdown file of each update task, as a file you can copy. Copy a block into the file named above it, then uncomment the keys you want to set. A commented key shows its default; leaving it commented keeps that default.
+Every YAML file Oculus reads, and the Markdown file of each update task, as a file you can copy. Copy a block into the file named above it, then uncomment the keys you want to set. A commented key shows its default; leaving it commented keeps that default.
 
 ## Contents
 
@@ -13,7 +13,7 @@ Every YAML file oculus reads, and the Markdown file of each update task, as a fi
 | File | Place | Who writes it |
 |---|---|---|
 | `project.yml` of a hub | `<hub>/.oculus/project.yml` or `<hub>/project.yml` | Make Folder a Hub..., or you; `collection: hubs` makes the folder a hub, at any depth, and its `id:` is the hub's key |
-| `config.yml` | `<hub>/.oculus/config.yml` | Make Folder a Hub..., or you; the hub's settings, and a hub with none runs on oculus's defaults |
+| `config.yml` | `<hub>/.oculus/config.yml` | Make Folder a Hub..., or you; the hub's settings, and a hub with none runs on Oculus's defaults |
 | `local.yml` | `<hub>/.oculus/local.yml` | Make Folder a Hub..., or you; this machine only, keep it out of git |
 | `.gitignore` | `<hub>/.oculus/.gitignore` | Make Folder a Hub..., with `local.yml`, or you |
 | `bookmarks.yml` | `<hub>/.oculus/bookmarks.yml` | the Files view's star, or you |
@@ -27,10 +27,10 @@ Every YAML file oculus reads, and the Markdown file of each update task, as a fi
 | `launch.yml` | `<repository>/.oculus/launch.yml` | Add Repository Configuration..., Add, Edit and Delete Configuration, or you |
 | `cpp.yml` | `<repository>/.oculus/cpp.yml` | Add Repository Configuration..., the compile database item's Add, Edit and Delete Configuration, or you |
 | `app.yml` | `<apps folder>/<name>/app.yml` | you |
-| the hub's data files | the paths `collections:` names | oculus's views, or you |
+| the hub's data files | the paths `collections:` names | Oculus's views, or you |
 | `present.yml` | a deck folder | the Present view's Overview, or you |
 
-These have no template, since they hold pictures or oculus writes them:
+These have no template, since they hold pictures or Oculus writes them:
 
 - `<hub>/.oculus/memories/` and `<hub>/.oculus/wallpaper/`: picture folders.
 - `order.json` at the top of the notes folder (`<hub>/.oculus/notes/`, or the folder `notes_dir` names): the order the Notes list shows the notes in.
@@ -38,15 +38,15 @@ These have no template, since they hold pictures or oculus writes them:
 
 ## config.yml
 
-The hub's own settings. A key of oculus's `config/catalogs/vocab.yml` set here is laid over oculus's value by its shape: a map word by word, `categories` row by row by `key`, and a list whose order is its meaning whole. Any other key set here replaces oculus's value for this hub. A key not shown here is a finding. The fields the hub adds to the form of its projects are the `schema:` rows of its projects file (`.oculus/data/projects/projects.yml`).
+The hub's own settings. A key of Oculus's `config/catalogs/vocab.yml` set here is laid over Oculus's value by its shape: a map word by word, `categories` row by row by `key`, and a list whose order is its meaning whole. Any other key set here replaces Oculus's value for this hub. A key not shown here is a finding. The fields the hub adds to the form of its projects are the `schema:` rows of its projects file (`.oculus/data/projects/projects.yml`).
 
-oculus finds the hub's records by walking every folder of the workspace: a folder holding `project.yml`, or `.oculus/project.yml`, is a record's folder, at any depth; the walk skips dot folders, `node_modules` and links, and never enters them. A record's folder is never walked further, so a record inside another record's folder is never read.
+Oculus finds the hub's records by walking every folder of the workspace: a folder holding `project.yml`, or `.oculus/project.yml`, is a record's folder, at any depth; the walk skips dot folders, `node_modules` and links, and never enters them. A record's folder is never walked further, so a record inside another record's folder is never read.
 
 ```yaml
 # Every key below that names a folder or a file names it as a place: a workspace folder by its name
 # (`root`) and a path inside it (`path`), `{ root: <folder>, path: <path> }`, the path empty for
 # the folder's top. A place written as a text, a `root` naming no folder of the workspace and a path
-# that leaves its folder are each a finding, and oculus's default is used. oculus's defaults name
+# that leaves its folder are each a finding, and Oculus's default is used. Oculus's defaults name
 # a path inside the hub's own folder, shown below as `<folder>` and the hub's path in it.
 
 # Where a new entry of each collection goes, keyed by the collection's key: `place`, the folder its
@@ -184,10 +184,10 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 #   example: { root: research-hub, path: secrets }
 
 # The hub's notes folder: its .md files are the notes of the Notes section, with `order.json` and
-# `attachments/` at its top. oculus ships `.oculus/notes` in the hub's own folder.
+# `attachments/` at its top. Oculus ships `.oculus/notes` in the hub's own folder.
 # notes_dir: { root: <folder>, path: <hub path>/.oculus/notes }
 
-# Where oculus keeps the bookmarks, the schedules and the apps, each a place in a folder of the
+# Where Oculus keeps the bookmarks, the schedules and the apps, each a place in a folder of the
 # workspace. Read from the primary hub.
 # bookmarks: { root: <folder>, path: <hub path>/.oculus/bookmarks.yml }
 # schedules: { root: <folder>, path: <hub path>/.oculus/schedules.yml }
@@ -214,12 +214,12 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 # copy. Both are read from the project's own hub, and both are off by default. `log_dirs` is where
 # the log of a finished job Slurm no longer holds is looked for, in order, under the job's working
 # folder, each a folder pattern holding a file with the job id in its name, and `.` the working
-# folder with Slurm's own `slurm-<id>.out`. Read from the primary hub alone; oculus ships `[.]`.
+# folder with Slurm's own `slurm-<id>.out`. Read from the primary hub alone; Oculus ships `[.]`.
 # `scratch_roots` is each cluster's per-job scratch folder by its key: the absolute folder that
 # holds one folder per job named by `$SLURM_JOB_ID`. Submit warns about a job script that never
 # names `<folder>/$SLURM_JOB_ID`, and Recover's Verify and Unpack work there; a cluster with none
 # gets no such warning, and Recover refuses its Verify and Unpack. Read from the primary hub alone;
-# oculus ships none.
+# Oculus ships none.
 # slurm:
 #   resource: []
 #   cluster_folder: ''
@@ -236,7 +236,7 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 
 # The key Account setup makes for a cluster: the type ssh-keygen makes (ed25519, ecdsa or rsa) and
 # the path of the key file, `{type}` standing for the type and `{resource}` for the cluster's key.
-# oculus ships `ed25519` and `~/.ssh/id_{type}_{resource}`. Read from the primary hub alone.
+# Oculus ships `ed25519` and `~/.ssh/id_{type}_{resource}`. Read from the primary hub alone.
 # clusters:
 #   key_type: ed25519
 #   key_file: ~/.ssh/id_{type}_{resource}
@@ -244,8 +244,8 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 # The rows that tell a failed ssh or git connection apart, read in order: the first row whose
 # `match` a line of the error output holds names the failure with its `kind` and its `fix`. A row's
 # `for` names the connections whose output it reads, `cluster` for a cluster's poll and `git` for a
-# fetch; a row without it reads both. oculus ships six rows; a hub's rows are laid over them by
-# `kind`, a new row read before oculus's, `{ kind: x, removed: true }` taking one out. Read from the
+# fetch; a row without it reads both. Oculus ships six rows; a hub's rows are laid over them by
+# `kind`, a new row read before Oculus's, `{ kind: x, removed: true }` taking one out. Read from the
 # primary hub alone.
 # connections:
 #   failures: []
@@ -258,7 +258,7 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 # The providers a reader signs in with, one row each: `google` and `microsoft` for the mail and the
 # calendars, and a git host, any row with a `credential_address`, for git. Every address is an
 # https address; `{tenant}` stands for a Microsoft account's directory and `{id}` for a message's
-# id. oculus ships the `google`, `microsoft` and `github` rows; a hub's rows are laid over them by
+# id. Oculus ships the `google`, `microsoft` and `github` rows; a hub's rows are laid over them by
 # `key`, `{ key: x, removed: true }` taking one out, and Connect, the refresh and Account setup say
 # which row or field is missing. Read from the primary hub alone.
 # sign_in: []
@@ -291,16 +291,16 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 #       credential_address: https://github.com
 
 # The folder of Node.js's releases Recover's cluster side downloads the build for the cluster from.
-# oculus ships `https://nodejs.org/dist/`. Read from the primary hub alone. `sources` are the
+# Oculus ships `https://nodejs.org/dist/`. Read from the primary hub alone. `sources` are the
 # Recover sources of this hub's datasets: one reader row per source kind, the `kind` of a dataset's
 # source being the row's `key` and the source's other fields filling the row's holes. A row may
-# also hold `access`, `archive`, `pick`, `clash`, `expect` and `pace.field`. oculus ships eleven
+# also hold `access`, `archive`, `pick`, `clash`, `expect` and `pace.field`. Oculus ships eleven
 # rows, laid over by the hub's by `key`; a source of a kind no row names is not fetched, and the
 # Data view says so. `data_dir` is the folder under the home folder, written relative to it, that
 # holds the datasets on this Mac and on every cluster alike: Recover acts only on a dataset whose
 # `path:` is under `~/<data_dir>/`, and with it empty on none. `partitions` is the Slurm partition
 # of Recover's Verify and Unpack jobs by the cluster's key; a cluster with none gets its default
-# partition. Both are read from the primary hub alone, and oculus ships neither.
+# partition. Both are read from the primary hub alone, and Oculus ships neither.
 # recover:
 #   node_download: https://nodejs.org/dist/
 #   data_dir: ''
@@ -315,7 +315,7 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 # search lists them. A row is a reader row: `key`, `name`, `format` (json, xml, html, text or
 # none), `address` with `{name}` holes, `query` (each term of the search form to the parameter it
 # is sent as), `paging`, `pace`, `wait`, `auth` (the `downloads` row of local.yml it reads, with
-# `required: true` for a source that is off without it), `records` and `fields`. oculus ships
+# `required: true` for a source that is off without it), `records` and `fields`. Oculus ships
 # eight rows, laid over by the hub's by `key`, `{ key: x, removed: true }` taking one out. `prefer`
 # names, by source key, whose value a merged paper takes for its fields, its abstract and its PDF.
 # literature:
@@ -365,7 +365,7 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 
 # The addresses of the page links, read from the primary hub: a row is a `key` and an `address`
 # holding `{id}`, and other holes filled from the hit's fields. A link whose row is missing is not
-# drawn. oculus ships seven rows, laid over by the hub's by `key`, `{ key: x, removed: true }`
+# drawn. Oculus ships seven rows, laid over by the hub's by `key`, `{ key: x, removed: true }`
 # taking one out.
 # links: []
 #   example:
@@ -377,7 +377,7 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 # call, `timeout_s` the seconds one upload is given (every other call keeps the reader's limit),
 # and `auth` the entry the token is read by, from the `downloads` row it names in the primary
 # hub's local.yml, sent in its header after its prefix to `address` alone. Each field laid here
-# replaces oculus's own, so a hub that sets only `address` (Zenodo's sandbox) keeps oculus's
+# replaces Oculus's own, so a hub that sets only `address` (Zenodo's sandbox) keeps Oculus's
 # `timeout_s` and `auth`. `default_ignore` is the patterns the deposit's generated .gitignore
 # adds when a project's code folder holds no .depositignore; none by default. `shown_statuses` is
 # the words of `deposit_statuses` the Deposits view's Show ticks when a tab opens, read from the
@@ -511,7 +511,7 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 # `open_end` for a period with no end and `award_time` after the day of a timestamp. A period
 # needing a word the setting lacks prints without it and is a finding of the audit; an empty
 # `award_time` prints the day alone and is none. `files` gives the website's four files, each a path
-# relative to its folder, `site` its own file; oculus names none, so a hub with a website sets all
+# relative to its folder, `site` its own file; Oculus names none, so a hub with a website sets all
 # four. A path that is empty, is absolute, leaves the folder or names the file of another key
 # stops Write the website and is one finding of the audit. The headings of the sections are the
 # website's own, in `sections:` of its own file.
@@ -622,14 +622,14 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 # The values of the settings apps declare, by the setting's whole key. The Settings view writes it.
 # app_settings: {}
 
-# The counts the view tabs draw and the rail sums, by view id, in the form of `counts` in oculus's
-# config/defaults/layout.yml. Set here, it replaces oculus's whole map for this hub.
+# The counts the view tabs draw and the rail sums, by view id, in the form of `counts` in Oculus's
+# config/defaults/layout.yml. Set here, it replaces Oculus's whole map for this hub.
 # counts: {}
 
-# This hub's words, each in the form of the key of the same name in oculus's
-# config/catalogs/vocab.yml, and this hub's records are drawn in them. A map is laid over oculus's
-# word by word: a word named here replaces oculus's in oculus's place, a new word comes after
-# oculus's, and `<word>: null` takes oculus's word out. Only the words that differ are written.
+# This hub's words, each in the form of the key of the same name in Oculus's
+# config/catalogs/vocab.yml, and this hub's records are drawn in them. A map is laid over Oculus's
+# word by word: a word named here replaces Oculus's in Oculus's place, a new word comes after
+# Oculus's, and `<word>: null` takes Oculus's word out. Only the words that differ are written.
 # A word taken out, or left out of a list replaced whole here such as `roles`, also leaves every
 # list that names it (a category's stages, a Focus lane's stages and chips and the words of its
 # move_writes, a funding stage's statuses, a count's match, a board's tier and role, whose one word
@@ -698,10 +698,10 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 #   facet_tones: { form: teal }
 
 # The kinds of project a manifest's `tier` names, each with its label. A tier named here replaces
-# oculus's row of that key whole, so a row of oculus's the hub names is written with every field it
+# Oculus's row of that key whole, so a row of Oculus's the hub names is written with every field it
 # keeps. `default: true` marks the tier a new project takes on a board naming no tier, or naming
 # several with this one among them; one tier carries it at most, so a hub that moves it writes
-# oculus's `research` row without it.
+# Oculus's `research` row without it.
 # tiers: {}
 #   example:
 #   tiers:
@@ -709,7 +709,7 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 #     research: { label: Research, unmarked: true }
 
 # The words a manifest's `code_availability.status` takes, each with its label and its flags. A
-# word named here replaces oculus's row of that word whole. `push: public` and `push: private` name
+# word named here replaces Oculus's row of that word whole. `push: public` and `push: private` name
 # the word Push writes for a repository of that visibility, one word each; `shipped: true` marks a
 # deposit made, which the deposit check and the reproduction check read; `unmarked: true` leaves
 # the word off a project card's tags.
@@ -720,7 +720,7 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 #     legacy: null
 
 # The words a manifest's `reproduced.status` takes, each with its label and its flags. A word named
-# here replaces oculus's row of that word whole. `dated: true` marks a run with a date, which the
+# here replaces Oculus's row of that word whole. `dated: true` marks a run with a date, which the
 # card's details and a deck draw and the audit asks for, and whose `reproduced.commit` the
 # reproduction check compares with the deposit; `unmarked: true` leaves the word off a project
 # card's tags.
@@ -752,9 +752,9 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 # The categories this hub's projects are filed under, each a row with its `key` and its `color`; a
 # row naming no colour is a finding and is drawn with none. A row's `sort` orders its section's
 # cards after the pinned ones, a list of `stage`, `year` (newest first, no year last) and `title`,
-# and a row with none goes by stage, then title. A row named here replaces oculus's row of that key
-# whole, its `sort` included, in oculus's place, a new row comes after oculus's, and
-# `{ key: <key>, removed: true }` takes oculus's row out.
+# and a row with none goes by stage, then title. A row named here replaces Oculus's row of that key
+# whole, its `sort` included, in Oculus's place, a new row comes after Oculus's, and
+# `{ key: <key>, removed: true }` takes Oculus's row out.
 # categories: []
 #   example:
 #   categories:
@@ -762,12 +762,12 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 #     - { key: released, removed: true }
 
 # The colour this hub's project boards draw their rail count in, written #rrggbb, in place of
-# oculus's: the primary hub's on every board, another hub's on a board whose `hub:` names it.
+# Oculus's: the primary hub's on every board, another hub's on a board whose `hub:` names it.
 # rail_color: "#16a34a"
 
 # The lists below are replaced whole, since their order is their meaning: set here, the list is
 # this hub's in full. A row of the wrong kind, or two rows naming one `key` (one `label` in a list
-# of stages, one word in `deck_order`), is a finding, and oculus's list stands; `focus_clusters`
+# of stages, one word in `deck_order`), is a finding, and Oculus's list stands; `focus_clusters`
 # is read row by row, such a row being a finding and not read.
 
 # The clusters the Focus board groups its lanes in, in drawing order, each with the dotted keys of
@@ -849,7 +849,7 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 
 # The colour of a venue's rank tag and of its cost tag on its card, by a fragment of its
 # free-text `quartile` and of its `free`: the first fragment, in the map's order, that the text
-# holds with case ignored decides, and a text that holds none is drawn grey. Laid over oculus's
+# holds with case ignored decides, and a text that holds none is drawn grey. Laid over Oculus's
 # maps word by word.
 # venue_ranks: {}
 # venue_costs: {}
@@ -879,7 +879,7 @@ oculus finds the hub's records by walking every folder of the workspace: a folde
 #     - { key: cite_baseline, glyph: green, label: "Cite / baseline", color: "#16a34a", default: true }
 
 # The words a Lit Watch entry's `relevance` takes, the closest first, each with its colour;
-# `default: true` marks the one a Literature card's Add form preselects. Laid over oculus's map
+# `default: true` marks the one a Literature card's Add form preselects. Laid over Oculus's map
 # word by word.
 # radar_relevance: {}
 #   example:
@@ -918,7 +918,7 @@ This machine's own values. Keep the file out of git. Oculus reads the keys from 
 #   clusters:
 #     - { resource: my-cluster, user: me, key_file: ~/.ssh/id_ed25519_my-cluster }
 
-# The programs oculus starts.
+# The programs Oculus starts.
 # claude_bin: claude
 # codex_bin: codex
 # commit_message_account: personal
@@ -957,7 +957,7 @@ This machine's own values. Keep the file out of git. Oculus reads the keys from 
 #   - { service: wos, secret: <key> }
 #   - { service: zenodo, secret: <personal access token, scopes deposit:write and deposit:actions> }
 
-# Where oculus keeps this machine's files.
+# Where Oculus keeps this machine's files.
 # changes: ~/.oculus/changes.jsonl
 # history: ~/.oculus/history
 # approvals: ~/.oculus/approvals.json
@@ -1011,7 +1011,7 @@ entries:
 
 ## workspaces/\<name>.yml
 
-One workspace: the folders oculus opens. The file name is the workspace's name.
+One workspace: the folders Oculus opens. The file name is the workspace's name.
 
 ```yaml
 # Each folder: a name (letters, digits, `.`, `_`, `-`) and a path (`~/...` or absolute).
@@ -1028,23 +1028,23 @@ primary: my-hub
 # A place in the settings below names a folder of this list by its name, `{ root: my-hub, path: ... }`,
 # and renaming a folder in Settings renames it in every place that names it.
 
-# The workspace's own values of oculus's options, keyed as oculus's config/defaults/ files key
+# The workspace's own values of Oculus's options, keyed as Oculus's config/defaults/ files key
 # them, with no file names. The Settings view writes them. A key of a hub's config.yml (the
 # wallpaper image, the places of new entries and the other hub settings) is set there and not here.
-# A scalar or a list without a key field replaces oculus's value whole. A keyed list (rail by
+# A scalar or a list without a key field replaces Oculus's value whole. A keyed list (rail by
 # `page`, floats by `view`, themes, latex.recipes and latex.tools by `name`,
-# code_themes.vscode by `class`, code_themes.shiki by `id`) overrides oculus's entry with the
-# same key, and `removed: true` takes oculus's entry out. A map (counts, boards, nav_groups and the others)
-# overrides by its keys, and a key set to null takes oculus's key out. A rail entry's
+# code_themes.vscode by `class`, code_themes.shiki by `id`) overrides Oculus's entry with the
+# same key, and `removed: true` takes Oculus's entry out. A map (counts, boards, nav_groups and the others)
+# overrides by its keys, and a key set to null takes Oculus's key out. A rail entry's
 # `project_boards: true` places the project boards of `boards` in that entry's group, and a board
 # added here, with its `label` and `glyph` words, is a view of its own in that group.
 # The six catalogs, `agents`, `patterns` (file nesting), `glyphs`, `icons`, `latex_editing` and
-# `latex_unimath`, are laid over oculus's in oculus's place: an entry named here replaces oculus's
-# where it stands, a new entry comes after oculus's, `<name>: null` takes one out, and a Unicode
+# `latex_unimath`, are laid over Oculus's in Oculus's place: an entry named here replaces Oculus's
+# where it stands, a new entry comes after Oculus's, `<name>: null` takes one out, and a Unicode
 # math row is matched by its `command`, `{ command: <command>, removed: true }` taking it out.
 # `locale` is the display language: `en`, or the languageId of a display language an approved,
-# enabled app contributes. `text` replaces words of the interface by the dotted key of oculus's
-# text catalog, over the display language and over oculus's English words.
+# enabled app contributes. `text` replaces words of the interface by the dotted key of Oculus's
+# text catalog, over the display language and over Oculus's English words.
 # settings:
 #   code_theme: vscode-dark-2026
 #   terminal: { font_px: 14 }
@@ -1097,7 +1097,7 @@ Lit Watch adds new papers to the radar file, which the Lit Watch view draws.
 ```markdown
 # Lit Watch: the literature radar
 
-This file is the whole instruction for one run of the Lit Watch update task. The radar is the file the `radar` key of `.oculus/config.yml` names (`.oculus/data/literature/radar.yml` by default); oculus's Lit Watch view draws it.
+This file is the whole instruction for one run of the Lit Watch update task. The radar is the file the `radar` key of `.oculus/config.yml` names (`.oculus/data/literature/radar.yml` by default); Oculus's Lit Watch view draws it.
 
 ## What it does
 
@@ -1135,7 +1135,7 @@ Scout adds open positions to the leads file, which the Position Leads view draws
 ```markdown
 # Scout: open positions
 
-This file is the whole instruction for one run of the Scout update task, and it is the search spec: edit it to tune what the scout looks for. The leads are the file the `leads` key of `.oculus/config.yml` names (`.oculus/data/academic/leads.yml` by default); oculus's Position Leads view draws it.
+This file is the whole instruction for one run of the Scout update task, and it is the search spec: edit it to tune what the scout looks for. The leads are the file the `leads` key of `.oculus/config.yml` names (`.oculus/data/academic/leads.yml` by default); Oculus's Position Leads view draws it.
 
 ## Profile
 
@@ -1240,7 +1240,7 @@ tags: []                # the note's tags, each a word: [paper, review]
 ---
 ```
 
-`tags:` is the one key oculus reads. It takes a list, each text item one tag, or one text whose words, split on spaces and commas, are the tags; a tag of digits only is not read. A `#` inside the head starts a YAML comment, so a tag is written there without it or quoted (`"#paper"`). A `#word` in the note's text is a tag too, of letters, digits, `_`, `-` and `/`, not only digits, and not in code. Any other key is kept in the file and not read. The preview hides the head.
+`tags:` is the one key Oculus reads. It takes a list, each text item one tag, or one text whose words, split on spaces and commas, are the tags; a tag of digits only is not read. A `#` inside the head starts a YAML comment, so a tag is written there without it or quoted (`"#paper"`). A `#word` in the note's text is a tag too, of letters, digits, `_`, `-` and `/`, not only digits, and not in code. Any other key is kept in the file and not read. The preview hides the head.
 
 ## project.yml
 
@@ -1432,7 +1432,7 @@ An app's manifest. `name`, `title` and `bridge` are required. The Apps guide exp
 name: my-app                 # lowercase letters, digits and dashes; equals the folder's name
 title: My app
 bridge: 1
-# description: ""            # up to 200 characters
+# description: ""            # shown on the approval panel
 # glyph: app_view            # a glyph name
 # entry: index.html
 # reads: []                  # channels
@@ -1470,7 +1470,7 @@ bridge: 1
 
 ## The hub's data files
 
-Every data file has the same shape: an optional `title:`, a `schema:` that lists its fields, and the entries. The schema of a file whose `collections:` entry carries a registry word oculus ships a schema for is that shipped schema (config/schemas/collections/), with the rows of the file's own `schema:` added after it: the file's own rows hold only the fields the hub adds, and a row naming a shipped field is a finding, but for a row of `field` and `options` alone, which sets the choices of a shipped select field. The templates below hold only such added rows; the commented entry of each lists every field it takes. The one field of the schema flagged `primary_key: true` is the one an entry is found by: every entry holds a value there, no two entries hold the same one, and a reference to the entry from another file stores it. A schema that flags no field, or two, is a finding, and its entries are drawn but take no edit, Add or remove. The fields carrying `display:` ranks are what a card heading and a reference to the entry show: the filled field of the lowest rank, else the primary key. A record of a collection can also live in a folder of its own, its `project.yml` naming the collection in `collection:` (the project.yml template above). Each template ends with one entry, commented, holding every field; uncomment it and fill it in.
+Every data file has the same shape: an optional `title:`, a `schema:` that lists its fields, and the entries. The schema of a file whose `collections:` entry carries a registry word Oculus ships a schema for is that shipped schema (config/schemas/collections/), with the rows of the file's own `schema:` added after it: the file's own rows hold only the fields the hub adds, and a row naming a shipped field is a finding, but for a row of `field` and `options` alone, which sets the choices of a shipped select field. The templates below hold only such added rows; the commented entry of each lists every field it takes. The one field of the schema flagged `primary_key: true` is the one an entry is found by: every entry holds a value there, no two entries hold the same one, and a reference to the entry from another file stores it. A schema that flags no field, or two, is a finding, and its entries are drawn but take no edit, Add or remove. The fields carrying `display:` ranks are what a card heading and a reference to the entry show: the filled field of the lowest rank, else the primary key. A record of a collection can also live in a folder of its own, its `project.yml` naming the collection in `collection:` (the project.yml template above). Each template ends with one entry, commented, holding every field; uncomment it and fill it in.
 
 A new entry is written into the file of the hub that lists its collection. With more than one hub listing the collection, Add asks which hub's file takes it, and the `new-entry` write names that hub by its `root`; an app's `new-entry` reaches the primary hub alone.
 

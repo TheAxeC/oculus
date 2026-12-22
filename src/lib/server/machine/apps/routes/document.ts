@@ -8,7 +8,7 @@
 // own answer `closed`, and a file outside every shown root answers `missing`. The save then has the
 // source save's checks (files/source/source-bytes.ts). Every answer is 200 with `{ ok: true, ... }`
 // or `{ ok: false, word }`, the word being the refusal the frame is rejected with. The bytes travel
-// as base64 text, and a file above the apps' size limit is `too_large`.
+// as base64 text, the whole file whatever its size.
 
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
@@ -64,7 +64,7 @@ export function handleDocumentGet(request: Request, options: AppsRouteOptions): 
     }
     const found = editorOf(options, ask);
     if (found instanceof Response) return found;
-    const read = readBytes(options.roots(), ask.root, ask.path, options.limits().bytes);
+    const read = readBytes(options.roots(), ask.root, ask.path);
     if (!read.ok) return refusal(read.word);
     return json(
         { ok: true, content: read.bytes.toString('base64'), hash: read.hash },
@@ -85,7 +85,6 @@ export async function handleDocumentPost(
     const found = editorOf(options, body.data);
     if (found instanceof Response) return found;
     const bytes = Buffer.from(body.data.content, 'base64');
-    if (bytes.length > options.limits().bytes) return refusal('too_large');
     const saved = saveBytes(
         options.roots(),
         { root: body.data.root, path: body.data.path, bytes, base: body.data.base },

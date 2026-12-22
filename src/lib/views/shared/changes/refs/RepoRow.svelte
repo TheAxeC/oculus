@@ -31,10 +31,10 @@
     // does not reach.
     //
     // A root that is no repository, that is gone or whose read failed keeps its row, with the few
-    // words and the tone of views/shared/changes/repo-shape.ts at its end and git's reason as their
-    // hover words, so a reader sees why a root has nothing to show before choosing it; a root with
-    // nothing to read (`shape` null, a deposit whose mirror is not made) draws none of them. The
-    // row opens a right-click menu of the caller's items (`menu`).
+    // words and the tone of views/shared/changes/repo-shape.ts at its end and git's reason, whole,
+    // under the row's own hover words, so a reader sees why a root has nothing to show before
+    // choosing it; a root with nothing to read (`shape` null, a deposit whose mirror is not made)
+    // draws none of them. The row opens a right-click menu of the caller's items (`menu`).
 
     import type { Snippet } from 'svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
@@ -123,6 +123,8 @@
     const { repositories } = useState();
 
     const readable = $derived(shape === 'readable' && git !== null);
+    /** git's reason for a root it did not read, or null. */
+    const reason = $derived(shape === null || readable ? null : (git?.error ?? null));
     const working = $derived(repositories.busy(root));
     const busyWords = $derived(working ? repositories.busyWords(root) : '');
 
@@ -150,7 +152,7 @@
             level={2}
             depth={1}
             glyph="repositories"
-            {title}
+            title={reason === null ? title : `${title}\n${reason}`}
             {current}
             count={count > 0 ? count : undefined}
             badge
@@ -235,7 +237,7 @@
                     <span
                         class="shape"
                         style={`--tone-txt: var(--c-${shapeBadgeTone(shape) ?? 'grey'}-txt)`}
-                        title={git?.error ?? undefined}>{shapeBadge(shape)}</span
+                        >{shapeBadge(shape)}</span
                     >
                 {/if}
             {/snippet}

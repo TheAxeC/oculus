@@ -60,7 +60,7 @@ export function oculusViteServer(
         platform: () => {
             const request = requests.getStore();
             if (request === undefined) {
-                throw new Error('oculus raw request is absent from the Vite request scope');
+                throw new Error('Oculus raw request is absent from the Vite request scope');
             }
             return { req: request };
         }

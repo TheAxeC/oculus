@@ -79,7 +79,6 @@
         gridMenu,
         holdMenuKeys,
         holdPastes,
-        pasteRoute,
         shellQuote,
         taskStateOf
     } from '../terminal-list';
@@ -94,9 +93,9 @@
         reflowLook
     } from './grid-look';
     import { GridFind } from './find/grid-find.svelte';
+    import { GridPaste } from './grid-paste.svelte';
     import {
         clearGrid,
-        clipboardText,
         copyAsHtml,
         copySelection,
         pageClipboard,
@@ -195,8 +194,11 @@
     /** Whether the grid is drawn at the pane's size rather than what its box fits. */
     let atPane = $state(false);
 
-    /** A paste of several lines waiting for its answer, and how many lines it holds. */
-    let pasting: { text: string; lines: number } | null = $state(null);
+    /** The paste of several lines waiting for its answer (grid-paste.svelte.ts). */
+    const paste = new GridPaste(
+        () => grid,
+        () => locked
+    );
 
     /** Whether the page runs on macOS, where the find and link modifier is Cmd. */
     const mac = onMac();
@@ -209,20 +211,11 @@
 
     const terminal = $derived(terminalById(id));
     /**
-     * Whether Split is offered: a terminal oculus knows a folder for, which the split starts in.
+     * Whether Split is offered: a terminal Oculus knows a folder for, which the split starts in.
      */
     const splits = $derived(terminal !== null && terminal.cwd !== '');
     /** Whether the grid fits its box and the terminal follows it; a by-hand pane keeps its size. */
     const fits = $derived(isOwnTerminal(id));
-
-    /** Paste the clipboard's text the way a browser paste goes; a refused read changes nothing. */
-    async function pasteClipboard(): Promise<void> {
-        const text = await clipboardText();
-        if (grid === null || text === '' || locked) return;
-        const route = pasteRoute(text);
-        if ('ask' in route) pasting = { text, lines: route.ask };
-        else grid.paste(route.send);
-    }
 
     /** Empty the grid and the terminal's history; a refusal is said on the bar. */
     async function clear(): Promise<string> {
@@ -249,21 +242,12 @@
         else if (colorOf(pick) !== null) oncolor(id, colorOf(pick) ?? '');
         else if (pick === MENU_COPY) {
             copySelection(grid?.getSelection() ?? '', pageClipboard());
-        } else if (pick === MENU_PASTE) void pasteClipboard();
+        } else if (pick === MENU_PASTE) void paste.fromClipboard();
         else if (pick === MENU_SELECT_ALL) grid?.selectAll();
         else if (pick === MENU_SPLIT) onsplit(id);
         else if (pick === MENU_KILL) onkill(id);
         else if (pick === MENU_RERUN) onrerun(id);
         else if (pick === MENU_RESTART) onrestart(id);
-    }
-
-    /** Send the paste the question held, or drop it. */
-    function answerPaste(send: boolean): void {
-        const held = pasting;
-        pasting = null;
-        if (held === null || grid === null) return;
-        if (send && !locked) grid.paste(held.text);
-        grid.focus();
     }
 
     /** A file dropped on the grid from the Files view: its path typed, quoted, and no Enter. */
@@ -343,7 +327,7 @@
             // The mount point typed as the element it is: the checker reads `body` as its
             // declaration's null, so `at` would otherwise carry no methods it can resolve.
             const host: HTMLElement = at;
-            const unhold = holdPastes(host, (held) => (pasting = locked ? null : held));
+            const unhold = holdPastes(host, (held) => (paste.held = locked ? null : held));
             const unkey = holdMenuKeys(host);
             // A shell names its tmux window after the running command with `ESC k <name> ESC \`,
             // which xterm does not know and would print as the name itself; the title is dropped,
@@ -408,7 +392,7 @@
                 unhold();
                 unkey();
                 sizes.stop();
-                pasting = null;
+                paste.held = null;
                 term.dispose();
                 grid = null;
                 sizer = null;
@@ -486,13 +470,13 @@
     {/if}
 </div>
 
-{#if pasting !== null}
+{#if paste.held !== null}
     <Confirm
-        message={plural('sessions.paste_confirm', pasting.lines, pasting.lines)}
+        message={plural('sessions.paste_confirm', paste.held.lines, paste.held.lines)}
         confirm={t('sessions.paste_ok')}
         cancel={t('ui.confirm_cancel')}
-        onconfirm={() => answerPaste(true)}
-        oncancel={() => answerPaste(false)}
+        onconfirm={() => paste.answer(true)}
+        oncancel={() => paste.answer(false)}
     />
 {/if}
 

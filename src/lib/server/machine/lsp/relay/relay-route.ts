@@ -99,7 +99,7 @@ export function inbound(state: RelayState, sink: Sink, data: string): boolean {
     return true;
 }
 
-/** What the oculus messages of the page read of the relay. */
+/** What the Oculus messages of the page read of the relay. */
 function oculusContext(state: RelayState): OculusContext {
     return {
         roots: () => rootsOf(state),

@@ -1,7 +1,7 @@
 // Layer 2, route tests. POST /api/commands: the approval of the chain a run asks for, and the
 // writes of the form into the repository's `.oculus/commands.yml`. The handlers are called with a
 // scratch repository as the one served root, a scratch home as `HOME`, a write chain and a change
-// log in the scratch home, and oculus's own folder for the templates page. A run is started
+// log in the scratch home, and Oculus's own folder for the templates page. A run is started
 // through `runCommand` with a tmux double that runs nothing.
 //
 // What this does NOT cover: the origin rule, which hooks.server.ts applies to every request under
@@ -48,7 +48,7 @@ let log: ChangeLog;
 beforeEach(() => {
     home = enterHome();
     repo = plantRepo({}, ['sub']);
-    log = { file: join(home, '.oculus', 'changes.jsonl'), keep: 100, writes: fsWrites() };
+    log = { file: join(home, '.oculus', 'changes.jsonl'), writes: fsWrites() };
 });
 
 afterEach(() => {

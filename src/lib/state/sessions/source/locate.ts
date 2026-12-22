@@ -4,18 +4,15 @@
 // `locate`). `pathsIn` reads a line for runs that look like a path: absolute, under `~/`, relative
 // with a folder in it or a bare name with an extension, each with an optional `:line` or
 // `:line:col` after it; a URL's parts are no path. Whether such a run names a file is never guessed
-// here: `locatePaths` asks the locate route (server/files/source/local-root.ts) in one request for
-// the runs of one line, which answers each as a file under the workspace folder that holds it or
-// under the `:local` root, a folder, or nothing.
+// here: `locatePaths` asks the locate route (server/files/source/local-root.ts) in one request,
+// for the runs of one line or for every file of a drop, and the route answers each as a file under
+// the workspace folder that holds it or under the `:local` root, a folder, or nothing.
 
 import { z } from 'zod';
 import { postWithToken, type TokenSource } from '../../shared/stores/token-post.ts';
 
 /** The route that answers where paths are. */
 const LOCATE_PATH = '/api/locate';
-
-/** The most runs of one line asked about, the route's own bound. */
-const LOCATE_MOST = 16;
 
 /** A run of a line that may be a path, where it sits in the line and the place after it. */
 export type PathRun = {
@@ -38,7 +35,7 @@ const RUN =
 /** A last name with an extension, which makes a run without a slash a path. */
 const EXTENDED = /\.[A-Za-z0-9]+$/;
 
-/** The runs of a line that may be paths, at most LOCATE_MOST of them, in their order. */
+/** The runs of a line that may be paths, every one of them, in their order. */
 export function pathsIn(text: string): PathRun[] {
     const runs: PathRun[] = [];
     for (const match of text.matchAll(RUN)) {
@@ -60,7 +57,6 @@ export function pathsIn(text: string): PathRun[] {
             ...(line === undefined ? {} : { line }),
             ...(column === undefined ? {} : { column })
         });
-        if (runs.length === LOCATE_MOST) break;
     }
     return runs;
 }
@@ -77,8 +73,8 @@ const answerShape = z.object({ places: z.array(locatedShape) });
 
 /**
  * Where each path is, in the order asked, a relative one read from the folder the pane of
- * `terminal` is in, or from the home folder with no terminal; null when the request failed or the
- * answer does not hold one place per path.
+ * `terminal` is in, or from the home folder with no terminal. Every path goes in one request;
+ * null when the request failed or its answer does not hold one place per path.
  */
 export async function locatePaths(
     writes: TokenSource,

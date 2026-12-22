@@ -25,7 +25,7 @@ const FRAME_SRC = "frame-src 'self'";
 
 /**
  * The API paths the origin guard passes unchecked: the two OAuth callbacks. A provider's redirect
- * reaches them from the provider's site with no oculus token, so `Sec-Fetch-Site` is `cross-site`;
+ * reaches them from the provider's site with no Oculus token, so `Sec-Fetch-Site` is `cross-site`;
  * what guards each is the `state` this process minted, which the callback takes once and checks.
  */
 const UNGUARDED = ['/api/calendar/callback', '/api/mail/callback'];

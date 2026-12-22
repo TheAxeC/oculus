@@ -1,5 +1,5 @@
-// Layer 1, data. The keys oculus binds, as the Keyboard Shortcuts view (views/system/help/keys/)
-// lists them, each read from the code that binds it, as the keys oculus takes are
+// Layer 1, data. The keys Oculus binds, as the Keyboard Shortcuts view (views/system/help/keys/)
+// lists them, each read from the code that binds it, as the keys Oculus takes are
 // (../oculus-keys.ts). The workbench's keys come from resolving every press of every key with the
 // workbench's own resolver (resolve.ts), the rail's chords counted into the configuration's lists;
 // a press that leaves the resolver waiting (a chord's letter, the first `g`) is followed by every

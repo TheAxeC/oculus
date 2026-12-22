@@ -465,6 +465,7 @@
         keeps={node.kind === 'pane' ? node.keeps : undefined}
         items={stripItems}
         onpick={stripPick}
+        onsaid={tabMenu.tell}
     />
 </div>
 

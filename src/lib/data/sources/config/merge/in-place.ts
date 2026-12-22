@@ -1,30 +1,30 @@
 // Layer 1, data, pure. How a hub's settings file lays its vocabulary and its service rows over
-// oculus's, and a workspace file's `settings:` its catalogs, each key by its shape, so a hub
-// changes one word or one row of oculus's lists without copying the rest and oculus's order stays
+// Oculus's, and a workspace file's `settings:` its catalogs, each key by its shape, so a hub
+// changes one word or one row of Oculus's lists without copying the rest and Oculus's order stays
 // the order every list is drawn in.
 //
-// A map is merged by its keys: a key named replaces oculus's entry of that key in oculus's place, a
-// new key comes after oculus's keys in the order it is written, and `<key>: null` takes oculus's
+// A map is merged by its keys: a key named replaces Oculus's entry of that key in Oculus's place, a
+// new key comes after Oculus's keys in the order it is written, and `<key>: null` takes Oculus's
 // entry out. A list of rows told apart by a field (`categories`, `literature.sources`,
 // `recover.sources`, `links` and `sign_in` by `key`, `connections.failures` by `kind`,
 // `latex_unimath` by `command`) is merged the same way, `{ <field>: x, removed: true }` taking
-// oculus's row `x` out; a new failure row comes before oculus's, so a hub's own error text is
+// Oculus's row `x` out; a new failure row comes before Oculus's, so a hub's own error text is
 // matched first. Any other list is replaced whole, since its order is its meaning, and a colour
-// (`rail_color`) replaces oculus's when it is written `#rrggbb`. What cannot be applied is a
-// problem and oculus's entry stands: a null or a removal naming an entry oculus does not hold,
+// (`rail_color`) replaces Oculus's when it is written `#rrggbb`. What cannot be applied is a
+// problem and Oculus's entry stands: a null or a removal naming an entry Oculus does not hold,
 // `removed` holding anything but true, and two rows naming one key (none of the two is applied). A
-// row with no key to tell it by comes after oculus's rows as it is, and the reader of the list says
+// row with no key to tell it by comes after Oculus's rows as it is, and the reader of the list says
 // what is wrong with it. The rows of a list replaced whole are told apart by their `key`, by their
 // `label` in a list of the Focus band's stages, which has no key, or by the text itself in a list
 // of texts (`deck_order`, `venue_biennial`, `venue_no_jif`): a row naming the key of an earlier row
-// is a problem naming its place, and oculus's list stands. The hub layer (hub-layer.ts) lets
-// oculus's list stand too when a row of such a list is not of the shape oculus's file takes, and
+// is a problem naming its place, and Oculus's list stands. The hub layer (hub-layer.ts) lets
+// Oculus's list stand too when a row of such a list is not of the shape Oculus's file takes, and
 // takes a word the hub's values no longer give out of the lists that name it. `focus_clusters` is
 // applied as written, since its reader (sections/vocab.ts) takes it row by row.
 //
 // The inverse is here too: the value a settings file holds for a value the reader sees, so the
-// merge over oculus's value gives the seen value back. It holds only the entries the reader changed
-// or added and a removal for each of oculus's the reader took out; an entry left as oculus ships it
+// merge over Oculus's value gives the seen value back. It holds only the entries the reader changed
+// or added and a removal for each of Oculus's the reader took out; an entry left as Oculus ships it
 // is not written. The workspace's other keyed options keep the order of keyed.ts, the workspace's
 // entries first.
 
@@ -39,10 +39,10 @@ import type { PendingFinding } from './text.ts';
 const REMOVED = 'removed';
 
 /**
- * How one key is laid over oculus's value: a map by its keys, rows by a field, a list whole, its
+ * How one key is laid over Oculus's value: a map by its keys, rows by a field, a list whole, its
  * rows told apart by `field` when it names one or, under `texts`, by the texts themselves, or a
- * colour that replaces oculus's. A list of rows marked `added: 'first'` puts the rows oculus lacks
- * before oculus's, and any other after them.
+ * colour that replaces Oculus's. A list of rows marked `added: 'first'` puts the rows Oculus lacks
+ * before Oculus's, and any other after them.
  */
 export type InPlace =
     | { kind: 'map' }
@@ -52,7 +52,7 @@ export type InPlace =
 
 /**
  * Whether the rows of a list replaced whole are told apart, by a field or as texts, so a row that
- * repeats an earlier one, or one of a kind its file refuses, leaves oculus's list standing.
+ * repeats an earlier one, or one of a kind its file refuses, leaves Oculus's list standing.
  */
 export function toldApart(shape: InPlace): boolean {
     return shape.kind === 'whole' && (shape.field !== undefined || shape.texts === true);
@@ -73,7 +73,7 @@ const MAP: InPlace = { kind: 'map' };
 /** A list replaced whole, its rows told apart by their `key`. */
 const WHOLE: InPlace = { kind: 'whole', field: 'key' };
 
-/** A colour, written `#rrggbb`, that replaces oculus's. */
+/** A colour, written `#rrggbb`, that replaces Oculus's. */
 const COLOUR: InPlace = { kind: 'colour' };
 
 /** A list of the Focus band's stages, replaced whole, its rows told apart by their `label`. */
@@ -90,7 +90,7 @@ const TEXTS: InPlace = { kind: 'whole', texts: true };
 
 /**
  * The keys of config/catalogs/vocab.yml a hub's settings file sets, every key of the file, each
- * with its shape. `leads_fit`, which oculus ships none of, is a map.
+ * with its shape. `leads_fit`, which Oculus ships none of, is a map.
  */
 export const VOCAB_SHAPES: Readonly<Record<string, InPlace>> = {
     palette: MAP,
@@ -146,10 +146,10 @@ export const CATALOG_SHAPES: Readonly<Record<string, InPlace>> = {
 const BY_KEY: InPlace = { kind: 'rows', field: 'key' };
 
 /**
- * The lists of rows of config/defaults/behavior.yml a hub's settings file lays over oculus's, by
- * their dotted key, each by the field its rows are told apart by. A failure row oculus lacks is
- * read before oculus's, so the hub's own error text is matched first; any other new row comes
- * after oculus's.
+ * The lists of rows of config/defaults/behavior.yml a hub's settings file lays over Oculus's, by
+ * their dotted key, each by the field its rows are told apart by. A failure row Oculus lacks is
+ * read before Oculus's, so the hub's own error text is matched first; any other new row comes
+ * after Oculus's.
  */
 const ROW_SHAPES: Readonly<Record<string, InPlace>> = {
     'literature.sources': BY_KEY,
@@ -208,7 +208,7 @@ export function problemFinding(
 
 /**
  * The finding of a value that is not of the kind its key takes, naming the key and the kind it
- * must be, oculus's value standing.
+ * must be, Oculus's value standing.
  */
 export function wrongKindFinding(
     file: string,
@@ -238,7 +238,7 @@ function rowKey(row: unknown, field: string): string | null {
 }
 
 /**
- * A map laid over oculus's map by its keys: oculus's keys in oculus's order, each replaced by the
+ * A map laid over Oculus's map by its keys: Oculus's keys in Oculus's order, each replaced by the
  * value written for it or taken out by a null, then the new keys in the order written.
  */
 function mergeMapInPlace(
@@ -280,7 +280,7 @@ function repeatedRows(
 }
 
 /**
- * A list of rows laid over oculus's list by the field `field`: oculus's rows in oculus's order,
+ * A list of rows laid over Oculus's list by the field `field`: Oculus's rows in Oculus's order,
  * each replaced by the row written for its key or taken out by a removal, with the new rows and
  * the rows with no key in the order written after them, or before them when `first` is set.
  */
@@ -324,10 +324,10 @@ function mergeRowsInPlace(
 }
 
 /**
- * A value laid over oculus's by its shape, or `wrong` naming the kind of value the shape takes when
+ * A value laid over Oculus's by its shape, or `wrong` naming the kind of value the shape takes when
  * the value is not of it: a map for a map, a list for rows and for a list replaced whole, a colour
  * written `#rrggbb` for a colour. A list replaced whole two of whose rows name one key, or, under
- * `texts`, that holds one text twice, is oculus's value, with a problem for each row that names an
+ * `texts`, that holds one text twice, is Oculus's value, with a problem for each row that names an
  * earlier row's key.
  */
 export function layInPlace(
@@ -359,9 +359,9 @@ export function layInPlace(
 }
 
 /**
- * What a settings file holds for a map the reader sees as `seen`: in oculus's order, each of
- * oculus's keys the reader changed with its value and each one the reader took out as null, then
- * each key oculus lacks in the reader's order. A key as oculus ships it is left out.
+ * What a settings file holds for a map the reader sees as `seen`: in Oculus's order, each of
+ * Oculus's keys the reader changed with its value and each one the reader took out as null, then
+ * each key Oculus lacks in the reader's order. A key as Oculus ships it is left out.
  */
 function mapInPlaceOverride(
     oculus: Readonly<Record<string, unknown>>,
@@ -379,9 +379,9 @@ function mapInPlaceOverride(
 }
 
 /**
- * What a settings file holds for a keyed list the reader sees as `seen`: in oculus's order, each
- * of oculus's rows the reader changed and `{ <field>: x, removed: true }` for each one the reader
- * took out, then each row oculus lacks in the reader's order. A row as oculus ships it is left
+ * What a settings file holds for a keyed list the reader sees as `seen`: in Oculus's order, each
+ * of Oculus's rows the reader changed and `{ <field>: x, removed: true }` for each one the reader
+ * took out, then each row Oculus lacks in the reader's order. A row as Oculus ships it is left
  * out.
  */
 function rowsInPlaceOverride(

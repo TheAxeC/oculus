@@ -63,7 +63,7 @@ export type FileLookups = {
     collectionFile: (hub: string, name: string) => ViewSource | null;
     /**
      * The key the hub named `hub` gives a registry: the key of its own `collections:` entry of it,
-     * else of oculus's; the empty text when neither names it.
+     * else of Oculus's; the empty text when neither names it.
      */
     registryKey: (hub: string, registry: RegistryWord) => string;
     /** The file of each feed, per kind, as the page last received them. */

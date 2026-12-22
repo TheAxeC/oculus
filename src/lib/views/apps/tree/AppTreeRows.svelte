@@ -8,7 +8,7 @@
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
-    import VirtualRows from '$lib/ui/tree/list/VirtualRows.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import type { AppIcon } from '$lib/state/system/apps/shell/show/icons';
     import type { TreeRow } from '$lib/state/system/apps/shell/show/tree-feed.svelte';

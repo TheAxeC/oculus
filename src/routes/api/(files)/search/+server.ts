@@ -1,5 +1,6 @@
 // Layer 2, server route. The search endpoint only joins Kit's request, its roots, the token and the
-// configured caps to the server module, because route modules may export only HTTP verbs.
+// configured folders it skips to the server module, because route modules may export only HTTP
+// verbs.
 //
 // The roots are the folders of the open workspace and no others, so a folder the reader added in
 // the file browser is listed there, opened in a source tab, and searched here from one rule; each
@@ -27,11 +28,8 @@ export const GET: RequestHandler = ({ request, locals }) => {
             locals.server.workspace.open().hubs,
             locals.server.notesDir
         ),
-        cap: settings.maxHits,
-        maxNames: settings.maxNames,
         skipFolders: settings.skipFolders,
         repositories: locals.server.repositories(),
-        credentials: locals.server.credentials,
-        timeout: settings.timeoutS * 1000
+        credentials: locals.server.credentials
     });
 };

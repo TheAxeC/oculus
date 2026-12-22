@@ -36,7 +36,7 @@
     // and the arrows walk them, scrolling a row into the fold. It holds the sessions grouped by
     // workspace, in the order of the open workspace's folders (state/sessions/folds.ts
     // `listGroups`), then the group "Update tasks" of the sessions update tasks started, each
-    // named by its task and the group drawn only while it holds one, then every terminal oculus
+    // named by its task and the group drawn only while it holds one, then every terminal Oculus
     // started with each by-hand terminal (list-rows.svelte.ts builds them all). A line across
     // the whole width of the pane stands under the fold, between the list and the sections after
     // it: the first of the session's sections, or Customizations when no session is followed, is
@@ -64,7 +64,14 @@
     // segment, and two groups that would read the same by the folders above them.
     //
     // The filter and the search text are kept in the instance's state, so a list comes back as it
-    // was left. The marks a row menu sets are session-marks.svelte.ts's.
+    // was left. The filter's menu has three sections, State, Agent and Last active, the last one
+    // choice at a time. The marks a row menu sets are session-marks.svelte.ts's.
+    //
+    // The list holds the sessions the server has read: the newest batch, and every older one a page
+    // asked for. A filter that needs older sessions reads them in one request before it draws, the
+    // list saying it is reading meanwhile, as before the first scan has answered. While older ones
+    // wait and the filter would show them, a row "Show older" ends the list, alone when the list
+    // holds no row, and reads the next batch (older-batches.svelte.ts).
 
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Menu from '$lib/ui/menu/Menu.svelte';
@@ -72,6 +79,7 @@
     import Search from '$lib/ui/controls/text/Search.svelte';
     import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
+    import TreeItem from '$lib/ui/tree/TreeItem.svelte';
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
@@ -87,6 +95,7 @@
     import { servesRoot } from '$lib/state/sources/fs-transport';
     import type { GroupedSession } from '$lib/state/client/selectors.svelte';
     import {
+        LIST_ACTIVE,
         LIST_AGENTS,
         LIST_STATES,
         listFilterOf,
@@ -102,8 +111,17 @@
     import Customizations from './Customizations.svelte';
     import SessionWorkspace from './SessionWorkspace.svelte';
     import TerminalRows from './TerminalRows.svelte';
-    import { LIST_FOLD, filterGroups, foldOfRow, sessionsInFolder } from './session-list';
+    import {
+        LIST_FOLD,
+        OLDER_ROW,
+        filterGroups,
+        foldOfRow,
+        listRows,
+        saysEmpty,
+        sessionsInFolder
+    } from './session-list';
     import { useListRows } from './list-rows.svelte';
+    import { useOlderBatches } from './older-batches.svelte';
     import { createSessionMarks } from './session-marks.svelte';
     import { useState } from '$lib/state/client/use';
     import { defaultAgent } from '$lib/state/shared/words/appearance';
@@ -182,6 +200,8 @@
             ? sessionsByWorkspace(true)
             : sessionsInFolder(sessionsByWorkspace(true), dir)
     );
+    /** The older sessions: the Show older row, and the request the filter needs before it draws. */
+    const batches = useOlderBatches({ filter: () => filter, now: () => now });
     /** The groups, the update tasks' group, the terminals and the rows the tree walks. */
     const rows = useListRows({
         tree: () => tree,
@@ -190,16 +210,28 @@
         top,
         dir: () => dir,
         limited: () => folder !== null,
-        open: fold.open
+        open: fold.open,
+        now: () => now,
+        older: () => batches.shown
     });
+    /** The rows the tree walks: the fold's head alone while the list says it is reading. */
+    const keyRows = $derived(batches.reading ? listRows([], fold.open, false) : rows.keyRows);
     const filtered = $derived(
-        filter.states.length > 0 || filter.agents.length > 0 || filter.query.trim() !== ''
+        filter.states.length > 0 ||
+            filter.agents.length > 0 ||
+            filter.active !== 'any' ||
+            filter.query.trim() !== ''
     );
-    /** What the list says when it holds no row: the filter, a folder no root holds, or nothing. */
+    /**
+     * What the list says when it holds no row: the filter, a folder no root holds, or nothing; and
+     * what it says while it reads the sessions, before the first scan and while the filter needs
+     * older ones.
+     */
     const emptyWords = $derived.by(() => {
         if (folder !== null && !servesRoot(workspaces(), folder.root)) {
             return t('sessions.folder_gone', folder.root);
         }
+        if (batches.reading) return t('sessions.state_reading');
         return filtered ? t('sessions.filter_empty') : t('sessions.state_empty');
     });
 
@@ -211,7 +243,7 @@
         });
     }
 
-    /** A pick in the filter menu: a state or an agent kept or let go. */
+    /** A pick in the filter menu: a state or an agent kept or let go, or the Last active choice. */
     function picked(id: string, group?: string): void {
         if (group === 'state') {
             const state = LIST_STATES.find((one) => one === id);
@@ -219,6 +251,9 @@
         } else if (group === 'agent') {
             const agent = LIST_AGENTS.find((one) => one === id);
             if (agent !== undefined) write({ agents: toggled(filter.agents, agent) });
+        } else if (group === 'active') {
+            const active = LIST_ACTIVE.find((one) => one === id);
+            if (active !== undefined) write({ active });
         }
     }
 
@@ -371,14 +406,14 @@
 
 <Pane title={t('sessions.rail_title')} toolbar={tools} {bar} tinted>
     <div class="list" data-instance={instance.id}>
-        {#if failure !== ''}
+        {#if failure !== '' || batches.failure !== ''}
             <div class="failure" data-list-failure>
-                <Empty error message={failure} />
+                <Empty error message={failure !== '' ? failure : batches.failure} />
             </div>
         {/if}
         <TreeView
             label={t('sessions.rail_title')}
-            rows={rows.keyRows}
+            rows={keyRows}
             ontoggle={(id: string) => fold.toggle(foldOfRow(id))}
         >
             {#snippet children(nav: TreeNav)}
@@ -391,7 +426,7 @@
                     ontoggle={() => fold.toggle(LIST_FOLD)}
                 >
                     <li class="fold" role="none" tabindex="-1" data-session-fold>
-                        {#if rows.groups.length === 0 && rows.panes.length === 0}
+                        {#if saysEmpty(batches.reading, rows.held === 0, batches.shown)}
                             <Empty message={emptyWords} glyph={t('sessions.empty_glyph')} />
                         {:else}
                             {#each rows.groups as group (group.key)}
@@ -418,6 +453,16 @@
                                 {arming}
                                 onstop={stop}
                                 onpinned={(entry: Terminal) => moveToNewTab(entry.id)}
+                            />
+                        {/if}
+                        {#if !batches.reading && batches.shown}
+                            <TreeItem
+                                label={t('sessions.show_older')}
+                                id={OLDER_ROW}
+                                {nav}
+                                level={2}
+                                depth={1}
+                                onclick={batches.more}
                             />
                         {/if}
                     </li>

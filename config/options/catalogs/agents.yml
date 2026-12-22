@@ -1,7 +1,7 @@
 # ===========================================================================
 # options/catalogs/agents.yml
 # The composer's choices of catalogs/agents.yml described once. loadConfig() reads it into the merged map under `options`, named catalogs/agents.yml, the entry carrying as its `default` the value catalogs/agents.yml holds. The shape of an entry is the one the head of options/appearance.yml gives.
-# The workspace sets this catalog in its file's settings:, under the key the catalog holds in the merged config, and lays its value over oculus's by shape (src/lib/data/sources/config/merge/in-place.ts): an agent the workspace names replaces oculus's entry of that agent whole, in oculus's place, and `<agent>: null` takes one out. A value oculus marks `confirm: true` keeps it whatever the workspace writes, and a value the workspace adds, or whose pass or whose picker's flag it changes, is asked about before a start. A finding about a value the workspace set names the workspace file and settings.agents.
+# The workspace sets this catalog in its file's settings:, under the key the catalog holds in the merged config, and lays its value over Oculus's by shape (src/lib/data/sources/config/merge/in-place.ts): an agent the workspace names replaces Oculus's entry of that agent whole, in Oculus's place, and `<agent>: null` takes one out. A value Oculus marks `confirm: true` keeps it whatever the workspace writes, and a value the workspace adds, or whose pass or whose picker's flag it changes, is asked about before a start. A finding about a value the workspace set names the workspace file and settings.agents.
 # ===========================================================================
 
 options:

@@ -276,7 +276,7 @@ export function startLocalFetch(
         writeFileSync(files.config(service), text, { mode: 0o600, flag: 'wx' });
         configs[service] = files.config(service);
     }
-    const title = `oculus Recover: the fetch of ${place.hub}/${place.key}, removed when it ends`;
+    const title = `Oculus Recover: the fetch of ${place.hub}/${place.key}, removed when it ends`;
     writeFileSync(
         files.script,
         fetchScript(

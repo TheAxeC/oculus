@@ -8,7 +8,7 @@
 //
 // Each case plants its folders under the system temporary directory and a home folder of its own,
 // so the walk up for a hub above a folder never reaches the machine's home folder. The templates
-// are oculus's own docs/templates.md, read and never written. A make that is refused is checked
+// are Oculus's own docs/templates.md, read and never written. A make that is refused is checked
 // to have written nothing by listing the planted folder before and after it.
 //
 // What the Files view holds of a folder before its menu opens is read through the server's own
@@ -82,7 +82,6 @@ function world(files: Record<string, string> = {}, folders: string[] = []) {
     const ws = planted(files, folders);
     const log: ChangeLog = {
         file: join(scratchDir('oculus-make-log-'), 'changes.jsonl'),
-        keep: 100,
         writes: fsWrites()
     };
     const target: MakeTarget = {
@@ -98,7 +97,7 @@ function world(files: Record<string, string> = {}, folders: string[] = []) {
 }
 
 /**
- * A world whose served root `ws` is the workspace's one hub and its primary, with oculus's own
+ * A world whose served root `ws` is the workspace's one hub and its primary, with Oculus's own
  * settings, holding the project `manuscript` in the folder `papers/manuscript` and the project
  * `row-one` as a row of its projects file.
  */
@@ -258,7 +257,7 @@ describe('what a folder offers', () => {
         expect(keys).toEqual(expect.arrayContaining(['literature', 'venues']));
     });
 
-    it("offers both controls on a folder under a home folder whose .oculus holds config.yml, and neither on the home folder itself, since the home folder's .oculus is oculus's own", async () => {
+    it("offers both controls on a folder under a home folder whose .oculus holds config.yml, and neither on the home folder itself, since the home folder's .oculus is Oculus's own", async () => {
         const home = planted({ '.oculus/config.yml': '' }, ['work/f']);
         const target: MakeTarget = {
             roots: [{ key: 'home', dir: home }],

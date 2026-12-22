@@ -258,7 +258,7 @@ export function noHub(into: WriteTarget, app: HeldApp | null): Response {
  * The target for a write to the Literature collection that names no hub: the primary's when it
  * holds the collection, else the one other hub's that does when one does, null when several do, and
  * `homeOf`'s when none does; for an app, the primary's alone. A hub holds it when an entry of its
- * `collections:` names the `literature` registry, or when its list leaves it to oculus's entry and
+ * `collections:` names the `literature` registry, or when its list leaves it to Oculus's entry and
  * it holds the file there (`literatureFile`, the file Save to Literature writes).
  */
 export function homeOfLiterature(into: WriteTarget, app: HeldApp | null): PrimaryTarget | null {

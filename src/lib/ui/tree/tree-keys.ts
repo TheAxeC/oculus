@@ -7,6 +7,8 @@
 // the row it sits under. Whether a row is open stays the caller's: the machine is handed each row's
 // `open` and asks for a change, which the tree turns into the caller's `ontoggle`.
 
+import type { ListNav } from '../frame/list/virtual.ts';
+
 /** One drawn row as the keyboard reads it. */
 export type KeyRow = {
     id: string;
@@ -29,30 +31,14 @@ export type RowNode = {
     childrenCount?: number;
 };
 
-/** A list that draws only the rows in view, as it is known to the tree the rows are in. */
-export type RowList = {
-    /**
-     * Scroll the row `id` into view and focus it once it is drawn; false when the list does not
-     * hold the row.
-     */
-    reveal: (id: string) => boolean;
-    /** The label of a row the list holds, drawn or not, for the type-ahead. */
-    label: (id: string) => string | undefined;
-};
-
 /**
  * What a row reads off the tree it is drawn in. `row` is the attributes and the focus handler the
  * row's focusable element spreads from the machine (its id, role, level, open state and place in
- * the focus order), and records the row's label for the type-ahead. `list` registers a list that
- * draws only the rows in view and returns what unregisters it; `focus` puts the focus on a drawn
- * row; `kept` is the rows a list keeps drawn wherever it is scrolled: the row holding the tree's
- * stop and the row the focus is in.
+ * the focus order), and records the row's label for the type-ahead. The rest is what a list that
+ * draws only the rows in view reads off the tree (`ListNav`, ui/frame/list/virtual.ts).
  */
-export type TreeNav = {
+export type TreeNav = ListNav & {
     row: (id: string, label: string) => Record<string, unknown>;
-    list: (list: RowList) => () => void;
-    focus: (id: string) => void;
-    kept: () => string[];
     /**
      * Whether the tree takes a key press for its caller's keymap, so a row does not also act on it.
      * Absent on a tree with no keymap.

@@ -227,7 +227,7 @@ export function notFound(entry: ServerEntry, where: string): Prepared {
 
 /**
  * The answer of `prepare` for a server that needs nothing of the root beyond its folder: the
- * setup holds the root and whatever `extra` adds, and the program is looked for under the oculus
+ * setup holds the root and whatever `extra` adds, and the program is looked for under the Oculus
  * folder.
  */
 export function prepareBare(
@@ -244,7 +244,7 @@ export function prepareBare(
         ...extra
     };
     const launch = entry.launch(setup);
-    if (launch === null) return notFound(entry, ' under the oculus folder');
+    if (launch === null) return notFound(entry, ' under the Oculus folder');
     return { ok: true, setup, launch };
 }
 

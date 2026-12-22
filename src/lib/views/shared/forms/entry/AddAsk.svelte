@@ -33,8 +33,7 @@
         search: t('editor.search'),
         remove: t('editor.remove'),
         removeGlyph: t('editor.remove_glyph'),
-        none: t('editor.no_choices'),
-        more: (count: number) => t('editor.more_choices', count)
+        none: t('editor.no_choices')
     };
 
     const current = $derived(ask === null ? null : (next ?? ask));

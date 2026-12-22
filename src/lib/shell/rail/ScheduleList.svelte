@@ -1,9 +1,11 @@
 <script lang="ts">
     // Layer 3, shell. The Schedules section of the update tray: the entries of the schedules file
     // the hub's `schedules` names, `.oculus/schedules.yml` by default, as rows, each with what it
-    // runs, its pattern, why it does not run when it does not, its next run and its latest runs,
-    // and the controls that edit, pause, run or delete it. The file that does not read is said
-    // first, one line for each file, because nothing runs while one of them is unread.
+    // runs, its pattern, why it does not run when it does not, its next run and every run it made,
+    // newest first, drawn only where they are in view in the tray
+    // (ui/frame/list/VirtualRows.svelte), and the controls that edit, pause, run or delete it. The
+    // file that does not read is said first, one line for each file, because nothing runs while
+    // one of them is unread.
     //
     // Everything a row shows is already worded by the `schedule` store, and every press is a call
     // on it; this draws the rows and tells the tray what to do with an answer. A Run now that
@@ -19,7 +21,9 @@
     // the heading's name, as the tray's Tasks do (UpdateTray.svelte). The tray has no pane state,
     // so the tray holds whether the section is folded for the life of the page, unsaved.
 
+    import type { Attachment } from 'svelte/attachments';
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
@@ -123,21 +127,29 @@
                             <span class="next" data-next>{row.next}</span>
                         {/if}
                         {#if row.runs.length > 0}
+                            {@const runs = row.runs}
                             <ul class="runs">
-                                {#each row.runs as run (run.key)}
-                                    <li data-run>
-                                        {#if run.terminal !== null}
-                                            {@const id = run.terminal.id}
-                                            <ToolButton
-                                                label={run.text}
-                                                compact
-                                                onclick={() => onshow(id)}
-                                            />
-                                        {:else}
-                                            <span>{run.text}</span>
-                                        {/if}
-                                    </li>
-                                {/each}
+                                <VirtualRows
+                                    count={runs.length}
+                                    key={(at: number) => runs[at].key}
+                                    scroller=".tray"
+                                >
+                                    {#snippet item(at: number, measured: Attachment<HTMLElement>)}
+                                        {@const run = runs[at]}
+                                        <li data-run {@attach measured}>
+                                            {#if run.terminal !== null}
+                                                {@const id = run.terminal.id}
+                                                <ToolButton
+                                                    label={run.text}
+                                                    compact
+                                                    onclick={() => onshow(id)}
+                                                />
+                                            {:else}
+                                                <span>{run.text}</span>
+                                            {/if}
+                                        </li>
+                                    {/snippet}
+                                </VirtualRows>
                             </ul>
                         {/if}
                         <div class="actions">

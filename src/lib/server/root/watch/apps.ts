@@ -1,6 +1,6 @@
 // Layer 2, server. The watcher of the apps: it finds the apps of the machine's folder (`apps_dir`
 // of the config, by default the primary hub's `.oculus/apps`) and of each folder of the open
-// workspace while oculus runs, and publishes them on the `apps` channel.
+// workspace while Oculus runs, and publishes them on the `apps` channel.
 //
 // It owns the handles it needs and no more. A recursive `fs.watch` lies over the real path of the
 // machine's apps folder, of each folder's `.oculus/apps` and of each app folder that is itself a
@@ -150,8 +150,8 @@ export type AppsWatchOptions = {
 
 /**
  * The machine's apps folder: `apps_dir` of the merged config (the primary hub's
- * `.oculus/config.yml`, a workspace folder and a path inside it, else oculus's default, that hub's
- * `.oculus/apps`); null for oculus's default when the workspace has no primary, and for a place
+ * `.oculus/config.yml`, a workspace folder and a path inside it, else Oculus's default, that hub's
+ * `.oculus/apps`); null for Oculus's default when the workspace has no primary, and for a place
  * the workspace's folders do not hold.
  */
 function machineFolder(

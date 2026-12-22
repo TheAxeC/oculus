@@ -1,5 +1,5 @@
 // Layer 1, data tests. The schema the options catalog gives the `collections:` list, as the schema
-// check reads a file against it: oculus's config/defaults/sources.yml and a hub's
+// check reads a file against it: Oculus's config/defaults/sources.yml and a hub's
 // .oculus/config.yml each a list of entries, and an entry's `ticker:` one record of a category word
 // of `ticker_categories` and an undated toggle (`holds: record` in config/options/sources.yml). A
 // ticker that is a text, names a word that is no category, or holds an undated that is no toggle is
@@ -7,14 +7,14 @@
 // sources.yml passes, which config-folder.test.ts holds for every file of the folder, and so does
 // the .oculus/config.yml Make Folder a Hub writes from docs/templates.md (`hubConfigText`). A
 // reader row's constant `value`, a scalar (`control: scalar` in config/options/behavior.yml), takes
-// a text with holes, a number and a flag and refuses a record and a list, in oculus's behavior.yml
+// a text with holes, a number and a flag and refuses a record and a list, in Oculus's behavior.yml
 // and in a hub's .oculus/config.yml alike. A multi whose words the schema holds (a category row's
-// `sort` and a `research_audit` value in a hub's .oculus/config.yml, a board's `tier` in oculus's
+// `sort` and a `research_audit` value in a hub's .oculus/config.yml, a board's `tier` in Oculus's
 // layout.yml) takes one of its words alone or a list of them, and a word outside them, alone or in
 // a list, is a problem on the line that writes it, as is a text of two words, which the value rule
 // reads as one word. A theme's `joined` class in a workspace file's `settings:` takes words
 // separated by single spaces, and a doubled space is a problem on its line. A keyed family takes
-// the one form its reader takes, in oculus's layout.yml and behavior.yml, a hub's
+// the one form its reader takes, in Oculus's layout.yml and behavior.yml, a hub's
 // .oculus/config.yml and a workspace file's `settings:` alike: one written as a list of rows where
 // the file takes a map, or as a map where it takes a list, a reader row's `params` among them, is
 // one problem on the line of its first row or key, whose message names the form. A family written
@@ -86,7 +86,7 @@ const READERS: [string, (text: string) => string[]][] = [
 ];
 
 describe('the schema of a collections entry', () => {
-    it("passes oculus's own sources.yml", () => {
+    it("passes Oculus's own sources.yml", () => {
         const text = readFileSync(join(dir, 'defaults', 'sources.yml'), 'utf8');
         expect(problemsOf(schemas, 'config', 'defaults/sources.yml', text)).toEqual([]);
     });
@@ -350,9 +350,9 @@ const FAMILIES: [string, (text: string) => string[], string, [string, string | n
         'settings:\n  text:\n    - { key: a.b, value: x }\n',
         [['3:', MAP]]
     ],
-    ["stages taking oculus's word out in a hub", inHub, 'stages:\n  drafting: null\n', []],
+    ["stages taking Oculus's word out in a hub", inHub, 'stages:\n  drafting: null\n', []],
     [
-        "categories taking oculus's row out in a hub",
+        "categories taking Oculus's row out in a hub",
         inHub,
         'categories:\n  - { key: x, removed: true }\n',
         []

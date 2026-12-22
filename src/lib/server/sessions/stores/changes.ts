@@ -3,13 +3,16 @@
 //
 // The scan runs in a worker thread, whose answer is copied to the server's. `createScanner` is the
 // worker's half: it remembers the text of each record it answered and of the tree's placements, and
-// answers only what differs. It also holds the thread's background pass (transcripts.ts,
-// `createFolds`), started after each scan's answer, and each answer says whether the pass has a
-// file still to fold, so the watcher rescans once the pass has written its entry. `Scanned` is the
-// server's half: it keeps the records as scanned, apart from the records as published, since a hook
-// changes a published record and a scan's state replaces what the hook put there. A record that
-// did not change keeps its object from one payload to the next, so what a message of the channel
-// must hold is found by identity (`sessionsDifference`), with no comparison by text.
+// answers only what differs. It holds the transcript cache in the thread's memory between scans
+// (cache.ts `holdCache`) and the thread's background pass (transcripts.ts, `createFolds`), started
+// after each scan's answer, and each answer says whether the pass has a file still to fold, so the
+// watcher publishes at each re-check what the pass read meanwhile, how far back it read
+// (transcripts.ts `scanBatches`), so the watcher reads the next scan as far, and where the files it
+// left start, so the page knows whether older ones wait. `Scanned` is the server's half:
+// it keeps the records as scanned, apart from the records as published, since a hook changes a
+// published record and a scan's state replaces what the hook put there. A record that did not
+// change keeps its object from one payload to the next, so what a message of the channel must hold
+// is found by identity (`sessionsDifference`), with no comparison by text.
 
 import {
     joinSessions,
@@ -21,13 +24,13 @@ import {
     type SessionsPayload,
     type Terminal
 } from '../../../data/model/index.ts';
-import { readerDigest } from '../cache.ts';
+import { agentsHeld, holdCache, readerDigest, type HeldCache, type Reach } from '../cache.ts';
 import type { ProjectFolder } from '../group.ts';
-import { sessions } from '../index.ts';
+import { sessionBatches } from '../index.ts';
 import { hookFields, type HookStore } from './hooks.ts';
 import { createAgentUsages } from './agent-usage.ts';
 import { createStamps } from './stamps.ts';
-import { createFolds, foldFrom, type ScanOptions } from './transcripts.ts';
+import { createFolds, defaultCachePath, type ScanOptions } from './transcripts.ts';
 
 /** One scan as the worker is asked for it. */
 export type ScanAsk = Pick<
@@ -35,10 +38,14 @@ export type ScanAsk = Pick<
     | 'stores'
     | 'codexStores'
     | 'registries'
+    | 'accounts'
     | 'cachePath'
     | 'overridesPath'
     | 'windowDays'
     | 'maxSessions'
+    | 'reach'
+    | 'asked'
+    | 'more'
 > & { roots?: string[]; projectFolders: ProjectFolder[] };
 
 /** What one scan found: the path of every record in order, and what differs from the one before. */
@@ -50,23 +57,43 @@ export type ScanAnswer = {
     placed?: PlacedWorkspace[];
     /** Whether the background pass has a file still to fold, whose record stands in for it. */
     folding: boolean;
+    /** How far back the scan read, which the next scan reads to (`reach`). */
+    reach: Reach;
+    /** The last write of the newest file left unread, no archived one's, the payload's `older`. */
+    older: number | null;
 };
 
 /**
  * The scan of one thread, over the functions every scan is made of. The reader's digest is read
- * once, the latest record stamps of the subagents' transcripts and what those transcripts say the
- * subagents spent and edited are kept from scan to scan, and the background pass is started after
- * each scan, ending with the thread at `ended`.
+ * once, the transcript cache file once, at the first scan of its path, and held from then on
+ * (cache.ts `holdCache`), with the latest record stamps of the subagents' transcripts and what
+ * those transcripts say the subagents spent and edited, which the thread's reads keep in it from
+ * scan to scan; and the background pass is started after each scan, ending with the thread at
+ * `ended`.
  */
 export function createScanner(): (ask: ScanAsk, ended: AbortSignal) => ScanAnswer {
-    const stamps = createStamps();
-    const usages = createAgentUsages(foldFrom);
     const version = readerDigest();
     const folds = createFolds();
+    let cache: HeldCache | null = null;
+    let reads: Pick<ScanOptions, 'stamps' | 'usages'> = {};
     let texts: Map<string, string> | null = null;
     let tree = '';
     return (ask, ended) => {
-        const { records, workspaces } = sessions({ ...ask, stamps, usages, version, folds });
+        const cachePath = ask.cachePath ?? defaultCachePath();
+        if (cache?.path !== cachePath) {
+            cache = holdCache(cachePath, version);
+            const kept = agentsHeld(cache);
+            reads = { stamps: createStamps(kept), usages: createAgentUsages(kept) };
+        }
+        const { payload, reach } = sessionBatches({
+            ...ask,
+            cachePath,
+            ...reads,
+            version,
+            folds,
+            cache
+        });
+        const { records, workspaces } = payload;
         folds.start(ended);
         const held = texts;
         const found = new Map(records.map((record) => [record.path, JSON.stringify(record)]));
@@ -80,7 +107,9 @@ export function createScanner(): (ask: ScanAsk, ended: AbortSignal) => ScanAnswe
             order: records.map((record) => record.path),
             records: records.filter((record) => held?.get(record.path) !== found.get(record.path)),
             ...(moved ? { placed } : {}),
-            folding: folds.busy()
+            folding: folds.busy(),
+            reach,
+            older: payload.older ?? null
         };
     };
 }
@@ -99,6 +128,8 @@ export class Scanned {
     #records: Map<string, SessionRecord>;
     #order: string[] = [];
     #placed: PlacedWorkspace[] = [];
+    #older: number | null = null;
+    #archivedRead = false;
 
     /** `standing` is what the channel holds already, whose unchanged records are kept. */
     constructor(standing: SessionsPayload | undefined) {
@@ -126,14 +157,17 @@ export class Scanned {
         }
         this.#records = next;
         this.#order = answer.order;
+        this.#older = answer.older;
+        this.#archivedRead = answer.reach.archived;
         if (answer.placed !== undefined) this.#placed = answer.placed;
     }
 
     /**
      * The payload of what was scanned, with each session's hook, whether it waits on the reader and
-     * whether it ran in an oculus terminal as the store holds them now (`hookFields`), the sessions
-     * running in one of `terminals` marked first, and the terminals on it. A record of the
-     * standing payload that carries the same content is the same object in it.
+     * whether it ran in an Oculus terminal as the store holds them now (`hookFields`), the sessions
+     * running in one of `terminals` marked first, the terminals on it, the last write of the newest
+     * file left unread (`older`), and whether every archived session is read (`archivedRead`). A
+     * record of the standing payload that carries the same content is the same object in it.
      */
     payload(
         standing: SessionsPayload | undefined,
@@ -150,7 +184,13 @@ export class Scanned {
             return held !== undefined && carries(held, next) ? held : next;
         });
         const workspaces = joinSessions(records, this.#placed);
-        return terminals === null ? { records, workspaces } : { records, workspaces, terminals };
+        const unread = {
+            ...(this.#older === null ? {} : { older: this.#older }),
+            ...(this.#archivedRead ? { archivedRead: true as const } : {})
+        };
+        return terminals === null
+            ? { records, workspaces, ...unread }
+            : { records, workspaces, terminals, ...unread };
     }
 }
 
@@ -170,20 +210,26 @@ function samePlaces(one: SessionsPayload, other: SessionsPayload): boolean {
     );
 }
 
-/** Whether two payloads hold the same record objects in order, the same tree and terminals. */
+/**
+ * Whether two payloads hold the same record objects in order, the same tree and terminals, the
+ * same newest unread file, and both or neither every archived session.
+ */
 export function samePayload(one: SessionsPayload, other: SessionsPayload): boolean {
     return (
         one.records.length === other.records.length &&
         one.records.every((record, index) => record === other.records[index]) &&
         samePlaces(one, other) &&
-        sameTerminals(one, other)
+        sameTerminals(one, other) &&
+        one.older === other.older &&
+        one.archivedRead === other.archivedRead
     );
 }
 
 /**
  * What a page that was sent `from` is sent for `to`: the records that are not objects of `from`,
- * the order, and the tree and the terminals when they differ. Null when only the whole payload says
- * it, which is a list of terminals in `from` and none in `to`.
+ * the order, and the tree, the terminals, the newest unread file and whether every archived
+ * session is read when they differ, the newest unread file as null when `to` has none. Null when
+ * only the whole payload says it, which is a list of terminals in `from` and none in `to`.
  */
 export function sessionsDifference(from: Message, to: Message): SessionsDifference | null {
     const was = from.payload as SessionsPayload;
@@ -195,6 +241,8 @@ export function sessionsDifference(from: Message, to: Message): SessionsDifferen
         order: is.records.map((record) => record.path),
         records: is.records.filter((record) => !held.has(record)),
         ...(samePlaces(was, is) ? {} : { placed: placedOf(is.workspaces) }),
-        ...(sameTerminals(was, is) ? {} : { terminals: is.terminals })
+        ...(sameTerminals(was, is) ? {} : { terminals: is.terminals }),
+        ...(was.older === is.older ? {} : { older: is.older ?? null }),
+        ...(was.archivedRead === is.archivedRead ? {} : { archivedRead: is.archivedRead === true })
     };
 }

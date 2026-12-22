@@ -129,7 +129,7 @@ describe('readLocalText', () => {
         expect(wrongKey.problems.map((one) => one.key)).toStrictEqual(['literature.mailto']);
     });
 
-    it("takes each default from its entry of oculus's config/options/local.yml, a path under the home folder (G13)", () => {
+    it("takes each default from its entry of Oculus's config/options/local.yml, a path under the home folder (G13)", () => {
         const entries = loadConfig(engineDir()).config.options as Record<
             string,
             Record<string, { default?: unknown }>

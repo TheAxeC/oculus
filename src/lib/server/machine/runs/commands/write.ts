@@ -10,7 +10,7 @@
 // entry's last one, so a key the form does not show (`problemMatcher`) and every comment and quote
 // keep their bytes; a delete takes the item's lines. A list written in flow style, and an entry the
 // bytes cannot carry the change in, are rendered from the library's node instead. A file that is
-// missing is made from its template, the `commands.yml` block of oculus's docs/templates.md, with
+// missing is made from its template, the `commands.yml` block of Oculus's docs/templates.md, with
 // the entry added. A `commands:` with no list yet takes the entry after the file's last byte when
 // it is the file's last key, and on the line after the key otherwise.
 //

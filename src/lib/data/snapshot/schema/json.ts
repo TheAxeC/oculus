@@ -1,5 +1,5 @@
 // Layer 1, data. The JSON Schema a hub file's schema is turned into: the draft-07 object ajv and
-// yaml-language-server both take, the keywords oculus adds to carry what an ajv error needs to
+// yaml-language-server both take, the keywords Oculus adds to carry what an ajv error needs to
 // word its finding, and the one stable text a schema is compared and sent by.
 //
 // `x-from` names the sources an enum was made from, `x-when` the condition under which a field is
@@ -8,10 +8,10 @@
 // 71 words". `enumDescriptions` gives the editor's completion the label of each enum word, from
 // the field's `{ key, label }` options. `errorMessage` is yaml-language-server's message for a
 // value the schema refuses, which a keyed family carries for the other form
-// (catalog/schemas/options.ts, `heldToForm`); ajv takes it as a no-op, so oculus's checker words
+// (catalog/schemas/options.ts, `heldToForm`); ajv takes it as a no-op, so Oculus's checker words
 // that value as it words any wrong type.
 //
-// `x-period` is the one keyword oculus adds that validates: on a `period` field it runs the reader
+// `x-period` is the one keyword Oculus adds that validates: on a `period` field it runs the reader
 // of helpers/dates.ts (schema/check.ts registers it), since a pattern cannot say the calendar or
 // the order of a span's two ends. An editor that does not know it checks the field's pattern alone.
 
@@ -21,7 +21,7 @@ import { z } from 'zod';
 /** A draft-07 JSON Schema. */
 export type JsonSchema = SchemaObject;
 
-/** The annotation keywords oculus puts on a schema, each registered with ajv as a no-op. */
+/** The annotation keywords Oculus puts on a schema, each registered with ajv as a no-op. */
 export const ANNOTATIONS = [
     'x-from',
     'x-when',

@@ -23,7 +23,6 @@ import { json } from '@sveltejs/kit';
 import { parse } from 'yaml';
 import { inside, realPath } from '../../core/paths.ts';
 import { tokenedBody } from '../../core/auth.ts';
-import { MAX_UPLOAD_BYTES } from '../../../data/file-ops.ts';
 import { rootOf } from '../../../data/helpers/hub-names.ts';
 import type { Snapshot, Terminal, WebsiteRefusal } from '../../../data/model/index.ts';
 import { cvSettingsHeld, websiteSettings } from '../../../data/sources/config/settings/files.ts';
@@ -91,9 +90,9 @@ async function keptRun(dir: string, options: StartOptions): Promise<Terminal | n
 /**
  * Whether the writer takes a file, by the checks its upload makes before it writes: the file, found
  * by its real path as the writer finds it, lies under one of the writer's roots, its folder is
- * there, the path is no folder, and the text is no larger than an upload carries.
+ * there, and the path is no folder.
  */
-function writable(into: OpsTarget, path: string, text: string): boolean {
+function writable(into: OpsTarget, path: string): boolean {
     const folder = dirname(path);
     if (!existsSync(folder) || !statSync(folder).isDirectory()) return false;
     const real = realPath(path) ?? join(realPath(folder) ?? folder, basename(path));
@@ -102,7 +101,6 @@ function writable(into: OpsTarget, path: string, text: string): boolean {
         return dir !== null && inside(real, dir);
     });
     if (!rooted) return false;
-    if (Buffer.byteLength(text, 'utf8') > MAX_UPLOAD_BYTES) return false;
     return !existsSync(path) || statSync(path).isFile();
 }
 
@@ -209,7 +207,7 @@ async function writeWebsite(options: WebsiteWriteOptions): Promise<Response> {
         return json({ approve: lines, repo: dir }, { headers: NO_STORE });
     }
     const into = options.files();
-    const unwritable = files.find((file) => !writable(into, join(dir, file.name), file.text));
+    const unwritable = files.find((file) => !writable(into, join(dir, file.name)));
     if (unwritable !== undefined) return refused('website-unwritable', [unwritable.name]);
     const written: string[] = [];
     const before: Before[] = [];

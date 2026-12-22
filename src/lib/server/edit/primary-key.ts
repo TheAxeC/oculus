@@ -12,7 +12,7 @@
 //
 // The fields offered are `keyChoices`: those the file's entries hold that are no list and no map,
 // and in a file with a schema only the ones it describes with a type a key may be. A `collections:`
-// entry is written only in the hub's own list; a hub that lists none reads oculus's entries, and a
+// entry is written only in the hub's own list; a hub that lists none reads Oculus's entries, and a
 // file of those is refused with the sentence saying where its entry belongs.
 //
 // Each write is an operation of the Files view's writer under Set Primary Key, so the History lists

@@ -34,7 +34,7 @@ export const STRATEGY_TONE = 'indigo';
 /**
  * The lists the view groups, in its order, each with the field that titles a card of the list and
  * the hue of its cards' bars, a hue every theme defines, leaving out red, amber and green, which
- * oculus's lists read as a state.
+ * Oculus's lists read as a state.
  */
 const GROUPS: { field: string; title: string; tone: string }[] = [
     { field: 'positions', title: 'title', tone: 'blue' },

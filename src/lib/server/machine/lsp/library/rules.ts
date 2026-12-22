@@ -37,7 +37,7 @@ export type LibraryRules = {
 export const NO_LIBRARY: LibraryRules = { closed: null, withheld: [] };
 
 /**
- * The folders of this machine that hold its own state or secrets: oculus's config folder, the
+ * The folders of this machine that hold its own state or secrets: Oculus's config folder, the
  * state folder and the folder of secrets of each hub of `roots`, its `secrets_dir`.
  */
 export function withheldFolders(engineConfig: string, roots: readonly HubMarked[]): string[] {

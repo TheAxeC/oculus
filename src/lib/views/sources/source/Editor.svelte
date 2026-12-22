@@ -27,11 +27,13 @@
     // at most half the row (`EDITOR_LEAST`) and follows how far the editor is scrolled through its
     // text. A file of any other kind is the editor alone.
     //
-    // A note of a hub (a Markdown file of its notes folder) takes a picture pasted into it, and
-    // a file dropped on it from outside the page, into `attachments/` of its hub's notes folder and
+    // A note of a hub (a Markdown file of its notes folder) takes a picture pasted into it, and a
+    // file dropped on it from outside the page, into `attachments/` of its hub's notes folder and
     // inserts `![[<file name>]]` at the caret (views/shared/explorer/control/note-actions.ts); a
-    // file refused inserts nothing and is said on the tab's line (`onsaid`). Any other paste and
-    // drop, and every paste and drop in a file that is no note, is the editor's own.
+    // file refused inserts nothing and is said on the tab's line (`onsaid`). The editor of a note
+    // is marked `data-takes-drop`, so the pane opens no file dropped on it. Any other paste and
+    // drop, and every paste and drop in a file that is no note, is the editor's own, and a file
+    // dragged in from Finder over a file that is no note is the pane's, which opens it.
     //
     // The editor spends no row on controls: Save, Revert, Blame and the rendered half are palette
     // actions of the tab, and Cmd+S saves it. The rendered half is
@@ -311,6 +313,7 @@
             onpastecapture={pasted}
             ondragovercapture={dragging}
             ondropcapture={dropped}
+            data-takes-drop={note ? '' : undefined}
         >
             <MonacoEditor
                 bind:this={editor}

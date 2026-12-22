@@ -4,10 +4,18 @@ text:
         add_remote: Add Remote...
         add_remote_address: The address of the repository
         add_remote_title: Add a remote to the deposit of {0}
+        attention_behind:
+            one: '{0}: 1 file differs from the deposit'
+            other: '{0}: {1} files differ from the deposit'
         attention_glyph: published
         attention_many:
             one: '{0} deposit with work not pushed'
             other: '{0} deposits with work not pushed'
+        attention_reproduction: '{0}: reproduction behind'
+        attention_reproduction_glyph: reproduced
+        attention_reproductions:
+            one: '{0} reproduction behind its deposit'
+            other: '{0} reproductions behind their deposit'
         changes_loading: Reading where the code folder differs from the deposit...
         clear_scope: List All Deposits
         clear_scope_title: Show every deposit of the workspace again

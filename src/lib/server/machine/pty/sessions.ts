@@ -1,6 +1,6 @@
 // Layer 2, server. The terminals as records: what `tmux list-sessions` says, and the commands that
 // start, resize, stop, capture, steer and interrupt one. Oculus puts a session inside tmux so it
-// outlives the server; the `oculus-` prefix is all that tells a session oculus started from one the
+// outlives the server; the `oculus-` prefix is all that tells a session Oculus started from one the
 // user started in a terminal window, and the kind is the suffix of the same name. The panes of the
 // server, with the agents in those a user started, are read by panes/listing.ts.
 //
@@ -12,7 +12,7 @@
 // the Claude renderer the start names (start/renderer.ts), the pairs of a UTF-8 locale
 // (data/places/terminal-locale.ts), since a tmux session takes no locale from the client that
 // starts it, and the `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>` and `GIT_CONFIG_VALUE_<n>` pairs of
-// the server context's git credentials, which name oculus's credential helper for the git hosts
+// the server context's git credentials, which name Oculus's credential helper for the git hosts
 // signed in to when it starts (server/core/git/credentials.ts); a shell that sets
 // `GIT_CONFIG_COUNT` itself replaces them. What the page types into a running terminal and the
 // text of a steer go out as their bytes, through `send-keys -H` in pieces (inputArgs), a steer
@@ -22,18 +22,12 @@
 // invocation itself, so a command that ends at once leaves a named, marked session. It also turns
 // the tmux server's `focus-events` on, so the focus reports a grid sends when its page gains or
 // loses focus reach a program that asked for them; the option is the server's, set again at every
-// start since oculus does not know when the server started, and setting it again changes nothing.
+// start since Oculus does not know when the server started, and setting it again changes nothing.
 
 import { randomBytes } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
-import {
-    isOwnTerminal,
-    isTerminalId,
-    SCROLLBACK_LINES,
-    STEER_CONTROL,
-    STEER_MAX
-} from '../../../data/model/index.ts';
+import { isOwnTerminal, isTerminalId, STEER_CONTROL } from '../../../data/model/index.ts';
 import { fallbackShell } from '../../../data/places/platform.ts';
 import { localeEnv } from '../../../data/places/terminal-locale.ts';
 import type {
@@ -61,9 +55,6 @@ export const KINDS: TerminalKind[] = ['claude', 'codex', 'shell', 'app'];
 export function isTerminalKind(value: unknown): value is TerminalKind {
     return KINDS.some((kind) => kind === value);
 }
-
-/** The longest name a terminal may carry, which is what `label` accepts. */
-export const NAME_MAX = 80;
 
 /** The widest geometry accepted from the page; a terminal larger than this is not a terminal. */
 export const MAX_GEOMETRY = 2000;
@@ -254,7 +245,7 @@ export function tmuxValue(value: string): string {
 
 export { sessionName };
 
-/** The id of a tmux session name, or null when the session is not oculus's. */
+/** The id of a tmux session name, or null when the session is not Oculus's. */
 export function terminalId(session: string): string | null {
     return session.startsWith(PREFIX) ? session.slice(PREFIX.length) : null;
 }
@@ -355,7 +346,6 @@ function label(name: unknown, id: string): string {
     if (typeof name !== 'string') throw new Error('name must be a string');
     // eslint-disable-next-line no-control-regex
     if (/[\u0000-\u001f]/.test(name)) throw new Error('name must not hold control characters');
-    if (name.length > NAME_MAX) throw new Error(`name must be at most ${NAME_MAX} characters`);
     return name;
 }
 
@@ -374,7 +364,7 @@ function exitOf(dead: string, status: string): number | null {
     return /^\d+$/.test(status) ? Number(status) : 1;
 }
 
-/** One line of the list as a Terminal, or null when it is not an oculus session. */
+/** One line of the list as a Terminal, or null when it is not an Oculus session. */
 export function parseTerminal(line: string): Terminal | null {
     const fields = line.split('\t');
     if (fields.length < 6) return null;
@@ -412,7 +402,7 @@ export function parseTerminal(line: string): Terminal | null {
     };
 }
 
-/** Every oculus session, newest last, as the list reported them. */
+/** Every Oculus session, newest last, as the list reported them. */
 export function parseTerminals(text: string): Terminal[] {
     const found: Terminal[] = [];
     for (const line of text.split('\n')) {
@@ -509,15 +499,24 @@ type Joined = {
 const FOCUS_ARGS = [';', 'set-option', '-g', 'focus-events', 'on'];
 
 /**
+ * The most lines of history tmux keeps for a pane: the largest `history-limit` it takes, INT_MAX
+ * (a larger one is refused with "value is too large"). It is set on the session alone, never
+ * globally, since the tmux server is the user's own and a global value would reach their own
+ * windows; set in the invocation that creates the session, it reaches the pane already made, so a
+ * terminal keeps every line its program writes.
+ */
+const HISTORY_ALL = '2147483647';
+
+/**
  * The arguments that start a terminal, with the command already chosen: one shell command as one
  * word, or an argument vector after `--`. tmux runs a command of one word through `sh -c` and one
  * of more words directly, so a vector of one word gets `env` in front: `env` runs the word as the
  * program it names, and no shell reads it. The commands that set the session up follow, joined by
  * tmux's `;`, so they run in the invocation that creates the session: a session whose command ends
- * at once is set up too, which a later call would find gone; the server's `focus-events` is among
- * them (FOCUS_ARGS). The environment of the process is the account folder pairs of the request,
- * then the fixed pairs of `joined`, then a task's placeholder values, each as a `-e` pair ahead of
- * the `--`.
+ * at once is set up too, which a later call would find gone; the session's `history-limit`
+ * (HISTORY_ALL) and the server's `focus-events` (FOCUS_ARGS) are among them. The environment of the
+ * process is the account folder pairs of the request, then the fixed pairs of `joined`, then a
+ * task's placeholder values, each as a `-e` pair ahead of the `--`.
  */
 export function startArgs(
     id: string,
@@ -552,6 +551,12 @@ export function startArgs(
             option,
             tmuxValue(value)
         ]),
+        ';',
+        'set-option',
+        '-t',
+        session,
+        'history-limit',
+        HISTORY_ALL,
         ...FOCUS_ARGS,
         ...(task === undefined ? [] : quietEndArgs(session))
     ];
@@ -573,7 +578,7 @@ function styleLabels(style: StartOptions['style']): [string, string][] {
  * starts carries the account folder of the request, the environment of the Claude renderer
  * `options.renderer` names (start/renderer.ts: under `classic` a Claude the terminal runs, or a
  * shell runs later, draws in a grid that keeps its scrollback; under `fullscreen` the command runs
- * with the renderer's variable unset), the UTF-8 locale of oculus's own process or the platform's
+ * with the renderer's variable unset), the UTF-8 locale of Oculus's own process or the platform's
  * default one (`localeEnv`, so a shell counts a prompt's characters and not their bytes), git's
  * credential settings, and a task's placeholder values.
  */
@@ -773,13 +778,9 @@ export async function paneOutput(id: string, options: RunOptions = {}): Promise<
 }
 
 /** What the pane already shows, so an attaching page starts with the screen rather than blank. */
-export async function scrollback(
-    id: string,
-    lines: number = SCROLLBACK_LINES,
-    options: RunOptions = {}
-): Promise<string> {
+export async function scrollback(id: string, options: RunOptions = {}): Promise<string> {
     if (!isOwnTerminal(id)) throw new TerminalRefused('not-ours');
-    return (options.run ?? run)(captureArgs(sessionName(id), lines), options);
+    return (options.run ?? run)(captureArgs(sessionName(id)), options);
 }
 
 /** The arguments that type bytes into a pane as they are: two lowercase hex digits per byte. */
@@ -822,7 +823,6 @@ export function steerArgs(id: string, text: string): string[][] {
 export async function steerTerminal(id: string, text: string, options: RunOptions = {}) {
     if (!isTerminalId(id)) throw new TerminalRefused('not-ours');
     if (typeof text !== 'string' || text.trim() === '') throw new Error('text must not be empty');
-    if (text.length > STEER_MAX) throw new Error(`text must be at most ${STEER_MAX} chars`);
     // A control character typed literally is a key of its own, which a message must not carry.
     if (STEER_CONTROL.test(text)) {
         throw new Error('text must not hold control characters');

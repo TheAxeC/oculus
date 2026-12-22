@@ -1,4 +1,4 @@
-// Layer 4, tree check. settingFindings over the merged map oculus ships: every wrong setting of
+// Layer 4, tree check. settingFindings over the merged map Oculus ships: every wrong setting of
 // behavior.yml worded from the catalog with the key and the refused value, nothing for the shipped
 // files, and nothing for a merge that dropped behavior.yml or a map without the catalog. The other
 // readers of the config folder are tests/checks/config/config.test.ts's.
@@ -34,7 +34,6 @@ describe('settingFindings', () => {
                 'calendar.days_ahead',
                 'calendar.days_back',
                 'calendar.poll_min',
-                'changes.keep',
                 'editor.autosave',
                 'editor.autosave_delay_ms',
                 'editor.final_newline',
@@ -102,9 +101,6 @@ describe('settingFindings', () => {
                 'open.program_ext..x',
                 'open.program_ext.pdf',
                 'processes.patterns',
-                'search.max_hits',
-                'search.max_names',
-                'search.timeout_s',
                 'slurm.days',
                 'slurm.log_dirs',
                 'slurm.poll_min',

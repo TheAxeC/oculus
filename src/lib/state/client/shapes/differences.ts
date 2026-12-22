@@ -24,14 +24,21 @@ const sessionsDifferenceShape = unchangedAs<SessionsDifference>(
         order: z.array(z.string()),
         records: z.array(z.object({ path: z.string() })),
         placed: listShape.optional(),
-        terminals: listShape.optional()
+        terminals: listShape.optional(),
+        older: anyNumberShape.nullable().optional(),
+        archivedRead: z.boolean().optional()
     })
 );
 
-/** The payload the difference gives over the held one, or null when a record of it is not held. */
+/**
+ * The payload the difference gives over the held one, or null when a record of it is not held. The
+ * newest unread file is the difference's when it names one, none when it names null, and the held
+ * payload's when it says nothing of it; whether every archived session is read is the
+ * difference's when it says, and the held payload's when it does not.
+ */
 function sessionsOver(
     held: SessionsPayload,
-    { order, records: changed, placed, terminals }: SessionsDifference
+    { order, records: changed, placed, terminals, older, archivedRead }: SessionsDifference
 ): SessionsPayload | null {
     const known = new Map(held.records.map((record) => [record.path, record]));
     for (const record of changed) known.set(record.path, record);
@@ -43,9 +50,15 @@ function sessionsOver(
     }
     const workspaces = joinSessions(records, placed ?? placedOf(held.workspaces));
     const listed = terminals ?? held.terminals;
-    return listed === undefined
-        ? { records, workspaces }
-        : { records, workspaces, terminals: listed };
+    const unread = older === undefined ? held.older : (older ?? undefined);
+    const archived = archivedRead ?? held.archivedRead === true;
+    return {
+        records,
+        workspaces,
+        ...(listed === undefined ? {} : { terminals: listed }),
+        ...(unread === undefined ? {} : { older: unread }),
+        ...(archived ? { archivedRead: true as const } : {})
+    };
 }
 
 /**

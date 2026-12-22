@@ -4,7 +4,7 @@
 // told from a session row by the word `pane` in its second field, where a session row holds a time.
 //
 // `terminalsOf` is the one reading of that answer with a process table: the sessions as
-// parseTerminals reads them, each with its agent, and each pane of a session oculus did not start
+// parseTerminals reads them, each with its agent, and each pane of a session Oculus did not start
 // that runs an agent as a terminal of its own. A pane's id is minted here alone, from the row tmux
 // gave, so a session named like one stays `foreign` and no target is built from its name.
 // `panesOf` is the part of that reading the channel compares between two ticks, to tell whether
@@ -75,14 +75,14 @@ function paneRow(line: string): PaneRow | null {
     };
 }
 
-/** Whether a tmux session's name says oculus started it, for a terminal or a usage run. */
+/** Whether a tmux session's name says Oculus started it, for a terminal or a usage run. */
 function isOculusSession(name: string): boolean {
     return name.startsWith(USAGE_PREFIX) || isOwnTerminal(terminalId(name));
 }
 
 /**
  * The rows of a list, one per pane. tmux prints a pane once per session holding its window, and one
- * pane is one terminal; a pane an oculus session holds is that session's.
+ * pane is one terminal; a pane an Oculus session holds is that session's.
  */
 function onePerPane(rows: readonly PaneRow[]): PaneRow[] {
     const panes = new Map<string, PaneRow>();
@@ -94,7 +94,7 @@ function onePerPane(rows: readonly PaneRow[]): PaneRow[] {
     return [...panes.values()];
 }
 
-/** The terminal of one pane of a session oculus did not start, while it runs an agent. */
+/** The terminal of one pane of a session Oculus did not start, while it runs an agent. */
 function byHandRow(row: PaneRow, table: readonly Entry[], children: Map<number, Entry[]>) {
     const agent = paneAgent(row.pid, table, children);
     if (agent === null) return null;
@@ -148,7 +148,7 @@ export function terminalsOf(text: string, table: readonly Entry[]): Terminal[] {
     ];
 }
 
-/** The pane process of one pane of an oculus session. */
+/** The pane process of one pane of an Oculus session. */
 export type Pane = {
     session: string;
     /** The terminal id of a terminal session; null for a hidden usage session. */
@@ -165,7 +165,7 @@ function paneArgs(): string[] {
 
 /**
  * The panes of the terminal sessions and of the hidden usage sessions, one per line of the list.
- * A session that is neither (not oculus's, or named `oculus-` by hand with no terminal id) and a
+ * A session that is neither (not Oculus's, or named `oculus-` by hand with no terminal id) and a
  * line with no whole positive pid are left out.
  */
 function parsePanes(text: string): Pane[] {

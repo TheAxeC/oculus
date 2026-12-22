@@ -1,5 +1,5 @@
-// Layer 1, data. The locale a terminal oculus starts carries, as the `NAME=value` pairs of its
-// environment: oculus's own where that is UTF-8, else the platform's default one. A tmux session
+// Layer 1, data. The locale a terminal Oculus starts carries, as the `NAME=value` pairs of its
+// environment: Oculus's own where that is UTF-8, else the platform's default one. A tmux session
 // takes none from the client that starts it, and in a pane with no UTF-8 locale zsh counts the
 // bytes of its prompt and draws a completed line wrong. Server side only: it is what a process
 // starts with.

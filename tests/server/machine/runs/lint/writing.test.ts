@@ -119,6 +119,22 @@ describe('G71: a mark falls only in text, and in a code file only in a comment o
         }
     );
 
+    it(
+        'marks the comments before and after a line of 20000 characters, and in it',
+        { tags: ['slow'] },
+        async () => {
+            const long = `const s = [${Array.from({ length: 2000 }, () => '"abcdefg"').join(',')}]; // f${EM}g`;
+            const text = [`// a${EM}b`, long, `// c${ELL}`, ''].join('\n');
+            expect(long.length).toBeGreaterThan(20000);
+            const rows = await world({ 'a.ts': text })('a.ts');
+            expect(marked(rows.rows)).toEqual([
+                at(text, EM, 'em-dash'),
+                at(text, EM, 'em-dash', 2),
+                at(text, ELL, 'ellipsis')
+            ]);
+        }
+    );
+
     it('marks a Python comment and a docstring, and not a string or a string assigned to a name (case 22)', async () => {
         const text = [
             `x = "# not ${EM} a comment"  # a comment ${EM} here`,

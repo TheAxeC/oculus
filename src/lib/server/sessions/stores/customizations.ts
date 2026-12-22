@@ -44,9 +44,6 @@ export const CUSTOMIZATION_KINDS: CustomizationKind[] = [
     'tools'
 ];
 
-/** The largest file the viewer serves. */
-export const CUSTOMIZATION_MAX = 1_000_000;
-
 /** What one read asks for: the agent, its account's folder, the workspace, the roots above it. */
 export type CustomizationScope = {
     agent: AgentId;
@@ -393,8 +390,8 @@ export function customizationRows(scope: CustomizationScope): CustomizationRow[]
 }
 
 /**
- * One listed file's text for the viewer, or null when the path is not one the listing gives or
- * the file is too large to show. The asked path is followed to the file it names before it is
+ * One listed file's whole text for the viewer, or null when the path is not one the listing gives
+ * or the file cannot be read. The asked path is followed to the file it names before it is
  * compared with the listing, which gives each item's real path, so a path saved while it was a
  * link still reads the file the link points to.
  */
@@ -405,7 +402,6 @@ export function customizationFile(scope: CustomizationScope, path: string): stri
     );
     if (!listed) return null;
     try {
-        if (statSync(wanted).size > CUSTOMIZATION_MAX) return null;
         return readFileSync(wanted, 'utf8');
     } catch {
         return null;

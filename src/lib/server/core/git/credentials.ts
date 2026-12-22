@@ -1,4 +1,4 @@
-// Layer 2, server. What every git oculus starts is given so that git asks oculus's credential
+// Layer 2, server. What every git Oculus starts is given so that git asks Oculus's credential
 // helper (server/accounts/connect/credential-helper.mjs) for the token of a git host the reader
 // signed in to in Account setup. A token is handed over only while the primary hub's `sign_in`
 // holds a git host row whose key is the token file's and whose `credential_address` is the address
@@ -9,12 +9,12 @@
 // `!ELECTRON_RUN_AS_NODE=1 '<process.execPath>' '<helper path>' '<key>' '<address>'`, the helper
 // named for the one file and address it may answer from. A token whose row is taken out of
 // `sign_in`, or whose row names another address, is given to no git, and Account setup lists it
-// with its Sign out. A git started by oculus takes the pairs as `-c` arguments before its
+// with its Sign out. A git started by Oculus takes the pairs as `-c` arguments before its
 // subcommand (`args` of `GitCredentials`); a terminal takes them as `GIT_CONFIG_COUNT`,
 // `GIT_CONFIG_KEY_<n>` and `GIT_CONFIG_VALUE_<n>` (`env`), which a shell that sets
 // `GIT_CONFIG_COUNT` itself replaces.
 //
-// The values in the helper's shell line are oculus's own two paths, a row key (FORM_PATTERNS
+// The values in the helper's shell line are Oculus's own two paths, a row key (FORM_PATTERNS
 // row_key) and an https origin (FORM_PATTERNS https_origin), each in single quotes; neither form
 // holds a quote, and a path holding a single quote would end its quote, so it sets no helper at
 // all (`helperCommand` answers null), which is a finding on `sign_in` while it names a git host
@@ -151,7 +151,7 @@ function machinePlaces(): CredentialPlaces {
 }
 
 /**
- * The config pairs every git oculus starts and every terminal it opens is given, read again at
+ * The config pairs every git Oculus starts and every terminal it opens is given, read again at
  * each call from the rows of `sign_in` and the files of the connect folder as they stand then.
  * `args` is them as `-c` arguments before a git's subcommand, each pair one `-c` and one
  * `<key>=<value>`; `env` is them as the `NAME=value` variables git reads config from its

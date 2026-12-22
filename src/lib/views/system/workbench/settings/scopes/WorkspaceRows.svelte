@@ -1,22 +1,27 @@
 <script lang="ts">
-    // Layer 3, view partial. The workspace file's own rows, above the settings of the Workspace
-    // scope: the primary hub, picked by key among the workspace's hubs, and one line per folder
-    // holding its name, its path in muted words as the workspace file writes it
-    // (`~/workspace/cathedra`), and an edit control drawn on hover as a setting's gear is
-    // (settings/Item.svelte). The edit control opens the folder's boxes under its line: its name
-    // and its path, each typed in a box, the path also picked in the app by Choose, which opens the
-    // panel of POST /api/folders/pick at the folder. Each is held as a change of the Workspace
-    // scope (settings/scopes/scopes.svelte.ts) and written by its Save. The primary names a hub by
-    // its key, so a renamed folder leaves it as it is, and the Save renames every place naming the
-    // folder in the hubs' settings. A name that is empty, not a folder name or the name of another
-    // folder is refused by the Save, naming it; a path that is not there, is a file, or is another
-    // folder of the workspace is refused under its line with the reason, its boxes kept open.
-    // Either way the change is kept. A box holds its text until Enter or leaving it holds the
-    // change, and Escape drops the text. While a change is held the line shows it; a primary, a
-    // name or a path brought back to the file's withdraws the change, held again once a Save
-    // already out with it lands. A search hides the rows with the `hidden` attribute, so a
+    // Layer 3, view partial. The workspace file's own rows, in a section headed "Folders and
+    // primary hub" first in the Workspace scope, drawn as the groups under it are: the explorer
+    // heading (ui/tree/TreeSection.svelte) with its count of rows, the primary hub row and one per
+    // folder, folding by its own id (`WORKSPACE_SECTION`) under `folded` of the tab's state
+    // (views/shared/card/pane-fold.ts). The rows: the primary hub, picked by key among the
+    // workspace's hubs, and one line per folder holding its name, its path in muted words as the
+    // workspace file writes it (`~/workspace/cathedra`), and an edit control drawn on hover as a
+    // setting's gear is (settings/Item.svelte). The edit control opens the folder's boxes under its
+    // line: its name and its path, each typed in a box, the path also picked in the app by Choose,
+    // which opens the panel of POST /api/folders/pick at the folder. Each is held as a change of
+    // the Workspace scope (settings/scopes/scopes.svelte.ts) and written by its Save. The primary
+    // names a hub by its key, so a renamed folder leaves it as it is, and the Save renames every
+    // place naming the folder in the hubs' settings. A name that is empty, not a folder name or the
+    // name of another folder is refused by the Save, naming it; a path that is not there, is a
+    // file, or is another folder of the workspace is refused under its line with the reason, its
+    // boxes kept open. Either way the change is kept. A box holds its text until Enter or leaving
+    // it holds the change, and Escape drops the text. While a change is held the line shows it; a
+    // primary, a name or a path brought back to the file's withdraws the change, held again once a
+    // Save already out with it lands. A search hides the section with the `hidden` attribute, so a
     // keystroke mounts nothing and a text typed in a box is there when the search is cleared.
 
+    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
+    import { usePaneFold } from '$lib/views/shared/card/pane-fold';
     import Select from '$lib/ui/forms/choice/Select.svelte';
     import TextInput from '$lib/ui/forms/TextInput.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
@@ -27,6 +32,7 @@
     import { PRIMARY_NAME, folderName, pathField } from '$lib/state/system/config/scopes/changes';
     import { hubsOf, type ScopeGround } from '$lib/state/system/config/scopes/scope';
     import type { Scopes } from './scopes.svelte';
+    import { WORKSPACE_SECTION } from '../scope-groups.svelte';
 
     type Props = {
         ground: ScopeGround;
@@ -36,6 +42,8 @@
     };
 
     let { ground, scopes, hidden }: Props = $props();
+
+    const fold = usePaneFold();
 
     const client = useState();
     const {
@@ -127,97 +135,117 @@
     }
 </script>
 
-<div class="rows" data-workspace-rows {hidden}>
-    <div class="row" data-setting="workspace:primary">
-        <span class="title">{t('settings.workspace_primary')}</span>
-        <p class="description">{t('settings.workspace_primary_help')}</p>
-        <span class="box">
-            <Select
-                value={primary}
-                label={t('settings.workspace_primary')}
-                empty={t('settings.workspace_primary_none')}
-                choices={hubsOf(ground).map((hub) => ({ id: hub, label: hub }))}
-                onchange={pickPrimary}
-            />
-        </span>
-    </div>
-    <div class="row" data-setting="workspace:folders">
-        <span class="title">{t('settings.workspace_folders')}</span>
-        <p class="description">{t('settings.workspace_folders_help')}</p>
-        {#each ground.folders as folder (folder.key)}
-            {@const at = pathField(folder.key)}
-            {@const own = writtenOf(folder)}
-            {@const said = scopes.refusedAt(at) ?? panel[folder.key]}
-            {@const open = editing === folder.key || said !== undefined}
-            <div class="folder" data-workspace-folder={folder.key}>
-                <span class="name">{nameOf(folder.key)}</span>
-                <span class="where">{pathOf(folder.key, own)}</span>
-                <span class="edit" class:open>
-                    <ToolButton
-                        label={t('settings.workspace_folder_edit', folder.key)}
-                        glyph="edit"
-                        compact
-                        pressed={open}
-                        onclick={() => (editing = editing === folder.key ? null : folder.key)}
+<div class="section" data-workspace-rows data-toc-target={WORKSPACE_SECTION} {hidden}>
+    <TreeSection
+        label={t('settings.workspace_section')}
+        id={`settings:${WORKSPACE_SECTION}`}
+        count={1 + ground.folders.length}
+        open={fold.open(WORKSPACE_SECTION)}
+        ontoggle={() => fold.toggle(WORKSPACE_SECTION)}
+        sticky
+        keep
+        plain
+        headingCase="none"
+    >
+        <div class="rows">
+            <div class="row" data-setting="workspace:primary">
+                <span class="title">{t('settings.workspace_primary')}</span>
+                <p class="description">{t('settings.workspace_primary_help')}</p>
+                <span class="box">
+                    <Select
+                        value={primary}
+                        label={t('settings.workspace_primary')}
+                        empty={t('settings.workspace_primary_none')}
+                        choices={hubsOf(ground).map((hub) => ({ id: hub, label: hub }))}
+                        onchange={pickPrimary}
                     />
                 </span>
             </div>
-            {#if open}
-                <div class="boxes" data-workspace-folder-edit={folder.key}>
-                    <span
-                        class="name-box"
-                        role="presentation"
-                        onkeydown={(event) => revert(event, folderName(folder.key))}
-                    >
-                        <TextInput
-                            value={nameOf(folder.key)}
-                            label={t('settings.workspace_folder_name', folder.key)}
-                            oninput={(value: string) =>
-                                (typed = { ...typed, [folderName(folder.key)]: value })}
-                            onenter={(value: string) => settleName(folder.key, value)}
-                            onblur={(value: string) => {
-                                if (Object.hasOwn(typed, folderName(folder.key))) {
-                                    settleName(folder.key, value);
-                                }
-                            }}
-                        />
-                    </span>
-                    <span class="path" role="presentation" onkeydown={(event) => revert(event, at)}>
-                        <TextInput
-                            value={pathOf(folder.key, own)}
-                            label={t('settings.workspace_folder_path', folder.key)}
-                            oninput={(value: string) => (typed = { ...typed, [at]: value })}
-                            onenter={(value: string) => settlePath(folder, value)}
-                            onblur={(value: string) => {
-                                if (Object.hasOwn(typed, at)) settlePath(folder, value);
-                            }}
-                        />
-                    </span>
-                    {#if app}
-                        <ToolButton
-                            label={t('settings.place_choose')}
-                            title={t('settings.workspace_folder_choose_tip')}
-                            onclick={() => void choose(folder)}
-                        />
+            <div class="row" data-setting="workspace:folders">
+                <span class="title">{t('settings.workspace_folders')}</span>
+                <p class="description">{t('settings.workspace_folders_help')}</p>
+                {#each ground.folders as folder (folder.key)}
+                    {@const at = pathField(folder.key)}
+                    {@const own = writtenOf(folder)}
+                    {@const said = scopes.refusedAt(at) ?? panel[folder.key]}
+                    {@const open = editing === folder.key || said !== undefined}
+                    <div class="folder" data-workspace-folder={folder.key}>
+                        <span class="name">{nameOf(folder.key)}</span>
+                        <span class="where">{pathOf(folder.key, own)}</span>
+                        <span class="edit" class:open>
+                            <ToolButton
+                                label={t('settings.workspace_folder_edit', folder.key)}
+                                glyph="edit"
+                                compact
+                                pressed={open}
+                                onclick={() =>
+                                    (editing = editing === folder.key ? null : folder.key)}
+                            />
+                        </span>
+                    </div>
+                    {#if open}
+                        <div class="boxes" data-workspace-folder-edit={folder.key}>
+                            <span
+                                class="name-box"
+                                role="presentation"
+                                onkeydown={(event) => revert(event, folderName(folder.key))}
+                            >
+                                <TextInput
+                                    value={nameOf(folder.key)}
+                                    label={t('settings.workspace_folder_name', folder.key)}
+                                    oninput={(value: string) =>
+                                        (typed = { ...typed, [folderName(folder.key)]: value })}
+                                    onenter={(value: string) => settleName(folder.key, value)}
+                                    onblur={(value: string) => {
+                                        if (Object.hasOwn(typed, folderName(folder.key))) {
+                                            settleName(folder.key, value);
+                                        }
+                                    }}
+                                />
+                            </span>
+                            <span
+                                class="path"
+                                role="presentation"
+                                onkeydown={(event) => revert(event, at)}
+                            >
+                                <TextInput
+                                    value={pathOf(folder.key, own)}
+                                    label={t('settings.workspace_folder_path', folder.key)}
+                                    oninput={(value: string) => (typed = { ...typed, [at]: value })}
+                                    onenter={(value: string) => settlePath(folder, value)}
+                                    onblur={(value: string) => {
+                                        if (Object.hasOwn(typed, at)) settlePath(folder, value);
+                                    }}
+                                />
+                            </span>
+                            {#if app}
+                                <ToolButton
+                                    label={t('settings.place_choose')}
+                                    title={t('settings.workspace_folder_choose_tip')}
+                                    onclick={() => void choose(folder)}
+                                />
+                            {/if}
+                        </div>
                     {/if}
-                </div>
-            {/if}
-            {#if said !== undefined}
-                <span class="refused" role="status">{said}</span>
-            {/if}
-        {/each}
-    </div>
+                    {#if said !== undefined}
+                        <span class="refused" role="status">{said}</span>
+                    {/if}
+                {/each}
+            </div>
+        </div>
+    </TreeSection>
 </div>
 
 <style>
+    .section[hidden] {
+        display: none;
+    }
+
+    /* The first row stands 4px under the heading, as a group's first box does (settings/List). */
     .rows {
         display: flex;
         flex-direction: column;
-        padding: 8px 0 0;
-    }
-
-    .rows[hidden] {
-        display: none;
+        padding: 4px 0 0;
     }
 
     .row {

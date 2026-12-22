@@ -69,4 +69,15 @@ describe('where the box is and what it keeps', () => {
         expect(box.text).toBe('');
         stop();
     });
+
+    it('sends a comment of any length', async () => {
+        const { box, typed, stop } = make();
+        box.open('modified', 3);
+        const words = 'w'.repeat(150_000);
+        box.write(words);
+        await box.send();
+        expect(typed).toHaveLength(1);
+        expect(typed[0].endsWith(words)).toBe(true);
+        stop();
+    });
 });

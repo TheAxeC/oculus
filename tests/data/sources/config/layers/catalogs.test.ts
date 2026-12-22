@@ -1,6 +1,6 @@
-// Layer 1, data tests. The catalogs a workspace file's `settings:` lays over oculus's: the agents,
+// Layer 1, data tests. The catalogs a workspace file's `settings:` lays over Oculus's: the agents,
 // the file nesting patterns, the glyphs, the icons and the LaTeX tables by their keys, and the
-// Unicode math rows by their command, each in oculus's place; what cannot be applied, and what the
+// Unicode math rows by their command, each in Oculus's place; what cannot be applied, and what the
 // reader of a catalog refuses in a value the workspace set, is a finding naming the workspace file
 // and the key under `settings.`. The workspace file is given as text, so no file is read for it.
 
@@ -24,8 +24,8 @@ function unimath(config: Record<string, unknown>): { command: string }[] {
     return config.latex_unimath as { command: string }[];
 }
 
-describe("the catalogs a workspace lays over oculus's", () => {
-    it("replaces one glyph's stand-in and keeps every other glyph as oculus ships it", () => {
+describe("the catalogs a workspace lays over Oculus's", () => {
+    it("replaces one glyph's stand-in and keeps every other glyph as Oculus ships it", () => {
         const read = withSettings('  glyphs: { red: "R" }\n');
         expect(said(read)).toEqual([]);
         const glyphs = mapOf(read.config, 'glyphs');
@@ -36,7 +36,7 @@ describe("the catalogs a workspace lays over oculus's", () => {
         expect(read.from['glyphs.refresh']).toBe('catalogs/glyphs.yml');
     });
 
-    it('takes an icon out with null and words a null naming an icon oculus does not hold', () => {
+    it('takes an icon out with null and words a null naming an icon Oculus does not hold', () => {
         const icon = Object.keys(mapOf(OCULUS, 'icons'))[0];
         const read = withSettings(`  icons: { ${icon}: null, nosuchicon: null }\n`);
         expect(read.findings.map((one) => `${one.file} | ${one.key} | ${one.message}`)).toEqual([
@@ -45,7 +45,7 @@ describe("the catalogs a workspace lays over oculus's", () => {
         expect(Object.hasOwn(mapOf(read.config, 'icons'), icon)).toBe(false);
     });
 
-    it("replaces a Unicode math row in its place by its command and adds a new one after oculus's rows", () => {
+    it("replaces a Unicode math row in its place by its command and adds a new one after Oculus's rows", () => {
         const read = withSettings(
             '  latex_unimath:\n    - { command: mbfalpha, detail: "a", documentation: "alpha" }\n    - { command: newsym, detail: "n", documentation: "new" }\n'
         );
@@ -60,7 +60,7 @@ describe("the catalogs a workspace lays over oculus's", () => {
         expect(rows.slice(0, at)).toEqual(shipped.slice(0, at));
     });
 
-    it("takes a Unicode math row out by its command and keeps oculus's rows for a removal it lacks", () => {
+    it("takes a Unicode math row out by its command and keeps Oculus's rows for a removal it lacks", () => {
         const read = withSettings('  latex_unimath: [ { command: mbfalpha, removed: true } ]\n');
         expect(said(read)).toEqual([]);
         const commands = unimath(read.config).map((row) => row.command);
@@ -73,7 +73,7 @@ describe("the catalogs a workspace lays over oculus's", () => {
         expect(unknown.config.latex_unimath).toEqual(OCULUS.latex_unimath);
     });
 
-    it("replaces one section of the LaTeX tables and keeps oculus's other sections", () => {
+    it("replaces one section of the LaTeX tables and keeps Oculus's other sections", () => {
         const read = withSettings(
             '  latex_editing: { at: [ { prefix: "@q", body: \'\\quad\', description: quad } ] }\n'
         );
@@ -86,7 +86,7 @@ describe("the catalogs a workspace lays over oculus's", () => {
         }
     });
 
-    it("words a list where a catalog's map is merged, and keeps oculus's glyphs", () => {
+    it("words a list where a catalog's map is merged, and keeps Oculus's glyphs", () => {
         const read = withSettings('  glyphs: [a]\n');
         expect(said(read)).toEqual([`${FILE} | settings.glyphs | settings.glyphs must be a map`]);
         expect(read.config.glyphs).toEqual(OCULUS.glyphs);

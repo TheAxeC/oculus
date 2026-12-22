@@ -136,7 +136,6 @@ export function fixture(
             ...target,
             changes: {
                 file: join(history, 'changes.jsonl'),
-                keep: 50,
                 writes: fsWrites(),
                 undoDir: join(history, 'undo')
             }

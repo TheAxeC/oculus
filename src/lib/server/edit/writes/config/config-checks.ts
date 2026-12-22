@@ -21,7 +21,7 @@
 // with the text it added (`replaced`), which the undo takes out again (`takeOutAdded`).
 //
 // The setting readers of behavior.yml are in neither list. A wrong value of a setting is read as
-// oculus's value and is a finding of its own (`settingFindings`), and a write is refused for a
+// Oculus's value and is a finding of its own (`settingFindings`), and a write is refused for a
 // wrong value by the rule at the key it writes (config-fit.ts), so a write of one key is taken
 // while another setting is wrong, and an undo puts back a value the file held.
 
@@ -380,7 +380,7 @@ function shortNode(node: unknown): boolean {
 }
 
 /**
- * The block a key and its value are written as, in the style oculus's files use: a short map or
+ * The block a key and its value are written as, in the style Oculus's files use: a short map or
  * list of scalars below the key's first segment on one line (`slurm: { resource: x }`), a longer
  * one a key or an item a line. The first `block` segments stay block maps, one key a line, which is
  * how a workspace file's `settings:` holds its options.

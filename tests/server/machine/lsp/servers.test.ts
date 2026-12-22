@@ -13,7 +13,7 @@ import {
     writeFileSync
 } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect } from 'vitest';
+import { describe, expect, vi } from 'vitest';
 import { it, scratchDir } from '../../../fixtures/scratch.ts';
 import { interpretersFor } from '../../../../src/lib/server/machine/lsp/adapters/pyright/interpreter.ts';
 import { createServers, ownFolder } from '../../../../src/lib/server/machine/lsp/servers.ts';
@@ -22,7 +22,6 @@ import {
     open,
     pageFile,
     plantPrograms,
-    settle,
     shippedIndent,
     shippedLatex,
     stubSpawn
@@ -73,7 +72,7 @@ const ROWS: Row[] = [
             open(relay, page, 'lsp:yaml', pageFile('repo', 'a.yml'), 'yaml');
             // The venv's own interpreter is asked only once approved, so the one probe made is the
             // PATH's, by name; a typed or approved path is a single program argument as well.
-            for (let turn = 0; turn < 30 && spawned.calls.length < 5; turn += 1) await settle();
+            await vi.waitFor(() => expect(spawned.calls).toHaveLength(5));
             expect(spawned.calls.map((call) => call.command).sort()).toEqual([
                 '/node',
                 '/node',
@@ -110,7 +109,7 @@ const ROWS: Row[] = [
             });
             const page = { send: () => Promise.resolve(), close: () => undefined };
             open(relay, page, 'lsp:latex', pageFile('repo', 'a.tex'), 'latex');
-            for (let turn = 0; turn < 30 && spawned.calls.length < 1; turn += 1) await settle();
+            await vi.waitFor(() => expect(spawned.calls).toHaveLength(1));
             expect(spawned.calls).toHaveLength(1);
             const [call] = spawned.calls;
             expect(call.command).toBe(join(bin, 'texlab'));
@@ -137,7 +136,7 @@ const ROWS: Row[] = [
                     env: planted.env
                 });
                 open(relay, page, 'lsp:latex', pageFile('repo', 'a.tex'), 'latex');
-                for (let turn = 0; turn < 30 && spawned.calls.length < 1; turn += 1) await settle();
+                await vi.waitFor(() => expect(spawned.calls).toHaveLength(1));
                 await relay.close();
                 return planted;
             };
@@ -151,7 +150,7 @@ const ROWS: Row[] = [
         }
     },
     {
-        name: "finds pyright under oculus's own folder, whatever folder the engine is",
+        name: "finds pyright under Oculus's own folder, whatever folder the engine is",
         steps: () => {
             expect(
                 existsSync(join(ownFolder(), 'node_modules', 'pyright', 'langserver.index.js'))
@@ -160,7 +159,7 @@ const ROWS: Row[] = [
         }
     },
     {
-        name: "gives pyright its script, the YAML server its permission flags and clangd its database folder as single arguments, and the two node servers ELECTRON_RUN_AS_NODE beside oculus's environment",
+        name: "gives pyright its script, the YAML server its permission flags and clangd its database folder as single arguments, and the two node servers ELECTRON_RUN_AS_NODE beside Oculus's environment",
         steps: () => {
             const servers = createServers({
                 oculus: '/oculus dir',

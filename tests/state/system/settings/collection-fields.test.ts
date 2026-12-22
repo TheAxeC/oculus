@@ -4,7 +4,7 @@
 // one card per field and value (`key` and `value`, a value a text or a list of texts). Each is
 // edited with the presses the editor sends and read back into the value Save writes, and the
 // category is offered from the words of `ticker_categories` in force. The rows are read over
-// oculus's own merged configuration.
+// Oculus's own merged configuration.
 //
 // It does not cover the cards the editor draws (views/system/workbench/editors/Cards.svelte), which
 // the look does, nor the server's write and refusal of the value (config-fit.ts), which

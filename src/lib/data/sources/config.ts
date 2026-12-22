@@ -112,7 +112,6 @@ export {
     type AppsSettings,
     type ProcessesSettings,
     appsSettings,
-    changesKeep,
     closedPaths,
     processesSettings
 } from './config/settings/machine.ts';

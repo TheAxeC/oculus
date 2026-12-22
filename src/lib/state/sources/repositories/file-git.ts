@@ -99,14 +99,13 @@ export function tabOfFile(served: readonly ServedRoot[], file: RepoFile): TabFil
  * lists; the file browser's listing says that (FsStore's `ignoredFile`).
  */
 export function gitTracks(
-    state: Pick<GitState, 'log' | 'untracked' | 'untrackedByFolder' | 'staged'>,
+    state: Pick<GitState, 'log' | 'untracked' | 'staged'>,
     path: string
 ): boolean {
     if (state.log.length === 0) return false;
-    if (state.untracked.some((one) => one.path === path)) return false;
     const under = (one: { path: string }) =>
         one.path.endsWith('/') ? path.startsWith(one.path) : one.path === path;
-    if (state.untrackedByFolder.some(under)) return false;
+    if (state.untracked.some(under)) return false;
     return !state.staged.some((one) => one.path === path && one.status === 'A');
 }
 

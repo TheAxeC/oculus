@@ -12,7 +12,7 @@
 
     import { Tooltip } from 'bits-ui';
     import type { Snippet } from 'svelte';
-    import { DELAY } from '$lib/ui/menu/tooltip-rules';
+    import { DELAY } from '$lib/ui/menu/tip/tooltip-rules';
 
     let { children }: { children: Snippet } = $props();
 </script>

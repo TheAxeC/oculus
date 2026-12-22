@@ -4,7 +4,7 @@
 // findings before and after its edit (server/edit/writes/config/config-checks.ts). A finding about
 // a value names the file the value was read from (keyFile): the open workspace file for an option
 // or a catalog its `settings:` sets, the hub's settings file for a key of the hub list it sets,
-// else oculus's file. The documents of `docs:` are checked against the disk by the server's own
+// else Oculus's file. The documents of `docs:` are checked against the disk by the server's own
 // reader beside these.
 
 import type { Finding } from '../../../model/index.ts';
@@ -21,6 +21,7 @@ import { boardsFindings, categoriesFindings } from './boards.ts';
 import { COMMAND_CENTER, commandCenterFindings } from './command-center.ts';
 import { countsFindings } from './counts.ts';
 import { languageFindings } from './languages.ts';
+import { STATUS_GROUPS, statusGroupsFindings } from './status-groups.ts';
 import { themeFindings } from './themes.ts';
 import { vocabFindings } from './vocab.ts';
 
@@ -51,5 +52,7 @@ export const READER_FINDINGS: readonly ReaderFindings[] = [
     (where, config) => vocabFindings(config, filesOf(where), textCatalog(config)),
     (where, config) => countsFindings(config, keyFile(where, 'counts'), textCatalog(config)),
     (where, config) =>
-        commandCenterFindings(config, keyFile(where, COMMAND_CENTER), textCatalog(config))
+        commandCenterFindings(config, keyFile(where, COMMAND_CENTER), textCatalog(config)),
+    (where, config) =>
+        statusGroupsFindings(config, keyFile(where, STATUS_GROUPS), textCatalog(config))
 ];

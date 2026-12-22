@@ -22,7 +22,6 @@
 import { z } from 'zod';
 import { byKey, isMap, item } from '../../data/helpers/guards.ts';
 import { bareId, rootOf } from '../../data/helpers/hub-names.ts';
-import { MAX_DRAFT_BYTES, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from '../../data/file-ops.ts';
 import { plainText } from '../../data/prose/literature.ts';
 import { optionalTextShape, readAs, rowsShape, unchangedAs } from '../../data/shapes/shapes.ts';
 import {
@@ -79,9 +78,6 @@ export function hasSlideContent(slide: PresentSlide): boolean {
 
 /** A deck by the served root it is in and its folder under that root. */
 export type DeckRef = { root: string; path: string };
-
-/** How many decks a pane remembers having shown. */
-const RECENT_LIMIT = 10;
 
 /**
  * The controls of a pane's filter, under the board's own keys of its saved state: the search, the
@@ -143,7 +139,7 @@ export function parsePresentState(value: unknown): PresentState {
         ...barFields(parseBoardState(value)),
         slide: held?.slide ?? '',
         overview: held?.overview ?? false,
-        recent: (held?.recent ?? []).slice(0, RECENT_LIMIT),
+        recent: held?.recent ?? [],
         facts: held?.facts ?? true
     };
 }
@@ -232,7 +228,7 @@ export function tabDeck(ref: DeckRef, home: DeckRef | null): DeckRef {
 /** The remembered decks after the pane left `shown` for `next`: `shown` first, `next` removed. */
 function withRecent(recent: DeckRef[], shown: DeckRef, next: DeckRef): DeckRef[] {
     const rest = recent.filter((one) => !sameDeck(one, shown) && !sameDeck(one, next));
-    return [shown, ...rest].slice(0, RECENT_LIMIT);
+    return [shown, ...rest];
 }
 
 /** The text an editor holds unsaved for one file, as the deck route reads the deck over it. */
@@ -245,13 +241,10 @@ const sourceFieldsShape = z.object({
     head: z.unknown().optional()
 });
 
-/** The most drafts one deck request carries. */
-const MAX_DRAFTS = 64;
-
 /**
  * The unsaved drafts of the source tabs of one page: each tab that holds a file the disk does not
- * have, once per file. A tab over a version at HEAD or in the index, a draft cut at the read limit
- * and a draft larger than the route takes are left out, so one such file never refuses the rest.
+ * have, once per file, however many and however large. A tab over a version at HEAD or in the
+ * index is left out.
  */
 export function pageDrafts(
     tabs: readonly { id: string; view: string; state: unknown }[],
@@ -260,7 +253,6 @@ export function pageDrafts(
         text: string;
         saved: string;
         loaded: boolean;
-        truncated: boolean;
     }
 ): DeckDraft[] {
     const found = new Map<string, DeckDraft>();
@@ -270,14 +262,13 @@ export function pageDrafts(
         if (at === null || at.head !== undefined) continue;
         const draft = draftOf(tab.id);
         const key = `${at.root}/${at.path}`;
-        if (!draft.loaded || draft.truncated || draft.file !== key || draft.text === draft.saved) {
+        if (!draft.loaded || draft.file !== key || draft.text === draft.saved) {
             continue;
         }
-        if (new TextEncoder().encode(draft.text).length > MAX_DRAFT_BYTES || found.has(key))
-            continue;
+        if (found.has(key)) continue;
         found.set(key, { root: at.root, path: at.path, text: draft.text });
     }
-    return [...found.values()].slice(0, MAX_DRAFTS);
+    return [...found.values()];
 }
 
 /**
@@ -622,7 +613,7 @@ export function deleteQuestion(row: DeckSlide): { message: string; detail: strin
 export function dropRefusal(
     deck: Deck,
     row: DeckSlide | null,
-    files: readonly { name: string; size: number }[]
+    files: readonly { name: string }[]
 ): string {
     if (row === null || !ownSlide(deck, row)) return t('present.drop_not_own');
     if (files.length !== 1) return t('present.drop_one');
@@ -631,8 +622,6 @@ export function dropRefusal(
     if (!file.name.includes('.') || !IMAGE_ENDINGS.includes(ending)) {
         return t('present.drop_not_image', file.name);
     }
-    if (file.size > MAX_UPLOAD_BYTES)
-        return t('present.drop_large', file.name, String(MAX_UPLOAD_MB));
     return '';
 }
 
@@ -794,11 +783,4 @@ export function timerText(ms: number): string {
 export function clockText(at: Date): string {
     const pad = (n: number): string => String(n).padStart(2, '0');
     return `${pad(at.getHours())}:${pad(at.getMinutes())}`;
-}
-
-export { MAX_UPLOAD_MB };
-
-/** Whether a PDF of this many bytes is within the upload's size. */
-export function pdfFits(bytes: number): boolean {
-    return bytes <= MAX_UPLOAD_BYTES;
 }

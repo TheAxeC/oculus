@@ -18,15 +18,7 @@ import { savesOf } from '../../../src/lib/server/files/fs/history.ts';
 import { runSearch } from '../../../src/lib/server/files/search/search.ts';
 import { emptyQuery } from '../../../src/lib/data/helpers/search/query.ts';
 import { it, test } from '../../fixtures/scratch.ts';
-import {
-    hit,
-    queryOf,
-    records,
-    replacePost,
-    replaceWorld,
-    stamps,
-    TIMEOUT
-} from './replace-fixture.ts';
+import { hit, queryOf, records, replacePost, replaceWorld, stamps } from './replace-fixture.ts';
 
 const text = (w: { hub: string }, name: string): string => readFileSync(join(w.hub, name), 'utf8');
 
@@ -40,8 +32,8 @@ describe('what a replace writes', () => {
             const w = replaceWorld({ 'a.txt': 'foo foo\n' });
             const found = await runSearch(
                 w.ops.roots,
-                { ...emptyQuery(500), q: 'foo', root: 'hub' },
-                { timeout: TIMEOUT, skipFolders: [] }
+                { ...emptyQuery(), q: 'foo', root: 'hub' },
+                { skipFolders: [] }
             );
             expect(found.ok && found.answer.files[0].hits.map((one) => one.at)).toEqual([0, 4]);
             const answer = await replacePost(w, {
@@ -73,6 +65,29 @@ describe('what a replace writes', () => {
                 }
             });
             expect(text(w, 'a.txt')).toBe('foo bar\n');
+        }
+    );
+
+    it(
+        'replaces in a file of 300 KB, keeping its copy, and reads again a file of 2500 hits',
+        { tags: ['slow'] },
+        async () => {
+            const body = 'foo\n'.repeat(2500) + 'x'.repeat(300 * 1024);
+            const w = replaceWorld({ 'a.txt': body });
+            const answer = await replacePost(w, {
+                query: queryOf('foo'),
+                replace: 'bar',
+                items: [{ root: 'hub', path: 'a.txt', hits: [hit(1, 0, 'foo')] }]
+            });
+            const reread = (answer.body as { rereads?: { hits: unknown[]; failed?: boolean }[] })
+                .rereads?.[0];
+            expect([answer.status, reread?.failed, reread?.hits.length]).toEqual([
+                200,
+                undefined,
+                2499
+            ]);
+            expect(text(w, 'a.txt')).toBe(`bar${body.slice(3)}`);
+            expect(savesOf(w.ops.history ?? '', join(w.hub, 'a.txt')).saves).toHaveLength(1);
         }
     );
 });

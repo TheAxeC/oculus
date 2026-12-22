@@ -105,6 +105,17 @@ describe('the plan of a folder (case 50)', () => {
         expect(answer.body.files?.map((one) => one.path)).toEqual(['a.md', 'node_modules/x.md']);
     });
 
+    it('plans a folder of any number of files', async () => {
+        const wait = `Wait${ELLIPSIS}\n`;
+        const many = Object.fromEntries(
+            Array.from({ length: 2100 }, (_, at) => [`many/f${String(at)}.md`, wait])
+        );
+        const { plan } = planning(many);
+        const answer = await plan('hub', 'many');
+        expect(answer.body.ok).toBe(true);
+        expect(answer.body.files).toHaveLength(2100);
+    });
+
     it("refuses a start folder that is, or lies under, the hub's secrets folder (G3)", async () => {
         const { plan } = planning({
             'a.md': `x${ELLIPSIS}\n`,

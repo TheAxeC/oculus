@@ -12,9 +12,6 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { readJsonChecked, writeJsonAtomic } from '../../core/json.ts';
 
-/** How many files the recent list keeps. */
-const RECENT_KEPT = 10;
-
 /** The name of the state file inside the state folder. */
 const STATE_NAME = 'workspace.json';
 
@@ -102,7 +99,7 @@ export function writeState(folder: string, state: WorkspaceState): void {
     const { open, recent, unsaved } = state;
     writeJsonAtomic(stateFileOf(folder), {
         open,
-        recent: recent.slice(0, RECENT_KEPT),
+        recent,
         unsaved: {
             folders: unsaved.folders,
             ...(unsaved.primary === undefined ? {} : { primary: unsaved.primary })
@@ -110,7 +107,7 @@ export function writeState(folder: string, state: WorkspaceState): void {
     });
 }
 
-/** The recent list with `file` first, once, and the list cut to what is kept. */
+/** The recent list with `file` first, once. */
 export function withRecent(recent: readonly string[], file: string): string[] {
-    return [file, ...recent.filter((one) => one !== file)].slice(0, RECENT_KEPT);
+    return [file, ...recent.filter((one) => one !== file)];
 }

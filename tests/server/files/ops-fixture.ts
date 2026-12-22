@@ -40,7 +40,7 @@ export type World = {
 type Answer = { status: number; body: OpsAnswer & Record<string, unknown> };
 
 export function worldOver(roots: Root[], hub: string): World {
-    const target: OpsTarget = { roots, writes: fsWrites() };
+    const target: OpsTarget = { roots, writes: fsWrites(), staging: folder() };
     return {
         hub,
         roots,

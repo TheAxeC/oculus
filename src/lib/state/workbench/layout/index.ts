@@ -83,7 +83,9 @@ export { createFolderOps } from './open/float/folder-store.ts';
 export type { FolderLayout, FolderOps } from './open/float/folder-store.ts';
 export type { FloatOps, WindowBounds } from './open/float/store.ts';
 export type { FloatSpec } from './open/float/pages.ts';
-export { newTextFileOpener, untitledLabel } from './open/new-text-file.ts';
+export { newTextFileOpener, untitledLabel } from './open/untitled/new-text-file.ts';
+export { carriesOutsideFiles, outsideTaker, paneDrop } from './open/untitled/dropped.ts';
+export type { DroppedThing } from './open/untitled/dropped.ts';
 export {
     asPreview,
     isPreview,

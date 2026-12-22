@@ -16,10 +16,8 @@ import { SvelteMap } from 'svelte/reactivity';
 import { onTestFinished, vi } from 'vitest';
 import type { Message } from '../../../../src/lib/data/model/index.ts';
 import { CLUSTER_FILES_PATH } from '../../../../src/lib/data/helpers/files/address.ts';
-import {
-    createSource,
-    type SourceDeps
-} from '../../../../src/lib/state/sessions/source/source.svelte.ts';
+import type { SourceDeps } from '../../../../src/lib/state/sessions/source/draft.ts';
+import { createSource } from '../../../../src/lib/state/sessions/source/source.svelte.ts';
 import type {
     InstanceStates,
     WriteAnswer,
@@ -206,7 +204,7 @@ export function server(
         return Promise.resolve(answered(content, end));
     });
 
-    const source = createSource(writes, ui, () => undefined, {
+    const deps: SourceDeps = {
         socket,
         rules: options.rules ?? (() => ({ trim: false, finalNewline: false, formatOnSave: false })),
         kept: options.kept ?? (() => []),
@@ -214,7 +212,8 @@ export function server(
         served: options.served ?? (() => null),
         rootsFailed: options.rootsFailed ?? (() => false),
         readsAsText: options.readsAsText ?? (() => Promise.resolve(true))
-    });
+    };
+    const source = createSource(writes, ui, () => undefined, deps);
     return {
         files,
         raw,
@@ -226,6 +225,14 @@ export function server(
         states,
         ui,
         source,
+        /**
+         * The store of another page over the same tabs' states and files: a second window, or the
+         * page opened again. It hears no channel.
+         */
+        anotherPage: () => {
+            const deaf = { ...socket, listen: () => () => undefined };
+            return createSource(writes, ui, () => undefined, { ...deps, socket: deaf });
+        },
         /** Another program wrote the file (or took it away with null), and the channel says so. */
         outside(key: string, content: string | null): void {
             if (content === null) files.delete(key);

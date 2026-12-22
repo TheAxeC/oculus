@@ -1,5 +1,5 @@
 // Layer 2, server. What the `pty:` channels (channel.ts) need of tmux, and the control clients that
-// give it. A by-hand terminal is one pane of a session oculus did not start: its client attaches to
+// give it. A by-hand terminal is one pane of a session Oculus did not start: its client attaches to
 // that session by the tmux session id the list gave and hands on the output of that pane alone, so
 // two agents in one session share nothing. A control client that sends no size leaves the session's
 // windows as the user has them, and `-E` leaves its environment so: an attach otherwise copies

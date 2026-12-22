@@ -102,12 +102,11 @@ text:
             eslint_config_none: No ESLint configuration applies to the file of the source tab.
             eslint_config_revoke: Stop running this repository's ESLint configuration
             eslint_config_write: The approval could not be written.
-            files_cut: 'The list stops at {0} names; the files past them are not listed.'
             files_loading: Listing the files...
             files_matcher_failed: The file matcher did not start, so no file can be found. Close the palette and open it again.
             files_none: No file matches.
             files_open_none: No file is open in a tab; type part of a file name.
-            files_partial: 'The files under {0} are listed in part: the search for them ran out of time or failed.'
+            files_partial: 'The files under {0} are listed in part: the search for them failed.'
             files_placeholder: Search files by name...
             file_icons_unknown: 'No file icon theme is named {0}.'
             goto_unknown: 'No project has the id {0}.'
@@ -222,7 +221,7 @@ text:
             off: 'Off: it runs only from Run now'
             outcome_failed: 'failed: {0}'
             outcome_failed_bare: failed
-            outcome_failed_unknown: failed for a reason this version of oculus does not name.
+            outcome_failed_unknown: failed for a reason this version of Oculus does not name.
             outcome_skipped: skipped, the earlier run was still going
             outcome_started: started
             pattern: Cron pattern
@@ -246,16 +245,15 @@ text:
             problem_key_unknown: '{0} is not a key of a schedule.'
             problem_name_missing: The schedule has no name.
             problem_name_twice: Two schedules are named {0}; neither runs until one is renamed.
-            problem_name_wrong: The name {0} is longer than 80 characters or holds a control character.
+            problem_name_wrong: The name {0} must be text with no control character.
             problem_no_primary: The open workspace has no primary hub, so there is no schedules file to write; set a primary in the workspace file.
             problem_prompt_control: The prompt holds a control character other than a tab or a new line.
             problem_prompt_empty: The prompt is empty.
-            problem_prompt_too_long: The prompt is longer than {0} characters.
-            problem_record_locked: Another oculus is writing the run record; try again in a moment.
+            problem_record_locked: Another Oculus is writing the run record; try again in a moment.
             problem_record_unread: The run record does not read, so nothing starts.
             problem_record_unwritten: The run record could not be written; check ~/.oculus/schedule.json and try again.
             problem_runs_wrong: What it runs must be exactly one of a task, a command and a prompt.
-            problem_schedules_unread: schedules.yml in the .oculus folder of the primary hub (or the path `schedules` of its config.yml names) does not read, so oculus writes nothing to it.
+            problem_schedules_unread: schedules.yml in the .oculus folder of the primary hub (or the path `schedules` of its config.yml names) does not read, so Oculus writes nothing to it.
             problem_schedules_unwritten: The schedules file could not be written, so nothing was saved.
             problem_server_stopped: The server stopped before the run started.
             problem_unattended_command: Run unattended applies to an update task or a prompt.
@@ -288,8 +286,8 @@ text:
             unattended_note: 'A run starts with --dangerously-skip-permissions: the agent edits files and runs commands with nobody asked.'
             unattended_unset: not chosen
             unread_record: The run record ~/.oculus/schedule.json does not read, so no schedule runs; the file is left as it is.
-            unread_schedules: 'schedules.yml in the .oculus folder of the primary hub (or the path `schedules` of its config.yml names) does not read, so no schedule runs and oculus writes nothing to it.'
-            unread_schedules_at: 'schedules.yml in the .oculus folder of the primary hub (or the path `schedules` of its config.yml names) does not read at line {0}, so no schedule runs and oculus writes nothing to it.'
+            unread_schedules: 'schedules.yml in the .oculus folder of the primary hub (or the path `schedules` of its config.yml names) does not read, so no schedule runs and Oculus writes nothing to it.'
+            unread_schedules_at: 'schedules.yml in the .oculus folder of the primary hub (or the path `schedules` of its config.yml names) does not read at line {0}, so no schedule runs and Oculus writes nothing to it.'
             when: When
             when_custom: Custom
             when_day: Every day
@@ -318,7 +316,7 @@ text:
             schedule: Schedule...
             tasks: Tasks
             update_tasks: Update tasks
-        title: oculus
+        title: Oculus
         title_waiting: '({0}) {1}'
         update: Update
         update_tip: Open the update tasks

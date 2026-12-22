@@ -1,8 +1,8 @@
-# Oculus text owned by the doc view: one Markdown document as its own tab, either a document of the hub, named by the `docs:` list of layout.yml, or a document of oculus's own folder, named by its path in that folder.
+# Oculus text owned by the doc view: one Markdown document as its own tab, either a document of the hub, named by the `docs:` list of layout.yml, or a document of Oculus's own folder, named by its path in that folder.
 text:
     doc:
         failed: 'The document {0} could not be read: {1}'
-        failed_engine: 'The oculus document {0} could not be read: {1}'
+        failed_engine: 'The Oculus document {0} could not be read: {1}'
         loading: Reading the document...
         markdown_none: No Markdown file chosen. Open one from the Files view.
         markdown_none_glyph: book
@@ -11,7 +11,7 @@ text:
         markdown_source_title: 'Open Source: the source tab of {0}'
         none: No document chosen. Open one from a group of the Views catalogue.
         none_glyph: book
-        unlisted: "{0} is not in the documents list (docs in .oculus/config.yml in the hub, or in oculus's config/defaults/layout.yml when the hub sets none), and no entry there carries this tab's name."
+        unlisted: "{0} is not in the documents list (docs in .oculus/config.yml in the hub, or in Oculus's config/defaults/layout.yml when the hub sets none), and no entry there carries this tab's name."
     views:
         doc: Document
         doc_glyph: book

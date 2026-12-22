@@ -6,7 +6,7 @@
     // bar's items, which the page makes from stores the shell may not read itself; the rail's own
     // rewrite of its list, the git writes of the status bar's branch and sync items and the
     // window's navigation history, which the title bar strip walks, are the page's to hand in for
-    // the same reason, and so is oculus's own icon, which the tab's icon draws its count on, since
+    // the same reason, and so is Oculus's own icon, which the tab's icon draws its count on, since
     // no module under lib reads the assets.
 
     import { onMount, untrack } from 'svelte';

@@ -18,13 +18,17 @@
     // (open-session.ts, `at`); the row before the first prompt opens it at its head.
     //
     // The turns scroll in a box of their own, at most 40vh tall, so the section under it stays
-    // reachable, and where the box stands is the one piece of behaviour here. A fresh session, or a
-    // section just opened, starts at the newest turn, since that is what a timeline is read for.
-    // After that the reader is left where they are: a push arriving while somebody is reading
-    // upwards must not yank the box back down.
+    // reachable; every turn is listed, the box drawing only the rows on screen
+    // (ui/frame/list/VirtualRows.svelte, its scroll box this one), and where the box stands is the
+    // one piece of behaviour here. A fresh session, or a section just opened, starts at the newest
+    // turn, since that is what a timeline is read for, and stays at it while the rows drawn there
+    // are measured. After that the reader is left where they are: a push arriving while somebody
+    // is reading upwards must not yank the box back down.
 
+    import type { Attachment } from 'svelte/attachments';
     import RowButton from '$lib/ui/controls/RowButton.svelte';
     import Empty from '$lib/ui/frame/Empty.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import { clock, compactCount, dayLine } from '$lib/state/shared/words/format';
     import { timelineRows, turnMinutes, type TimelineRow } from '$lib/state/sessions/folds';
     import { pathUnder } from '$lib/state/sources/fs';
@@ -53,6 +57,13 @@
     const rows = $derived(timelineRows(record.turns));
 
     let box: HTMLDivElement | undefined = $state();
+    /** The list of the turns inside the box, whose height grows as its drawn rows are measured. */
+    let list: HTMLUListElement | undefined = $state();
+
+    /** The key of the row at `index`. */
+    function keyOf(index: number): string {
+        return `${String(index)}:${rows[index].turn.start ?? ''}`;
+    }
 
     /** The session on screen. A change to it sends the box to the foot. */
     let shown = '';
@@ -87,6 +98,22 @@
         if (id !== shown) stuck = true;
         shown = id;
         if (stuck && count > 0) held.scrollTop = held.scrollHeight;
+    });
+
+    // The rows drawn at the foot are measured after the box was sent there, and a row with a date
+    // line is taller than the height held for it, so while the reader is at the foot the box
+    // follows the list's height to it.
+    $effect(() => {
+        const held = box;
+        const inner = list;
+        if (held === undefined || inner === undefined) return;
+        const follow = new ResizeObserver(() => {
+            if (stuck) held.scrollTop = held.scrollHeight;
+        });
+        follow.observe(inner);
+        return () => {
+            follow.disconnect();
+        };
     });
 
     /** The section's place, or null while the tab is hidden and a scroll does nothing. */
@@ -154,28 +181,37 @@
     }
 </script>
 
-<div class="turns" bind:this={box} onscroll={scrolled}>
+<div class="turns" data-turns bind:this={box} onscroll={scrolled}>
     {#if rows.length === 0}
         <Empty message={t('sessions.tl_empty')} glyph={t('sessions.empty_glyph')} />
     {:else}
-        {#each rows as row, index (`${index}:${row.turn.start ?? ''}`)}
-            {#if row.dated}
-                <h4 class="day">{dayLine(row.turn.start)}</h4>
-            {/if}
-            <div class="turn">
-                <RowButton title={tip(row)} onclick={() => open(row)}>
-                    <span class="line">
-                        <span class="head">
-                            <span class="ts">{clock(row.turn.start)}</span>
-                            <span class="tx">
-                                {row.turn.prompt === null ? t('sessions.tl_before') : row.line}
-                            </span>
-                        </span>
-                        <span class="fig">{figures(row)}</span>
-                    </span>
-                </RowButton>
-            </div>
-        {/each}
+        <ul class="list" bind:this={list}>
+            <VirtualRows count={rows.length} key={keyOf} scroller="[data-turns]">
+                {#snippet item(index: number, measure: Attachment<HTMLElement>)}
+                    {@const row = rows[index]}
+                    <li class="row" {@attach measure}>
+                        {#if row.dated}
+                            <h4 class="day">{dayLine(row.turn.start)}</h4>
+                        {/if}
+                        <div class="turn">
+                            <RowButton title={tip(row)} onclick={() => open(row)}>
+                                <span class="line">
+                                    <span class="head">
+                                        <span class="ts">{clock(row.turn.start)}</span>
+                                        <span class="tx">
+                                            {row.turn.prompt === null
+                                                ? t('sessions.tl_before')
+                                                : row.line}
+                                        </span>
+                                    </span>
+                                    <span class="fig">{figures(row)}</span>
+                                </span>
+                            </RowButton>
+                        </div>
+                    </li>
+                {/snippet}
+            </VirtualRows>
+        </ul>
     {/if}
 </div>
 
@@ -185,6 +221,24 @@
         flex-direction: column;
         max-height: 40vh;
         overflow: auto;
+    }
+
+    /* The list and its rows draw no marker and no space of their own: a row is its date line, when
+       it has one, over its turn. */
+    .list {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .row {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
     }
 
     /* The date line: muted and small, a rule under it, over the rows of its day. */

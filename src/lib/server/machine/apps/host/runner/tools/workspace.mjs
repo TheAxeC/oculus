@@ -6,7 +6,7 @@
 // language server was given (`textDocuments`, `openTextDocument` and the open, change, close and
 // save events).
 //
-// Every file and folder call is a request to oculus (`oculus/workspace/fs`, `findFiles`,
+// Every file and folder call is a request to Oculus (`oculus/workspace/fs`, `findFiles`,
 // `applyEdit`, `watch`), which holds the rules of the scope: a `Uri` outside every folder of the
 // app's scope is refused `outside`, and a private folder is never read or written. A refusal
 // reaches the app as a `FileSystemError`. The folders are told at activation and again when they
@@ -26,7 +26,7 @@ export class RelativePattern {
     }
 }
 
-/** The error a refusal word of oculus stands for. */
+/** The error a refusal word of Oculus stands for. */
 function fileError(error, uri) {
     const word = error instanceof Error ? error.message : String(error);
     const text = `${word}: ${uri?.toString() ?? ''}`;
@@ -40,7 +40,7 @@ function fileError(error, uri) {
     return FileSystemError.Unavailable(text);
 }
 
-/** The pattern of a glob argument as oculus is sent it. */
+/** The pattern of a glob argument as Oculus is sent it. */
 function globOf(pattern) {
     if (pattern === null || pattern === undefined) return null;
     if (typeof pattern === 'string') return { pattern };

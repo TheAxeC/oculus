@@ -108,8 +108,8 @@ export function scrollContainer(
 
 /**
  * Scroll an existing region smoothly; a pane with none leaves the key unclaimed. A box that draws
- * only what is in view (`data-windowed`) scrolls at once, since it writes its own `scrollTop` as
- * rows measure, which would cancel a smooth scroll short of its edge.
+ * only what is in view (`data-windowed`) scrolls at once, since its rows are drawn and measured as
+ * they come into it, which moves its edge while a smooth scroll runs and ends the scroll short.
  */
 export function scrollRegion(
     scroller: Pick<HTMLElement, 'scrollHeight' | 'scrollTo' | 'dataset'> | null,

@@ -1,11 +1,12 @@
 // Layer 2, client state tests. Which parts of a Settings row are folded (state/system/config/view/
 // fold.ts): a press under a query stands for that query and leaves the fold kept for an empty
 // search, and a nested list's fold is kept by its path. Which entries a search draws of a row's
-// draft (state/system/config/view/matches.ts): the entries a plain word is found in, 25 in all,
-// each at its real place, and the `by` of a Move over an entry the filter hides.
+// draft (state/system/config/view/matches.ts): every entry a plain word is found in, each at its
+// real place, the entries a list hands over and those it keeps drawn when it is scrolled, and the
+// `by` of a Move over an entry the filter hides.
 //
-// It does not cover the fold lines, the filtered list or the focus of an Add, which need a page and
-// are seen at the look on landing.
+// It does not cover the fold lines, which need a page and are seen at the look on landing, nor the
+// list as it is drawn, which tests/views/system/workbench/cards.client.test.ts does.
 
 import { describe, expect, it } from 'vitest';
 import { applyEdit, type Draft } from '../../../../src/lib/state/system/config/editors/draft.ts';
@@ -18,6 +19,8 @@ import {
     type FoldPart
 } from '../../../../src/lib/state/system/config/view/fold.ts';
 import {
+    drawnEntries,
+    keptDrawn,
     moveBy,
     searchDrawn,
     type Entry
@@ -288,29 +291,26 @@ type PickRow = {
     query: string;
     edited?: Entry[];
     lists: Record<string, number[]> | null;
-    more?: number;
 };
 
 describe('picks the entries a search draws', () => {
     const kept: Card = { fields: { a: 'x' }, kept: { note: 'kept word' }, order: ['a', 'note'] };
     const rows: PickRow[] = [
         {
-            title: 'a flat list: the matching entries, the first 25, and the count left over',
+            title: 'a flat list: every matching entry',
             cards: every(60),
             query: 'alpha',
-            lists: { '': places(25, 2) },
-            more: 5
+            lists: { '': places(30, 2) }
         },
         {
-            title: 'nested lists: 25 in all, each with its real path',
+            title: 'nested lists: every match, each with its real path',
             cards: [
                 holder(places(20).map((at) => item(`alpha ${at}`))),
                 item('other'),
                 holder(places(20).map((at) => item(`alpha ${at}`)))
             ],
             query: 'alpha',
-            lists: { '': [0, 2], '0.items': places(20), '2.items': places(5) },
-            more: 15
+            lists: { '': [0, 2], '0.items': places(20), '2.items': places(20) }
         },
         {
             title: "a query equal to `fields`: no match from a card's own keys",
@@ -340,29 +340,25 @@ describe('picks the entries a search draws', () => {
             title: 'a query equal to `kept`: a match from a kept value',
             cards: [item('x'), kept],
             query: 'kept',
-            lists: { '': [1] },
-            more: 0
+            lists: { '': [1] }
         },
         {
             title: 'a map key of the file: a match',
             cards: [item('x'), kept],
             query: 'note',
-            lists: { '': [1] },
-            more: 0
+            lists: { '': [1] }
         },
         {
             title: 'an unread text: a match',
             cards: [item('x'), { ...item('y'), unread: { path: 'alpha: [' } }],
             query: 'alpha',
-            lists: { '': [1] },
-            more: 0
+            lists: { '': [1] }
         },
         {
             title: '`@8` over an entry holding `@8`: picked',
             cards: [item('x'), item('@8')],
             query: '@8',
-            lists: { '': [1] },
-            more: 0
+            lists: { '': [1] }
         },
         {
             title: 'a query of the filter `@modified`: no filter',
@@ -380,56 +376,49 @@ describe('picks the entries a search draws', () => {
             title: 'two words, one found: picked',
             cards: every(2),
             query: 'zzz alpha',
-            lists: { '': [0] },
-            more: 0
+            lists: { '': [0] }
         },
         {
-            title: 'an edited entry the query is not found in: drawn, uncounted',
+            title: 'an edited entry the query is not found in: drawn beside every match',
             cards: every(60),
             query: 'alpha',
             edited: [{ path: [], index: 59 }],
-            lists: { '': [...places(25, 2), 59] },
-            more: 5
+            lists: { '': [...places(30, 2), 59] }
         },
         {
-            title: 'lists of 30 and 3, all matching: the second list filtered to no entry',
+            title: 'lists of 30 and 3, all matching: every entry of both',
             cards: [pair(matching(30), matching(3))],
             query: 'alpha',
-            lists: { '': [0], '0.a': places(25), '0.b': [] },
-            more: 8
+            lists: { '': [0], '0.a': places(30), '0.b': places(3) }
         },
         {
-            title: 'a list whose matches stand past the cap only under it: filtered to no entry',
+            title: 'a list whose matches stand only under it: drawn with the entry holding them',
             cards: [pair(matching(25), [holder(matching(3))])],
             query: 'alpha',
-            lists: { '': [0], '0.a': places(25), '0.b': [], '0.b/0.items': [] },
-            more: 3
+            lists: { '': [0], '0.a': places(25), '0.b': [0], '0.b/0.items': places(3) }
         },
         {
-            title: 'an entry past the cap with an edited child: drawn, and not in the count',
+            title: 'an entry the query is found in with an edited child: drawn with the child',
             cards: [
                 holder(matching(25)),
                 { fields: { item: 'alpha', items: [item('x')] }, kept: {}, order: ['items'] }
             ],
             query: 'alpha',
             edited: [{ path: [{ index: 1, field: 'items' }], index: 0 }],
-            lists: { '': [0, 1], '0.items': places(25), '1.items': [0] },
-            more: 0
+            lists: { '': [0, 1], '0.items': places(25), '1.items': [0] }
         },
         {
             title: 'one edited matching entry in lists of 25 and 9: the same picks as with none',
             cards: [pair(matching(25), matching(9))],
             query: 'alpha',
             edited: [{ path: [{ index: 0, field: 'a' }], index: 3 }],
-            lists: { '': [0], '0.a': places(25), '0.b': [] },
-            more: 9
+            lists: { '': [0], '0.a': places(25), '0.b': places(9) }
         }
     ];
 
     it.each(rows.map((row) => [row.title, row] as const))('%s', (_, row) => {
         const drawn = searchDrawn(row.cards, row.query, row.edited);
         expect(drawn === null ? null : Object.fromEntries(drawn.lists)).toEqual(row.lists);
-        expect(drawn?.more).toBe(row.more);
     });
 
     it.each([
@@ -448,5 +437,24 @@ describe('picks the entries a search draws', () => {
 
     it('a Move past the last drawn entry goes nowhere', () => {
         expect(moveBy([0, 2, 4], 4, 1)).toBe(0);
+    });
+
+    it.each([
+        { title: 'a list of 300 entries', count: 300, picked: undefined, handed: places(300) },
+        {
+            title: 'a search that picks 300 of 600',
+            count: 600,
+            picked: places(300, 2),
+            handed: places(300, 2)
+        }
+    ])('$title hands over all 300, each at its real place', ({ count, picked, handed }) => {
+        const cards = places(count).map((at) => item(`alpha ${at}`));
+        expect(drawnEntries(cards, picked)).toEqual(handed.map((at) => [cards[at], at]));
+    });
+
+    it('a scrolled list keeps its ends and the held entries with their neighbours drawn', () => {
+        const entries = drawnEntries(places(600), places(300, 2));
+        expect(keptDrawn(entries, [null, 40, 599])).toEqual([0, 299, 19, 20, 21]);
+        expect(keptDrawn([], [3])).toEqual([]);
     });
 });

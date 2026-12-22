@@ -5,7 +5,6 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
-import { TEXT_LIMIT } from '../../../../src/lib/data/file-ops.ts';
 import { LIFETIME, type SourceDraft } from '../../../../src/lib/state/sessions/source/draft.ts';
 import { setCatalog, t } from '../../../../src/lib/state/shared/words/text.ts';
 import { createClientState, type ClientState } from '../../../fixtures/client.ts';
@@ -93,8 +92,8 @@ const LATIN_1 = new Uint8Array([...new Uint8Array(9000).fill(97), 0xe9, 0x0a]);
 /** Ten thousand ASCII bytes and then a NUL byte. */
 const WITH_NUL = new Uint8Array([...new Uint8Array(10000).fill(97), 0x00, 0x0a]);
 
-/** A file over the read limit, which the page reads only the first part of. */
-const OVER_LIMIT = new Uint8Array(TEXT_LIMIT + 10).fill(97);
+/** A file of five megabytes of text, which the page reads whole. */
+const FIVE_MB = `${'a'.repeat(5 * 1024 * 1024)}\n`;
 const CONFLICT = t('source.save_conflict', 'a.md');
 
 const rows: Row[] = [
@@ -359,21 +358,16 @@ const rows: Row[] = [
         }
     },
     {
-        title: 'takes the first message a cut read hears as the state it was read at, and reads nothing',
-        steps: [{ open: 'one', bytes: OVER_LIMIT }, { said: 'stat:first' }],
-        reads: 1,
-        drafts: { one: { truncated: true, disk: 'same' } }
-    },
-    {
-        title: 'reads a cut file again for a message that differs from the last one it heard, once',
+        title: 'opens a file of five megabytes whole, and saves it whole after an edit at its end',
         steps: [
-            { open: 'one', bytes: OVER_LIMIT },
-            { said: 'stat:first' },
-            { said: 'stat:second' },
-            { said: 'stat:second' }
+            { open: 'one', text: FIVE_MB },
+            { type: 'one', text: `${FIVE_MB}end\n` },
+            { save: 'one' }
         ],
-        reads: 2,
-        drafts: { one: { truncated: true, disk: 'same' } }
+        saved: [true],
+        file: `${FIVE_MB}end\n`,
+        dirty: { one: false },
+        reads: 1
     },
     {
         title: 'shows the Save of a draft restored with no base as the conflict, without a request',

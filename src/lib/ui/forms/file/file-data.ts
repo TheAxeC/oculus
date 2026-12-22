@@ -1,6 +1,5 @@
-// Layer 3, primitive. A chosen file's bytes as the page sends them: the file read to a data URL,
-// and the base64 part of a data URL. A view that uploads a file reads it here, so the Memories wall
-// and the Files view's Upload... share one reader.
+// Layer 3, primitive. A chosen file's bytes as the page sends them in one request: the file read to
+// a data URL, and the base64 part of a data URL, which the image dropped on a slide is sent as.
 
 /**
  * One file as a data URL (`data:<type>;base64,<bytes>`); the promise rejects when it cannot be

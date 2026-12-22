@@ -1,23 +1,23 @@
-// Layer 1, data. The open workspace file's `settings:` map, laid over oculus's values after the
-// hub's settings file: the reader's own values for the options of oculus's defaults files and of
-// oculus's catalogs, kept with the workspace they were set in. The map holds keys as the merged
+// Layer 1, data. The open workspace file's `settings:` map, laid over Oculus's values after the
+// hub's settings file: the reader's own values for the options of Oculus's defaults files and of
+// Oculus's catalogs, kept with the workspace they were set in. The map holds keys as the merged
 // config holds them, with no file names, since no key is in two files (`settings: { terminal: {
 // font_px: 14 } }`, `settings: { glyphs: { red: R } }`).
 //
 // A key of `settings:` is applied when it is an option the options folder describes and its value
 // is one the option takes (catalog/value-rule.ts). The six catalogs (`agents`, `patterns`,
-// `glyphs`, `icons`, `latex_editing` and `latex_unimath`) are laid over oculus's value in oculus's
+// `glyphs`, `icons`, `latex_editing` and `latex_unimath`) are laid over Oculus's value in Oculus's
 // place (in-place.ts), a map by its keys and the Unicode math rows by their command; the agents
-// keep every `confirm: true` oculus ships, and a value the workspace adds or whose passed words it
+// keep every `confirm: true` Oculus ships, and a value the workspace adds or whose passed words it
 // changes is asked about before a start (catalog/agents.ts, `confirmedAgents`). `text` lays the
 // workspace's words over the text catalog key by key. Any other list of records whose option names
-// a `key:` field, and any other map family, is laid over oculus's value entry by entry with the
-// workspace's entries first (keyed.ts); any other value replaces oculus's whole. A key of the hub
+// a `key:` field, and any other map family, is laid over Oculus's value entry by entry with the
+// workspace's entries first (keyed.ts); any other value replaces Oculus's whole. A key of the hub
 // list, a key no option names, a value the option refuses and an entry a merge cannot apply are
-// findings that name the workspace file and the key under `settings.`, and oculus's value stands
+// findings that name the workspace file and the key under `settings.`, and Oculus's value stands
 // for it; a place written with no `root` (data/helpers/keys/place-keys.ts) is such a value. `from`
 // names the workspace file for every key it set (and for each word of `text` it
-// set), and for a map it set, the file each of oculus's keys left in the map came from.
+// set), and for a map it set, the file each of Oculus's keys left in the map came from.
 //
 // A workspace file that is not there, does not read, does not parse or is no map adds nothing and
 // is no finding here: the workspace's own reader (server/files/workspace/open.ts) words it.
@@ -50,17 +50,17 @@ const AGENTS_KEY = 'agents';
 export const SETTINGS_KEY = 'settings';
 
 /**
- * The workspace file laid over oculus's values: its path, and the text to read instead of the disk
+ * The workspace file laid over Oculus's values: its path, and the text to read instead of the disk
  * (null for the file removed), which a write gives to check the file as it would be.
  */
 export type WorkspaceLayer = { file: string; text?: string | null };
 
-/** How a family option is laid over oculus's value, read from its entry. */
+/** How a family option is laid over Oculus's value, read from its entry. */
 export type FamilyKind =
     { kind: 'records'; field: string } | { kind: 'map' } | { kind: 'whole' } | { kind: 'leaf' };
 
 /**
- * How an option's value is laid over oculus's: a list of records by the field its `key:` names, a
+ * How an option's value is laid over Oculus's: a list of records by the field its `key:` names, a
  * map family (a family whose records carry a `key` field, the map's own key) by its keys, any other
  * family whole, and a leaf whole.
  */
@@ -92,9 +92,9 @@ function layerText(layer: WorkspaceLayer): string | null {
 }
 
 /**
- * A catalog the workspace file sets, laid over oculus's by its shape (in-place.ts), with the
+ * A catalog the workspace file sets, laid over Oculus's by its shape (in-place.ts), with the
  * finding of each part that cannot be applied: a map's under `settings.<key>.<name>`, a keyed
- * list's under `settings.<key>`. The agents keep every `confirm: true` oculus ships and are asked
+ * list's under `settings.<key>`. The agents keep every `confirm: true` Oculus ships and are asked
  * about first where the workspace adds a value or changes what one passes (`confirmedAgents`).
  */
 function catalogValue(
@@ -119,7 +119,7 @@ function catalogValue(
 }
 
 /**
- * The workspace's words laid over the text catalog: each key of oculus's catalog the map names
+ * The workspace's words laid over the text catalog: each key of Oculus's catalog the map names
  * takes its text, and so does any of the six CLDR forms of a plural key the catalog holds
  * (`literature.cites.few`, `isPluralForm`). A key the catalog lacks and a value that is not a text
  * are findings naming `settings.text.<key>`, and the catalog's word stands. `own` names the keys
@@ -168,9 +168,9 @@ function textValue(
 }
 
 /**
- * The value an option takes from the workspace file laid over oculus's, or the finding that says
+ * The value an option takes from the workspace file laid over Oculus's, or the finding that says
  * why it is not applied. `key` is the finding's key, `settings.<path>`. For a map family, `kept`
- * names the keys of oculus's map the merged value still holds, which `from` goes on naming the
+ * names the keys of Oculus's map the merged value still holds, which `from` goes on naming the
  * earlier file for.
  */
 function appliedValue(
@@ -259,7 +259,7 @@ function appliedValue(
 }
 
 /**
- * Lay the workspace file's `settings:` over the merged map, after oculus's files and the hub's
+ * Lay the workspace file's `settings:` over the merged map, after Oculus's files and the hub's
  * settings file. A map is walked while its path is a strict prefix of an option's or a hub key's,
  * so `wallpaper: { dim: 0.5, image: x }` applies `wallpaper.dim` and names `wallpaper.image`.
  */

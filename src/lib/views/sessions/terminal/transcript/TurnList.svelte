@@ -130,9 +130,6 @@
                                     />
                                 </div>
                             {/if}
-                            {#if turn.cut}
-                                <p class="cut">{t('sessions.turn_cut')}</p>
-                            {/if}
                         </div>
                     </div>
                 {:else}
@@ -273,11 +270,5 @@
     .answer :global(.doc ol),
     .answer :global(.doc blockquote) {
         max-width: 80ch;
-    }
-
-    .cut {
-        margin: 2px 0 0;
-        font-size: var(--fs-sm);
-        color: var(--muted-txt, var(--muted));
     }
 </style>

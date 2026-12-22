@@ -521,7 +521,7 @@ describe('POST /api/terminal, a refusal', () => {
         { title: 'a body that is no map', body: [], word: 'not-an-action' },
         { title: 'an action that is none', body: { action: 'nonsense' }, word: 'not-an-action' },
         {
-            title: 'an input to a session oculus did not start',
+            title: 'an input to a session Oculus did not start',
             body: { action: 'steer', id: 'scratch', text: 'x' },
             word: 'not-ours'
         },

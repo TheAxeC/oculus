@@ -352,7 +352,7 @@ export function factsWorkspace(): FactsWorkspace {
 }
 
 /**
- * The settings the hub of `orderHub` lays over oculus's: its own `publications` row, ordered by
+ * The settings the hub of `orderHub` lays over Oculus's: its own `publications` row, ordered by
  * title alone, and its own deck order, which leaves out every category but three.
  */
 const ORDER_SETTINGS = [

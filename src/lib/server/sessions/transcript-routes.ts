@@ -40,8 +40,7 @@ export const FIRST_READ_TURNS = 200;
 /**
  * How far before its end a read of a file's end starts, so what it takes is the tail of the file
  * whatever its size, widened only while the tail holds no turn: the distance doubles then, and a
- * file with no turn at all is read to its head. `MAX_FIRST_READ_BYTES` of cache.ts is a separate
- * limit, the most the scan folds of a file, which leaves a larger part to its background pass.
+ * file with no turn at all is read to its head.
  */
 const FIRST_READ_BYTES = 32 * 1024 * 1024;
 
@@ -379,12 +378,7 @@ function exported(
     catalog: Record<string, string>
 ): Response {
     const left = new AbortController();
-    const whole = {
-        ...askOf(source),
-        cap: Number.POSITIVE_INFINITY,
-        texts: false,
-        signal: left.signal
-    };
+    const whole = { ...askOf(source), texts: false, signal: left.signal };
     const read = async (): Promise<Turn[]> =>
         (await readTurns(source.path, source.tool, 0, whole)).turns;
     const pieces = markdownStream(transcriptPieces(record, read, catalog));

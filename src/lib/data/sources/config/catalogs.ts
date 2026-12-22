@@ -124,7 +124,7 @@ const stringMapShape = mapOfShape(z.string());
  * own findings, these are worded from the merged catalog, and a key it lacks is written as the key
  * and its arguments. With `where`, a finding about a name of a map the open workspace file's
  * `settings:` set names that file and `settings.glyphs.<name>` or `settings.icons.<name>`
- * (keyPlace); otherwise, and without `where`, it names oculus's catalog file and the name.
+ * (keyPlace); otherwise, and without `where`, it names Oculus's catalog file and the name.
  */
 export function iconFindings(
     engine: string,
@@ -195,7 +195,7 @@ function writtenKeys(file: string): string[] {
  * whose place is a schedule's Run unattended choice); and an `apps.closed_paths` that is missing,
  * is no list of strings or holds an entry that is no folder path, since the default of the entry
  * does not stand in for it; and what is wrong with the `focus:` block (sections/focus.ts). The
- * unknown keys are those of oculus's config/defaults/behavior.yml (the workspace file's own are the
+ * unknown keys are those of Oculus's config/defaults/behavior.yml (the workspace file's own are the
  * merge's findings); every other finding names the file its value was read from. It is worded from
  * the merged catalog, as iconFindings' are.
  */

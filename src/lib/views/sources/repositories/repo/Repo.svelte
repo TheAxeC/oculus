@@ -113,8 +113,6 @@
          * holds none.
          */
         records: OwnerIndex | null;
-        /** Why the uncut change lists could not be read, or the empty string. */
-        failure: string;
     };
 
     let {
@@ -142,8 +140,7 @@
         limited,
         owner,
         onowner,
-        records,
-        failure
+        records
     }: Props = $props();
 
     const { selectors } = useState();
@@ -201,7 +198,7 @@
             {onpicked}
             commands={root}
             top={{ folder }}
-            changes={{ folder, ownable, owner: owners !== null, onowner, owners, failure }}
+            changes={{ folder, ownable, owner: owners !== null, onowner, owners }}
             sections={{
                 commit,
                 oncommit,

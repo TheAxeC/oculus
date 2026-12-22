@@ -1,9 +1,9 @@
 // Layer 3, view helper of views/sessions/terminal/list/TerminalList.svelte and
 // grid/TerminalGrid.svelte. The entries apps contribute to the menus of a terminal:
 // `terminal/title/context` on a row of the Terminal tab's list and `terminal/context` on the grid.
-// The entries are appended to oculus's own items under a rule and run with the terminal as the
+// The entries are appended to Oculus's own items under a rule and run with the terminal as the
 // command's argument, `{ $terminal: id }`, which the app's host turns into its `Terminal` object.
-// The context key `terminalProcessSupported` is true for a terminal oculus holds a process of (a
+// The context key `terminalProcessSupported` is true for a terminal Oculus holds a process of (a
 // tmux terminal) and false for one an app's host draws itself.
 
 import type { MenuItem } from '$lib/ui/menu/menu-items';
@@ -17,7 +17,7 @@ type TerminalMenu = 'terminal/context' | 'terminal/title/context';
 export type TerminalAppMenus = {
     /** The entries of a menu for a terminal, read as the menu opens. */
     items: (menu: TerminalMenu, terminal: string) => MenuItem[];
-    /** Run the entry a pick stands for on a terminal; false when the pick is oculus's own. */
+    /** Run the entry a pick stands for on a terminal; false when the pick is Oculus's own. */
     run: (pick: string, terminal: string, event: MouseEvent) => boolean;
 };
 

@@ -9,9 +9,6 @@ import { appendFileSync, readFileSync } from 'node:fs';
 /** The name of the log a fetch script writes in the dataset's folder on the cluster. */
 export const CLUSTER_LOG = 'recover.log';
 
-/** How many lines of a log the view is sent. */
-export const LOG_LINES = 200;
-
 /** A line with the time in front, as the fetch script's `say` writes it. */
 function stamped(line: string, now: Date = new Date()): string {
     return `${now.toISOString().replace(/\.\d{3}Z$/, 'Z')} ${line}`;
@@ -26,16 +23,15 @@ export function logLine(file: string, line: string): void {
     }
 }
 
-/** The last lines of a text. */
-export function lastLines(text: string, count: number = LOG_LINES): string[] {
-    const lines = text.split('\n').filter((line) => line !== '');
-    return lines.slice(-count);
+/** The lines of a text that hold something. */
+export function logLines(text: string): string[] {
+    return text.split('\n').filter((line) => line !== '');
 }
 
-/** The last lines of a log; none when it is absent. */
-export function logTail(file: string, count: number = LOG_LINES): string[] {
+/** Every line of a log; none when it is absent. */
+export function readLog(file: string): string[] {
     try {
-        return lastLines(readFileSync(file, 'utf8'), count);
+        return logLines(readFileSync(file, 'utf8'));
     } catch {
         return [];
     }

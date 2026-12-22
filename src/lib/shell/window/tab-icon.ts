@@ -1,4 +1,4 @@
-// Layer 3, shell. The browser tab's icon: oculus's own icon (assets/favicon.svg, which the page
+// Layer 3, shell. The browser tab's icon: Oculus's own icon (assets/favicon.svg, which the page
 // hands in as its address and its SVG text, since no module under lib reads the assets), with the
 // count of Claude sessions waiting on the reader (state/sessions/terminal/session/heading.svelte.ts
 // `count`) in a small circle at its lower right, `9+` above nine. The circle, its ring and the

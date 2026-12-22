@@ -67,7 +67,7 @@ import {
     type LocalDeps,
     type RunState
 } from './local.ts';
-import { logTail } from './live/log.ts';
+import { readLog } from './live/log.ts';
 import type { RecoverWatcher } from './live/watch.ts';
 import { readChecks } from './verify.ts';
 import {
@@ -258,7 +258,7 @@ async function onTarget(
             folder: entry.path ?? '',
             plan,
             run: localState(place, target.local),
-            log: logTail(recoverFiles(target.local.home, hub, key).log)
+            log: readLog(recoverFiles(target.local.home, hub, key).log)
         };
     }
     const deps = target.cluster(where);

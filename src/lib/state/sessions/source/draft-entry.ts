@@ -96,7 +96,6 @@ export function noPrimaryKeyLine(name: string, fault: KeyFault | undefined): str
 /** The sentence of a draft whose text must not be edited, or '' when it may be. */
 function unfit(draft: ReturnType<DraftSource['sourceDraft']>): string {
     if (draft.readonly) return t('source.readonly');
-    if (draft.truncated) return t('source.truncated');
     if (draft.notText) return t('source.not_text');
     if (draft.disk === 'changed') return t('source.disk_changed');
     if (draft.disk === 'gone') return t('source.disk_gone');

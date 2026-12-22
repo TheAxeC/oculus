@@ -50,7 +50,9 @@
         /** The words of a box under the message; none draws no box. */
         option?: string;
         /**
-         * A line under the message: the branch, the count, whatever names what is being acted on.
+         * The words under the message: the branch, the count, everything an app sends, whatever
+         * names what is being acted on. However long, they are whole: they scroll between the
+         * message and the buttons, and a screen reader is given them as the dialog's description.
          */
         detail?: string;
         /** Where the dialog stands, as ui/frame/Modal.svelte takes it; `dialog` unless given. */
@@ -84,6 +86,9 @@
         pick
     }: Props = $props();
 
+    /** The detail's id, which the dialog names as its description. */
+    const detailId = $props.id();
+
     let yes: HTMLButtonElement | undefined = $state();
     let no: HTMLButtonElement | undefined = $state();
     let held: HTMLDivElement | undefined = $state();
@@ -101,10 +106,15 @@
 
 <Modal alert {level} onclose={oncancel} onopen={opened}>
     {#snippet children(props)}
-        <div {...props} class="box" aria-label={message}>
+        <div
+            {...props}
+            class="box"
+            aria-label={message}
+            aria-describedby={detail === '' ? undefined : detailId}
+        >
             <p class="message">{message}</p>
             {#if detail !== ''}
-                <p class="detail">{detail}</p>
+                <p class="detail" id={detailId}>{detail}</p>
             {/if}
             {#if option !== ''}
                 <label class="option"><input type="checkbox" bind:checked />{option}</label>
@@ -144,6 +154,7 @@
     .box {
         position: relative;
         max-width: 30rem;
+        max-height: 100%;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -167,11 +178,16 @@
         font-size: var(--fs-md);
     }
 
+    /* A detail of any length, such as every name a move or a delete asks about or all an app
+       writes, scrolls inside the box, which the ground keeps on screen. Its spaces and lines are
+       drawn as they are. */
     .detail {
+        min-height: 0;
+        overflow-y: auto;
         margin: 0;
         color: var(--muted-txt, var(--muted));
         font-size: var(--fs-xs);
-        white-space: pre-line;
+        white-space: pre-wrap;
         overflow-wrap: anywhere;
     }
 

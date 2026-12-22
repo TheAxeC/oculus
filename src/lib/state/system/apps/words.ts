@@ -88,7 +88,7 @@ function viewCount(views: AppContributes['views']): number {
 }
 
 /**
- * The sentence naming what an app adds to oculus: its commands, keys, menu entries, views, custom
+ * The sentence naming what an app adds to Oculus: its commands, keys, menu entries, views, custom
  * editors, settings and themes, each with its count. The empty string for an app that adds none.
  */
 export function addsWords(contributes: AppContributes): string {

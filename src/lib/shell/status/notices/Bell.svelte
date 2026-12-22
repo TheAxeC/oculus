@@ -1,53 +1,48 @@
 <script lang="ts">
-    // Layer 3, shell. The notifications: the bell at the status bar's right end, the centre it
-    // opens above that end, and the toasts that show there while the centre is closed, as VS Code
-    // draws them. What there is to show is state/workbench/navigation/notices.svelte.ts's; whether
-    // Do Not Disturb is on is the ui store's, saved with the appearance.
+    // Layer 3, shell. The notifications: the centre the bell opens above the status bar's right
+    // end, and the toasts that show there while the centre is closed, as VS Code draws them. The
+    // bell itself is an item of the bar (shell/status/entries/bar-entries.svelte.ts), drawn in its
+    // own place or as a row of its group's menu, and opens the centre through `open`. What there
+    // is to show is state/workbench/navigation/notices.svelte.ts's; whether Do Not Disturb is on
+    // is the ui store's, saved with the appearance.
     //
-    // The bell counts what the reader has not seen, and opening the centre is seeing it: every
-    // notification is marked read and every toast put away, since the centre lists them all. The
-    // bell is drawn whether or not a notification has come, so the centre and its Do Not Disturb
-    // are reached before the first one.
+    // Opening the centre is seeing what it lists: every notification is marked read and every
+    // toast put away, since the centre lists them all, and a notification posted while it is open
+    // is seen as it lands. Closing it hands the keyboard back through `onclose`, to the bell or to
+    // the group item the bell is drawn in. The toasts are shown whether or not the bell is drawn.
 
     import { untrack } from 'svelte';
     import NoticeCentre from './NoticeCentre.svelte';
     import Toast from './Toast.svelte';
-    import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { Portal } from 'bits-ui';
-    import { focusQuietly } from '$lib/ui/frame/quiet-focus';
-    import { plural, t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
 
     const {
-        notices: { markRead, settleAll, toasts, unread },
-        ui: { statusQuiet }
+        notices: { markRead, settleAll, toasts, unread }
     } = useState();
 
-    /** Whether the bell is drawn; the toasts are shown either way. */
-    let { drawn = true }: { drawn?: boolean } = $props();
+    type Props = {
+        /** Whether the centre is open. */
+        open?: boolean;
+        /** The centre closed from within: the keyboard goes back to what opened it. */
+        onclose?: () => void;
+    };
 
-    /** The bell's three faces: nothing new, something unseen, and Do Not Disturb on. */
-    const BELL_GLYPH = 'bell';
-    const UNREAD_GLYPH = 'bell_unread';
-    const QUIET_GLYPH = 'bell_quiet';
-
-    let open = $state(false);
-    let box: HTMLSpanElement | undefined = $state();
+    let { open = $bindable(false), onclose = () => undefined }: Props = $props();
 
     const count = $derived(unread());
-    const quiet = $derived(statusQuiet());
     const showing = $derived(open ? [] : toasts());
-
-    function toggle(): void {
-        open = !open;
-        if (open) seen();
-    }
 
     /** The centre lists everything, so what it shows is seen and no toast stands beside it. */
     function seen(): void {
         markRead();
         settleAll();
     }
+
+    // Opening the centre sees what it lists.
+    $effect(() => {
+        if (open) untrack(seen);
+    });
 
     // A notification posted while the centre is open is seen as it lands in the list.
     $effect(() => {
@@ -56,29 +51,10 @@
 
     function close(): void {
         open = false;
-        const button = box?.querySelector('button');
-        if (button instanceof HTMLElement) focusQuietly(button);
+        onclose();
     }
 </script>
 
-{#if drawn}
-    <span data-status="bell" bind:this={box}>
-        <ToolButton
-            label={t('statusbar.item_bell')}
-            glyph={quiet ? QUIET_GLYPH : count > 0 ? UNREAD_GLYPH : BELL_GLYPH}
-            title={count > 0
-                ? plural('statusbar.bell_unread', count, count)
-                : quiet
-                  ? t('statusbar.bell_quiet')
-                  : t('statusbar.bell_tip')}
-            status
-            expanded={open}
-            onclick={toggle}
-        >
-            {count > 0 ? count : ''}
-        </ToolButton>
-    </span>
-{/if}
 {#if open}
     <NoticeCentre onclose={close} />
 {/if}

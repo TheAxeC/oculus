@@ -1,5 +1,5 @@
 // Where a provider sends the reader's browser back to. It is the one route with no token gate: the
-// browser arrives from the provider and carries no oculus token, so what guards it is the `state`
+// browser arrives from the provider and carries no Oculus token, so what guards it is the `state`
 // this process minted and holds, which lib/server/accounts/calendar/routes.ts takes once and
 // checks.
 //

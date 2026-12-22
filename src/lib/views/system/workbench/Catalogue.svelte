@@ -13,7 +13,7 @@
 
 <script lang="ts">
     // Layer 3, view. Every view there is, every hub document of `docs:` and every document of
-    // oculus's own folder a rail page's arrangement shows, under the heading of the group each
+    // Oculus's own folder a rail page's arrangement shows, under the heading of the group each
     // belongs to (a rail page's, headed by its rail button's label, or Float, the group of
     // `nav_groups`, for the views of the shipped float), with the key that
     // opens it and its live badge. A press opens the entry on the page the reader was on before

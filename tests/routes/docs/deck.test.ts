@@ -79,6 +79,28 @@ function ask(held: DeckSource, query: string, token: string | null = TOKEN): Res
     );
 }
 
+describe('the drafts and the filter a deck is read over', () => {
+    it('are taken however many and however large', async () => {
+        const { source: held } = source();
+        const large = `# Typed\n\n${'word '.repeat(300 * 1024)}\n`;
+        const others = Array.from({ length: 70 }, (_, at) => ({
+            root: 'hub',
+            path: `talk/other-${String(at)}.md`,
+            text: '# Other\n'
+        }));
+        const drafts = [...others, { root: 'hub', path: 'talk/main.md', text: large }];
+        const answer = await drawn(held, drafts);
+        expect(answer.status).toBe(200);
+        expect(headings((await answer.json()) as { slides: { title?: string }[] })).toEqual([
+            'Typed'
+        ]);
+        const keys = encodeURIComponent(
+            JSON.stringify(Array.from({ length: 1100 }, (_, at) => `hub:p${String(at)}`))
+        );
+        expect(ask(held, `root=hub&path=talk&keep=${keys}`).status).toBe(200);
+    });
+});
+
 describe('the deck route', () => {
     it('refuses a root nothing serves, a path that climbs out of the root, a link and an absolute path', async () => {
         const held = source().source;

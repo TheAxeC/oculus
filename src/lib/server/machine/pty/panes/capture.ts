@@ -17,26 +17,28 @@
 import { FOCUS_FLAG } from './focus-mode.ts';
 
 /**
- * The arguments that capture what the pane already shows, escape sequences and all, a line the pane
- * wrapped joined again (`-J`). Written into the page's grid at the pane's width, a joined line
- * wraps onto the rows tmux wraps it onto and is marked as wrapped there, so a later resize reflows
- * it in the grid as tmux reflows it in the pane. Sent as the rows tmux drew, a wrapped line would
- * be two lines in the grid, which a narrower grid wraps again, and a shell's redraw of its prompt
- * on the resize, which moves up by the rows the prompt takes at the new width, would start below
- * the prompt's first row and leave that row drawn twice.
+ * The arguments that capture what the pane already shows, from the first line of the history tmux
+ * holds (`-S -`), escape sequences and all, a line the pane wrapped joined again (`-J`). The
+ * history is every line the pane's program wrote, its session's `history-limit` being the largest
+ * tmux takes (sessions.ts, HISTORY_ALL). Written into the page's grid at the pane's width, a joined
+ * line wraps onto the rows tmux wraps it onto and is marked as wrapped there, so a later resize
+ * reflows it in the grid as tmux reflows it in the pane. Sent as the rows tmux drew, a wrapped line
+ * would be two lines in the grid, which a narrower grid wraps again, and a shell's redraw of its
+ * prompt on the resize, which moves up by the rows the prompt takes at the new width, would start
+ * below the prompt's first row and leave that row drawn twice.
  */
-export function captureArgs(session: string, lines: number): string[] {
-    return ['capture-pane', '-p', '-e', '-J', '-S', `-${lines}`, '-t', session];
+export function captureArgs(session: string): string[] {
+    return ['capture-pane', '-p', '-e', '-J', '-S', '-', '-t', session];
 }
 
 /**
- * The arguments that capture the history of a pane in its alternate screen, the lines above the
- * screen the shell left, a wrapped line joined as `captureArgs` joins it. With no history tmux
+ * The arguments that capture the whole history of a pane in its alternate screen, the lines above
+ * the screen the shell left, a wrapped line joined as `captureArgs` joins it. With no history tmux
  * answers this range with the screen's top row, so it is asked only when `#{history_size}` is
  * above 0.
  */
-function historyArgs(session: string, lines: number): string[] {
-    return ['capture-pane', '-p', '-e', '-J', '-S', `-${lines}`, '-E', '-1', '-t', session];
+function historyArgs(session: string): string[] {
+    return ['capture-pane', '-p', '-e', '-J', '-S', '-', '-E', '-1', '-t', session];
 }
 
 /**
@@ -266,14 +268,14 @@ export type PaneScreen = { screen: string; size: PaneSize | null };
  * break goes out as CR LF. The modes go after the screen, since the page resets its grid before
  * writing it.
  */
-export async function paneScreen(session: string, lines: number, read: Read): Promise<PaneScreen> {
-    let { text, cursor } = await readPane(session, lines, read);
+export async function paneScreen(session: string, read: Read): Promise<PaneScreen> {
+    let { text, cursor } = await readPane(session, read);
     let alternate = alternateAt(cursor);
     let captured: AlternateCaptures | null = null;
     if (alternate !== null) {
-        const captures = await alternateCaptures(session, lines, alternate, read);
+        const captures = await alternateCaptures(session, alternate, read);
         if (captures === LEFT) {
-            ({ text, cursor } = await readPane(session, lines, read));
+            ({ text, cursor } = await readPane(session, read));
             alternate = null;
         } else captured = captures;
     }
@@ -295,13 +297,9 @@ export async function paneScreen(session: string, lines: number, read: Read): Pr
  * between the two moves the cursor down over rows the capture already holds rather than past rows
  * it lacks. A read that fails gives an empty text or cursor, which sends the capture as it is.
  */
-async function readPane(
-    session: string,
-    lines: number,
-    read: Read
-): Promise<{ text: string; cursor: string }> {
+async function readPane(session: string, read: Read): Promise<{ text: string; cursor: string }> {
     const [text, cursor] = await Promise.all([
-        read(captureArgs(session, lines)).catch((error: unknown) => {
+        read(captureArgs(session)).catch((error: unknown) => {
             console.error(`pty: no scrollback for ${session}: ${reason(error)}`);
             return '';
         }),
@@ -325,13 +323,12 @@ async function readPane(
  */
 async function alternateCaptures(
     session: string,
-    lines: number,
     state: AlternateScreen,
     read: Read
 ): Promise<AlternateCaptures | typeof LEFT | null> {
     try {
         const [history, saved, alternate, on] = await Promise.all([
-            state.history > 0 ? read(historyArgs(session, lines)) : Promise.resolve(''),
+            state.history > 0 ? read(historyArgs(session)) : Promise.resolve(''),
             read(savedScreenArgs(session)),
             read(alternateScreenArgs(session)),
             read(alternateOnArgs(session))

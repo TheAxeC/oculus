@@ -1,6 +1,6 @@
 // Layer 2, client-state tests. Which tabs a page holds and what closing it asks: the rules the
 // shell's pane menus and page leaves and the Pages view read, over hand-built page lists and
-// instance ids; and the file a document tab names, of the hub or of oculus's own folder.
+// instance ids; and the file a document tab names, of the hub or of Oculus's own folder.
 
 import { describe, expect, it } from 'vitest';
 import {
@@ -196,19 +196,19 @@ describe('the file a tab names', () => {
     const IN_HUB = { primary: 'hub', engineRoot: 'hub', engineAt: 'tools/oculus' };
     const ROWS = [
         {
-            row: 'an engine tab with oculus inside the primary hub',
+            row: 'an engine tab with Oculus inside the primary hub',
             tab: engineTab,
             place: IN_HUB,
             file: { root: 'hub', path: 'tools/oculus/docs/apps.md' }
         },
         {
-            row: 'an engine tab with oculus inside another folder of the workspace',
+            row: 'an engine tab with Oculus inside another folder of the workspace',
             tab: engineTab,
             place: { primary: 'hub', engineRoot: 'lab', engineAt: 'tools/oculus' },
             file: { root: 'lab', path: 'tools/oculus/docs/apps.md' }
         },
         {
-            row: 'an engine tab with oculus in no folder of the workspace',
+            row: 'an engine tab with Oculus in no folder of the workspace',
             tab: engineTab,
             place: { primary: 'hub', engineRoot: '', engineAt: '' },
             file: null

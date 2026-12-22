@@ -16,7 +16,7 @@
 // An option is a leaf of a config file: a scalar, a null, or a list. The walk descends into every
 // map and never into a list, so a list is set as a whole. It stops at a family, a list of records
 // or a map whose keys are names the data or the reader chooses (page names, tier names, project
-// types, file extensions, theme names) rather than names oculus reads: a family is one option
+// types, file extensions, theme names) rather than names Oculus reads: a family is one option
 // whose entry describes the record's `fields` once, since its members are not keys of this file in
 // any fixed sense and a catalog line per member would be a line per row of someone's data.
 //
@@ -145,8 +145,8 @@ export function familyForm(spec: Pick<FieldSpec, 'fields' | 'holds'>): FamilyFor
  * One option, or one family. An option of a defaults file carries `default`, the value
  * config/defaults/ holds at its path, which the Settings view's Modified filter compares with and,
  * for a setting the readers of settings/ read, the value used when the key is missing or wrong. An
- * option a hub's or a workspace's value is laid over oculus's in oculus's place
- * (data/sources/config/merge/in-place.ts) carries `in_place`, since its entries keep oculus's order
+ * option a hub's or a workspace's value is laid over Oculus's in Oculus's place
+ * (data/sources/config/merge/in-place.ts) carries `in_place`, since its entries keep Oculus's order
  * whatever order a file writes them in. A leaf option carries a `control`; a family carries
  * `fields` and no control, and a family that is a list of records may carry `key`, the field a
  * workspace file's `settings:` tells its rows apart by. A `local.yml` key has a help line, and a

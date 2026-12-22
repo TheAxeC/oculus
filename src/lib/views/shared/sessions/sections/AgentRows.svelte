@@ -1,10 +1,11 @@
 <script lang="ts">
     // Layer 3, partial of SessionSections.svelte beside it. The rows of the Agents section: the
-    // subagents one session dispatched, newest first, as the rows of the section's tree (level 2,
-    // ids from rowKey). Each says what kind it was and what it was asked for, and at its right how
-    // it went, how long it took, on what model, and the tokens and dollars it spent, the last two
-    // summed from the agent's own transcript where it is there. Each is named by the session's own
-    // transcript.
+    // subagents one session dispatched, newest first, every one, as the rows of the section's tree
+    // (level 2, ids from rowKey), drawing only the rows on screen
+    // (ui/frame/list/VirtualRows.svelte). Each says what kind it was and what it was asked for, and
+    // at its right how it went, how long it took, on what model, and the tokens and dollars it
+    // spent, the last two summed from the agent's own transcript where it is there. Each is named
+    // by the session's own transcript.
     //
     // A press on a row opens the agent's own transcript in a Terminal tab keyed on the session and
     // the agent, or brings that tab forward. A row whose agent named no transcript (no agent id,
@@ -18,8 +19,10 @@
     // timer belongs to these rows, which the section draws only while it is open, so a closed
     // section runs no timer.
 
+    import type { Attachment } from 'svelte/attachments';
     import Empty from '$lib/ui/frame/Empty.svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import { compactCount, modelName, seconds, span } from '$lib/state/shared/words/format';
     import type { GroupedSession, SessionAgent } from '$lib/state/client/selectors.svelte';
@@ -39,6 +42,9 @@
         session,
         nav
     }: { agents: SessionAgent[]; session: GroupedSession | null; nav: TreeNav } = $props();
+
+    /** The index of each agent's row, by the row's id. */
+    const indexOf = $derived(new Map(agents.map((agent, at) => [rowKey('agent', agent.id), at])));
 
     /** The hue of the status dot: at work, failed, stopped before it finished, or come back. */
     const TONES: Record<string, string> = {
@@ -127,28 +133,40 @@
         <Empty message={t('sessions.ag_empty')} glyph={t('sessions.empty_glyph')} />
     </li>
 {:else}
-    {#each agents as agent (agent.id)}
-        <li role="none" data-agent={agent.id}>
-            <TreeItem
-                label={kind(agent)}
-                name={`${kind(agent)} ${agent.description}`}
-                id={rowKey('agent', agent.id)}
-                {nav}
-                level={2}
-                title={readable(agent) ? undefined : t('sessions.ag_no_transcript')}
-                onclick={readable(agent) ? () => open(agent) : undefined}
-            >
-                {#snippet words()}
-                    <span class="dot" style={dotStyle(agent.status)}></span>
-                    <span>{kind(agent)}</span>
-                    <span class="desc" title={agent.description}>{agent.description}</span>
-                {/snippet}
-                {#snippet end()}
-                    {meta(agent)}
-                {/snippet}
-            </TreeItem>
-        </li>
-    {/each}
+    <VirtualRows
+        count={agents.length}
+        key={(at: number) => agents[at].id}
+        {nav}
+        owns={(id: string) => indexOf.get(id) ?? -1}
+        label={(id: string) => {
+            const at = indexOf.get(id);
+            return at === undefined ? undefined : `${kind(agents[at])} ${agents[at].description}`;
+        }}
+    >
+        {#snippet item(at: number, measure: Attachment<HTMLElement>)}
+            {@const agent = agents[at]}
+            <li role="none" data-agent={agent.id} {@attach measure}>
+                <TreeItem
+                    label={kind(agent)}
+                    name={`${kind(agent)} ${agent.description}`}
+                    id={rowKey('agent', agent.id)}
+                    {nav}
+                    level={2}
+                    title={readable(agent) ? undefined : t('sessions.ag_no_transcript')}
+                    onclick={readable(agent) ? () => open(agent) : undefined}
+                >
+                    {#snippet words()}
+                        <span class="dot" style={dotStyle(agent.status)}></span>
+                        <span>{kind(agent)}</span>
+                        <span class="desc" title={agent.description}>{agent.description}</span>
+                    {/snippet}
+                    {#snippet end()}
+                        {meta(agent)}
+                    {/snippet}
+                </TreeItem>
+            </li>
+        {/snippet}
+    </VirtualRows>
 {/if}
 
 <style>

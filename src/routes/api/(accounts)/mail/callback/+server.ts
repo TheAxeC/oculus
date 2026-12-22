@@ -1,5 +1,5 @@
 // Where a provider sends the reader's browser back to after a mail consent. It is one of the two
-// routes with no token gate: the browser arrives from the provider and carries no oculus token, so
+// routes with no token gate: the browser arrives from the provider and carries no Oculus token, so
 // what guards it is the `state` this process minted and holds, which
 // lib/server/accounts/mail/routes.ts takes once and checks.
 //

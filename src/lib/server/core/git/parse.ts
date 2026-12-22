@@ -6,12 +6,11 @@
 // server/git/git-write.ts and server/git/deposit/deposit.ts read the branches for their branch
 // menus. Every reader of `status --porcelain=v1 -z` (core/git/state.ts, and under server/git
 // git-write.ts, git-refs.ts, git-index.ts, git-diffs.ts, deposit/deposit.ts through
-// deposit/deposit-git.ts, commit/folder-commit.ts and commit/folder-changes.ts) takes its records
-// one by one through core/git/records.ts as `StatusRecord`, and core/git/state.ts and
-// commit/folder-changes.ts sort them into the change lists by statusCollector with the line counts
-// of parseNumstat. One parser with one format beside it is what keeps them from disagreeing about
-// what a row is: a branch row is read from REFS_FORMAT by parseRefs, whether `for-each-ref` or
-// `branch` printed it.
+// deposit/deposit-git.ts and commit/folder-commit.ts) takes its records one by one through
+// core/git/records.ts as `StatusRecord`, and core/git/state.ts sorts them into the change lists by
+// statusCollector with the line counts of parseNumstat. One parser with one format beside it is
+// what keeps them from disagreeing about what a row is: a branch row is read from REFS_FORMAT by
+// parseRefs, whether `for-each-ref` or `branch` printed it.
 //
 // Nothing here runs a process or touches a file: text in, rows out, and nothing thrown for output
 // that is not what was asked for.
@@ -274,10 +273,7 @@ export const UNMERGED = ['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'];
 export type LineCounts = Map<string, [number | null, number | null]>;
 
 /** The four change lists of a repository's state. */
-export type StatusLists = Pick<
-    GitState,
-    'staged' | 'unstaged' | 'untracked' | 'conflicted' | 'held'
->;
+export type StatusLists = Pick<GitState, 'staged' | 'unstaged' | 'untracked' | 'conflicted'>;
 
 /**
  * The rows of `diff --numstat -z` by path. A binary file reports `-` and becomes null. A rename
@@ -308,22 +304,14 @@ export function parseNumstat(output: string): LineCounts {
 
 /**
  * The status records sorted into the four lists one record at a time, as a status read streams
- * them, and `held`, the count each list had: a list keeps its first `cap` entries and counts every
- * one, so a repository with any number of untracked files is held in `cap` entries a list. Line
- * counts come from the worktree diff, which says nothing about the index, so a staged file reports
- * its letter and no numbers rather than the wrong ones.
+ * them, every record kept. Line counts come from the worktree diff, which says nothing about the
+ * index, so a staged file reports its letter and no numbers rather than the wrong ones.
  */
-export function statusCollector(
-    counts: LineCounts,
-    cap: number
-): { add: (record: StatusRecord) => void; lists: () => StatusLists } {
-    const lists: StatusLists = {
-        staged: [],
-        unstaged: [],
-        untracked: [],
-        conflicted: [],
-        held: { staged: 0, changes: 0, untracked: 0, merge: 0 }
-    };
+export function statusCollector(counts: LineCounts): {
+    add: (record: StatusRecord) => void;
+    lists: () => StatusLists;
+} {
+    const lists: StatusLists = { staged: [], unstaged: [], untracked: [], conflicted: [] };
     const entry = (
         path: string,
         status: string,
@@ -336,30 +324,21 @@ export function statusCollector(
         deleted: lines === undefined ? 0 : lines[1],
         ...(from === null || from === undefined ? {} : { from })
     });
-    /** Put an entry on a list while the list is under the cap, and count it either way. */
-    const put = (list: GitEntry[], held: keyof StatusLists['held'], made: () => GitEntry): void => {
-        lists.held[held] += 1;
-        if (list.length < cap) list.push(made());
-    };
     /** The old path for the column that holds the rename or copy, not for one holding a change. */
     const movedIn = (letter: string, from: string | null): string | null =>
         letter === 'R' || letter === 'C' ? from : null;
     const add = ({ code, path, from }: StatusRecord): void => {
         const [index, work] = [code[0], code[1]];
         if (UNMERGED.includes(index + work)) {
-            put(lists.conflicted, 'merge', () => entry(path, index + work));
+            lists.conflicted.push(entry(path, index + work));
         } else if (index === UNTRACKED || work === UNTRACKED) {
-            put(lists.untracked, 'untracked', () => entry(path, UNTRACKED));
+            lists.untracked.push(entry(path, UNTRACKED));
         } else {
             if (!QUIET.includes(index)) {
-                put(lists.staged, 'staged', () =>
-                    entry(path, index, undefined, movedIn(index, from))
-                );
+                lists.staged.push(entry(path, index, undefined, movedIn(index, from)));
             }
             if (!QUIET.includes(work)) {
-                put(lists.unstaged, 'changes', () =>
-                    entry(path, work, counts.get(path), movedIn(work, from))
-                );
+                lists.unstaged.push(entry(path, work, counts.get(path), movedIn(work, from)));
             }
         }
     };
@@ -720,15 +699,13 @@ export function submoduleText(head: DiffHead, mark: '-' | '+'): string {
 }
 
 /**
- * A one-line reason out of what git or the system answered: its first line, git's own `fatal: `
- * prefix dropped since it says nothing worth the width, cut to `width` characters.
+ * The one line that is the reason in what git or the system answered: its first line, whole, with
+ * git's own `fatal: ` prefix dropped, which says nothing a reader needs.
  */
-export function shortReason(value: unknown, width: number): string {
+export function reasonLine(value: unknown): string {
     const text = value instanceof Error ? value.message : scalar(value);
-    const lines = text.trim().split('\n');
-    let line = lines.length > 0 ? lines[0].trim() : '';
-    if (line.toLowerCase().startsWith('fatal: ')) line = line.slice('fatal: '.length);
-    return line.slice(0, width);
+    const line = text.trim().split('\n')[0].trim();
+    return line.toLowerCase().startsWith('fatal: ') ? line.slice('fatal: '.length) : line;
 }
 
 /**
@@ -744,29 +721,27 @@ export const NO_TIME_LIMIT = 0;
  * 'x')`), else the stream's first line. Where git wrote nothing to the error stream it wrote its
  * reason to the output stream (`nothing to commit, working tree clean`, `Automatic merge failed;
  * fix conflicts and then commit the result.`), and that is the last non-empty line of it. Each goes
- * through shortReason.
+ * through reasonLine.
  */
-function gitsReason(stderr: unknown, stdout: unknown, width: number): string {
+function gitsReason(stderr: unknown, stdout: unknown): string {
     const errors = scalar(stderr).trim();
     if (errors !== '') {
         const fatal = errors
             .split('\n')
             .findLast((line) => line.trim().toLowerCase().startsWith('fatal: '));
-        return shortReason(fatal ?? errors, width);
+        return reasonLine(fatal ?? errors);
     }
-    return shortReason(scalar(stdout).trim().split('\n').at(-1), width);
+    return reasonLine(scalar(stdout).trim().split('\n').at(-1));
 }
 
 /**
  * Why a command that failed was not one with a reason of git's own: the run was ended by Cancel
- * (`cancelled`), by its time limit (`timed-out`), for writing more than the output limit
- * (`too-much-output`), by a signal that nothing here sent (`signal`), or it stopped with a status
- * and wrote neither stream (`exit-status`). A commit git refused because it knows no name or email
- * for the author (`no-identity`) is said in the catalog's words, which tell the reader what to set,
- * since git's own line names only the address it failed to guess.
+ * (`cancelled`), by its time limit (`timed-out`), by a signal that nothing here sent (`signal`), or
+ * it stopped with a status and wrote neither stream (`exit-status`). A commit git refused because
+ * it knows no name or email for the author (`no-identity`) is said in the catalog's words, which
+ * tell the reader what to set, since git's own line names only the address it failed to guess.
  */
-type FailureCode =
-    'cancelled' | 'timed-out' | 'too-much-output' | 'signal' | 'exit-status' | 'no-identity';
+type FailureCode = 'cancelled' | 'timed-out' | 'signal' | 'exit-status' | 'no-identity';
 
 /**
  * The lines git writes when it has no name or email for a commit: its prompt to configure them,
@@ -797,25 +772,24 @@ export type Unfinished = 'merge' | 'rebase' | 'cherry-pick';
  */
 export type Classified = { reason: string; failure?: CommandFailure };
 
-/** The limits a command ran under, which the codes of a timeout and of too much output name. */
-export type CommandLimits = { timeoutMs: number; maxBytes: number };
+/** The limit a command ran under, which the code of a timeout names. */
+export type CommandLimits = { timeoutMs: number };
 
 /** The parts of a failed `execFile` the classifier reads. */
 type ExecFailure = Error & { code?: unknown; killed?: boolean; signal?: unknown };
 
 /**
  * The reason a failed command gives, read in this order: Cancel (`ABORT_ERR`), the time limit
- * (`killed`, which Node sets only for its own timeout), the output limit
- * (`ERR_CHILD_PROCESS_STDIO_MAXBUFFER`), a signal nothing here sent, git's lines for a missing
- * identity, then git's own text (see gitsReason), then an exit status with both streams empty. A
- * run ended by a limit carries partial streams, which are never shown as its reason.
+ * (`killed`, which Node sets only for its own timeout), a signal nothing here sent, git's lines for
+ * a missing identity, then git's own text (see gitsReason), then an exit status with both streams
+ * empty. A run ended by its time limit carries partial streams, which are never shown as its
+ * reason.
  */
 export function classifyFailure(
     error: unknown,
     stdout: unknown,
     stderr: unknown,
     limits: CommandLimits,
-    width: number,
     program: string
 ): Classified {
     const failure: ExecFailure = error instanceof Error ? error : new Error(scalar(error));
@@ -827,15 +801,12 @@ export function classifyFailure(
     if (failure.killed === true) {
         return coded('timed-out', String(Math.round(limits.timeoutMs / 1000)));
     }
-    if (failure.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
-        return coded('too-much-output', String(Math.round(limits.maxBytes / (1024 * 1024))));
-    }
     if (typeof failure.signal === 'string' && failure.signal !== '') {
         return coded('signal', failure.signal);
     }
     if (NO_IDENTITY.test(scalar(stderr))) return coded('no-identity', '');
-    const text = gitsReason(stderr, stdout, width);
+    const text = gitsReason(stderr, stdout);
     if (text !== '') return { reason: text };
     if (typeof failure.code === 'number') return coded('exit-status', String(failure.code));
-    return { reason: shortReason(failure.message, width) || `${program} failed` };
+    return { reason: reasonLine(failure.message) || `${program} failed` };
 }

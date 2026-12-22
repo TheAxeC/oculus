@@ -89,7 +89,7 @@ function applied(hub: PlantedHub, plan: ReturnType<typeof planRename>): Texts {
     const out: Texts = {};
     for (const file of plan.files) {
         const held = read(file.scan);
-        if (held === null || 'large' in held) throw new Error('the file was read');
+        if (held === null) throw new Error('the file was read');
         const made = applyTextEdits(held.text, file.edits);
         expect(made.ok).toBe(true);
         out[`${file.scan.file.root}:${file.scan.file.path}`] = made.ok ? made.text : '';
@@ -117,7 +117,7 @@ const AMIR_RENAMED: Texts = {
 };
 
 /**
- * The files after the cluster `hpc` is renamed `hpc-2`: its entry and oculus's `slurm.resource`.
+ * The files after the cluster `hpc` is renamed `hpc-2`: its entry and Oculus's `slurm.resource`.
  */
 const HPC_RENAMED: Texts = {
     'hub:.oculus/data/research/resources.yml': HUB_FILES[
@@ -245,7 +245,7 @@ const EDITED: Edited[] = [
         at: ['hub', '.oculus/data/pillars/domains.yml', 3, 9],
         newKey: 'cardio',
         hub: { 'projects/active/beta/project.yml': `${BETA}domain: heart\n` },
-        // Config files that name the domain by keys oculus does not read stay as they are.
+        // Config files that name the domain by keys Oculus does not read stay as they are.
         engine: {
             'defaults/behavior.yml': 'data_domains: [heart]\nslurm:\n  resource: [hpc]\n',
             'catalogs/vocab.yml': 'domains:\n  heart: { color: "#e2374d", label: Heart }\n'
@@ -417,14 +417,6 @@ const REFUSED: Refused[] = [
         refusal: { code: 'readback', key: 'a, b', file: 'projects/active/alpha/project.yml' }
     },
     {
-        name: 'a file larger than the write limit',
-        when: 'prepare',
-        at: ['hub', 'projects/active/alpha/project.yml', 3, 7],
-        newKey: 'jama',
-        read: () => ({ large: true }),
-        refusal: { code: 'large', file: '.oculus/data/research/venues.yml' }
-    },
-    {
         name: 'a file that cannot be read',
         when: 'prepare',
         at: ['hub', 'projects/active/alpha/project.yml', 3, 7],
@@ -504,7 +496,7 @@ describe('the rename of a hub key', () => {
     });
 });
 
-/** The people file of a hub, at oculus's default path. */
+/** The people file of a hub, at Oculus's default path. */
 const PEOPLE = '.oculus/data/people/people.yml';
 
 /**

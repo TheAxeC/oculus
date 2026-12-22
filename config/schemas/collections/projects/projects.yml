@@ -1,6 +1,6 @@
 # ===========================================================================
 # schemas/collections/projects/projects.yml
-# oculus's own configuration, the schema of the projects: the fields of a project's project.yml and of a row of the hub's projects file, what each one is called, which widget edits it, which section it sits in, and where a widget's choices come from. The hub's projects file, the collections: entry carrying `registry: projects`, adds fields after these in its own `schema:`; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below.
+# Oculus's own configuration, the schema of the projects: the fields of a project's project.yml and of a row of the hub's projects file, what each one is called, which widget edits it, which section it sits in, and where a widget's choices come from. The hub's projects file, the collections: entry carrying `registry: projects`, adds fields after these in its own `schema:`; a row of it naming one of these fields is a finding, but a row of `field` and `options` alone sets the choices of a select field below.
 # ===========================================================================
 
 
@@ -25,7 +25,7 @@
 # `foreign_key` field is a link in the YAML editor: it opens the entry it names, lists the other
 # files that name it and renames it everywhere.
 # `options:` is a literal list, and a select takes both. Every field has a `help:` line: the form
-# shows it and the YAML editor shows it on hover. oculus turns this schema into the JSON Schema
+# shows it and the YAML editor shows it on hover. Oculus turns this schema into the JSON Schema
 # of every project.yml, so a key not named here is marked in the editor and is a finding.
 # `groups:` is the help line of each map a dotted field lies in (`status` of `status.chips`), which the YAML editor shows for the map. A map without a line and a line for no such map are findings.
 projects:
@@ -81,7 +81,7 @@ projects:
     - { field: code_availability.visibility, label: "Repo visibility", type: select, options: [public, private], section: "Deposit & compute", help: "Whether the repository is public or private." }
     - { field: code_availability.anonymize, label: "Anonymize", type: rows, fields: [term, as], section: "Deposit & compute", help: "The words For review takes out of the anonymous Zenodo copy of code/, one row each: a term, matched without regard to case and letter for letter, and what it becomes (as), Anonymous when as is empty. It is replaced in every path and text file, the title and the description, the longest term first; a binary or compressed file holding a term stops the upload." }
     - { field: code_availability.review_link, label: "Review link", type: readonly, section: "Deposit & compute", help: "The Zenodo share link reviewers open the anonymous copy's files with. For review writes it." }
-    - { field: code_availability.zenodo_status, label: "Zenodo status", type: select, options: [none, review-anon, deposited], section: "Deposit & compute", help: "Whether the code is on Zenodo: not deposited, deposited for anonymous review with its files open by the review link, or published with its real files and authors. The Deposits view's For review and Publish write it; a deposit made outside oculus is recorded here, or left empty beside its DOI for For review to read." }
+    - { field: code_availability.zenodo_status, label: "Zenodo status", type: select, options: [none, review-anon, deposited], section: "Deposit & compute", help: "Whether the code is on Zenodo: not deposited, deposited for anonymous review with its files open by the review link, or published with its real files and authors. The Deposits view's For review and Publish write it; a deposit made outside Oculus is recorded here, or left empty beside its DOI for For review to read." }
     - { field: code_availability.zenodo_date, label: "Zenodo date", type: date, section: "Deposit & compute", help: "The date the Zenodo deposit was last sent. For review and Publish fill it in." }
     - { field: repository.url, label: "Remote URL", type: text, section: "Deposit & compute", help: "The address of the project's repository on its remote. Clone fetches it into a folder the reader picks." }
     - { field: repository.visibility, label: "Remote visibility", type: select, options: [public, private], section: "Deposit & compute", help: "Whether the repository on the remote is public or private." }

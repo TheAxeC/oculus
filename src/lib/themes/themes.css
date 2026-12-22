@@ -14,7 +14,7 @@
    rule that belongs to one of the toggles selects `body.rice:where(:not(<class>))`. The theme names
    and the class string each one puts on the body are the `themes:` list of
    config/defaults/appearance.yml; light is :root alone and carries no class. The `--c-slate` of the
-   dark theme is oculus's own: it brings the Focus headers drawn in it that touch with every cluster
+   dark theme is Oculus's own: it brings the Focus headers drawn in it that touch with every cluster
    open to a CIEDE2000 of 10 or more from each other and from the panel, and stays 10 or more from
    every other status hue of the theme, on the hue and on its `-txt`. It was picked as the nearest
    to tokens.css's slate among the hexes of the dark theme's own block and an OKLCH grid around that

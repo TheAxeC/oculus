@@ -13,7 +13,7 @@
     // An app with a host says first that it runs a program on this machine, with the reader's
     // rights, and which file the program is. The folders its page may read, the keyring, the apps
     // it needs and what a program that reads files could send to the addresses it reaches follow.
-    // What the app adds to oculus (commands, keys, menu entries, views, custom editors, settings
+    // What the app adds to Oculus (commands, keys, menu entries, views, custom editors, settings
     // and themes) is one line with each count, before the channels it reads.
     // The panel also holds the choices of the app's menu (disable, enable, remove) and, for an app
     // that is approved and reviewed again, a way back to the app.

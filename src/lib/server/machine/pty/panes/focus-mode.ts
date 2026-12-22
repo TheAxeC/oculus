@@ -1,11 +1,11 @@
-// Layer 2, server. Mode 1004, focus reporting, as the program in an oculus terminal's pane sets it.
+// Layer 2, server. Mode 1004, focus reporting, as the program in an Oculus terminal's pane sets it.
 // A program asks for it once (Claude when it starts, while tmux's `focus-events` is on), and tmux
 // keeps no flag for it that a format can read, so a grid that attaches after the ask would never
 // send `ESC [ I` and `ESC [ O`. The channels read every chunk of a pane's output for the mode's
 // sequence (`focusModeIn`) and keep the last one seen on the pane as the user option
 // `@oculus_focus` (`focusArgs`), which the attach reads with the pane's other modes (capture.ts
 // PANE_MODES) and puts on the grid with the screen. Kept on the pane, the mode outlives a reload,
-// a second page and a restart of oculus's server.
+// a second page and a restart of Oculus's server.
 
 import { targetOf } from './target.ts';
 

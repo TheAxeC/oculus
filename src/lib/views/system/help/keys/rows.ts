@@ -1,4 +1,4 @@
-// Layer 3, view partial. The rows of the Keyboard Shortcuts view (Keys.svelte): every key oculus
+// Layer 3, view partial. The rows of the Keyboard Shortcuts view (Keys.svelte): every key Oculus
 // binds, with what it does, built from the code that binds it, so no row is written by hand. The
 // workbench's and the debugger's keys come from resolving every press with the workbench's
 // resolver (data/helpers/keys/oculus/bindings.ts), the palette's from its table (palette-table.ts),

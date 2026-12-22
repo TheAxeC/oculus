@@ -4,8 +4,8 @@
 // side panel shown. The viewer (views/sources/file/pdf/viewer.svelte.ts) reports one as the reader
 // moves; the file view keeps it in two ui records. The tab's own record holds the place under the
 // key `pdf` and goes with the tab. The record under the fixed id `PDF_PLACES_ID`, which no tab's
-// id equals, holds the last places of the last 50 files read, newest first, so a tab opened for a
-// file starts where the file was last read.
+// id equals, holds the last place of every file read, newest first, so a tab opened for a file
+// starts where the file was last read.
 //
 // The tab's record also holds, under `asked_page`, a page an app's `open` asked the PDF to go to,
 // until the file view turns to it.
@@ -21,9 +21,6 @@ import { readAs, rowsShape } from '../../../data/shapes/shapes.ts';
 
 /** The id of the ui record that holds the per-file list. */
 export const PDF_PLACES_ID = 'pdf-place';
-
-/** How many files the per-file list remembers. */
-const PDF_PLACES_LIMIT = 50;
 
 /** How the pages are laid out one against another. */
 export type ScrollName = 'vertical' | 'horizontal' | 'wrapped' | 'page';
@@ -94,8 +91,8 @@ export function readPdfPlace(value: unknown): PdfPlace | null {
 }
 
 /**
- * The per-file list out of a value: no list reads as the empty one, a bad entry is dropped, the
- * first entry of a root and path stands, and at most 50 are kept.
+ * The per-file list out of a value: no list reads as the empty one, a bad entry is dropped, and
+ * the first entry of a root and path stands.
  */
 export function readPdfPlaces(value: unknown): FilePlace[] {
     const entries = readAs(rowsShape(filePlaceShape), value) ?? [];
@@ -107,7 +104,7 @@ export function readPdfPlaces(value: unknown): FilePlace[] {
         seen.add(id);
         kept.push(entry);
     }
-    return kept.slice(0, PDF_PLACES_LIMIT);
+    return kept;
 }
 
 /** The list with this file's place first and no other entry of its root and path. */
@@ -118,7 +115,7 @@ export function withPdfPlace(
     place: PdfPlace
 ): FilePlace[] {
     const others = list.filter((entry) => entry.root !== root || entry.path !== path);
-    return [{ root, path, place }, ...others].slice(0, PDF_PLACES_LIMIT);
+    return [{ root, path, place }, ...others];
 }
 
 /** The place a tab's ui record, read as a map (`instanceMap`), holds under `pdf`, or null. */

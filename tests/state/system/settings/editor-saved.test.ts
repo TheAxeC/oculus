@@ -12,7 +12,7 @@
 // a Save writes nothing a box does not show, and the change comes back once the text reads back.
 //
 // It does not cover the line the editor draws, nor the empty family's line, which the look does,
-// nor the server's write of the emptied family into the workspace file as every one of oculus's
+// nor the server's write of the emptied family into the workspace file as every one of Oculus's
 // keys set to null (tests/server/edit/config-value.test.ts), nor the end of a draft once a Save
 // the scopes sent lands, whichever value the pushes around its answer bring
 // (tests/views/system/workbench/scopes.client.test.ts).

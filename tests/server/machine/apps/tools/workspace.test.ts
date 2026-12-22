@@ -270,6 +270,26 @@ describe('the files a host reads and writes', () => {
         ]);
     });
 
+    it('reads and writes a file of 2 MiB whole, and lists every name of a folder of 1500 files', async () => {
+        const { w, root, call } = setup();
+        const big = 'b'.repeat(2 * 1024 * 1024);
+        writeFileSync(join(root, 'big.txt'), big);
+        mkdirSync(join(root, 'many'));
+        for (let at = 0; at < 1500; at += 1)
+            writeFileSync(join(root, 'many', `f${String(at)}.txt`), '');
+        const read = await call('read', join(root, 'big.txt'));
+        const wrote = await call('write', join(root, 'written.txt'), big);
+        const listed = await call('list', join(root, 'many'));
+        await w.hosts.close();
+        const written = join(root, 'written.txt');
+        expect([
+            (read.value as string | undefined)?.length ?? read.error,
+            wrote.error ?? null,
+            existsSync(written) ? readFileSync(written, 'utf8').length : 0,
+            (listed.value as string[] | undefined)?.length ?? listed.error
+        ]).toEqual([big.length, null, big.length, 1500]);
+    });
+
     it('creates a folder and deletes a file inside the scope, and refuses both in a closed folder', async () => {
         const { w, root, call } = setup();
         const made = await call('mkdir', join(root, 'new/inner'));
@@ -626,7 +646,7 @@ describe('a glob', () => {
         );
     });
 
-    it('selects a file whose name starts with a dot in a selector, as every glob of oculus does', () => {
+    it('selects a file whose name starts with a dot in a selector, as every glob of Oculus does', () => {
         const paths = ['/r/.hidden/x.md', '/r/dir/.draft.md'];
         const [deep, named] = runnerSelected(['**/*.md', '*.md'], paths);
         expect([deep, named]).toEqual([paths, paths]);

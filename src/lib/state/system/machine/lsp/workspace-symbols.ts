@@ -28,9 +28,6 @@ export type SymbolRow = {
     column: number;
 };
 
-/** How many rows the palette draws of one answer. */
-const ROWS_KEPT = 200;
-
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -60,7 +57,6 @@ export function symbolRowsOf(answer: unknown): SymbolRow[] {
             line,
             column
         });
-        if (rows.length >= ROWS_KEPT) break;
     }
     return rows;
 }

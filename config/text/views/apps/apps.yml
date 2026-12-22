@@ -8,7 +8,7 @@ text:
         disabled_mark: This app is disabled
         add_glyph: app
         approve_title: Approve this app
-        approve_question: 'This app is a folder of web files that runs inside oculus. It runs only after you approve it, and it asks again whenever its files change. It can:'
+        approve_question: 'This app is a folder of web files that runs inside Oculus. It runs only after you approve it, and it asks again whenever its files change. It can:'
         approve: Approve
         keep_approved: Keep approved while I edit
         revoke: Revoke
@@ -22,8 +22,8 @@ text:
             other: '{0} files, {1}'
         size_kb: '{0} KB'
         size_mb: '{0} MB'
-        reads_none: Read nothing from oculus.
-        writes_none: Write nothing to oculus.
+        reads_none: Read nothing from Oculus.
+        writes_none: Write nothing to Oculus.
         connects: 'Reach {0} on the internet.'
         connects_none: Reach no address outside this machine.
         host_line: 'Run a program on this machine, with your rights, which can read and write your files and reach any address. The program is the file {0}.'
@@ -86,7 +86,7 @@ text:
         refused_write: 'The app {0} asked to write {1}, which its manifest does not list or which no app may write.'
         refused_open: 'The app {0} asked to open something it may not open.'
         refused_not_json: not_json
-        confirm_write: 'The app {0} asks to {1}: {2}'
+        confirm_write: 'The app {0} asks to {1}. This is all it sends.'
         confirm_open_url: 'The app {0} asks to open this address in a new browser tab. The address can carry what the app has read.'
         disabled_line: This app is disabled, so it reads, writes and runs nothing.
         enable: Enable
@@ -141,9 +141,8 @@ text:
         add_exists: an item with that name is already in the apps folder
         add_inside: the folder is inside the apps folder
         add_holds: the folder holds the apps folder
-        add_too_large: the folder holds more files or bytes than an app may
         add_copy: the folder could not be copied
-        rate: 'The app {0} sent calls faster than oculus lets an app send them, so some were refused.'
+        rate: 'The app {0} sent calls faster than Oculus lets an app send them, so some were refused.'
         progress_cancel: Cancel
         command_unhandled: 'Nothing handled the command {0} of the app {1}.'
         command_failed: 'The command {0} of the app {1} failed.'
@@ -184,7 +183,7 @@ text:
         ends_task: 'Task: {0}'
         ends_terminal: 'Terminal: {0}'
         editor_lost: 'The files of {0} changed, so its approval ended and the unsaved changes to {1} were lost.'
-        adds_line: 'Add {0} to oculus.'
+        adds_line: 'Add {0} to Oculus.'
         adds:
             commands:
                 one: '{0} command'

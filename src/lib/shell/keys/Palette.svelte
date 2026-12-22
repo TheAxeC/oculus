@@ -158,8 +158,9 @@
     }: Props = $props();
     let box: HTMLDivElement | undefined = $state();
 
-    /** The Command's selected row, by its value. */
+    /** The Command's selected row, by its value, which the lists drawn a page at a time move. */
     let chosen = $state('');
+    const select = (value: string): string => (chosen = value);
 
     /** What the last workspace command refused with, until the query changes. */
     let said = $state('');
@@ -242,7 +243,7 @@
         hint: (name) => listedCommands.find((one) => one.name === name)?.hint ?? '',
         taskTargets: () => taskTargets(client),
         first: () => values.at(0),
-        select: (value) => (chosen = value)
+        select
     });
     const commandList = $derived(
         parsed === null || line !== null || lists.active
@@ -254,8 +255,8 @@
         active: () => open && parsed === null && mode === 'search',
         locate: client.terminals.locate,
         tabFor: (file) => fileTab(file.root, file.path),
-        select: (value) => (chosen = value),
-        ranked: () => ranked(index, query).slice(0, 30)
+        select,
+        ranked: () => ranked(index, query)
     });
     const matches = $derived(searched.matches);
     const fileList = createFileList({
@@ -369,6 +370,7 @@
                                                             PREFIX_ROWS.symbols.prefix.length
                                                         )}
                                                         {onclose}
+                                                        onselect={select}
                                                     />
                                                 {:else if fileMode}
                                                     <FileRows
@@ -376,11 +378,14 @@
                                                         listingOpen={query.trim() === ''}
                                                         names={fileList.names}
                                                         {onclose}
-                                                        onselect={(value: string) =>
-                                                            (chosen = value)}
+                                                        onselect={select}
                                                     />
                                                 {:else if parsed === null}
-                                                    <SearchRows {matches} onpick={choose} />
+                                                    <SearchRows
+                                                        {matches}
+                                                        onpick={choose}
+                                                        onselect={select}
+                                                    />
                                                 {:else if line !== null}
                                                     <LineRows
                                                         {line}

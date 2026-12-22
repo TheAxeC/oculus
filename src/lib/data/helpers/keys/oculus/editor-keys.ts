@@ -1,7 +1,7 @@
 // Layer 1, data. The keys the editor takes for the workbench: the first presses of the LaTeX tab's
 // actions and chords (views/sources/source/latex/latex-tab.svelte.ts), and the second presses of
 // its chords, its own on each platform and the configured ones. The tab binds exactly these, the
-// audit of an app's keybindings reads the first presses as keys oculus takes, the Keyboard
+// audit of an app's keybindings reads the first presses as keys Oculus takes, the Keyboard
 // Shortcuts view lists them all, and the reader of the configured chords
 // (data/sources/config/catalog/latex-tables.ts) leaves out one that would take a second press of
 // the tab's own. A press is written as the page's key tables write one (page-keys.ts), where the

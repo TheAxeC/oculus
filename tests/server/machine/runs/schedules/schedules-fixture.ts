@@ -34,7 +34,7 @@ import { commandsYml, plantRepo } from '../commands/commands-fixture.ts';
 /** The stand-in `claude` every run is started with: a path, never run. */
 export const CLAUDE = '/stub/claude';
 
-/** oculus's shipped settings, whose `update_tasks` lists no task: the second hub's. */
+/** Oculus's shipped settings, whose `update_tasks` lists no task: the second hub's. */
 export const SHIPPED = loadConfig(engineDir()).config;
 
 /** The Lit Watch row of the primary hub's `update_tasks`. */
@@ -46,7 +46,7 @@ export const LIT_WATCH = {
     last_run: 'radar'
 };
 
-/** The primary hub's settings: oculus's, with `update_tasks` listing Lit Watch. */
+/** The primary hub's settings: Oculus's, with `update_tasks` listing Lit Watch. */
 export const LISTED: Record<string, unknown> = { ...SHIPPED, update_tasks: [LIT_WATCH] };
 
 /** The three things a schedule runs. */

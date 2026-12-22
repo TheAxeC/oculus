@@ -231,13 +231,13 @@ const rows: Row[] = [
         copies: 1
     },
     {
-        title: 'keeps at most 50 copies of a file over 51 saves',
+        title: 'keeps every copy of a file over 51 saves',
         saves: Array.from({ length: 51 }, (_, at): Save => ({
             body: { path: 'notes.md', content: `save ${String(at)}\n` },
             status: 200
         })),
         holds: 'save 50\n',
-        copies: 50
+        copies: 51
     },
     {
         title: 'refuses a save when a second stat right before the write differs from the first',

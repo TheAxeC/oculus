@@ -18,7 +18,7 @@ import {
     type HubRead
 } from '../../../../src/lib/state/system/config/view/hub-settings.svelte.ts';
 
-/** The merged config of oculus's own files, under no hub's settings. */
+/** The merged config of Oculus's own files, under no hub's settings. */
 export const config = loadConfig(engineDir()).config;
 
 export const shipped = catalogOf(config);
@@ -42,12 +42,11 @@ export function bareLists(merged: Record<string, unknown>): Lists {
 /** A file's text as the file browser holds it, read unless `loading` says it is being read. */
 export const text = (body: string, more: { loading?: boolean } = {}) => ({
     text: body,
-    truncated: false,
     error: '',
     loading: more.loading === true
 });
 
-/** The stages of the hub `lab`: oculus's, `exploring` relabelled. */
+/** The stages of the hub `lab`: Oculus's, `exploring` relabelled. */
 const stages = config.stages as Record<string, Record<string, unknown>>;
 export const LAB_STAGES = { ...stages, exploring: { ...stages.exploring, label: 'Trying' } };
 

@@ -70,6 +70,18 @@ describe('the end of a task terminal on a private tmux server', { tags: ['slow']
         expect(ended.output(made.id)).toContain('held-output');
     });
 
+    // 300000 lines of output, about 2 MB, which is more than a tmux pane keeps by its own default
+    // and more than a megabyte.
+    it('holds the whole output of a task that printed 300000 lines', async () => {
+        const ended = holder('server-a');
+        const made = await task(ended, 'seq 1 300000; exit 0');
+        await until(async () => (await listed(made.id))?.exit === 0, 'the line to end');
+        ended.endFrom(await list());
+        await settled(ended, made.id);
+        const lines = ended.output(made.id).trimEnd().split('\n');
+        expect([lines.length, lines[0], lines.at(-1)]).toEqual([300000, '1', '300000']);
+    });
+
     it('never ends a session started again under the same id after the end was seen', async () => {
         const ended = holder('server-a');
         const made = await task(ended, 'exit 0');

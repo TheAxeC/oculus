@@ -1,6 +1,6 @@
 // Layer 1, data. The languages the apps add joined to the map of `config/defaults/sources.yml`: the
 // server's `onLanguage:` events and the page's tabs read the same join, so they cannot disagree
-// about the language of a file. The order is the user's `languages:` first, then oculus's own
+// about the language of a file. The order is the user's `languages:` first, then Oculus's own
 // (both are the merged configuration's map), then the apps' in the Views list's order. A language
 // id an app names that exists adds its extensions, file names and globs to that language, as VS
 // Code merges them; an ending or a glob two languages give is kept by the first, and the join
@@ -31,7 +31,7 @@ export type LanguageLoss = {
     first: string;
 };
 
-/** A path rule of a language: the glob read as every other glob of oculus is (`globTest`). */
+/** A path rule of a language: the glob read as every other glob of Oculus is (`globTest`). */
 function globRule(glob: string, language: string): PatternRule {
     return { glob, language, test: globTest(glob) };
 }

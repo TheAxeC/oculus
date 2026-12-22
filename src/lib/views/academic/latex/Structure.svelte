@@ -1,12 +1,12 @@
 <script lang="ts">
     // Layer 3, partial of the TeX view. The Structure section: the sections of the root's document
-    // from parts to subsubsections in reading order, indented by level, followed through its
-    // includes; its labels; and its floats (figures, tables, algorithms, listings) with the number
-    // the build gave each and its caption. A press opens the file at the line. The section the
-    // caret of the followed source tab is in is drawn as the one in force. The files the parser
-    // refused are named under the list as read in part, since the list holds what a line scan found
-    // in them, and the files too large or unreadable as not read. Numbers come from the build's
-    // `.aux` file, so a root not built yet lists its floats without them.
+    // of every level, from parts to subparagraphs, in reading order, indented by level, followed
+    // through its includes; its labels; and its floats (figures, tables, algorithms, listings) with
+    // the number the build gave each and its caption. A press opens the file at the line. The
+    // section the caret of the followed source tab is in is drawn as the one in force. The files
+    // the parser refused are named under the list as read in part, since the list holds what a line
+    // scan found in them, and the files that could not be read as not read. Numbers come from the
+    // build's `.aux` file, so a root not built yet lists its floats without them.
     //
     // The outline is the LaTeX store's, asked for when this is first drawn and again after the
     // main file is built again.
@@ -19,9 +19,6 @@
     import { t } from '$lib/state/shared/words/text';
     import { toggled } from '$lib/state/shared/lists/lists';
     import { floatWords } from '../../shared/latex/state-words';
-
-    /** The deepest sectioning level listed: parts down to subsubsections. */
-    const DEEPEST = 4;
 
     type Props = {
         outline: LatexOutline;
@@ -37,7 +34,7 @@
     /** The groups the reader opened; the sections are always listed. */
     let opened: string[] = $state([]);
 
-    const sections = $derived(outline.sections.filter((one) => one.level <= DEEPEST));
+    const sections = $derived(outline.sections);
 
     /**
      * The index of the section the caret is in: the last that starts at or before it in its file.

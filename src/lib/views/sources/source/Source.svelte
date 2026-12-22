@@ -60,9 +60,11 @@
     // What the pane draws, from the sentence that stands in for the editor to the row under the
     // editor, is SourceBody.svelte; this file owns every value it draws.
     //
-    // A tab over an untitled text (New Text File) holds an empty draft and no file. Its first Save
-    // asks for a served root of the current workspace and a name, makes the file there, writes the
-    // text to it and becomes a tab over that file.
+    // A tab over an untitled text (New Text File) holds an empty draft, and one over the copy of a
+    // file dropped in a browser tab holds the copy, read-only under a line (save/locked-words.ts),
+    // and lives only as long as its page (state/workbench/layout/saved/transient.ts). The first
+    // Save of either asks for a served root and a name, makes the file there, writes the text to it
+    // and becomes a tab over that file.
     //
     // What the status bar draws for the tab and what the bar and the palette ask of it are
     // status/source-status.svelte.ts and status/ask-perform.ts, joined to the tab by
@@ -107,12 +109,13 @@
     import { firstReader } from './actions/read-again';
     import { createTabSave } from './save/tab-save.svelte';
     import { createTabDraft } from './save/tab-draft.svelte';
-    import { lintActions } from './language/lint-fixes';
+    import { lintActions, lintStatus } from './language/lint-fixes';
     import { createTabLanguage } from './language/tab-language.svelte';
     import { createSourceGutter } from './source-gutter.svelte';
     import { createSourceOptions } from '$lib/views/shared/prose/editor/source-options';
     import { markdownPreviewState, MARKDOWN_PREVIEW_VIEW } from '$lib/state/sources/fs';
     import { blameStatus } from '$lib/state/sources/repositories/file-git';
+    import { copyRefusal, isCopyDraft } from '$lib/state/sessions/source/draft';
     import { START, lineEnding, type Caret } from '$lib/state/workbench/navigation/editor-text';
     import type { EditorHandle } from '$lib/ui/controls/editor/types';
     import { t } from '$lib/state/shared/words/text';
@@ -385,13 +388,7 @@
                 return latexTab.actions();
             },
             get linters() {
-                if (!linted) return undefined;
-                const place = client.lint.keyOf(root, path);
-                if (place === null) return undefined;
-                const items = client.lint
-                    .statuses(root, path)
-                    .map(({ linter, status }) => ({ id: linter, ...status }));
-                return { at: place, items };
+                return linted ? lintStatus(client, { root, path }) : undefined;
             },
             get lintActions() {
                 return linted ? lintActions(client, instance.id, { root, path }) : [];
@@ -423,6 +420,7 @@
         barActions,
         () =>
             editing ||
+            (isCopyDraft(draft) && copyRefusal(draft) === '') ||
             file.previewable ||
             file.blameable ||
             latexTab.applies ||

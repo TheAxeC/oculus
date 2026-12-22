@@ -117,13 +117,13 @@ describe('railFindings', () => {
         expect(unplacedGroup(config)).toBe('b');
     });
 
-    it("reads oculus's rail as one flagged entry, Registries, with no finding", () => {
+    it("reads Oculus's rail as one flagged entry, Registries, with no finding", () => {
         const own = loadConfig(engineDir()).config;
         expect(find(own)).toStrictEqual([]);
         expect(unplacedGroup(own)).toBe('registries');
     });
 
-    it("case 4: reads oculus's rail as one entry carrying project_boards, Projects", () => {
+    it("case 4: reads Oculus's rail as one entry carrying project_boards, Projects", () => {
         expect(boardsGroup(loadConfig(engineDir()).config)).toBe('projects');
     });
 

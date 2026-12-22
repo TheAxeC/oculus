@@ -23,10 +23,6 @@ text:
             dlcat_position: applications
             dlcat_task: tasks
             dlcat_teaching: teaching
-            fix_cv_glyph: warn
-            fix_deposit_glyph: published
-            fix_reproduction_glyph: reproduced
-            fix_website: Website
             funding_deadline: funding deadline in {0}d
             generic_in: '{0} in {1}d'
             glyph_conference: conference
@@ -44,8 +40,6 @@ text:
             grp_attention_label: Needs attention
             grp_deadlines_glyph: deadline
             grp_deadlines_label: Deadlines & dates
-            grp_fix_glyph: warn
-            grp_fix_label: To fix
             grp_followups_glyph: followup
             grp_glance_glyph: info
             grp_glance_label: At a glance

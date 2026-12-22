@@ -1,6 +1,6 @@
 <script lang="ts">
     // Layer 3, view partial. One table of the Processes view, with its own column heads and its
-    // own sort: for an oculus terminal (`group`), the program it runs first and bold, the
+    // own sort: for an Oculus terminal (`group`), the program it runs first and bold, the
     // terminal's other processes under it, and its shells with what they started in a fold under
     // them, closed until opened, its row saying how many processes it holds; for the processes
     // matched by name (`group` null), those rows. A press on a column head sorts this table alone,

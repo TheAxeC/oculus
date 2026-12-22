@@ -1,4 +1,4 @@
-// Layer 4, tree check. The glyphs and icons of the config folder oculus ships, read the way the
+// Layer 4, tree check. The glyphs and icons of the config folder Oculus ships, read the way the
 // server reads them: every configured icon is a glyph name, every glyph has one icon, a drawing and
 // a stand-in of one to three printable ASCII characters, every glyph is read by the source or by
 // another config file, and a drifted glyph or icon file is reported by name.
@@ -62,7 +62,7 @@ function glyphReaders(engine: string): Set<string> {
     return found;
 }
 
-describe("the glyphs and icons of oculus's own config directory", () => {
+describe("the glyphs and icons of Oculus's own config directory", () => {
     it('uses glyph names for every configured icon', () => {
         const { config } = loadConfig(engineDir(), { hub: DEMO_HUB });
         const glyphs = glyphCatalog(config);

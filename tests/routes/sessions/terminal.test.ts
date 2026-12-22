@@ -135,11 +135,17 @@ describe('POST /api/terminal, the resume action', () => {
         expect(started[started.indexOf('-y') + 1]).toBe('30');
 
         // The options ride in the invocation that creates the session, so a session that ends at
-        // once is not set up by a later call; the server's focus-events option rides with them.
+        // once is not set up by a later call; the session's whole history and the server's
+        // focus-events option ride with them.
         const joined = joinedCommands(started).filter((words) => words[0] === 'set-option');
         const set = joined.filter((words) => words[1] === '-t');
-        expect(set.map((words) => words[3])).toEqual(['@oculus_name', '@oculus_resumes']);
+        expect(set.map((words) => words[3])).toEqual([
+            '@oculus_name',
+            '@oculus_resumes',
+            'history-limit'
+        ]);
         expect(set[1][4]).toBe(`claude:${SESSION}`);
+        expect(set[2][4]).toBe('2147483647');
         expect(joined.filter((words) => words[1] === '-g')).toEqual([
             ['set-option', '-g', 'focus-events', 'on']
         ]);

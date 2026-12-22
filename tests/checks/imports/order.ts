@@ -117,7 +117,8 @@ const INNER: Record<string, string[]> = {
         'state/shared/page',
         'state/shared/words',
         'state/shared/stores',
-        'state/shared/lists'
+        'state/shared/lists',
+        'state/shared/bytes'
     ]
 };
 

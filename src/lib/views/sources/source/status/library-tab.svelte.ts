@@ -37,8 +37,6 @@ function refusal(code: string): string {
             return t('source.library_moved');
         case 'binary':
             return t('source.library_binary');
-        case 'too_large':
-            return t('source.library_too_large');
         case 'unsent':
             return t('source.library_unsent');
         default:

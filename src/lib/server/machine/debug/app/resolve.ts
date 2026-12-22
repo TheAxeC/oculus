@@ -2,7 +2,7 @@
 // adapter sees it: every text in it has its placeholders filled (`${file}`, `${workspaceFolder}`
 // and the others fillText knows), the providers of the type resolve it, and the adapter is
 // started as the debugger's manifest or the app's descriptor factory says. The entry's own keys
-// beside the ones oculus reads are checked against the debugger's `configurationAttributes` when
+// beside the ones Oculus reads are checked against the debugger's `configurationAttributes` when
 // the file is read (launch/read.ts), so a key the debugger does not name never gets here.
 
 import { join, isAbsolute } from 'node:path';
@@ -56,7 +56,7 @@ export function isRefusal(value: unknown): value is FillRefusal {
 
 /**
  * The executable a debugger's manifest names, or null when it names none. `node` as the runtime is
- * the Node that runs oculus; any other runtime is a program on the PATH; with no runtime the
+ * the Node that runs Oculus; any other runtime is a program on the PATH; with no runtime the
  * `program` is the executable. A `program` is a path inside the app's folder.
  */
 export function manifestExecutable(

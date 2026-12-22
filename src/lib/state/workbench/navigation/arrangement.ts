@@ -5,7 +5,7 @@
 // The shape of a node is read by the zod schemas below; what the workbench checks of a tree, the
 // sizes adding up among them, is checkWorkbench's. The `floats:` list beside the arrangements is
 // read here too: the panes drawn over every page that a browser with no saved layout starts with.
-// So are the documents of oculus's own folder an arrangement shows as tabs, which the catalogue
+// So are the documents of Oculus's own folder an arrangement shows as tabs, which the catalogue
 // lists in the page's group (`arrangedDocs`).
 
 import { z } from 'zod';
@@ -214,7 +214,7 @@ const engineTabShape = z.object({
 });
 
 /**
- * The documents of oculus's own folder that the arrangement of the rail page `page` shows as tabs,
+ * The documents of Oculus's own folder that the arrangement of the rail page `page` shows as tabs,
  * as entries of that page's group, in the order of its tabs: the path relative to the engine
  * folder, and the label the tab carries, else the path's last name. The view catalogue lists them
  * after the group's views and before its `docs:` entries, and a chord reaches them as it reaches

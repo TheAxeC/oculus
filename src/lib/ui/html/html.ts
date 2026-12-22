@@ -1,7 +1,7 @@
 // Layer 3, primitive, and one of the three that are not components. The HTML the app draws and the
 // one sanitiser every string of it passes through. A hub file, a feed value and an agent's
 // transcript are markup somebody else wrote, so what they turn into is filtered before a view draws
-// it; the catalog's own text under config/text/ is oculus writing to itself and is drawn without
+// it; the catalog's own text under config/text/ is Oculus writing to itself and is drawn without
 // the sanitiser.
 //
 // The profile is data below, not a call site's argument: an allow-list of the elements and the
@@ -323,7 +323,7 @@ export function sanitiseSvg(svg: string, memo?: HtmlMemo): string {
  * `title` of a node or an edge, which the browser shows on hover and which carries the functions a
  * write edge calls. There is no `a`, no `style` and nothing that loads, runs or embeds, so a
  * diagram file carries a drawing and nothing else, and the grey its own `style` sets for a viewer
- * outside oculus is dropped here, which leaves the drawing in the page's text colour.
+ * outside Oculus is dropped here, which leaves the drawing in the page's text colour.
  */
 export const GRAPH_TAGS = ['svg', 'g', 'title', 'polygon', 'polyline', 'path', 'ellipse', 'text'];
 
@@ -458,7 +458,7 @@ function sanitiseMath(html: string): string {
 }
 
 /**
- * One diagram of docs/diagrams/ as the profile above allows it to be drawn. The file is oculus's
+ * One diagram of docs/diagrams/ as the profile above allows it to be drawn. The file is Oculus's
  * own, written by its generator, and it still passes the filter: what reaches the page is a
  * drawing whatever the folder holds.
  */

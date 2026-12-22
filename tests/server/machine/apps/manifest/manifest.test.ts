@@ -105,10 +105,10 @@ const FOLDERS: Folder[] = [
         [['apps[notes]', words('key_missing', 'title')]]
     ],
     [
-        'a title of 41 characters',
-        notes(`name: notes\ntitle: ${'t'.repeat(41)}\nbridge: 1\n`),
-        [],
-        [['apps[notes]', words('title_shape')]]
+        'a title of 120 characters',
+        notes(`name: notes\ntitle: ${'t'.repeat(120)}\nbridge: 1\n`),
+        ['app:notes'],
+        []
     ],
     [
         'a title holding a tab',
@@ -117,19 +117,19 @@ const FOLDERS: Folder[] = [
         [['apps[notes]', words('title_shape')]]
     ],
     [
-        'a description of 201 characters',
-        notes(`${MANIFEST}description: ${'d'.repeat(201)}\n`),
-        [],
-        [['apps[notes]', words('description_shape')]]
+        'a description of 5000 characters',
+        notes(`${MANIFEST}description: ${'d'.repeat(5000)}\n`),
+        ['app:notes'],
+        []
     ],
     [
-        'a bridge version this oculus does not read',
+        'a bridge version this Oculus does not read',
         notes('name: notes\ntitle: Reading notes\nbridge: 2\n'),
         [],
         [['apps[notes]', words('bridge_unknown', '2')]]
     ],
     [
-        'a key this oculus does not read',
+        'a key this Oculus does not read',
         notes(`${MANIFEST}foo: 1\n`),
         [],
         [['apps[notes]', words('key_unknown', 'foo')]]
@@ -382,17 +382,17 @@ const ROWS: Row[] = [
         }
     ],
     [
-        'a folder of 501 files, and one of more than 20 MB',
+        'a folder of 501 files and one of more than 20 MB, each read with no finding',
         () => {
             const many: Record<string, string> = { ...notes(MANIFEST) };
             for (let index = 0; index < 501; index += 1) many[`notes/f${index}.txt`] = 'x';
             const heavy = { ...notes(MANIFEST), 'notes/big.bin': 'x'.repeat(21 * 1024 * 1024) };
             return {
-                many: [offered({ machine: many }), found({ machine: many }).map(([key]) => key)],
-                heavy: offered({ machine: heavy })
+                many: [offered({ machine: many }), found({ machine: many })],
+                heavy: [offered({ machine: heavy }), found({ machine: heavy })]
             };
         },
-        { many: [[], ['apps[notes]']], heavy: [] }
+        { many: [['app:notes'], []], heavy: [['app:notes'], []] }
     ],
     [
         'a name two folders both claim',

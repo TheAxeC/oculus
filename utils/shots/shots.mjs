@@ -3,7 +3,7 @@
 // board) and docs/images/explorer.png (the Explorer with the manuscript, its PDF and Source
 // Control), each 2880 by 1800 pixels: a window of 1440 by 900 CSS pixels at a scale of 2. They are
 // drawn on a copy of the made-up demo hub (tests/fixtures/hubs/demo) in the Dark Modern theme, by
-// an oculus server of this checkout under a scratch HOME, so nothing of the reader's own hubs,
+// an Oculus server of this checkout under a scratch HOME, so nothing of the reader's own hubs,
 // sessions or git identity is drawn.
 //
 // It needs a display (on Linux DISPLAY or WAYLAND_DISPLAY set; `xvfb-run npm run docs:shots` gives
@@ -33,7 +33,7 @@
 //      interrupt runs the whole of it.
 //
 // Its sentences to the terminal are its own literals, as every tool under utils/ prints its own:
-// no view of oculus shows them, so they are not in oculus's text catalog. Electron's default app
+// no view of Oculus shows them, so they are not in Oculus's text catalog. Electron's default app
 // loads this file as an ES module and waits for its top level before Electron is ready, so the top
 // level never awaits `app.whenReady()` and the work is chained on it instead.
 
@@ -89,7 +89,7 @@ async function firstLack() {
         !existsSync(join(ROOT, 'src', 'server.ts')) ||
         !existsSync(join(ROOT, FIXTURE, '.oculus', 'config.yml'))
     ) {
-        return `No oculus checkout holds this file: ${ROOT} has no src/server.ts or ${FIXTURE}; run the command from a checkout of oculus.`;
+        return `No Oculus checkout holds this file: ${ROOT} has no src/server.ts or ${FIXTURE}; run the command from a checkout of Oculus.`;
     }
     let onPath;
     try {
@@ -242,7 +242,7 @@ async function main() {
     /** Everything after Electron is ready, to the three files in docs/images/. */
     async function run() {
         const signal = interrupt.signal;
-        console.log('Building oculus with npm run build.');
+        console.log('Building Oculus with npm run build.');
         await mustRun(
             'npm',
             ['run', 'build'],

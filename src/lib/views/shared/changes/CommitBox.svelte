@@ -83,7 +83,6 @@
     import {
         actionButton,
         checkedOutBranch,
-        cutGroups,
         messageRows,
         preparedMessage,
         publishWords,
@@ -154,7 +153,7 @@
     /** Whether nothing is staged, so a commit stages every change first. */
     const unstaged = $derived(git.staged.length === 0);
     /** How many changed and untracked paths a commit with nothing staged stages. */
-    const pending = $derived(shown.held.changes + shown.held.untracked);
+    const pending = $derived(shown.unstaged.length + shown.untracked.length);
     /** Whether the box commits a part of the repository: a folder's paths, or the listed ones. */
     const limited = $derived(folder !== '' || listed !== undefined);
     /** How many paths a commit made now takes: those staged, else those it stages first. */
@@ -175,7 +174,6 @@
         if (folder !== '' && (git.sequence === 'merging' || git.sequence === 'cherry-picking')) {
             return t('git.commit_folder_sequence');
         }
-        if (folder !== '' && cutGroups(shown).length > 0) return t('git.commit_folder_cut');
         if ((how === 'push' || how === 'sync') && !tracked) return t('git.push_none');
         if (how === 'amend') return git.log.length === 0 ? t('git.amend_none') : '';
         if (unstaged && pending === 0) return t('git.commit_none');

@@ -3,7 +3,7 @@
 // is not here; the repository's own ESLint is held by eslint.ts, and the writing rules run no
 // program (writing/).
 //
-// A program is the path `lint.<id>_path` names, else the one on the PATH oculus was started with. A
+// A program is the path `lint.<id>_path` names, else the one on the PATH Oculus was started with. A
 // named path is an absolute path or one that starts with `~`, and a path that is relative, names a
 // folder, names a missing file or names a file that cannot be run is a program that is not found:
 // the PATH is not tried in its place, since the reader named a program and another one would be a

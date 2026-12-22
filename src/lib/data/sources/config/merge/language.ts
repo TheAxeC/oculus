@@ -1,23 +1,23 @@
 // Layer 1, data. The display language of the merged config: the workspace's `locale` (an option of
 // config/defaults/appearance.yml, `en` shipped) chooses a language an approved, enabled app
-// contributes by its `localizations` point, and its words are laid over oculus's English catalog,
+// contributes by its `localizations` point, and its words are laid over Oculus's English catalog,
 // key by key, under the words the workspace's own `settings: { text: }` set (workspace-layer.ts).
-// A key the language lacks keeps oculus's English word, so the catalog always holds every key.
+// A key the language lacks keeps Oculus's English word, so the catalog always holds every key.
 //
 // The files of a language are YAML files nested as config/text/ is, under one top-level `text:`,
 // and flattened the same way (text.ts). The server finds them (server/machine/apps/routes/,
 // `languageSource`) and hands loadConfig the source; this module reads no disk. The lookup is
-// written here by hand with oculus's own positional placeholders, so a translated word keeps
-// `{0}` where oculus's has it.
+// written here by hand with Oculus's own positional placeholders, so a translated word keeps
+// `{0}` where Oculus's has it.
 //
 // A `locale` no source gives (no approved, enabled app contributes it) is a finding naming the file
 // `locale` was read from and its key there (`settings.locale` for the workspace file's), and the
-// English catalog stands. A key of a language file that oculus's catalog lacks is a finding naming
+// English catalog stands. A key of a language file that Oculus's catalog lacks is a finding naming
 // the file, the key, the language and the app, and the key is not used; a file that does not parse
 // or holds no `text:` map is a finding naming the file, and its words are not used.
 //
-// A plural key of oculus's catalog (a map of CLDR forms, `other` always among them) may take any of
-// the six forms in a language file, `few` and `many` included where oculus's English gives only
+// A plural key of Oculus's catalog (a map of CLDR forms, `other` always among them) may take any of
+// the six forms in a language file, `few` and `many` included where Oculus's English gives only
 // `one` and `other` (finding-text.ts, `isPluralForm`). A laid language writes its locale into the
 // catalog's `LOCALE_ENTRY`, so every reader picks a plural form by that language's rules.
 
@@ -29,13 +29,13 @@ import { flattenText, TEXT_KEY, type PendingFinding } from './text.ts';
 /** The key of the merged config that names the display language. */
 const LOCALE_KEY = 'locale';
 
-/** The display language that is oculus's own catalog, with nothing laid over it. */
+/** The display language that is Oculus's own catalog, with nothing laid over it. */
 const ENGLISH = 'en';
 
 /** One file of a display language: its path and its text, or why it could not be read. */
 export type LanguageFile = { file: string; text: string } | { file: string; why: string };
 
-/** A display language an app contributes: the app's title, and its files of oculus's words. */
+/** A display language an app contributes: the app's title, and its files of Oculus's words. */
 export type Language = { app: string; files: LanguageFile[] };
 
 /**
@@ -68,7 +68,7 @@ function fileWords(text: string): Record<string, string> | string | null {
 
 /**
  * Lay the display language `config.locale` names over the merged text catalog: each key of its
- * files that oculus's catalog holds and the workspace did not set takes the language's word, and
+ * files that Oculus's catalog holds and the workspace did not set takes the language's word, and
  * `from` names the language's file for it. `own` says whether the workspace set a text key (its
  * words win over the language), and `place` where a finding about `locale` is put.
  */

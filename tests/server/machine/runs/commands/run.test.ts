@@ -127,6 +127,20 @@ describe('the terminal a run starts', () => {
         );
         expect(start[start.indexOf('-c') + 1]).toBe(repo);
     });
+
+    it('carries a name and a title of 120 characters whole', async () => {
+        const name = 'n'.repeat(120);
+        plant(repo, '.oculus/commands.yml', commandsYml(`  - { name: ${name}, run: make }\n`));
+        approveChainOf(name);
+        const body = await answer(await post({ ...RUN, repo, name }));
+        const terminal = body.terminal as { id: string; name: string };
+        expect(terminal.name).toBe(name);
+        const title = 't'.repeat(120);
+        const renamed = await answer(await post({ action: 'rename', id: terminal.id, title }));
+        expect(renamed.ok).toBe(true);
+        const listed = await listTerminals({ run: tmux.run });
+        expect(listed.find((one) => one.id === terminal.id)?.title).toBe(title);
+    });
 });
 
 /** Run `build` once and answer its terminal's id and session. */
@@ -152,21 +166,18 @@ describe('Rerun', () => {
         const body = await answer(await held({ ...RUN, repo, name: 'show', context }));
         const { id } = body.terminal as { id: string };
         const session = `oculus-${id}`;
-        // The pane holds more than the 1 MiB the server keeps: 1200 lines of 1000 characters.
+        // The pane holds more than a megabyte: 1200 lines of 1000 characters, all of them held.
         const line = (at: number) => `line ${String(at).padStart(6, '0')} ${'0'.repeat(988)}\n`;
+        const whole = `${Array.from({ length: 1200 }, (_, at) => line(at)).join('')}a b;c\n`;
         const pane = tmux.panes.get(session);
-        if (pane !== undefined) {
-            pane.output = `${Array.from({ length: 1200 }, (_, at) => line(at)).join('')}a b;c\n`;
-        }
+        if (pane !== undefined) pane.output = whole;
         tmux.end(session, 0);
         ended.endFrom(await tmux.run(listArgs()));
         await vi.waitFor(() => expect(ended.has(id)).toBe(true));
         expect(tmux.panes.has(session)).toBe(false);
         const output = (await answer(await held({ action: 'capture', id }))).output as string;
-        expect(output.endsWith(`${line(1199)}a b;c\n`)).toBe(true);
-        expect(ended.replay(id).length).toBeLessThanOrEqual(1024 * 1024);
-        expect(ended.replay(id).length).toBeGreaterThan(1024 * 1024 - 1002);
-        expect(output.startsWith('line ')).toBe(true);
+        expect(output).toBe(whole);
+        expect(ended.replay(id).toString('utf8')).toBe(whole.trimEnd().replaceAll('\n', '\r\n'));
         // A rename and a restyle of the held task show in the list.
         expect((await answer(await held({ action: 'rename', id, title: 'Renamed' }))).ok).toBe(
             true

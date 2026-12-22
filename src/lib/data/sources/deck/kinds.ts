@@ -35,8 +35,11 @@ export type DeckProject = {
     file: string;
     /** The project's folder relative to the hub, or the repository's absolute path. */
     folder: string;
-    /** The root and folder of the repository the project is read from, when it is in one. */
-    workspaceFolder?: { root: string; dir: string };
+    /**
+     * For a project outside its hub's folder, the name of the workspace folder that holds it, the
+     * project's own folder and its path inside that workspace folder ('' or absent at its top).
+     */
+    workspaceFolder?: { root: string; dir: string; path?: string };
     /**
      * The folder the project keeps its deck in, against the project folder (its places' `deckDir`);
      * absent on a project whose places were not read, which then has no deck of its own.

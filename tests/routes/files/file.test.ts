@@ -15,7 +15,8 @@ import { join, resolve, sep } from 'node:path';
 import { describe, expect } from 'vitest';
 import { serveFile } from '../../../src/lib/server/files/files.ts';
 import type { Root } from '../../../src/lib/server/files/files.ts';
-import { withLocalRoot } from '../../../src/lib/server/files/source/local-root.ts';
+import { handleLocate, withLocalRoot } from '../../../src/lib/server/files/source/local-root.ts';
+import { TOKEN_HEADER } from '../../../src/lib/server/core/auth.ts';
 import { LOCAL_ROOT } from '../../../src/lib/data/helpers/files/address.ts';
 import { it, scratchDir } from '../../fixtures/scratch.ts';
 
@@ -102,6 +103,31 @@ describe('serving a file under a root', () => {
         const response = serveFile(withLocal(), LOCAL_ROOT, join(outside(), 'notes.md'));
         expect(response.status).toBe(200);
         expect(await response.text()).toBe('note\n');
+    });
+});
+
+describe('POST /api/locate', () => {
+    it('answers every one of 20 paths in one request, in the order asked', async () => {
+        const dir = outside();
+        const paths = Array.from({ length: 20 }, (_, at) => join(dir, `gone-${String(at)}.md`));
+        paths[3] = join(dir, 'notes.md');
+        const request = new Request('http://127.0.0.1/api/locate', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', [TOKEN_HEADER]: 'token' },
+            body: JSON.stringify({ paths })
+        });
+        const response = await handleLocate(
+            request,
+            'token',
+            () => ({}),
+            withLocal(),
+            () => Promise.resolve(null)
+        );
+        expect(response.status).toBe(200);
+        const { places } = (await response.json()) as { places: unknown[] };
+        expect(places).toHaveLength(20);
+        expect(places[3]).toEqual({ root: LOCAL_ROOT, path: join(dir, 'notes.md') });
+        expect(places[0]).toEqual({ error: 'missing' });
     });
 });
 

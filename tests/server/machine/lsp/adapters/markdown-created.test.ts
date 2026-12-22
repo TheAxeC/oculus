@@ -5,7 +5,7 @@
 // `.oculus/notes` here, which the served root is marked with), the one folder under a dot folder
 // the server is given.
 //
-// The server is the real `vscode-markdown-languageserver` of oculus's own `node_modules`, started
+// The server is the real `vscode-markdown-languageserver` of Oculus's own `node_modules`, started
 // through the relay as the page starts it, over a scratch root; the page is a recording sink. The
 // first references request makes the server read the root's files once, so the rows change the
 // disk after it, then open the heading's file and ask references once. The relay answers the

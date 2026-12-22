@@ -1,5 +1,5 @@
-// Layer 1, data tests. The six VS Code themes oculus converts that Shiki also bundles, each pair
-// compared by the colour it gives every TextMate scope the bundled grammars name: oculus's rules of
+// Layer 1, data tests. The six VS Code themes Oculus converts that Shiki also bundles, each pair
+// compared by the colour it gives every TextMate scope the bundled grammars name: Oculus's rules of
 // the VS Code theme (themes/vscode-rules.json, read as the editor reads them, `ownRules`) against
 // Shiki's theme (its scoped rules as the editor takes them, `codeRules`). A scope is matched alone,
 // as a one-level scope stack, so a rule that names parent scopes does not take part. A pair that

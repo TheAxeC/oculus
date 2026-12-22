@@ -60,7 +60,7 @@ function listedFiles(value: unknown, reads?: ReadMemo): CollectionEntry[] {
 /**
  * The place of the first entry of the config's `collections:` list the test takes: the one that
  * carries a key, or the one that names a registry; its `file:` under its `root:`, or in the hub's
- * folder for an entry of oculus's that names no `root:`.
+ * folder for an entry of Oculus's that names no `root:`.
  */
 function collectionPlace(
     config: Record<string, unknown>,

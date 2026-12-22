@@ -188,11 +188,13 @@
         </li>
     {/if}
 {:else if shape !== 'readable'}
-    <!-- git's reason as the row's hover words, the attribute the Changes panel carries it on:
-         ui/tree/TreeItem.svelte draws its own tooltip for a row that is pressed, and this row
-         is text. -->
-    <div data-repo={shape} title={git.error ?? undefined}>
-        <TreeItem label={rowLabel(shape, git)} tone={shape === 'failed' ? 'error' : 'muted'} />
+    <!-- git's reason, whole, as the row's hover words. -->
+    <div data-repo={shape}>
+        <TreeItem
+            label={rowLabel(shape, git)}
+            tone={shape === 'failed' ? 'error' : 'muted'}
+            title={shape === 'failed' ? undefined : (git.error ?? undefined)}
+        />
     </div>
 {:else}
     <RepoTop {root} {git} {ask} {bar} {...top} />

@@ -1,6 +1,6 @@
 // Layer 2, server. The reader of `<repo>/.oculus/launch.yml`, the debug configurations of a
 // repository: a map whose `configurations:` is a list of `{ name, type?, request?, program, cwd?,
-// before? }`. An entry without a `type`, or with `type: rite`, runs oculus's own adapter on a
+// before? }`. An entry without a `type`, or with `type: rite`, runs Oculus's own adapter on a
 // `.rite` file. An entry with another `type` runs the debugger of that name that an app which acts
 // declares; its keys beside `name`, `type`, `request`, `program`, `cwd` and `before` are the
 // arguments the adapter is launched or attached with, and each must be one the debugger's
@@ -34,10 +34,10 @@ import {
 /** `.oculus/launch.yml` of a repository, relative to it. */
 const LAUNCH_FILE = join('.oculus', 'launch.yml');
 
-/** The keys of one configuration that oculus reads. */
+/** The keys of one configuration that Oculus reads. */
 const KEYS = ['name', 'type', 'request', 'program', 'cwd', 'before'];
 
-/** The debugger type of oculus's own adapter. */
+/** The debugger type of Oculus's own adapter. */
 export const RITE_TYPE = 'rite';
 
 /** The program and folder of the default configuration, which runs the file on screen. */
@@ -107,7 +107,7 @@ function programProblem(repo: string, program: string): string | null {
     return PROGRAM_PLACEHOLDERS.test(program) ? null : literalProblem(repo, program);
 }
 
-/** The keys of a raw entry beside the ones oculus reads, in the order written. */
+/** The keys of a raw entry beside the ones Oculus reads, in the order written. */
 function otherKeys(raw: unknown): string[] {
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return [];
     return Object.keys(raw).filter((key) => !KEYS.includes(key));
@@ -202,7 +202,7 @@ function checkEntry(
         if (request === 'attach') {
             problems.push({
                 field: 'request',
-                message: 'must be launch: the oculus adapter does not attach'
+                message: 'must be launch: the Oculus adapter does not attach'
             });
         }
         if (program.trim() === '') problems.push({ field: 'program', message: PROGRAM_REQUIRED });

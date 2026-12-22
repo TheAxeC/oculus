@@ -6,9 +6,8 @@
 // admitted only when that is the stamp of the envelope the workspace holds (or the workspace holds
 // none); otherwise nothing is written and the answer carries the envelope held, which the page
 // takes and runs its change again on, so two pages that change the layout within a second keep
-// both changes. An admitted save adds its entry to the workspace's record of layout writes, the
-// last WRITES_KEPT kept, and a write repeating the newest entry in all but its time is counted on
-// it.
+// both changes. An admitted save adds its entry to the workspace's record of layout writes, every
+// entry kept, and a write repeating the newest entry in all but its time is counted on it.
 //
 // A view state write sets and removes records by id, so two pages that change different records
 // never take each other's away; the debugger's record is written whole. The copy of an envelope a
@@ -26,7 +25,6 @@ import type {
 } from '../../../../data/model/index.ts';
 import { isMap } from '../../../core/json.ts';
 import {
-    WRITES_KEPT,
     heldLayout,
     pageStateFile,
     readStateMap,
@@ -90,14 +88,12 @@ function repeated(one: LayoutWrite, other: LayoutWrite): boolean {
     );
 }
 
-/** A record with one entry added, or counted on the newest entry it repeats, cut to size. */
+/** A record with one entry added, or counted on the newest entry it repeats. */
 function withWrite(kept: readonly LayoutWrite[], entry: LayoutWrite): LayoutWrite[] {
     const newest = kept.at(-1);
-    const list =
-        newest !== undefined && repeated(newest, entry)
-            ? [...kept.slice(0, -1), { ...newest, n: (newest.n ?? 1) + 1, last: entry.at }]
-            : [...kept, entry];
-    return list.slice(-WRITES_KEPT);
+    return newest !== undefined && repeated(newest, entry)
+        ? [...kept.slice(0, -1), { ...newest, n: (newest.n ?? 1) + 1, last: entry.at }]
+        : [...kept, entry];
 }
 
 /**

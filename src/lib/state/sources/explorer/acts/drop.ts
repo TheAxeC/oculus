@@ -1,5 +1,6 @@
 // Layer 2, client state, pure. What a drop on the tree comes to: which rows are dragged, where they
-// land, whether they move or copy, and what a drop from outside the page is allowed to do.
+// land, whether they move or copy, and which of the things dropped from outside the page are files
+// and which are folders.
 //
 // A row dragged while it is part of the selection takes the whole selection with it; a row that is
 // not selected goes alone. A drop lands in the folder it is made on, or for a file row in the
@@ -81,16 +82,16 @@ export function dropVerdict(
 /** One thing dropped from outside the page: its name, and whether it is a folder. */
 export type OutsideItem = { name: string; directory: boolean };
 
-/** What a drop from outside the page comes to: the files to upload, and the folders refused. */
-export type OutsideVerdict = { upload: number[]; refused: string[] };
+/** What a drop from outside the page comes to: the files to upload, and the folders to copy. */
+export type OutsideVerdict = { upload: number[]; folders: number[] };
 
 /**
- * The indexes of the dropped things that are files, which are uploaded in the order dropped, and
- * the names of the folders among them, which are refused: a folder's files are not read.
+ * The indexes of the dropped things that are files, which are uploaded in the order dropped, and of
+ * the folders among them, each copied in whole after the files.
  */
 export function outsideVerdict(items: readonly OutsideItem[]): OutsideVerdict {
     return {
         upload: items.flatMap((one, at) => (one.directory ? [] : [at])),
-        refused: items.filter((one) => one.directory).map((one) => one.name)
+        folders: items.flatMap((one, at) => (one.directory ? [at] : []))
     };
 }

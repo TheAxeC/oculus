@@ -18,7 +18,7 @@
 //
 // A due time is decided once. The run record (schedules/record.ts) keeps the newest due time
 // handled per schedule, and a decision writes it under the record's lock before anything starts, so
-// a due time that was handled never starts again, after a restart or from a second oculus server
+// a due time that was handled never starts again, after a restart or from a second Oculus server
 // over the same home. A due time missed while the server was down starts one catch-up run at the
 // next start; the ones before it start nothing. A pattern first read, changed, removed, paused or
 // resumed never catches up a due time from before it. Croner's timer skips a due time that falls
@@ -31,10 +31,10 @@
 // channel and, for a task or a prompt, the Claude session in it is not idle (the session is the
 // registry record whose pid is the terminal's pane pid or a process under it), or, for a command,
 // its line has not ended. A working earlier run makes the due time start nothing and be recorded as
-// skipped. An idle or ended one is closed, oculus having started that terminal itself, and the new
+// skipped. An idle or ended one is closed, Oculus having started that terminal itself, and the new
 // run starts. A decision waits for the first `sessions` payload that lists terminals, so a terminal
 // that outlived a restart of the server is seen; while tmux cannot be read before then (a socket
-// path too long to reach), the payload carries tmux's words as `waiting` (oculus's own when tmux
+// path too long to reach), the payload carries tmux's words as `waiting` (Oculus's own when tmux
 // said nothing, as a call killed at its timeout), so the tray says why no schedule runs. A due time
 // that arrives while a decision waits is not decided on its own: the newest one replaces the
 // waiting due time, so the payload's arrival starts one run for the latest due time. Only a due
@@ -104,7 +104,7 @@ export type SchedulesOptions = {
     hubs: () => TaskHubs;
     /** Start what an entry runs, in a terminal of the given grid. */
     run: (entry: ScheduleEntry, size: { cols: number; rows: number }) => Promise<RunAnswer>;
-    /** End a terminal oculus started. */
+    /** End a terminal Oculus started. */
     stop: (terminal: string) => Promise<void>;
     /** The machine's process table, read when a terminal's session is not found by its pane pid. */
     table: () => Promise<Entry[]>;

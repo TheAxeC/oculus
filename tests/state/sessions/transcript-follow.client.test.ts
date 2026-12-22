@@ -31,7 +31,6 @@ const TURN = {
     role: 'user',
     text: 'hi',
     html: '',
-    cut: false,
     tool: null,
     from: null
 };
@@ -188,7 +187,7 @@ describe('the reads of older turns', () => {
     });
 
     /** The result of a call that failed. */
-    const FAILED = { text: 'boom', lines: 1, cut: false };
+    const FAILED = { text: 'boom', lines: 1 };
 
     /** One request the stub of `fetch` holds until a case answers it. */
     type Asked = { query: URLSearchParams; answer: (body: unknown, status?: number) => void };

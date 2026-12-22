@@ -191,7 +191,7 @@ export function languageWorld(
     specs: Record<string, AppSpec>,
     roots: Record<string, Record<string, string>> = { r: { 'a.note': 'hello\n' } },
     over: Parameters<typeof world>[2] & {
-        /** Run oculus's own servers (a real node process) beside the apps'. */
+        /** Run Oculus's own servers (a real node process) beside the apps'. */
         shipped?: boolean;
     } = {}
 ): LanguageWorld {

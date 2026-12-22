@@ -28,7 +28,7 @@ import {
 } from '../write-fixture.ts';
 
 /** The workspace file's `settings:` block a case starts from. */
-const HELD = 'settings:\n  changes:\n    # how long the log is\n    keep: 200  # how many\n';
+const HELD = 'settings:\n  notes:\n    # how long the wait is\n    autosave_ms: 200  # in ms\n';
 
 /** The text of a file, or null when it is not there. */
 function textOf(path: string): string | null {
@@ -63,11 +63,11 @@ describe('the Save of a Settings scope, one write of its file and one record', (
             scope: {
                 scope: 'settings',
                 changes: [
-                    { file: 'behavior.yml', key: 'changes.keep', value: 300 },
+                    { file: 'behavior.yml', key: 'notes.autosave_ms', value: 300 },
                     { file: 'behavior.yml', key: 'literature.timeout_s', value: 9 }
                 ]
             },
-            holds: ['keep: 300  # how many', 'timeout_s: 9']
+            holds: ['autosave_ms: 300  # in ms', 'timeout_s: 9']
         },
         {
             row: "an option of the primary's settings file",
@@ -106,7 +106,7 @@ describe('the Save of a Settings scope, one write of its file and one record', (
         const read = textDigest(textOf(path));
         writeFileSync(path, `${textOf(path) ?? ''}# a hand edit\n`);
         const held = textOf(path);
-        const changes = [{ file: 'behavior.yml', key: 'changes.keep', value: 300 }];
+        const changes = [{ file: 'behavior.yml', key: 'notes.autosave_ms', value: 300 }];
         const answer = await save(into, { scope: 'settings', changes }, path, read);
         expect(answer.body.refused?.[0]?.reason).toContain(path);
         expect(textOf(path)).toBe(held);
@@ -141,8 +141,8 @@ describe('the Save of a Settings scope, one write of its file and one record', (
         const path = workspaceFileOf(into);
         const held = textOf(path);
         const changes = [
-            { file: 'behavior.yml', key: 'changes.keep', value: 300 },
-            { file: 'behavior.yml', key: 'changes.keep_not_an_option', value: 1 }
+            { file: 'behavior.yml', key: 'notes.autosave_ms', value: 300 },
+            { file: 'behavior.yml', key: 'notes.not_an_option', value: 1 }
         ];
         const answer = await save(into, { scope: 'settings', changes }, path);
         expect(answer.body.refused?.length).toBe(1);

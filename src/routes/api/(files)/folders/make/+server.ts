@@ -2,7 +2,7 @@
 // Project, Make Folder a Git Repository and Add Repository Configuration.... A route module may
 // export only its verbs, so everything the request does is in lib/server/files/project/make.ts
 // and this is the line that joins Kit's request, the process token, the open workspace's folders,
-// oculus's own folder, which holds the templates, and the real git, which Make Folder a Git
+// Oculus's own folder, which holds the templates, and the real git, which Make Folder a Git
 // Repository runs `git init -q` with, to it. A make waits on the write chain of the file
 // operations, `opsWrites`, and is recorded in the change log the write route and the file
 // operations use, so History lists it beside New File. Make Folder a Project checks its id against

@@ -6,9 +6,8 @@
 // and resumes the next pass from it (cache.ts), which folds again whatever was cached by another
 // version of this code, since its digest is the cache's version.
 //
-// The caps below, with the cap of a session's files (data/model/model-sessions.ts
-// MAX_SESSION_FILES), are what stops a long session growing without bound: they are applied when
-// the accumulator is pruned, so the cache entry stays small, and again when the record is finished.
+// The record keeps every turn of the Timeline, every subagent and every file the session touched,
+// however long the session ran.
 
 import { basename, dirname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
@@ -23,7 +22,7 @@ import type {
     SessionTurn,
     TurnUsage
 } from '../../data/model/index.ts';
-import { MAX_SESSION_FILES, newestFiles } from '../../data/model/model-sessions.ts';
+import { newestFiles } from '../../data/model/model-sessions.ts';
 import { messagePrice, type MessageTokens } from './stores/prices.ts';
 import { realFolder } from './folders.ts';
 
@@ -31,11 +30,6 @@ import { realFolder } from './folders.ts';
 export const IDLE_AFTER_SECONDS = 30 * 60;
 /** A cache creation above this, straight after a read above it, is a bust. */
 export const CACHE_BUST_TOKENS = 10000;
-/** The newest turns of the Timeline a record keeps, each whole. */
-export const MAX_TURNS = 200;
-export const MAX_AGENTS = 100;
-/** The longest prompt text a Timeline turn keeps, the cap a said turn of a transcript has. */
-const PROMPT_CHARS = 20000;
 /** The message ids last counted, against which a message written on several lines counts once. */
 const COUNTED_IDS = 64;
 /** The length the fallback title is cut to. */
@@ -72,6 +66,8 @@ export type Acc = {
     aiTitle: string | null;
     /** The name the session was started under (`claude --name`), from its `agent-name` record. */
     agentName: string | null;
+    /** The account id its last `session-owner` record names, which no record of a page carries. */
+    owner: string | null;
     firstPrompt: string | null;
     lastPrompt: string;
     started: string | null;
@@ -88,8 +84,6 @@ export type Acc = {
     contextWindow: number | null;
     tools: Record<string, number>;
     files: Record<string, SessionFile>;
-    /** How many edited files `prune` has dropped from `files` at the cap, as the oldest. */
-    filesLeftOut: number;
     agents: Record<string, SizedAgent>;
     /**
      * The subagents started in the background, by tool-use id, each with the agent id its launch
@@ -130,6 +124,7 @@ export function newAcc(id: string, path: string, slug: string, tool: SessionTool
         effort: null,
         aiTitle: null,
         agentName: null,
+        owner: null,
         firstPrompt: null,
         lastPrompt: '',
         started: null,
@@ -144,7 +139,6 @@ export function newAcc(id: string, path: string, slug: string, tool: SessionTool
         contextWindow: null,
         tools: {},
         files: {},
-        filesLeftOut: 0,
         agents: {},
         background: {},
         turns: [],
@@ -159,6 +153,16 @@ export function newAcc(id: string, path: string, slug: string, tool: SessionTool
 
 const nullableTextShape = z.string().nullable();
 const countsShape = z.record(z.string(), z.number());
+
+/** A file a session or a subagent touched, as the transcript cache holds it. */
+export const sessionFileShape = z.object({
+    path: z.string(),
+    tool: z.string(),
+    count: z.number(),
+    last: nullableTextShape,
+    edited: z.boolean(),
+    real: z.string()
+}) satisfies z.ZodType<SessionFile>;
 
 /**
  * A stored accumulator, as the cache file holds it. Every field is optional, since an entry
@@ -180,6 +184,7 @@ export const accShape = z.object({
     effort: nullableTextShape.optional(),
     aiTitle: nullableTextShape.optional(),
     agentName: nullableTextShape.optional(),
+    owner: nullableTextShape.optional(),
     firstPrompt: nullableTextShape.optional(),
     lastPrompt: z.string().optional(),
     started: nullableTextShape.optional(),
@@ -208,20 +213,7 @@ export const accShape = z.object({
     context: z.number().optional(),
     contextWindow: z.number().nullable().optional(),
     tools: countsShape.optional(),
-    files: z
-        .record(
-            z.string(),
-            z.object({
-                path: z.string(),
-                tool: z.string(),
-                count: z.number(),
-                last: nullableTextShape,
-                edited: z.boolean(),
-                real: z.string()
-            })
-        )
-        .optional(),
-    filesLeftOut: z.number().optional(),
+    files: z.record(z.string(), sessionFileShape).optional(),
     agents: z
         .record(
             z.string(),
@@ -315,9 +307,7 @@ function emptyTurn(prompt: string | null, stamp: string | null): AccTurn {
 
 /** Open the turn of a prompt a person wrote, which the records after it fold into. */
 export function openTurn(acc: Acc, prompt: string, stamp: string | null): void {
-    acc.turns.push(emptyTurn(prompt.slice(0, PROMPT_CHARS), stamp));
-    // Trimmed at twice the cap rather than every push, so a long fold does not copy the list often.
-    if (acc.turns.length > 2 * MAX_TURNS) acc.turns = acc.turns.slice(-MAX_TURNS);
+    acc.turns.push(emptyTurn(prompt, stamp));
 }
 
 /**
@@ -382,10 +372,9 @@ export function turnUsage(
     else turn.cost += price;
 }
 
-/** The record's turns: the newest kept, each with its length and its cost settled. */
+/** The record's turns, every one, each with its length and its cost settled. */
 function finishedTurns(turns: readonly AccTurn[]): SessionTurn[] {
     return turns
-        .slice(-MAX_TURNS)
         .filter(
             (turn) =>
                 turn.prompt !== null ||
@@ -465,44 +454,6 @@ export function agentEntry(acc: Acc, id: string, stamp: string | null): SizedAge
 }
 
 /**
- * A session's files held to MAX_SESSION_FILES, the newest kept, with how many edited files the
- * cap left out.
- */
-function cappedFiles(files: Record<string, SessionFile>): { kept: SessionFile[]; left: number } {
-    const all = Object.values(files);
-    const kept = newestFiles(all);
-    const held = new Set(kept);
-    return { kept, left: all.filter((file) => file.edited && !held.has(file)).length };
-}
-
-/**
- * Hold the accumulator at its published caps, so the cache entry it becomes stays small. The
- * edited files the cap of the files drops are counted in `filesLeftOut`; a dropped file edited
- * again comes back as a new entry and is then counted in both.
- */
-export function prune(acc: Acc): void {
-    if (Object.keys(acc.files).length > MAX_SESSION_FILES) {
-        const { kept, left } = cappedFiles(acc.files);
-        acc.filesLeftOut += left;
-        acc.files = {};
-        for (const entry of kept) acc.files[entry.path] = entry;
-    }
-    const ids = Object.keys(acc.agents);
-    if (ids.length > MAX_AGENTS) {
-        const keep = ids.slice(-MAX_AGENTS);
-        const agents: Record<string, SizedAgent> = {};
-        for (const id of keep) agents[id] = acc.agents[id];
-        acc.agents = agents;
-    }
-    // A background launch is kept only while its agent is.
-    for (const id of Object.keys(acc.background)) {
-        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- the accumulator is plain JSON the cache stores
-        if (!(id in acc.agents)) delete acc.background[id];
-    }
-    if (acc.turns.length > MAX_TURNS) acc.turns = acc.turns.slice(-MAX_TURNS);
-}
-
-/**
  * The command a prompt that opens a slash command runs, with its arguments on one line: the prompt
  * the harness writes for `/spec 38.2 20b` is its `<command-name>` and `<command-args>` tags, which
  * read as markup at the head of a title. Only a prompt that starts with a `<command-` tag counts,
@@ -534,13 +485,14 @@ export function title(acc: Acc): string {
  * not-live defaults; registry.ts fills them in when the session's process is running.
  */
 export function finish(acc: Acc, state: string): SessionRecord {
-    const { kept: files, left } = cappedFiles(acc.files);
-    const agents = Object.values(acc.agents).slice(-MAX_AGENTS).reverse();
+    const files = newestFiles(Object.values(acc.files));
+    const agents = Object.values(acc.agents).reverse();
     return {
         id: acc.id,
         path: acc.path,
         slug: acc.slug,
         tool: acc.tool,
+        account: null,
         cwd: acc.cwd,
         firstCwd: acc.firstCwd,
         branch: acc.branch,
@@ -574,7 +526,6 @@ export function finish(acc: Acc, state: string): SessionRecord {
         cache: { ...acc.cache },
         tools: { ...acc.tools },
         files: files.map((entry) => ({ ...entry })),
-        filesLeftOut: acc.filesLeftOut + left,
         agents: agents.map((agent) => ({ ...agent })),
         turns: finishedTurns(acc.turns),
         truncated: false,

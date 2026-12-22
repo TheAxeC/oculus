@@ -227,9 +227,9 @@ export class LanguageHost {
     #owned: { dispose(): void }[] = [];
     #stops: (() => void)[] = [];
     #diagnostics = new Map<string, readonly LspDiagnostic[]>();
-    /** The state of each server, by root key and server id, the id of oculus's own being empty. */
+    /** The state of each server, by root key and server id, the id of Oculus's own being empty. */
     #states = new Map<string, ServerState>();
-    /** The legend of each server, by root key and server id, the id of oculus's own being empty. */
+    /** The legend of each server, by root key and server id, the id of Oculus's own being empty. */
     #legends = new Map<string, Legend>();
     #capabilities: Record<string, unknown> = {};
     /** The capability key of each feature registered after `initialize`, by registration id. */
@@ -454,7 +454,7 @@ export class LanguageHost {
         }, SWEEP_MS);
     }
 
-    /** The legend of the server that answers a root's semantic tokens: oculus's, else the first. */
+    /** The legend of the server that answers a root's semantic tokens: Oculus's, else the first. */
     #legendOf(root: string): Legend | null {
         const own = this.#legends.get(JSON.stringify([root, '']));
         if (own !== undefined) return own;

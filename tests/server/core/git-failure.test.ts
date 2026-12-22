@@ -1,5 +1,5 @@
 // Layer 2, server tests. classifyFailure of core/git/parse.ts reads a failed git or gh command: the
-// codes in their order (Cancel, the time limit, the output limit, a signal), then git's own text,
+// codes in their order (Cancel, the time limit, a signal), then git's own text,
 // then an exit status with nothing written. failureLine of core/git/failure.ts says each code in
 // the catalog's words, with the program first and the operation a run left unfinished after it. One
 // row per input that gives a different outcome. A status read taken record by record
@@ -19,7 +19,7 @@ import {
 import { failureLine } from '../../../src/lib/server/core/git/failure.ts';
 import { TEXT } from '../text.ts';
 
-const LIMITS = { timeoutMs: 10000, maxBytes: 8 * 1024 * 1024 };
+const LIMITS = { timeoutMs: 10000 };
 
 /** An `execFile` failure carrying the fields the classifier reads. */
 function failure(fields: Record<string, unknown>): Error {
@@ -53,13 +53,6 @@ const ROWS: [string, Error, string, string, Classified][] = [
         coded('exit-status', '1')
     ],
     [
-        'a run that wrote more than the limit names the limit in MB',
-        failure({ code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' }),
-        'x',
-        '',
-        coded('too-much-output', '8')
-    ],
-    [
         'a run Cancel ended says Cancel',
         failure({ name: 'AbortError', code: 'ABORT_ERR' }),
         '',
@@ -74,18 +67,11 @@ const ROWS: [string, Error, string, string, Classified][] = [
         coded('cancelled', '')
     ],
     [
-        'the time limit comes before the output limit and a signal',
-        failure({ killed: true, signal: 'SIGTERM', code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' }),
+        'the time limit comes before a signal',
+        failure({ killed: true, signal: 'SIGTERM' }),
         '',
         '',
         coded('timed-out', '10')
-    ],
-    [
-        'the output limit comes before a signal',
-        failure({ code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER', signal: 'SIGTERM' }),
-        '',
-        '',
-        coded('too-much-output', '8')
     ],
     [
         'a signal comes before git text on the error stream',
@@ -147,7 +133,7 @@ const ROWS: [string, Error, string, string, Classified][] = [
 
 describe('classifyFailure', () => {
     it.each(ROWS)('%s', (_title, error, stdout, stderr, expected) => {
-        expect(classifyFailure(error, stdout, stderr, LIMITS, 200, 'git')).toEqual(expected);
+        expect(classifyFailure(error, stdout, stderr, LIMITS, 'git')).toEqual(expected);
     });
 });
 
@@ -156,10 +142,6 @@ const SENTENCES: [CommandFailure, string][] = [
     [
         { code: 'timed-out', detail: '10', program: 'git' },
         'Git did not finish within 10 seconds, so it was stopped'
-    ],
-    [
-        { code: 'too-much-output', detail: '8', program: 'git' },
-        'Git wrote more than 8 MB of output, so it was stopped'
     ],
     [{ code: 'signal', detail: 'SIGKILL', program: 'git' }, 'Git was ended by the signal SIGKILL'],
     [
@@ -207,7 +189,7 @@ async function endOf(
 ): Promise<Classified | null> {
     const { error, stderr } = await readRecords(child, limits, (record) => visit(record.path));
     if (error === null) return null;
-    return classifyFailure(error, '', stderr, { ...LIMITS, timeoutMs: 1000 }, 200, 'git');
+    return classifyFailure(error, '', stderr, { ...LIMITS, timeoutMs: 1000 }, 'git');
 }
 
 describe('a status read taken record by record', { tags: ['slow'] }, () => {

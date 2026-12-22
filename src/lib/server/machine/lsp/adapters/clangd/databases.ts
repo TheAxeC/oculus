@@ -2,14 +2,14 @@
 // is given for it.
 //
 // The choices, in the picker's order: the configurations of the repository's `.oculus/cpp.yml` in
-// file order, then the databases oculus finds, which are a `compile_commands.json` at the root and
+// file order, then the databases Oculus finds, which are a `compile_commands.json` at the root and
 // one in each `build/*/` folder, `build/debug` first and the others newest first by the database's
 // modification time. The one in force is the reader's remembered choice while it names a
 // database or a configuration that is listed, else the first, so a configuration of the file wins
 // over a found database.
 //
 // clangd writes its index beside the database it is given (`.cache/clangd/` in that folder). So
-// the database is never given in place: oculus links it as
+// the database is never given in place: Oculus links it as
 // `<lsp folder>/<root folder>/<database folder>/compile_commands.json`, a symlink to the real file,
 // and gives clangd the link folder, and the index lands under the lsp folder and never in a
 // repository. The root folder is named by the first 16 hex digits of the SHA-256 of the
@@ -56,7 +56,7 @@ function modified(path: string): number {
     }
 }
 
-/** The databases oculus finds in a repository, as folders relative to it. */
+/** The databases Oculus finds in a repository, as folders relative to it. */
 function foundFolders(repo: string): string[] {
     const found: string[] = [];
     if (existsSync(join(repo, DATABASE))) found.push('');

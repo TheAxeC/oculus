@@ -1,7 +1,7 @@
 // Layer 3, shell. The editor actions the window's title bar strip draws for the active pane. With
 // the tab bar not drawn (`show_tabs: none`) and the actions at their first place
 // (`editor_actions: strip`), VS Code shows the active editor group's actions in the window title
-// bar (`workbench.editor.editorActionsLocation`), and oculus does the same: the pane that leads the
+// bar (`workbench.editor.editorActionsLocation`), and Oculus does the same: the pane that leads the
 // window hands its actions up here as a snippet and draws none in its own head, and the strip
 // draws the snippet handed up last. The pane stays the owner of what each action does.
 //

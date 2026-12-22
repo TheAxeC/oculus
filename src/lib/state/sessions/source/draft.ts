@@ -4,19 +4,22 @@
 //
 // Whether a file may be saved is the file's own mode, asked of the source route when the tab opens
 // and held with the draft: no list of extensions decides it, so a tab over a file this machine
-// locks shows it and says so, and a tab over anything else is an editor. The read is cut at the
-// same limit the file route's readers use, and a draft that was cut saves nothing: writing back a
-// copy that stops at two megabytes would take the rest of the file off the disk. A file read whole
-// is tested as UTF-8 throughout (data/helpers/files/text-kind.ts), and a draft of a file that fails
-// is drawn by the code window and saves nothing, since its decoded text is not the file on disk.
+// locks shows it and says so, and a tab over anything else is an editor. A file is read whole,
+// whatever its size, as VS Code's editor reads one, and tested as UTF-8 throughout
+// (data/helpers/files/text-kind.ts); a draft of a file that fails is drawn by the code window and
+// saves nothing, since its decoded text is not the file on disk.
 //
 // A draft over a file on disk holds `base`, the hash of the bytes it last read or wrote, which a
 // save sends so that the server refuses a file that is not the one the tab read, and `disk`, what
 // the server's channel for the file last said of it (disk.svelte.ts).
 //
+// A tab's state, which is saved whole at every change of a tab, holds the file's text only while it
+// is not what the disk holds (`heldTexts`): a page opened again reads a file with no unsaved text
+// from disk.
+//
 // A file of a cluster's folder (address.ts `CLUSTER_ROOT`), opened from Live HPC's Files section,
 // is read and saved through the cluster route over ssh, with the page's token, by the same rules:
-// the same cut, the same test of its bytes and the same `base`; no channel follows it.
+// the same whole read, the same test of its bytes and the same `base`; no channel follows it.
 
 import { z } from 'zod';
 import {
@@ -25,15 +28,17 @@ import {
     OCULUS_CONFIG_ROOT,
     clusterOfRoot
 } from '../../../data/helpers/files/address.ts';
+import type { KeptPlace } from '../../../data/helpers/files/save-text.ts';
+import type { RootFolder } from '../../../data/helpers/files/paths.ts';
 import { isWholeText } from '../../../data/helpers/files/text-kind.ts';
 import { optionalTextShape, readAs, readJson } from '../../../data/shapes/shapes.ts';
-import { TEXT_LIMIT } from '../../sources/fs.ts';
 import { headUrl } from '../../sources/repositories/repositories.ts';
 import type { HeadStage } from '../../sources/repositories/file-git.ts';
 import { fileBytesUrl } from '../../sources/fs.svelte.ts';
-import { digestOf, readCappedBytes } from '../../sources/fs-transport.ts';
+import { digestOf } from '../../sources/fs-transport.ts';
 import { answerRefusal, refusedAnswer } from '../../shared/answers/answers.ts';
 import { postWithToken, type TokenSource } from '../../shared/stores/token-post.ts';
+import type { InstanceStates, SocketStore } from '../../shared/stores/shapes.ts';
 import { t } from '../../shared/words/text.ts';
 
 /**
@@ -44,12 +49,12 @@ import { t } from '../../shared/words/text.ts';
 export type Indent = { tabs: boolean; size: number };
 
 /**
- * What a read of a file answers: its text, whether the read stopped at the limit, the hash of the
- * bytes read (`base`; empty for a version at HEAD or in the index) and whether those bytes are not
- * UTF-8 text throughout, or the sentence to say and the status of a refusal (0 for none).
+ * What a read of a file answers: its whole text, the hash of the bytes read (`base`; empty for a
+ * version at HEAD or in the index) and whether those bytes are not UTF-8 text throughout, or the
+ * sentence to say and the status of a refusal (0 for none).
  */
 export type SourceLoad =
-    | { ok: true; content: string; truncated: boolean; base: string; notText: boolean }
+    | { ok: true; content: string; base: string; notText: boolean }
     | { ok: false; error: string; status: number };
 /** What the read of a library file answers: its text and language, or the sentence to say. */
 export type LibraryAnswer =
@@ -134,10 +139,6 @@ export type SourceDraft = {
      */
     readonly: boolean;
     /**
-     * Whether the read stopped at the limit, which is the other way a tab holds no complete file.
-     */
-    truncated: boolean;
-    /**
      * Whether the bytes of a file read whole are not UTF-8 text throughout, which the tab draws
      * with the code window and never saves over.
      */
@@ -199,7 +200,6 @@ const draftShape = z
         rendered: z.boolean().catch(false),
         blame: z.boolean().catch(false),
         readonly: z.boolean().catch(false),
-        truncated: z.boolean().catch(false),
         notText: z.boolean().catch(false),
         file: z.string().catch(''),
         language: z.string().catch(''),
@@ -242,6 +242,35 @@ export const LIBRARY_FILE = 'library:';
 export function localFilePath(file: { root: string; path: string }): string | null {
     return file.root === LOCAL_ROOT ? `/${file.path.replace(/^\/+/, '')}` : null;
 }
+
+/** What a save does to the text of a tab before it is sent. */
+export type SaveRules = { trim: boolean; finalNewline: boolean; formatOnSave: boolean };
+
+/** What the store asks of the client that makes it. */
+export type SourceDeps = {
+    /** The page's socket, for the channel of each file an open tab holds. */
+    socket: Pick<SocketStore, 'subscribe' | 'unsubscribe' | 'listen'>;
+    /** The rules of the tab's language for a save, resolved from the configuration. */
+    rules: (id: string, draft: SourceDraft, root: string, path: string) => SaveRules;
+    /** The places the carets of a tab are at, which an automatic save leaves alone. */
+    kept: (id: string) => KeptPlace[];
+    /** The roots the file browser serves, which decide whether two names are one file on disk. */
+    roots: () => readonly RootFolder[];
+    /**
+     * The keys of the roots the page serves, and null while the page has not read them: an empty
+     * list read that way says nothing about what is served.
+     */
+    served: () => readonly string[] | null;
+    /** Whether the page's read of its served roots failed; they stay unknown until a later read. */
+    rootsFailed: () => boolean;
+    /**
+     * Whether a tab's file is read into it as text, asked of the file's head read again before a
+     * tab reads its file on disk again (state/workbench/layout/tabs/hand-over.ts `readsAsText`):
+     * false once a file that is not text was handed to the view its kind needs in the tab's place,
+     * or the tab says it is not text.
+     */
+    readsAsText: (id: string, root: string, path: string) => Promise<boolean>;
+};
 
 /** One token per page lifetime: a draft carrying it was read from disk since the page loaded. */
 export const LIFETIME = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
@@ -344,7 +373,6 @@ export function taken(
         readIn: LIFETIME,
         error: '',
         readonly,
-        truncated: answer.truncated,
         notText: answer.notText
     };
 }
@@ -367,7 +395,6 @@ export function keptEdits(
         readIn: LIFETIME,
         error: '',
         readonly,
-        truncated: answer.truncated,
         notText: answer.notText
     };
 }
@@ -387,7 +414,6 @@ export function unread(file: string): Partial<SourceDraft> {
         loaded: false,
         readIn: undefined,
         readonly: true,
-        truncated: false,
         notText: false
     };
 }
@@ -398,15 +424,13 @@ export function sourceInfoUrl(root: string, path: string): string {
 }
 
 /**
- * Read one file's text from the existing file route, cut at `limit` (the limit every reader of it
- * uses by default; an edit of a language server reads up to the most a write carries). The
- * route lets a browser keep an answer for a minute, so the read asks the server each time: a text
- * a write is based on, or a tab shows after a change, is the file's text now.
+ * Read one file's whole text from the existing file route. The route lets a browser keep an answer
+ * for a minute, so the read asks the server each time: a text a write is based on, or a tab shows
+ * after a change, is the file's text now.
  */
 export async function loadSource(
     root: string,
     path: string,
-    limit: number = TEXT_LIMIT,
     tokens?: TokenSource
 ): Promise<SourceLoad> {
     try {
@@ -420,17 +444,31 @@ export async function loadSource(
             const error = remote ?? refusedAnswer(response.status, answerRefusal(said));
             return { ok: false, error, status: response.status };
         }
-        const held = await readCappedBytes(response, limit);
+        const bytes = new Uint8Array(await response.arrayBuffer());
         return {
             ok: true,
-            content: new TextDecoder().decode(held.bytes),
-            truncated: held.truncated,
-            base: await digestOf(held.bytes),
-            notText: !held.truncated && !isWholeText(held.bytes)
+            content: new TextDecoder().decode(bytes),
+            base: await digestOf(bytes),
+            notText: !isWholeText(bytes)
         };
     } catch (error) {
         return failure(error instanceof Error ? error.message : String(error));
     }
+}
+
+/**
+ * A file as a language server's edit reads it (state/system/machine/lsp/edits.ts `read`): its
+ * whole text and hash, `not_text` for a file that is not UTF-8 text throughout, or null when it
+ * cannot be read.
+ */
+export async function loadForEdit(
+    root: string,
+    path: string
+): Promise<{ text: string; hash: string } | 'not_text' | null> {
+    const answer = await loadSource(root, path);
+    if (!answer.ok) return null;
+    if (answer.notText) return 'not_text';
+    return { text: answer.content, hash: answer.base };
 }
 
 /** The words a cluster route's refusal carries. */
@@ -483,14 +521,14 @@ export async function loadHeadFile(
         }
         if (answer.missing === true) return failure(t('source.head_missing'));
         if (answer.binary === true) return failure(t('source.head_binary'));
-        return { ok: true, content: answer.text ?? '', truncated: false, base: '', notText: false };
+        return { ok: true, content: answer.text ?? '', base: '', notText: false };
     } catch (error) {
         return failure(error instanceof Error ? error.message : String(error));
     }
 }
 
 /**
- * Whether the file is locked by its mode on this machine. A file of oculus's own `config/` folder,
+ * Whether the file is locked by its mode on this machine. A file of Oculus's own `config/` folder,
  * read through the read-only route over it (Settings' Show Defaults and Show File), is always
  * read-only, since no route writes there. A request that fails answers false: the save is what
  * refuses a file that cannot be written, and an editor nobody could open over a hiccup in one
@@ -509,12 +547,208 @@ export async function loadSourceReadonly(root: string, path: string): Promise<bo
     }
 }
 
+/** The `file` prefix of a draft over an untitled text, before the tab's id. */
+const UNTITLED_FILE = 'untitled:';
+
+/** The `file` prefix of a draft over the copy of a file dropped in a browser tab. */
+const COPY_FILE = 'copy:';
+
+/**
+ * The copy of a file dropped on a pane in a browser tab, where the page has the file's bytes and no
+ * path: its whole text, whether that text is not UTF-8 text throughout, and the sentence that
+ * stands in for the editor when the file is not text.
+ */
+export type DroppedCopy = { text: string; notText: boolean; error: string };
+
+/** Whether a draft holds the copy of a dropped file. */
+export function isCopyDraft(draft: { file?: string }): boolean {
+    return draft.file?.startsWith(COPY_FILE) === true;
+}
+
+/**
+ * Why Save cannot write the copy of a dropped file: the sentence that stands in for its editor, of
+ * a file that is not text; the empty string for a copy Save can write, a copy that is not UTF-8
+ * text throughout among them, whose Save writes the dropped file's own bytes, and for a draft that
+ * is no copy.
+ */
+export function copyRefusal(draft: { file?: string; error: string }): string {
+    return isCopyDraft(draft) ? draft.error : '';
+}
+
+/** A copy the page holds: its text as typed and as dropped, and the dropped file. */
+type HeldCopy = { text: string; saved: string; file: File | null };
+
+/**
+ * The copies of dropped files one page holds, by tab, apart from the tabs' state, so the server
+ * keeps none of their text on disk and a page loaded again holds them no more.
+ */
+export function heldCopies() {
+    const copies = new Map<string, HeldCopy>();
+    return {
+        /**
+         * The tab's draft with its copy's text; a draft that is no copy is answered as it is, and a
+         * copy whose text the page does not hold says that it was saved nowhere in place of it.
+         */
+        draft<T extends { file: string; text: string; saved: string; error: string }>(
+            id: string,
+            draft: T
+        ): T {
+            if (!isCopyDraft(draft)) return draft;
+            const held = copies.get(id);
+            if (held === undefined) return { ...draft, error: t('source.dropped_copy') };
+            return { ...draft, text: held.text, saved: held.saved };
+        },
+        /** Hold a new copy of `text` for the tab, with the file it was dropped as. */
+        hold(id: string, text: string, file: File | null): void {
+            copies.set(id, { text, saved: text, file });
+        },
+        /** Keep the text a tab's next draft holds, or forget the copy of a draft that is none. */
+        keep(id: string, next: { file: string; text: string; saved: string }): void {
+            const held = copies.get(id);
+            if (!isCopyDraft(next)) copies.delete(id);
+            else if (held !== undefined) copies.set(id, { ...held, ...pick(next) });
+        },
+        /** The dropped file of a copy whose text is as dropped, else null. */
+        file(id: string): File | null {
+            const held = copies.get(id);
+            return held !== undefined && held.text === held.saved ? held.file : null;
+        }
+    };
+}
+
+/** The text and the saved text of a draft. */
+function pick(draft: { text: string; saved: string }): { text: string; saved: string } {
+    return { text: draft.text, saved: draft.saved };
+}
+
+/** The mark of a tab's state that leaves out the text of its file, which is on disk as read. */
+const onDiskShape = z.object({ onDisk: z.literal(true) });
+
+/**
+ * Whether a draft holds nothing its file does not: a file read whole, or a version at HEAD or in
+ * the index, with no unsaved text and not known to have moved on disk. A library file is read
+ * through a connection a later page may not have, so its text is no such draft.
+ */
+function readAgainWhole(draft: SourceDraft): boolean {
+    const elsewhere = [UNTITLED_FILE, COPY_FILE, LIBRARY_FILE];
+    return (
+        draft.loaded &&
+        draft.text !== '' &&
+        draft.text === draft.saved &&
+        draft.disk === 'same' &&
+        !elsewhere.some((prefix) => draft.file.startsWith(prefix))
+    );
+}
+
+/**
+ * The texts of the files one page has read, by tab, apart from the tabs' state: the state is
+ * written whole at every change of a tab, and it keeps a file's text only while the text is not
+ * what the disk holds. A page opened again reads the file again. A state another page wrote after
+ * it read or saved other bytes is `behind` here until this page has read the file too.
+ */
+export function heldTexts() {
+    const texts = new Map<string, { file: string; base: string; text: string }>();
+    /** The tabs this page has read, each with the base it last asked for as behind. */
+    const read = new Map<string, string | null>();
+
+    /** Whether the page holds the very bytes a state names. */
+    function holds(id: string, state: SourceDraft): boolean {
+        const held = texts.get(id);
+        if (held === undefined) return false;
+        return state.base === '' ? held.file === state.file : held.base === state.base;
+    }
+
+    /**
+     * The text the page shows for a state that leaves it out, or undefined for none. The bytes a
+     * base names are the text whatever the file is called since; a text of other bytes is shown
+     * with its own base, so a save of it is refused.
+     */
+    function shown(id: string, state: SourceDraft) {
+        const held = texts.get(id);
+        return holds(id, state) || held?.file === state.file ? held : undefined;
+    }
+
+    return {
+        /** Whether a tab's state leaves out a text this page does not hold. */
+        without(id: string, state: unknown): boolean {
+            return onDiskShape.safeParse(state).success && shown(id, draftOf(state)) === undefined;
+        },
+        /** The draft of a tab's state, with the text the page holds; one it lacks is not loaded. */
+        draft(id: string, state: unknown): SourceDraft {
+            const draft = draftOf(state);
+            if (!onDiskShape.safeParse(state).success) return draft;
+            const held = shown(id, draft);
+            if (held === undefined) return { ...draft, loaded: false, readIn: undefined };
+            return { ...draft, text: held.text, saved: held.text, base: held.base };
+        },
+        /** The state to write for a tab's next draft, its text held here when it is left out. */
+        state(id: string, next: SourceDraft): SourceDraft {
+            if (next.loaded && next.readIn === LIFETIME) read.set(id, null);
+            if (!readAgainWhole(next)) {
+                texts.delete(id);
+                return next;
+            }
+            texts.set(id, { file: next.file, base: next.base, text: next.text });
+            const left = { ...next, text: '', saved: '', onDisk: true };
+            return left;
+        },
+        /**
+         * The tabs this page has read whose state names bytes it does not hold, each answered once
+         * for those bytes; a tab with no state is forgotten. Every state is read, those of tabs
+         * not read yet too, so an effect that asks runs again when one changes.
+         */
+        behind(states: Pick<InstanceStates, 'instanceKeys' | 'instanceState'>): string[] {
+            const held = new Map(
+                states.instanceKeys('').map((id) => [id, states.instanceState(id)])
+            );
+            return [...read].flatMap(([id, asked]) => {
+                const state = held.get(id);
+                if (state === undefined) {
+                    read.delete(id);
+                    texts.delete(id);
+                    return [];
+                }
+                if (!onDiskShape.safeParse(state).success) return [];
+                const draft = draftOf(state);
+                if (holds(id, draft) || asked === draft.base) return [];
+                read.set(id, draft.base);
+                return [id];
+            });
+        }
+    };
+}
+
+/** Whether a tab's draft is already its untitled text or its copy, which a load keeps. */
+export function keepsUntitled(draft: SourceDraft, id: string): boolean {
+    return draft.loaded && (draft.file === `${UNTITLED_FILE}${id}` || isCopyDraft(draft));
+}
+
+/**
+ * The draft of a tab that names no file: an empty untitled text, or the copy of a dropped file,
+ * whose text is also what it was saved as, so the tab holds nothing unsaved.
+ */
+export function untitledDraft(id: string, copy?: DroppedCopy): Partial<SourceDraft> {
+    return {
+        file: copy === undefined ? `${UNTITLED_FILE}${id}` : `${COPY_FILE}${id}`,
+        text: copy?.text ?? '',
+        saved: copy?.text ?? '',
+        base: '',
+        disk: 'same',
+        conflict: false,
+        loaded: true,
+        readIn: LIFETIME,
+        error: copy?.error ?? '',
+        readonly: false,
+        notText: copy?.notText ?? false
+    };
+}
+
 /** The prefixes of the `file` of a draft that is not a file on disk. */
-const NOT_ON_DISK = ['head:', 'index:', 'untitled:', LIBRARY_FILE];
+const NOT_ON_DISK = ['head:', 'index:', UNTITLED_FILE, COPY_FILE, LIBRARY_FILE];
 
 /**
  * The root and the path of the file on disk a draft holds, or null for a draft of a version at HEAD
- * or in the index, an untitled text, a library file, or one not read yet.
+ * or in the index, an untitled text, a dropped file's copy, a library file, or one not read yet.
  */
 export function diskFileOf(file: string): { root: string; path: string } | null {
     if (NOT_ON_DISK.some((prefix) => file.startsWith(prefix))) return null;

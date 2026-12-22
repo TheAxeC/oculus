@@ -2,7 +2,7 @@
 // is the one top-level key every text fragment under config/text/ carries, so the fragments are
 // folded into one flat map of dotted keys instead of being reported as a key defined twice. The
 // findings of the merge are worded only once every file is merged, from the catalog the merge
-// produced, since the catalog is one of the things being read. The read of one file of oculus's
+// produced, since the catalog is one of the things being read. The read of one file of Oculus's
 // config folder into its top-level map, with the findings of what is wrong with it, is here too,
 // since the defaults, catalog, schema and text files (merge.ts) and the options files
 // (options-folder.ts) are read by it alike; the file's text and its parse, which may be one kept
@@ -55,13 +55,13 @@ export function notAMap(file: string): PendingFinding {
 export const keysShape = mapOfShape(z.unknown());
 
 /**
- * One file of oculus's config folder as readConfigFile reads it: its path, how its text is read and
+ * One file of Oculus's config folder as readConfigFile reads it: its path, how its text is read and
  * how that text is parsed (merge.ts, `configSource`).
  */
 export type ConfigSource = { file: string; text: () => string; parse: (text: string) => unknown };
 
 /**
- * One file of oculus's config folder read into its top-level map, its text and its parse taken from
+ * One file of Oculus's config folder read into its top-level map, its text and its parse taken from
  * `source`, each thing wrong with it pushed as a finding naming `source.file`: a text that cannot
  * be read or does not parse, one that is no map, and each issue of the whole-file shape that `name`
  * gives it (data/shapes/catalog-files/). Null when the text does not parse or is no map. `empty` is

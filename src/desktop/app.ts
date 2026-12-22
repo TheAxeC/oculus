@@ -5,7 +5,7 @@
 // hand it another one; main.ts is the shipped call.
 //
 // What it does at the edges: a second start prints a line and ends; a port that is held is told
-// from an oculus (`GET /api/health`) and either named or offered a window; a server that ends while
+// from an Oculus (`GET /api/health`) and either named or offered a window; a server that ends while
 // the app runs is offered a restart; a quit stops the server and waits for it, at most five
 // seconds, and leaves the tmux sessions running. Its standard output and error are guarded against
 // a reader that has gone (output.ts), so a closed pipe never ends it.
@@ -67,9 +67,10 @@ function print(line: string, error = false): void {
 export function startApp(options: StartOptions): void {
     guardOutput();
     const home = homedir();
-    app.setName('oculus');
-    // Page storage and the single-instance lock follow HOME, so a start under another HOME keeps
-    // its own profile and never meets the real one.
+    // The name macOS shows in the menu bar and the app menu (About Oculus, Quit Oculus). The
+    // folders keep the lowercase name: page storage and the single-instance lock follow HOME, so a
+    // start under another HOME keeps its own profile and never meets the real one.
+    app.setName('Oculus');
     app.setPath('userData', join(home, 'Library', 'Application Support', 'oculus'));
     const checkout = engineDir();
 
@@ -128,8 +129,8 @@ async function run(
     if (existsSync(icon)) app.dock?.setIcon(nativeImage.createFromPath(icon));
 
     const preload = fileURLToPath(new URL('./preload.cjs', import.meta.url));
-    // A window onto an oculus this app did not start has no server here to tell it the app themes,
-    // so the host asks that oculus for them before the window opens (`attachedThemes`).
+    // A window onto an Oculus this app did not start has no server here to tell it the app themes,
+    // so the host asks that Oculus for them before the window opens (`attachedThemes`).
     let attachedThemes: AppThemeFiles = {};
     const colours = () =>
         startColours(args.engine, checkout, server?.appThemes() ?? attachedThemes);
@@ -296,7 +297,7 @@ async function run(
     }
 
     /**
-     * A first listen that failed: name the port, or offer a window onto the oculus holding it. The
+     * A first listen that failed: name the port, or offer a window onto the Oculus holding it. The
      * server process is waited out first, so no second server runs while the dialog is open.
      */
     async function refused(forked: ServerProcess, reason: string, port: number): Promise<void> {

@@ -13,7 +13,6 @@
 // bookmarks and notes wait on. The change log, the hub and the history folder come from the same
 // target the write route uses, so a file operation is recorded where every other write is.
 
-import { searchSettings } from '$lib/data/sources/config';
 import { withNotes, withSecrets } from '$lib/data/helpers/files/private-folders';
 import { carriedOf, target } from '$lib/server/edit/writes';
 import { defaultHistoryDir } from '$lib/server/files/fs/history';
@@ -22,10 +21,6 @@ import type { RequestHandler } from './$types';
 
 /** The roots this request may name: the folders of the open workspace. */
 const roots = (locals: App.Locals) => locals.server.workspace.open().roots;
-
-/** Milliseconds one file's search is given by a replace or its preview. */
-const searchTimeout = (locals: App.Locals) =>
-    searchSettings(locals.config().config).timeoutS * 1000;
 
 export const GET: RequestHandler = ({ url, locals }) =>
     handleCompare(url, roots(locals), locals.server.local.history ?? defaultHistoryDir());
@@ -49,7 +44,6 @@ export const POST: RequestHandler = ({ request, locals }) => {
         ),
         writes: locals.server.opsWrites,
         changes: held.changes,
-        history: locals.server.local.history ?? defaultHistoryDir(),
-        searchTimeout: searchTimeout(locals)
+        history: locals.server.local.history ?? defaultHistoryDir()
     });
 };

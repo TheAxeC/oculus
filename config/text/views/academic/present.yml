@@ -31,7 +31,6 @@ text:
         delete_entry: The entry leaves the order in {0}; no slide file is deleted.
         delete_message: 'Delete the slide {0}?'
         delete_yes: Delete
-        drop_large: '{0} is larger than {1} MB, so it is not added to the slide.'
         drop_not_image: '{0} is not a PNG, JPEG, GIF, WebP or SVG image, so it is not added to the slide.'
         drop_not_own: Only a slide of the deck's own files takes an image.
         drop_one: Drop one image at a time.
@@ -43,7 +42,7 @@ text:
         empty_glyph: circle_empty
         empty_missing: 'The folder {0} is not there.'
         empty_no_file: 'The folder {0} holds no present.yml, so it is not a deck yet.'
-        empty_unnamed: "No deck is set. Name the portfolio deck as `portfolio_deck` in .oculus/config.yml in the hub or in oculus's config/defaults/sources.yml, or open a deck from a project card or from a folder in the Files view."
+        empty_unnamed: "No deck is set. Name the portfolio deck as `portfolio_deck` in .oculus/config.yml in the hub or in Oculus's config/defaults/sources.yml, or open a deck from a project card or from a folder in the Files view."
         empty_unreadable: "The present.yml in {0} does not parse as a map, so nothing is drawn. Focus's findings section says where."
         export: Export to PDF
         export_blocked: The browser blocked the print tab; allow pop-ups for this page and press Export again.
@@ -52,7 +51,6 @@ text:
         export_opening: Opening the print tab...
         export_running: An export of this deck is already in progress.
         export_tip: Write the deck to a PDF beside it, one slide to a page
-        export_too_large: 'The PDF is larger than the {0} MB a file may be.'
         failed: 'The deck could not be read: {0}'
         failed_network: The change did not reach the server.
         field_discover: Takes the decks it finds beyond the ones it names

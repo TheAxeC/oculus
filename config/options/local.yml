@@ -1,6 +1,6 @@
 # ===========================================================================
 # options/local.yml
-# Every key a hub's .oculus/local.yml takes described once, the machine's own values, and a help line for each group of its dotted keys, in the shape the head of options/appearance.yml describes. local.yml has no defaults file in oculus: an entry's default is its `default`, which readLocal reads (localDefaults() in src/lib/data/sources/config/local.ts), and a path under ~/.oculus, oculus's own state folder, has none here and is named by the module that owns the file. Each key is edited in the This machine scope of Settings, in the file of the hub picked there, the primary's taking every key and any other hub's the lists whose rows every hub's file joins. loadConfig() reads it into the merged map's `options` and `option_groups` under local.yml; readLocalText() in src/lib/data/sources/config/local.ts reads a local.yml, whose keys (LOCAL_KEYS there) are the ones described here.
+# Every key a hub's .oculus/local.yml takes described once, the machine's own values, and a help line for each group of its dotted keys, in the shape the head of options/appearance.yml describes. local.yml has no defaults file in Oculus: an entry's default is its `default`, which readLocal reads (localDefaults() in src/lib/data/sources/config/local.ts), and a path under ~/.oculus, Oculus's own state folder, has none here and is named by the module that owns the file. Each key is edited in the This machine scope of Settings, in the file of the hub picked there, the primary's taking every key and any other hub's the lists whose rows every hub's file joins. loadConfig() reads it into the merged map's `options` and `option_groups` under local.yml; readLocalText() in src/lib/data/sources/config/local.ts reads a local.yml, whose keys (LOCAL_KEYS there) are the ones described here.
 # ===========================================================================
 
 options:
@@ -8,7 +8,7 @@ options:
         section: Server
         control: number
         whole: true
-        help: The port the oculus server listens on, bound to 127.0.0.1. It must be a whole number. Without it, or with a value that is not one, the port is the server's default, this entry's default unless the server was started with another. Only the primary hub's file sets it. The server moves to a port written to the file at once, and stays on the port it listens on when that port cannot be used.
+        help: The port the Oculus server listens on, bound to 127.0.0.1. It must be a whole number. Without it, or with a value that is not one, the port is the server's default, this entry's default unless the server was started with another. Only the primary hub's file sets it. The server moves to a port written to the file at once, and stays on the port it listens on when that port cannot be used.
         default: 8790
     self:
         section: You
@@ -53,7 +53,7 @@ options:
         help: Where the language servers keep this machine's state, a folder per served root named by a hash of the root's real path, holding the index clangd writes there instead of into the repository, and choices.json, the interpreter and the compile database chosen for each repository. Without it the folder is ~/.oculus/lsp. A value of ~ or one starting with ~/ is under the home folder, and any other relative value is resolved against the folder of the hub that holds this file. A change ends every language server, and each starts again on its next document under the new folder; the old folder is left as it was.
     schedule_record:
         section: Saved files
-        help: Where the schedules' run record lives, each schedule's latest runs and the last due time it handled. Without it the file is ~/.oculus/schedule.json, mode 0600 when oculus creates it. A value of ~ or one starting with ~/ is under the home folder, and any other relative value is resolved against the folder of the hub that holds this file. A change is read again at once.
+        help: Where the schedules' run record lives, each schedule's latest runs and the last due time it handled. Without it the file is ~/.oculus/schedule.json, mode 0600 when Oculus creates it. A value of ~ or one starting with ~/ is under the home folder, and any other relative value is resolved against the folder of the hub that holds this file. A change is read again at once.
     claude_bin:
         section: Programs
         help: The Claude command line that a Claude terminal, its resume and its fork, a Claude start of the composer, the chat terminals, the worktree agents, the usage refresh, the update tasks, the prompts of schedules and the suggested commit messages are started with, an absolute path or a name resolved on PATH. Without it the name is this entry's default, claude. A change is read again at once.

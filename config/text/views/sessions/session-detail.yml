@@ -16,6 +16,7 @@ text:
         details_model: Model
         details_session: Session
         details_usage: Usage
+        f_account: account
         f_branch: branch
         f_cwd: folder
         f_effort: effort
@@ -37,7 +38,7 @@ text:
         resume_glyph: goto
         resume_live: This session is still running. It can be resumed once it has ended.
         resume_unknown: The snapshot no longer holds this session.
-        runs_outside: Outside oculus
+        runs_outside: Outside Oculus
         section_details: Details
         tok_in: in {0}
         tok_out: out {0}

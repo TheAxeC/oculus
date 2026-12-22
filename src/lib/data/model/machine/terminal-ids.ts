@@ -1,5 +1,5 @@
 // Layer 1, data. What a terminal's id says, and what is read of an agent in a pane. Oculus mints
-// one shape of id and the pane list another, so which of the two an id has decides whether oculus
+// one shape of id and the pane list another, so which of the two an id has decides whether Oculus
 // may write to the tmux session behind it; the server and the page both test by these, so the
 // module imports nothing.
 
@@ -7,7 +7,7 @@
 const OWN_TERMINAL_ID = /^[0-9a-f]{6}-(claude|codex|shell|app)$/;
 
 /**
- * The shape of the id of an agent in a tmux pane oculus did not start: `h`, the pid of the tmux
+ * The shape of the id of an agent in a tmux pane Oculus did not start: `h`, the pid of the tmux
  * server, `p`, the digits of the pane's `%<number>`, and the tool. The server pid is why a saved id
  * never names a pane of a later tmux server, which counts its panes from zero again.
  */
@@ -26,7 +26,7 @@ export function isTerminalId(id: unknown): id is string {
 }
 
 /**
- * Whether an id is one oculus minted, so the tmux session behind it is oculus's to end, rename,
+ * Whether an id is one Oculus minted, so the tmux session behind it is Oculus's to end, rename,
  * resize or mark.
  */
 export function isOwnTerminal(id: unknown): id is string {
@@ -46,7 +46,7 @@ export type TerminalAgent = {
 };
 
 /**
- * What a terminal of an agent in a pane oculus did not start carries: the tmux session's id, which
+ * What a terminal of an agent in a pane Oculus did not start carries: the tmux session's id, which
  * a control client attaches to, and the pane's size, which is the size its grid is drawn at.
  */
 export type TerminalByHand = {

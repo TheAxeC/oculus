@@ -28,7 +28,7 @@ import { memoryStage } from '../../../views/system/workbench/workbench-fixture.t
 import { shipped } from './fixture.ts';
 
 const FILE = 'appearance.yml';
-const text = (body: string) => ({ text: body, truncated: false, error: '', loading: false });
+const text = (body: string) => ({ text: body, error: '', loading: false });
 const WORKSPACE = '.oculus/workspaces/w.yml';
 
 /** The open workspace file's text as a row reads it, or null for the unsaved workspace. */

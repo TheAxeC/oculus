@@ -29,14 +29,26 @@ export function serveInto(
 
 /**
  * The commands store over stubs: the terminals it lists are `listed()`, the problem matchers of the
- * acting apps are `matchers()`, and the entities, queries, notices and roots answer nothing.
+ * acting apps are `matchers()`, `subscribed` says whether a pane reads a terminal, and the
+ * entities, queries, notices and roots answer nothing. `relisted` is what a message of the
+ * sessions channel does to the store.
  */
 export function stubbedCommands(
     listed: () => unknown[],
-    matchers: () => AppProblemMatcher[] = () => []
+    matchers: () => AppProblemMatcher[] = () => [],
+    subscribed: (id: string) => boolean = () => true
 ) {
-    const terminals = { terminals: listed, adopt: () => undefined, subscribed: () => true };
-    const entities = { afterReceive: () => undefined, payloadOf: () => null, config: () => null };
+    const terminals = { terminals: listed, adopt: () => undefined, subscribed };
+    const hearing = new Set<(message: { channel: string }) => void>();
+    const entities = {
+        afterReceive: (listener: (message: { channel: string }) => void) => hearing.add(listener),
+        payloadOf: () => null,
+        config: () => null
+    };
+    /** Tell the stores the sessions channel came, which is when `listed()` was read again. */
+    const relisted = (): void => {
+        for (const listener of hearing) listener({ channel: 'sessions' });
+    };
     const commands = createCommands({
         entities,
         writes: {},
@@ -50,5 +62,5 @@ export function stubbedCommands(
         matchers,
         openFile: () => true
     } as never);
-    return { terminals, entities, commands };
+    return { terminals, entities, commands, relisted };
 }

@@ -165,7 +165,7 @@ export type ConfigCacheDeps = {
     folders: () => string[];
     /**
      * The vocabulary of the hubs, read by the primary's config and each other hub's settings, as
-     * `settings` gives them, from the hubs' registry files, with oculus's own words from `own`, the
+     * `settings` gives them, from the hubs' registry files, with Oculus's own words from `own`, the
      * parse under no hub's settings; and the files it was read from.
      */
     vocabs: (

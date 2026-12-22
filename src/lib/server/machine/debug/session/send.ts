@@ -68,7 +68,7 @@ export async function sendFunctions(
     sending.breakpoints.setFunctions(specs, answers);
 }
 
-/** Send the exception filters that are on; the oculus adapter is sent none. */
+/** Send the exception filters that are on; the Oculus adapter is sent none. */
 export async function sendExceptions(sending: Sending, run: Run): Promise<void> {
     if (run.type !== RITE && sending.filters.list().length === 0) return;
     await sending.ask(run, 'setExceptionBreakpoints', sending.filters.body());

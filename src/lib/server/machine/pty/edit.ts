@@ -3,8 +3,8 @@
 // clear its history, read the folder its pane is in, and ask which of several are running a program
 // before a close ends them.
 //
-// Every action first checks the id is one oculus minted and that the terminal is listed, so a
-// terminal the list does not hold (`terminal-ended`) or a session oculus did not start
+// Every action first checks the id is one Oculus minted and that the terminal is listed, so a
+// terminal the list does not hold (`terminal-ended`) or a session Oculus did not start
 // (`not-ours`) is refused with that word of TERMINAL_REFUSALS and no command is run for it. An
 // ended task the server holds (panes/ended.ts) is listed, and its title, icon, colour and output
 // are changed where it is held, with no tmux call; a busy read answers it idle.
@@ -26,13 +26,10 @@ import {
 } from './sessions.ts';
 import { targetOf } from './panes/target.ts';
 
-/** The longest title a terminal may carry, the same as the longest name. */
-export const TITLE_MAX = 80;
-
 /** The most terminals one busy read names. */
 export const BUSY_MAX = 64;
 
-/** The refusal for an id that is not a terminal id of oculus's. */
+/** The refusal for an id that is not a terminal id of Oculus's. */
 export const NOT_OURS: TerminalRefusal = 'not-ours';
 
 /** The refusal for a terminal the server does not list, an ended one included. */
@@ -41,7 +38,7 @@ export const NOT_LISTED: TerminalRefusal = 'terminal-ended';
 /** What a busy read answers for one terminal. */
 export type Busy = { id: string; busy: boolean; command: string };
 
-/** Refuse an id that is not oculus's, or a terminal that is not listed. Throws the refusal. */
+/** Refuse an id that is not Oculus's, or a terminal that is not listed. Throws the refusal. */
 async function listedTerminal(id: unknown, options: RunOptions): Promise<string> {
     if (!isOwnTerminal(id)) throw new TerminalRefused(NOT_OURS);
     const terminals = await listTerminals(options);
@@ -67,8 +64,6 @@ export async function renameTerminal(
     if (/[\u0000-\u001f\u007f]/.test(trimmed)) {
         throw new Error('title must not hold control characters');
     }
-    if (trimmed.length > TITLE_MAX)
-        throw new Error(`title must be at most ${TITLE_MAX} characters`);
     const listed = await listedTerminal(id, options);
     if (options.ended?.has(listed) === true) options.ended.style(listed, { title: trimmed });
     else await (options.run ?? run)(optionArgs(listed, TITLE_OPTION, trimmed), options);

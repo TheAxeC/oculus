@@ -1,7 +1,7 @@
 // Layer 4, server test. The desktop app's start and stop, each row a real start of the worktree's
 // Electron binary (or of `node src/server.ts`) on a scratch engine, a scratch HOME, port 8817 and a
 // scratch tmux socket named with `-S`: a second start, a port another program holds, a quit, a
-// server that cannot listen, and a default port that an oculus already holds. Every process a row
+// server that cannot listen, and a default port that an Oculus already holds. Every process a row
 // starts is ended by the row, and its tmux server with it.
 //
 // Each row waits on a signal of the process it started: a line it printed, read from its output
@@ -211,7 +211,7 @@ function serversOf(main: number): string[] {
     });
 }
 
-/** A listener standing in for another program (or an oculus) on `port`; it logs each request. */
+/** A listener standing in for another program (or an Oculus) on `port`; it logs each request. */
 async function holder(port: number, body: string): Promise<{ asked: string[]; server: Server }> {
     const asked: string[] = [];
     const server = createServer((request, response) => {
@@ -237,7 +237,7 @@ describe('the desktop app starting and stopping', () => {
         async () => {
             const world = scratch();
             const first = app(world, PORT);
-            await printed(first, `oculus on http://127.0.0.1:${PORT}`);
+            await printed(first, `Oculus on http://127.0.0.1:${PORT}`);
             await printed(first, '[screen] window.show');
             const main = first.child.pid ?? 0;
             expect(serversOf(main)).toHaveLength(1);
@@ -271,7 +271,7 @@ describe('the desktop app starting and stopping', () => {
         async () => {
             const world = scratch();
             const running = app(world, PORT);
-            await printed(running, `oculus on http://127.0.0.1:${PORT}`);
+            await printed(running, `Oculus on http://127.0.0.1:${PORT}`);
             execFileSync(
                 'tmux',
                 ['-S', socketOf(world.tmux), 'new-session', '-d', '-s', 'keep', 'sleep 600'],
@@ -326,7 +326,7 @@ describe('the desktop app starting and stopping', () => {
     );
 
     it(
-        'asks the default port, passed as a held scratch port, whether an oculus answers there when no hub names a port, and starts no second server',
+        'asks the default port, passed as a held scratch port, whether an Oculus answers there when no hub names a port, and starts no second server',
         async () => {
             const world = scratch();
             const { asked } = await holder(PORT, '{"app":"oculus"}');

@@ -61,7 +61,7 @@
 // carrying the write token, coming from this application's own page, and (for the actions that can
 // lose work) carrying the confirm the page sets from a dialog. The decision on git writes
 // is that shape: commit, push, pull, branches, stashes, tags and worktrees on the repositories
-// oculus knows, every write behind the token and those behind a confirm. server/root/watch/
+// Oculus knows, every write behind the token and those behind a confirm. server/root/watch/
 // autofetch.ts runs only `remoteNames` and `fetchIn`, from a timer, while `git.autofetch_minutes`
 // is above 0, on the repositories the last published `git` payload names. Nothing else here is
 // reachable from a watcher, a timer or the socket.
@@ -114,14 +114,9 @@ export { parseBranches };
 
 /** Milliseconds one git command is given, for everything that stays on this machine. */
 export const TIMEOUT_MS = 10000;
-/** How many characters of a failed command's reason the page is given. */
-const REASON_WIDTH = 200;
 
 /** A fetch crosses the network, so it is given a minute, not ten seconds. */
 export const PUSH_TIMEOUT_MS = 60000;
-
-/** How much output one command may produce. A staged diff is the big one. */
-export const MAX_OUTPUT = 8 * 1024 * 1024;
 
 /**
  * What every operation answers. `ok` false always carries a reason in `error`, and a refusal the
@@ -186,7 +181,7 @@ function run(at: GitAt, args: string[], timeout: number, extra: Extra = {}): Pro
             {
                 encoding: 'utf8',
                 timeout,
-                maxBuffer: MAX_OUTPUT,
+                maxBuffer: Number.POSITIVE_INFINITY,
                 env: extra.env === undefined ? process.env : { ...process.env, ...extra.env }
             },
             (error, stdout, stderr) => {
@@ -224,14 +219,7 @@ function refusalOf(
     timeout: number,
     codes: Record<string, string> = {}
 ): Outcome {
-    const said = classifyFailure(
-        error,
-        stdout,
-        stderr,
-        { timeoutMs: timeout, maxBytes: MAX_OUTPUT },
-        REASON_WIDTH,
-        'git'
-    );
+    const said = classifyFailure(error, stdout, stderr, { timeoutMs: timeout }, 'git');
     if (said.failure !== undefined) return { ...failed(said.reason), failure: said.failure };
     const whole = typeof stderr === 'string' ? stderr : '';
     const code = Object.entries(codes).find(([phrase]) => whole.includes(phrase))?.[1];

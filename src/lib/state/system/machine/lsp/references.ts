@@ -63,9 +63,6 @@ export type RefsState = {
     history: RefSearch[];
 };
 
-/** How many searches the history keeps. */
-const HISTORY_KEPT = 10;
-
 /** The state a References tab opens with. */
 const EMPTY_REFS: RefsState = { search: null, files: [], hierarchy: null, history: [] };
 
@@ -103,7 +100,7 @@ const stateShape = z.object({
 /** A tab's saved state, or the empty one for anything that is not a state. */
 export function parseRefsState(value: unknown): RefsState {
     const held = readAs(stateShape, value);
-    return held === null ? EMPTY_REFS : { ...held, history: held.history.slice(0, HISTORY_KEPT) };
+    return held ?? EMPTY_REFS;
 }
 
 /** How many locations and files a result holds. */
@@ -151,10 +148,10 @@ export function searchKey(search: RefSearch): string {
     return JSON.stringify([search.kind, search.root, search.path, search.line, search.column]);
 }
 
-/** A search put first in the history, once, and the history cut to what it keeps. */
+/** A search put first in the history, once. */
 export function remembered(history: readonly RefSearch[], search: RefSearch): RefSearch[] {
     const key = searchKey(search);
-    return [search, ...history.filter((one) => searchKey(one) !== key)].slice(0, HISTORY_KEPT);
+    return [search, ...history.filter((one) => searchKey(one) !== key)];
 }
 
 /** A location without the one the reader dismissed. */

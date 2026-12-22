@@ -1,12 +1,13 @@
 <script lang="ts">
     // Layer 3, view partial. The head of the Settings view: the search box, the count of the
-    // settings found on its right, the control that clears the search, and the filter menu, which
-    // offers Modified by putting `@modified` in the query. Down in the search moves the focus to
-    // the first setting listed; the wrapper catches the key, since the search box passes its own
-    // keys on only for Escape and Enter. The search keeps at least 12em, and the count goes under
-    // it when both do not fit on one line; the controls keep their size and go onto the next line
-    // when they do not fit beside the search. Under 700 px the table of contents is not beside the
-    // list, and the header offers the toggle that shows it over the list.
+    // settings found on its right, the control that clears the search, the filter menu, which
+    // offers Modified by putting `@modified` in the query, and Collapse All, which folds every
+    // group and section of the list, as the Problems view's does. Down in the search moves the
+    // focus to the first setting listed; the wrapper catches the key, since the search box passes
+    // its own keys on only for Escape and Enter. The search keeps at least 12em, and the count goes
+    // under it when both do not fit on one line; the controls keep their size and go onto the next
+    // line when they do not fit beside the search. Under 700 px the table of contents is not beside
+    // the list, and the header offers the toggle that shows it over the list.
 
     import Menu from '$lib/ui/menu/Menu.svelte';
     import Search from '$lib/ui/controls/text/Search.svelte';
@@ -26,9 +27,11 @@
         /** Whether the table of contents is shown over the list. */
         showing: boolean;
         ontoggle: () => void;
+        /** Collapse All was pressed. */
+        oncollapse: () => void;
     };
 
-    let { query, count, onquery, ondown, toggle, showing, ontoggle }: Props = $props();
+    let { query, count, onquery, ondown, toggle, showing, ontoggle, oncollapse }: Props = $props();
 
     const modified = $derived(hasModifiedFilter(query));
 
@@ -89,6 +92,13 @@
             { id: 'modified', label: t('workbench.settings_filter_modified'), active: modified }
         ]}
         onpick={() => onquery(withModifiedFilter(query, !modified))}
+    />
+    <ToolButton
+        label={t('settings.collapse_all')}
+        glyph="collapse_all"
+        compact
+        bare
+        onclick={oncollapse}
     />
 </div>
 

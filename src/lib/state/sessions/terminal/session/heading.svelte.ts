@@ -1,8 +1,8 @@
 // Layer 2, client state. The count of Claude sessions waiting on the reader that the browser tab's
 // heading shows, in its title and on its icon (shell/Workbench.svelte, shell/window/tab-icon.ts).
 //
-// A session that runs in an oculus terminal (data/model/machine/session-link.ts `sessionTerminal`),
-// or that the server marks as one that ran in an oculus terminal (`ranInTerminal`, server/sessions/
+// A session that runs in an Oculus terminal (data/model/machine/session-link.ts `sessionTerminal`),
+// or that the server marks as one that ran in an Oculus terminal (`ranInTerminal`, server/sessions/
 // stores/hooks.ts), counts while the server marks it `waiting`: it asked for permission or ended
 // its turn since the reader last showed its terminal, an `idle_prompt` after either leaving it
 // counted. It counts only while its terminal is listed and its record is live, so it stops
@@ -10,7 +10,7 @@
 // It stops counting when its terminal is on screen while the page has the focus: this page tells
 // the server so (POST /api/hook/shown), the server publishes the record as not waiting, and every
 // page and a reload read that. A terminal on screen while the page is not focused counts until the
-// page is focused. A session that runs in no oculus terminal and never ran in one counts while its
+// page is focused. A session that runs in no Oculus terminal and never ran in one counts while its
 // latest hook is a permission prompt (`waitsOnReader`). A hook that came before its terminal's
 // session was known counts from the moment the match is made, since the count is read again from
 // the terminals and the records each time either changes.
@@ -45,7 +45,7 @@ type Shown = Pick<Terminal, 'id' | 'foreign' | 'resumes' | 'pid' | 'cwd' | 'agen
 
 /**
  * The sessions waiting on the reader: the grouped sessions of the payload, each a session of an
- * oculus terminal, or one that ran in one, counted while it is `waiting`, live, its terminal listed
+ * Oculus terminal, or one that ran in one, counted while it is `waiting`, live, its terminal listed
  * and not seen, any other while its latest hook is a permission prompt. `seen` answers whether a
  * terminal is on screen with the page focused.
  */
@@ -65,7 +65,7 @@ function waitingSessions(
 }
 
 /**
- * The sessions of oculus terminals the server holds waiting whose terminal is on screen with the
+ * The sessions of Oculus terminals the server holds waiting whose terminal is on screen with the
  * page focused: the ones this page tells the server the reader showed.
  */
 function shownSessions(

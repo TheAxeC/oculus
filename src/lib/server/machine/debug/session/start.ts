@@ -1,7 +1,7 @@
 // Layer 2, server. What a launch does before the client starts a session: the configuration is
 // found (a `launch.yml` entry by name, the default configuration, or one a host's
 // `startDebugging` gives), its program and folder are resolved, and the adapter it names is
-// chosen. A configuration of oculus's own adapter runs a `.rite` file that is approved by its text.
+// chosen. A configuration of Oculus's own adapter runs a `.rite` file that is approved by its text.
 // A configuration of an app's debugger asks no approval: the app is approved, and the adapter it
 // starts is its own. The app's providers resolve the configuration before and after its
 // placeholders are filled, and a provider that answers nothing aborts the launch. The same
@@ -59,9 +59,6 @@ export type Started =
     | { error: string }
     | { refusal: TerminalRefusal; names: string[] };
 
-/** The most line numbers one file's breakpoints may hold. */
-const LINES_MAX = 10_000;
-
 /** Whether a path lies under a root the file browser serves, as written and as it resolves. */
 function served(path: string, roots: string[]): boolean {
     const real = realPath(path);
@@ -85,12 +82,11 @@ export function fileRefusal(
     if (!file.lines.every((one) => Number.isInteger(one.line) && one.line >= 1)) {
         return words(catalog, 'server.debug.bad_lines');
     }
-    if (file.lines.length > LINES_MAX) return words(catalog, 'server.debug.too_many_lines');
     return null;
 }
 
 /**
- * The absolute path of the program a launch of the oculus adapter runs and the folder it runs in,
+ * The absolute path of the program a launch of the Oculus adapter runs and the folder it runs in,
  * or the refusal.
  */
 function riteRun(
@@ -170,7 +166,7 @@ async function appConfiguration(
     return { configuration: substituted.configuration };
 }
 
-/** Start a session for a configuration: the oculus adapter's or an app debugger's. */
+/** Start a session for a configuration: the Oculus adapter's or an app debugger's. */
 export async function startSession(input: StartInput, deps: StartDeps): Promise<Started> {
     const catalog = deps.catalog();
     const roots = deps.rootsFor();

@@ -9,7 +9,7 @@
 // this does NOT cover: the route's own checks and the question's dialog.
 
 import { describe, expect, vi } from 'vitest';
-import { fromBase64, toBase64 } from '../../../../src/lib/state/system/apps/frame/bytes.ts';
+import { fromBase64, toBase64 } from '../../../../src/lib/state/shared/bytes/bytes.ts';
 import { createDocument } from '../../../../src/lib/state/system/apps/frame/documents.ts';
 import type { Posted } from '../../../../src/lib/state/shared/stores/shapes.ts';
 import { it } from '../../../fixtures/scratch.ts';

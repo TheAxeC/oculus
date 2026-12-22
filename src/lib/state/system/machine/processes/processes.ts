@@ -1,5 +1,5 @@
 // Layer 2, client state. The Processes view's pure parts: the rows read out of a kept payload, the
-// arrangement of those rows into one group per oculus terminal and the matched processes, the head
+// arrangement of those rows into one group per Oculus terminal and the matched processes, the head
 // line, the sort a column head sets in each table, the key each group keeps its sort and its fold
 // under, how many processes a group holds, and the groups whose shells a pane shows. No runes and
 // no store here, so each is tested directly.
@@ -51,7 +51,7 @@ export function readRows(raw: unknown): ProcessRow[] {
     return Array.isArray(raw) ? raw.flatMap((one) => readRow(one) ?? []) : [];
 }
 
-/** One oculus terminal with the processes under it. */
+/** One Oculus terminal with the processes under it. */
 export type ProcessGroup = {
     terminal: string;
     /**
@@ -71,9 +71,9 @@ export type ProcessGroup = {
     /** The shells of the terminal and what they started, by pid (see the head comment). */
     fold: ProcessRow[];
     /**
-     * Whether the page may end the terminal: oculus minted its id, which the row's own `terminal`
+     * Whether the page may end the terminal: Oculus minted its id, which the row's own `terminal`
      * names, and the record, when the page holds one, does not mark it foreign. A page with no
-     * Terminal view open may hold no record, and the terminal is still oculus's.
+     * Terminal view open may hold no record, and the terminal is still Oculus's.
      */
     stoppable: boolean;
 };

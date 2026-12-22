@@ -71,8 +71,6 @@ import { NO_TIME_LIMIT, classifyFailure, type CommandFailure } from '../../core/
 
 /** Milliseconds one command that stays on this machine is given. */
 export const TIMEOUT_MS = 10000;
-/** How many characters of a failed command's reason the page is given. */
-const REASON_WIDTH = 200;
 
 /** A clone and every `gh` call cross the network, so they are given two minutes. */
 export const NETWORK_TIMEOUT_MS = 120000;
@@ -82,9 +80,6 @@ export const NETWORK_TIMEOUT_MS = 120000;
  * files out of them, may take.
  */
 const HASH_TIMEOUT_MS = 120000;
-
-/** How much output one command may produce. */
-export const MAX_OUTPUT = 8 * 1024 * 1024;
 
 /** The `gh` executable, named once so a test can see what would be run. */
 export const GH = 'gh';
@@ -298,7 +293,7 @@ function execute(
             {
                 encoding: 'utf8',
                 timeout,
-                maxBuffer: MAX_OUTPUT,
+                maxBuffer: Number.POSITIVE_INFINITY,
                 ...(extra.env === undefined ? {} : { env: { ...process.env, ...extra.env } })
             },
             (error, stdout, stderr) => {
@@ -313,8 +308,7 @@ function execute(
                         ended(error),
                         stdout,
                         stderr,
-                        { timeoutMs: timeout, maxBytes: MAX_OUTPUT },
-                        REASON_WIDTH,
+                        { timeoutMs: timeout },
                         command
                     );
                     settle(
@@ -400,14 +394,7 @@ export async function statusIn(at: Where, visit: RecordVisit): Promise<Outcome> 
         visit
     );
     if (error === null) return { ok: true, output: '', error: '' };
-    const said = classifyFailure(
-        error,
-        '',
-        stderr,
-        { timeoutMs: TIMEOUT_MS, maxBytes: MAX_OUTPUT },
-        REASON_WIDTH,
-        GIT
-    );
+    const said = classifyFailure(error, '', stderr, { timeoutMs: TIMEOUT_MS }, GIT);
     return said.failure === undefined
         ? failed(said.reason)
         : { ...failed(said.reason), failure: said.failure };

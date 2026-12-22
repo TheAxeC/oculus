@@ -89,7 +89,7 @@ export function channelsOf(page: Page, entry: ServerEntry): string[] {
 }
 
 /**
- * The id and name that tell a page which server of an app a message is about; none for oculus's.
+ * The id and name that tell a page which server of an app a message is about; none for Oculus's.
  */
 function nameOf(held: Held): { server?: string; name?: string } {
     return held.entry.source === undefined

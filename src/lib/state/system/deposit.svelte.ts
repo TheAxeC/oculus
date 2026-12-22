@@ -406,13 +406,7 @@ export function depositGit(git: GitState, changes: readonly CheckedPath[] | null
         .filter((one) => one.letter !== 'A')
         .map((one) => entry(one, one.letter));
     const untracked = listed.filter((one) => one.letter === 'A').map((one) => entry(one, '?'));
-    return {
-        ...git,
-        unstaged,
-        untracked,
-        untrackedByFolder: [],
-        held: { ...git.held, changes: unstaged.length, untracked: untracked.length }
-    };
+    return { ...git, unstaged, untracked };
 }
 
 /** What a deposit's route sends with: the writes, its Changes as last answered, the reads after. */

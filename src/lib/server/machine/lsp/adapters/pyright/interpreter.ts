@@ -2,7 +2,7 @@
 // the one in force, and the path pyright is given.
 //
 // A root offers `<root>/.venv/bin/python`, then `<root>/venv/bin/python`, then the `python3` of
-// the oculus process's PATH, then an interpreter the reader typed a path to. The reader's
+// the Oculus process's PATH, then an interpreter the reader typed a path to. The reader's
 // remembered choice is in force while it exists, else the first of those that exists. Each
 // one that is run is asked once, with an argument array and a five second limit, for
 // `sys.executable`, `sys.version_info[:3]`, `sys.prefix` and `sys.base_prefix`; one that does not
@@ -13,7 +13,7 @@
 // only after the reader approved its path on this machine (server/machine/approvals/approvals.ts,
 // the `interpreter:` kind). Until then it is listed with the version its `pyvenv.cfg` names, which
 // is a file read and not a run, and marked not approved, and pyright is given the PATH `python3`.
-// An interpreter the reader typed a path to is text the reader wrote into oculus and needs no
+// An interpreter the reader typed a path to is text the reader wrote into Oculus and needs no
 // approval.
 //
 // A venv interpreter is passed to pyright by the path it was found at, never resolved through its

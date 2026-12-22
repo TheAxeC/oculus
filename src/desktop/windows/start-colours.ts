@@ -8,13 +8,13 @@
 // theme's background and the window takes it (windows/bridge.ts, `TITLE_COLOURS`).
 //
 // The theme is the one the server's page starts on in the app's window: the config is merged as the
-// server merges it for the workspace in force (oculus's files, the primary hub's settings file and
+// server merges it for the workspace in force (Oculus's files, the primary hub's settings file and
 // the open workspace file's `settings:`), and the theme is the `theme` option's, else the
 // `app_theme` option's, else the first row's (data/helpers/editor/start-theme.ts, `windowStart`).
 // Either option may name an app's colour theme. The server reads the file of each such theme as a
 // page's first load reads it, for an approved, enabled app alone, and tells the host
-// (server/process.ts, `appThemes`), or, for a window onto an oculus the app did not start, the host
-// asks that oculus for them before the window opens (server/health.ts, `fetchAppThemes`, over
+// (server/process.ts, `appThemes`), or, for a window onto an Oculus the app did not start, the host
+// asks that Oculus for them before the window opens (server/health.ts, `fetchAppThemes`, over
 // `startThemeNames`); the host converts it with the conversion the page and the server convert it
 // with (`themeSheet` of lib/themes/vscode-map.ts, over the page's tokens.css and themes.css) and
 // reads the colours from the block that makes. A theme whose app is not approved and enabled, or

@@ -31,6 +31,7 @@ import {
 } from '../../../src/lib/server/git/git-index.ts';
 import { createTag, deleteTag, stash, stashAct } from '../../../src/lib/server/git/git-refs.ts';
 import { fileSides } from '../../../src/lib/server/git/git-reads.ts';
+import { commitDiff, fileDiff } from '../../../src/lib/server/git/git-diffs.ts';
 import { hunkRows, hunksOf } from '../../../src/lib/state/sources/repositories/diff/diff-hunks.ts';
 import { sidesPatch } from '../../../src/lib/state/sources/repositories/diff/diff-patch.ts';
 import { diffSource } from '../../../src/lib/ui/controls/editor/diff/drawn-source.ts';
@@ -646,5 +647,33 @@ describe('tags', () => {
         await createTag(gitAt(repo), 'shipped', 'Shipped', TEXT, ROOTS);
         expect((await pushTags(gitAt(repo), TEXT, ROOTS)).ok).toBe(true);
         expect(git(remote, 'tag', '-l')).toContain('shipped');
+    });
+});
+
+describe('the diff of an untracked file', () => {
+    const lines = Array.from({ length: 5000 }, (_, at) => `line ${String(at)} of the file`);
+    const body = `${lines.join('\n')}\n`;
+
+    it('holds every line of a new text file of 100 KB, each one added', async () => {
+        expect(Buffer.byteLength(body)).toBeGreaterThan(100 * 1024);
+        write(repo, 'big.txt', body);
+        const read = await fileDiff(gitAt(repo), 'big.txt', false, TEXT, ROOTS, true);
+        expect(read.output).toContain(`@@ -0,0 +1,5000 @@\n`);
+        expect(read.output.split('\n').filter((line) => line.startsWith('+line '))).toEqual(
+            lines.map((line) => `+${line}`)
+        );
+        const sides = await fileSides(gitAt(repo), 'big.txt', false, TEXT, ROOTS, true);
+        if (!sides.ok) throw new Error(sides.error);
+        const [file] = sides.value.files;
+        expect(file.modified).toBe(body);
+        expect(file.changes?.at(-1)?.modifiedEndLineNumber).toBe(5000);
+    });
+
+    it("holds every line of a new text file of 100 KB in the diff a commit's message is written from", async () => {
+        write(repo, 'big.txt', body);
+        const read = await commitDiff(gitAt(repo), TEXT, ROOTS);
+        expect(read.output.split('\n').filter((line) => line.startsWith('+line '))).toEqual(
+            lines.map((line) => `+${line}`)
+        );
     });
 });

@@ -90,7 +90,7 @@ describe('a private tmux server', { tags: ['slow'] }, () => {
             for (const args of steerArgs(started.id, STEERED)) await run(args, options);
             await until(() => text().includes(STEERED), 'the steered line');
 
-            const screen = await scrollback(started.id, 50, options);
+            const screen = await scrollback(started.id, options);
             expect(screen).toContain(TYPED);
         } finally {
             client.close();

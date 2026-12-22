@@ -189,7 +189,7 @@ export type FilterScope = {
     hubs: readonly string[];
     wordsOf: WordsOf;
     /**
-     * The hubs' `collections:` lists and oculus's own, which the ticker reads the registries by.
+     * The hubs' `collections:` lists and Oculus's own, which the ticker reads the registries by.
      */
     lists: TickerLists;
 };

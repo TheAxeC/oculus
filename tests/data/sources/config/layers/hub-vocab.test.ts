@@ -1,11 +1,11 @@
-// Layer 1, data tests. The vocabulary a hub's `.oculus/config.yml` lays over oculus's words of
-// config/catalogs/vocab.yml, each key by its shape: a map word by word in oculus's place,
+// Layer 1, data tests. The vocabulary a hub's `.oculus/config.yml` lays over Oculus's words of
+// config/catalogs/vocab.yml, each key by its shape: a map word by word in Oculus's place,
 // `categories` row by row by `key`, and the lists whose order is their meaning whole; what cannot
-// be applied is a finding naming the hub's file and the dotted key, oculus's value standing. A word
-// the hub's values no longer give leaves oculus's own lists that name it, and is a finding at its
-// place in a list the hub writes. The service lists a hub lays over oculus's rows
+// be applied is a finding naming the hub's file and the dotted key, Oculus's value standing. A word
+// the hub's values no longer give leaves Oculus's own lists that name it, and is a finding at its
+// place in a list the hub writes. The service lists a hub lays over Oculus's rows
 // (merge/in-place.ts `ROW_SHAPES`) go the same way, each row by its `key`, a row of
-// `connections.failures` by its `kind` with a new one read before oculus's; the cases take
+// `connections.failures` by its `kind` with a new one read before Oculus's; the cases take
 // `literature.sources`, `links` and `connections.failures`. The hub's file is given as text, so no
 // file is read for it; the cases that read a manifest plant a hub in a scratch directory and build
 // it.
@@ -50,8 +50,8 @@ function rowKeys(config: Record<string, unknown>, key: string): string[] {
     return (config[key] as { key: string }[]).map((row) => row.key);
 }
 
-describe("the vocabulary a hub lays over oculus's", () => {
-    it("replaces one stage's row in oculus's place and keeps every other stage as oculus ships it", () => {
+describe("the vocabulary a hub lays over Oculus's", () => {
+    it("replaces one stage's row in Oculus's place and keeps every other stage as Oculus ships it", () => {
         const read = withHub('stages: { exploring: { label: Experimenting, color: "#2563eb" } }\n');
         expect(said(read)).toEqual([]);
         const stages = mapOf(read.config, 'stages');
@@ -62,7 +62,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
         }
     });
 
-    it('adds a new stage after oculus last and files a project at it by its flags', () => {
+    it('adds a new stage after Oculus last and files a project at it by its flags', () => {
         const read = withHub('stages: { trialling: { label: Trialling, live: true } }\n');
         expect(said(read)).toEqual([]);
         const stages = Object.keys(mapOf(read.config, 'stages'));
@@ -87,14 +87,14 @@ describe("the vocabulary a hub lays over oculus's", () => {
         expect(on.map((one) => one.message)).toEqual(['stage "nascent" unknown']);
     });
 
-    it("words a null naming a stage oculus does not hold, and keeps oculus's stages", () => {
+    it("words a null naming a stage Oculus does not hold, and keeps Oculus's stages", () => {
         const read = withHub('stages: { nope: null }\n');
         expect(said(read)).toEqual([`${FILE} | stages.nope | stages: nulls unknown nope`]);
         expect(read.config.stages).toEqual(OCULUS.stages);
     });
 
     it(
-        "takes a word the hub removes out of oculus's own lists that name it, and leaves the hub's own lists as written",
+        "takes a word the hub removes out of Oculus's own lists that name it, and leaves the hub's own lists as written",
         { tags: ['slow'] },
         () => {
             const row = (config: Record<string, unknown>, key: string, name: string) =>
@@ -226,13 +226,13 @@ describe("the vocabulary a hub lays over oculus's", () => {
         expect(rowKeys(read.config, 'radar_buckets')).toEqual(['idea']);
     });
 
-    it("replaces oculus's deck order whole with the hub's own", () => {
+    it("replaces Oculus's deck order whole with the hub's own", () => {
         const read = withHub('deck_order: [idea, in-flight]\n');
         expect(said(read)).toEqual([]);
         expect(read.config.deck_order).toEqual(['idea', 'in-flight']);
     });
 
-    it("keeps oculus's deck order with no finding when the hub takes out a category it names", () => {
+    it("keeps Oculus's deck order with no finding when the hub takes out a category it names", () => {
         const read = withHub('categories: [ { key: released, removed: true } ]\n');
         expect(said(read)).toEqual([]);
         expect(OCULUS.deck_order).toContain('released');
@@ -305,7 +305,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
             field: 'label'
         }
     ])(
-        "words a row of $key of the wrong kind and a second row naming one key, oculus's list standing",
+        "words a row of $key of the wrong kind and a second row naming one key, Oculus's list standing",
         ({ key, name, row, wrong, field, also = [] }) => {
             const bad = withHub(`${key}: [ ${wrong} ]\n`);
             expect(said(bad)).toEqual([
@@ -321,7 +321,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
         }
     );
 
-    it("words each row of the wrong kind of a list two of whose rows name one key, oculus's list standing", () => {
+    it("words each row of the wrong kind of a list two of whose rows name one key, Oculus's list standing", () => {
         const read = withHub(
             'position_stages: [ { label: Open, color: 5, statuses: [active] }, { label: Open, color: "#000000", statuses: [applied] }, { label: Third, color: "#111111", statuses: 7 } ]\n'
         );
@@ -333,13 +333,13 @@ describe("the vocabulary a hub lays over oculus's", () => {
         expect(read.config.position_stages).toEqual(OCULUS.position_stages);
     });
 
-    it("replaces oculus's pillar kinds whole", () => {
+    it("replaces Oculus's pillar kinds whole", () => {
         const read = withHub('pillar_kinds: [ { key: core, label: Core } ]\n');
         expect(said(read)).toEqual([]);
         expect(read.config.pillar_kinds).toEqual([{ key: 'core', label: 'Core' }]);
     });
 
-    it("replaces oculus's Focus clusters whole", () => {
+    it("replaces Oculus's Focus clusters whole", () => {
         const read = withHub(
             [
                 'focus_clusters:',
@@ -356,7 +356,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
         expect(read.from.focus_clusters).toBe(HUB_FILE);
     });
 
-    it("case 14: takes the hub's rail colour, and words one that is no colour, oculus's standing", () => {
+    it("case 14: takes the hub's rail colour, and words one that is no colour, Oculus's standing", () => {
         const read = withHub('rail_color: "#2563eb"\n');
         expect(said(read)).toEqual([]);
         expect(read.config.rail_color).toBe('#2563eb');
@@ -367,7 +367,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
         expect(wrong.config.rail_color).toBe(OCULUS.rail_color);
     });
 
-    it("lays the categories over oculus's by key: one replaced in its place, one taken out, one added last", () => {
+    it("lays the categories over Oculus's by key: one replaced in its place, one taken out, one added last", () => {
         const read = withHub(
             [
                 'categories:',
@@ -393,7 +393,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
         });
     });
 
-    it("words a removal of a category oculus lacks and a category named twice, and keeps oculus's rows", () => {
+    it("words a removal of a category Oculus lacks and a category named twice, and keeps Oculus's rows", () => {
         const removal = withHub('categories: [ { key: nope, removed: true } ]\n');
         expect(said(removal)).toEqual([`${FILE} | categories | categories: removes unknown nope`]);
         expect(removal.config.categories).toEqual(OCULUS.categories);
@@ -417,7 +417,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
         expect(read.config.research_audit).toEqual({ skip_tiers: [] });
     });
 
-    it("words a list where a map is merged, and keeps oculus's stages", () => {
+    it("words a list where a map is merged, and keeps Oculus's stages", () => {
         const read = withHub('stages: [a, b]\n');
         expect(said(read)).toEqual([`${FILE} | stages | stages must be a map`]);
         expect(read.config.stages).toEqual(OCULUS.stages);
@@ -438,7 +438,7 @@ describe("the vocabulary a hub lays over oculus's", () => {
         expect(workspace.config.stages).toEqual(OCULUS.stages);
     });
 
-    it('reads oculus alone with no finding, every word as vocab.yml ships it, and English', () => {
+    it('reads Oculus alone with no finding, every word as vocab.yml ships it, and English', () => {
         const read = loadConfig(engineDir());
         expect(said(read)).toEqual([]);
         expect(read.from.stages).toBe('catalogs/vocab.yml');
@@ -484,7 +484,7 @@ function rowsAt(config: Record<string, unknown>, dotted: string): Record<string,
     return valueAt(config, dotted) as Record<string, unknown>[];
 }
 
-describe("the service lists a hub lays over oculus's rows", () => {
+describe("the service lists a hub lays over Oculus's rows", () => {
     const shipped = rowsAt(OCULUS, 'literature.sources');
 
     it('case 19: replaces a source of a shipped key in its place and adds a new one last', () => {
@@ -506,7 +506,7 @@ describe("the service lists a hub lays over oculus's rows", () => {
         expect(rowsAt(read.config, 'links')).toEqual(links.slice(1));
     });
 
-    it("case 30: words a shipped source taken out and added again in one list, oculus's row standing", () => {
+    it("case 30: words a shipped source taken out and added again in one list, Oculus's row standing", () => {
         const [first] = shipped;
         const read = withHub(
             `literature: { sources: ${JSON.stringify([{ key: first.key, removed: true }, first])} }\n`

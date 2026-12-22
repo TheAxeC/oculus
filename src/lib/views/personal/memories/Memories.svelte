@@ -29,7 +29,7 @@
     // the folder answers again and the picture is asked for anew.
     //
     // The enlarged picture is this view's own overlay rather than a primitive, since it is the one
-    // place in oculus where a picture is shown over the pane and `ui/` would gain a component with
+    // place in Oculus where a picture is shown over the pane and `ui/` would gain a component with
     // one reader. It is a modal on bits-ui's Dialog, moved to the body (`portal`) so it stands over
     // every pane and float: Tab stays inside it while it shows and while its tab shows. It closes
     // on its own Escape, on a press outside the picture and on its own control, and the tile that
@@ -42,9 +42,8 @@
     import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import FileChooser from '$lib/ui/forms/file/FileChooser.svelte';
-    import { encoded } from '$lib/ui/forms/file/file-data';
     import { t } from '$lib/state/shared/words/text';
-    import { readMessage, tooLarge, uploadMessage } from '$lib/state/life/pictures/memories';
+    import { readMessage, uploadMessage } from '$lib/state/life/pictures/memories';
     import { tileRatio } from '$lib/state/life/pictures/memories.svelte';
     import { useState } from '$lib/state/client/use';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
@@ -156,24 +155,15 @@
     /**
      * Add every file the reader chose, then ask the folder again. Each file that was not written is
      * kept with its own sentence, so five chosen files that fail for three reasons say all three. A
-     * file larger than the wall takes is refused here, before it is read: the request that carried
-     * it would be refused by the server's own parser, and the reader would meet that and not a
-     * sentence.
+     * file of any size is sent, a piece at a time when it is large (writes.svelte.ts `addMemory`).
      */
     async function add(chosen: File[]): Promise<void> {
         if (busy) return;
         busy = true;
         const refused: { name: string; said: string }[] = [];
         for (const file of chosen) {
-            if (tooLarge(file.size)) {
-                refused.push({
-                    name: file.name,
-                    said: uploadMessage({ ok: false, error: 'data' })
-                });
-                continue;
-            }
             try {
-                const answer = await addMemory(file.name, await encoded(file));
+                const answer = await addMemory(file.name, file);
                 if (!answer.ok) refused.push({ name: file.name, said: uploadMessage(answer) });
             } catch {
                 refused.push({ name: file.name, said: t('memories.reading') });

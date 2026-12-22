@@ -9,10 +9,10 @@
 // Nothing here moves the mirror's checkout or its current branch: `fetch origin` writes the
 // remote-tracking refs alone, and the rest reads.
 
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { words } from '../../../core/words.ts';
-import { MAX_OUTPUT, fetchCmd, showCmd, type Outcome, type Where } from '../deposit-git.ts';
+import { fetchCmd, showCmd, type Outcome, type Where } from '../deposit-git.ts';
 
 /** The remote branch the deposit is published on, which the checks and the Zenodo copy read. */
 export const REMOTE_MAIN = 'origin/main';
@@ -42,13 +42,11 @@ async function committed(at: Where, commit: string, path: string): Promise<strin
 }
 
 /** The text of a path in the code folder, empty for a file not there. */
-function onDisk(folder: string, path: string): { text: string; size: number } {
-    const file = join(folder, path);
+function onDisk(folder: string, path: string): string {
     try {
-        const size = statSync(file).size;
-        return { text: size > MAX_OUTPUT ? '' : readFileSync(file, 'utf8'), size };
+        return readFileSync(join(folder, path), 'utf8');
     } catch {
-        return { text: '', size: 0 };
+        return '';
     }
 }
 
@@ -61,7 +59,7 @@ const TEXT_SIDES = ['code', 'staged'] as const;
 /**
  * The two texts of `path` for the diff pane, in the comparison `against` names. The caller lists
  * the paths of the comparison (`listed`) and names the code folder (`code`); a path the comparison
- * does not list is refused, as is a file past what one command may answer.
+ * does not list is refused.
  */
 export async function textsOf(
     at: Where,
@@ -89,9 +87,6 @@ export async function textsOf(
         return { ok: true, output: '', error: '', texts: { original, modified } };
     }
     const original = await committed(at, '', path);
-    const read = onDisk(listed.code, path);
-    if (read.size > MAX_OUTPUT) {
-        return refused(words(text, 'server.deposit.diff_too_large', path));
-    }
-    return { ok: true, output: '', error: '', texts: { original, modified: read.text } };
+    const modified = onDisk(listed.code, path);
+    return { ok: true, output: '', error: '', texts: { original, modified } };
 }

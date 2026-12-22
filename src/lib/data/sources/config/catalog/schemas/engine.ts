@@ -1,16 +1,16 @@
-// Layer 1, data. The schemas of oculus's own files: the defaults files (`defaults/behavior.yml`
+// Layer 1, data. The schemas of Oculus's own files: the defaults files (`defaults/behavior.yml`
 // and the others, from their options files), the options files, catalogs and text files (from
 // their whole-file zod shapes), the schema files of config/schemas/, a hub's `local.yml`, a
 // workspace file and a repository's `.oculus/settings.yml`. A file of the config folder is governed
-// in each workspace folder that holds oculus's own config folder, below the path of that folder in
+// in each workspace folder that holds Oculus's own config folder, below the path of that folder in
 // it; `local.yml` is governed in the `.oculus` folder of each hub.
 //
 // A hub's own settings file, `.oculus/config.yml`, is governed in the hub: its keys are those of
 // the hub list (data/shapes/hub-keys.ts), each as its option gives it, or, for a key no options
 // file describes, as its file's whole-file shape gives it; any other key is not declared. A
 // workspace file's `settings:` takes every option of the defaults files and of the catalog options
-// files but the keys of the hub list, with the rows and keys that take oculus's entries out. A key
-// laid over oculus's value by its shape (merge/in-place.ts), a vocab key or a list of service rows
+// files but the keys of the hub list, with the rows and keys that take Oculus's entries out. A key
+// laid over Oculus's value by its shape (merge/in-place.ts), a vocab key or a list of service rows
 // of a hub and a catalog of the workspace, takes the form that merge reads: a map of words or
 // names each its row or null, a list of rows each a full row or the row of its key with
 // `removed: true`, and a list replaced whole as a list. The words of `text` are texts, with no
@@ -53,7 +53,7 @@ import { settingsSchema } from './settings.ts';
 import type { NamedSchema } from '../../../../snapshot/schema/set.ts';
 import { SCHEMA_FILES } from '../../../../snapshot/schema/static.ts';
 
-/** The globs of a file of oculus's own config folder, in whichever workspace folder holds it. */
+/** The globs of a file of Oculus's own config folder, in whichever workspace folder holds it. */
 function configRule(...globs: string[]): NamedSchema['rule'] {
     return { engine: globs };
 }
@@ -124,12 +124,12 @@ function catalogKeySchema(file: string, key: string): JsonSchema | undefined {
 }
 
 /** The description of a word or a name of a merged map set to null. */
-const NULL_WORD = "null takes oculus's entry of this word or name out.";
+const NULL_WORD = "null takes Oculus's entry of this word or name out.";
 
 /** The description of the field that takes a row of a merged list out. */
-const REMOVED_ROW = "true takes oculus's row of this key out of the list.";
+const REMOVED_ROW = "true takes Oculus's row of this key out of the list.";
 
-/** A schema that also takes null, as a word of a map merged in oculus's place may be. */
+/** A schema that also takes null, as a word of a map merged in Oculus's place may be. */
 function orNull(schema: unknown): JsonSchema {
     return { anyOf: [schema as JsonSchema, { type: 'null', description: NULL_WORD }] };
 }
@@ -171,7 +171,7 @@ function shapedSchema(schema: JsonSchema, shape: InPlace): JsonSchema {
 }
 
 /**
- * The keys of a file's schema laid over oculus's value by their shape, at the top or at a dotted
+ * The keys of a file's schema laid over Oculus's value by their shape, at the top or at a dotted
  * path (`literature.sources`), each put in the form `shapedSchema` gives it.
  */
 function shapeKeys(properties: Record<string, JsonSchema>, prefix: string): void {
@@ -186,7 +186,7 @@ function shapeKeys(properties: Record<string, JsonSchema>, prefix: string): void
 }
 
 /**
- * A file's schema with its keys laid over oculus's value by their shape in the form the merge
+ * A file's schema with its keys laid over Oculus's value by their shape in the form the merge
  * reads them (shapeKeys), and `text`, whose words are texts, without the null of a map's override.
  */
 function withShapes(schema: JsonSchema): JsonSchema {

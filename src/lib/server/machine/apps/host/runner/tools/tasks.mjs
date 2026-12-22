@@ -1,15 +1,15 @@
 // Layer 2, server. `oculus.tasks` of the host's object: task providers, `fetchTasks`,
 // `executeTask` and the events of the task executions, as VS Code's `tasks` names them.
 //
-// A provider is registered with oculus by its task type (`oculus/tasks/register`). oculus asks for
+// A provider is registered with Oculus by its task type (`oculus/tasks/register`). Oculus asks for
 // its tasks (`oculus/tasks/provide`) and resolves a `commands.yml` entry of the type
 // (`oculus/tasks/resolve`); each answer lists the tasks as plain data, each under a `key` the
-// runner holds the `Task` object by. A run is oculus's: it asks the runner to prepare a task
+// runner holds the `Task` object by. A run is Oculus's: it asks the runner to prepare a task
 // (`oculus/tasks/prepare`), which answers the program and arguments of a shell or process
-// execution for oculus to run in a terminal, or, for a custom execution, calls the callback and
-// opens the pseudoterminal's `terminal` stream. `executeTask` asks oculus to run a task
+// execution for Oculus to run in a terminal, or, for a custom execution, calls the callback and
+// opens the pseudoterminal's `terminal` stream. `executeTask` asks Oculus to run a task
 // (`oculus/tasks/execute`); `TaskExecution.terminate()` asks it to end the run
-// (`oculus/tasks/terminate`). oculus tells the runner when a run starts, when its process starts
+// (`oculus/tasks/terminate`). Oculus tells the runner when a run starts, when its process starts
 // and when each ends (`oculus/tasks/event`).
 
 import { EventEmitter, NO_CANCEL } from '../values/events.mjs';
@@ -45,7 +45,7 @@ function scopeOf(scope) {
     return uri === undefined ? 'workspace' : uri.toString();
 }
 
-/** The group of a task as oculus reads it: its kind and whether it is the default. */
+/** The group of a task as Oculus reads it: its kind and whether it is the default. */
 function groupOf(group) {
     if (group === undefined || group === null) return null;
     const id = typeof group === 'string' ? group : group.id;
@@ -178,7 +178,7 @@ export function createTasks(link) {
         return { kind: 'argv', argv: [shell, ...shellArgs, String(line)], cwd: folder, env };
     });
 
-    /** The TaskExecution of an execution id, made when oculus ran the task on its own. */
+    /** The TaskExecution of an execution id, made when Oculus ran the task on its own. */
     function executionOf(id, key) {
         let held = executions.get(id);
         if (held === undefined) {

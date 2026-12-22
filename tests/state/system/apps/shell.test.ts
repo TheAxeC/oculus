@@ -238,7 +238,7 @@ describe('a press of a command', () => {
         ]);
     });
 
-    it('leaves the press of a text field to oculus', () => {
+    it('leaves the press of a text field to Oculus', () => {
         const { shell, posted } = store([row()]);
         const taken = shell.press(
             { key: 'u', code: 'KeyU', metaKey: true, altKey: true } as KeyboardEvent,

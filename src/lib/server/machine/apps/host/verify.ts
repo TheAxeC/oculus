@@ -8,17 +8,12 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import type { HeldApp } from '../read/held.ts';
-import { hashApp, walkApp, type WalkLimits } from '../read/record.ts';
+import { hashApp, walkApp } from '../read/record.ts';
 
 /** The real paths of the recorded files of an app whose current hash is approved, or null. */
-export function approvedFiles(
-    app: HeldApp,
-    approved: ReadonlySet<string>,
-    limits: WalkLimits
-): string[] | null {
+export function approvedFiles(app: HeldApp, approved: ReadonlySet<string>): string[] | null {
     const folder = app.row.folder;
-    const walk = walkApp(folder, limits);
-    if (walk.tooLarge) return null;
+    const walk = walkApp(folder);
     try {
         const manifest = readFileSync(join(folder, 'app.yml'));
         if (!approved.has(hashApp(folder, app.row.name, manifest, walk.files))) return null;

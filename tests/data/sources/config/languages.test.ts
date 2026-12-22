@@ -11,7 +11,7 @@ import { languageFindings } from '../../../../src/lib/data/sources/config/sectio
 const ENGINE = engineDir();
 const SOURCES = join(ENGINE, 'config', 'defaults', 'sources.yml');
 
-/** Where the shipped config was read from: oculus's own files, no hub. */
+/** Where the shipped config was read from: Oculus's own files, no hub. */
 const SHIPPED_AT = { engine: ENGINE, hub: null, from: loadConfig(ENGINE).from };
 
 /** A merged config holding the shipped sentences and this `languages:` value. */

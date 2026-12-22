@@ -1,13 +1,13 @@
 // Layer 2, client state, pure. What a finding is about, which decides where it is drawn: on its
 // record's card and page and in that record's group of Focus's findings section, or in the group
-// of the hub, the workspace, oculus or the workspace folder it belongs to.
+// of the hub, the workspace, Oculus or the workspace folder it belongs to.
 //
 // A finding names its record where it was raised (`Finding.record`, `AuditFinding.record`), and
 // that record owns it. An audit finding about no one record is owned by the hub its scan raised it
 // in, since the audit scans one hub at a time. Any other finding about no one record is owned by
 // the first of these that holds it: the workspace, for the open workspace file wherever that file
-// lies (inside a hub's folder too), the findings of its folder entries included; oculus, for a
-// file under oculus's own `config/` folder, even where oculus's checkout is a folder of the
+// lies (inside a hub's folder too), the findings of its folder entries included; Oculus, for a
+// file under Oculus's own `config/` folder, even where Oculus's checkout is a folder of the
 // workspace; in the innermost folder of the workspace its file lies in, the hub whose folder holds
 // the file most closely, by the hub's key, else that folder by the name the workspace file gives
 // it, so a workspace folder nested in a hub's folder owns its own files; the hub whose collection
@@ -23,7 +23,7 @@ import {
 import { PROJECTS_TARGET, bareId, rootOf } from '../../../data/helpers/hub-names.ts';
 import type { AuditFinding, Finding, FindingRecord } from '../../../data/model/index.ts';
 
-/** What a finding is about: a record, a hub, the workspace, oculus or a folder of the workspace. */
+/** What a finding is about: a record, a hub, the workspace, Oculus or a folder of the workspace. */
 export type FindingOwner =
     | { kind: 'record'; record: FindingRecord }
     | { kind: 'hub'; hub: string }
@@ -41,7 +41,7 @@ export type OwnerPlaces = {
     hubFiles: ReadonlyMap<string, string>;
     /** The open workspace file's paths, as written and resolved; none while it is unsaved. */
     workspace: readonly string[];
-    /** The absolute path of oculus's own `config/` folder, the empty text while it is not known. */
+    /** The absolute path of Oculus's own `config/` folder, the empty text while it is not known. */
     config: string;
 };
 

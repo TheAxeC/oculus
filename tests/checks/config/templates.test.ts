@@ -2,7 +2,7 @@
 // config.yml template holds every key a hub's settings file may set (`hubKeys` of
 // data/shapes/hub-keys.ts) and no other, the local.yml template every key the options folder
 // lists for local.yml (config/options/local.yml), and the project.yml template every field of the
-// projects schema oculus ships (config/schemas/collections/projects/projects.yml) a file holds,
+// projects schema Oculus ships (config/schemas/collections/projects/projects.yml) a file holds,
 // `id` and every field that is not read-only, with the `collection:` key the walk reads of a folder
 // file (data/sources/records/manifests.ts). A key added to a list without its template line, or a
 // template line whose key is gone from its list, fails its case. tests/checks/config/template-keys

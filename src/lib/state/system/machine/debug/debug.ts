@@ -10,7 +10,6 @@
 
 import { z } from 'zod';
 import {
-    DEBUG_CONSOLE_MAX,
     type DebugBreakpoint,
     type DebugBreakpointSpec,
     type DebugConsole,
@@ -184,14 +183,7 @@ export function messageOf(point: Point, answers: readonly DebugBreakpoint[]): st
 }
 
 /** The console a page that has heard nothing holds. */
-export const EMPTY_CONSOLE: DebugConsole = { session: 0, first: 0, lines: [] };
-
-/** The console cut to its last DEBUG_CONSOLE_MAX lines, `first` raised by the lines dropped. */
-function capped(held: DebugConsole): DebugConsole {
-    const over = held.lines.length - DEBUG_CONSOLE_MAX;
-    if (over <= 0) return held;
-    return { session: held.session, first: held.first + over, lines: held.lines.slice(over) };
-}
+export const EMPTY_CONSOLE: DebugConsole = { session: 0, lines: [] };
 
 /**
  * The console after an append of the server: the lines it adds past the end of the held console
@@ -201,19 +193,17 @@ function capped(held: DebugConsole): DebugConsole {
  */
 export function consoleAfter(held: DebugConsole, append: DebugConsoleAppend): DebugConsole | null {
     if (append.session !== held.session) {
-        return append.start === 0
-            ? capped({ session: append.session, first: 0, lines: append.lines })
-            : null;
+        return append.start === 0 ? { session: append.session, lines: append.lines } : null;
     }
-    const end = held.first + held.lines.length;
+    const end = held.lines.length;
     if (append.start > end) return null;
     const fresh = append.lines.slice(Math.max(0, end - append.start));
-    return fresh.length === 0 ? held : capped({ ...held, lines: [...held.lines, ...fresh] });
+    return fresh.length === 0 ? held : { ...held, lines: [...held.lines, ...fresh] };
 }
 
 /** A console with no line held for a session just begun. */
 export function consoleOfSession(session: number): DebugConsole {
-    return { session, first: 0, lines: [] };
+    return { session, lines: [] };
 }
 
 /** One row of the console: a line drawn with how many identical lines in a row it stands for. */

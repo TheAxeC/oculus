@@ -1,7 +1,7 @@
 // Layer 2, client-state tests. The tabs a saved rail page is given when it is restored, through the
 // composition the rail page operations run (`giveViews(giveDocuments(held, sources), sources)`):
 // the hub's `docs:` entries of the page's group, the views of its arrangement and the documents of
-// oculus's own folder its arrangement shows, each given once and recorded, so a tab the reader
+// Oculus's own folder its arrangement shows, each given once and recorded, so a tab the reader
 // closed is not given again. A page made fresh and one put back by Reset record what they hold.
 //
 // Every case builds its pages and its arrangements by hand; nothing reads the config or the DOM.
@@ -32,7 +32,7 @@ import type {
     Workbench
 } from '../../../../../src/lib/state/workbench/layout/index.ts';
 
-/** The tab state of a document of oculus's own folder, as an arrangement writes it. */
+/** The tab state of a document of Oculus's own folder, as an arrangement writes it. */
 function guide(file: string, label: string): Record<string, unknown> {
     return { id: `engine:docs/${file}.md`, path: `docs/${file}.md`, engine: true, label };
 }

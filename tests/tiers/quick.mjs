@@ -10,14 +10,17 @@
 //   test, and, when a file under src, tests or utils changed, every check under
 //   tests/checks/source, tests/checks/tree and tests/checks/imports, which read the text of the
 //   whole tree and so reach a changed file whatever imports it; wherever they are: under
-//   tests/checks and tagged slow included. Three vitest runs share them out as npm test, npm run
+//   tests/checks and tagged slow included. Four vitest runs share them out as npm test, npm run
 //   test:slow and npm run test:checks would: the chosen tests outside tests/checks with their slow
 //   tests left out, the test files sharing their loaded modules (`--no-isolate`) so each file does
 //   not load them again, the config read without bundling it, and the translated modules kept on
 //   disk between runs (node_modules/.experimental-vitest-cache, where each file is written under a
 //   temporary name and renamed into place, so another test:quick run reads whole files); the slow
 //   tests of the chosen files outside tests/checks, with the slow tests' time limit; and the chosen
-//   files under tests/checks, with no time limit;
+//   files under tests/checks, with no time limit.
+//   A test file that stands in for a module (`vi.mock`) runs in a run of its own with its modules
+//   loaded fresh: a module another file loaded before it would keep the real one, and its stand-in
+//   would reach the files after it;
 // - prettier and eslint over the changed files only, with their caches, so a file that has not
 //   changed since a green run costs nothing;
 // - svelte-check, incremental: the type check of the whole tree, the one command that reads files
@@ -156,6 +159,11 @@ function holdsSlow(path) {
     return /@module-tag slow|tags:\s*\[[^\]]*'slow'/.test(readFileSync(join(ROOT, path), 'utf8'));
 }
 
+/** Whether a test file stands in for a module, so it cannot share its loaded modules. */
+function standsIn(path) {
+    return /\bvi\.mock\(/.test(readFileSync(join(ROOT, path), 'utf8'));
+}
+
 /**
  * The test files that import a changed file, directly or through the modules between, with their
  * distance (1 for an import of the changed file itself), and the tests named for a changed file
@@ -266,16 +274,14 @@ const slow = units.filter(holdsSlow);
 const checks = [...picks.keys()].filter(isCheck);
 const loader = ['--reporter=dot', '--configLoader', 'runner'];
 await synced;
-if (units.length > 0) {
-    const flags = [
-        '--tagsFilter',
-        '!slow',
-        '--no-isolate',
-        ...loader,
-        '--experimental.fsModuleCache'
-    ];
-    const run = [VITEST, 'run', ...units, ...flags, '--passWithNoTests'];
-    pending.push(track(runTask('vitest', process.execPath, run)));
+for (const [name, chosen, sharing] of [
+    ['vitest', units.filter((path) => !standsIn(path)), ['--no-isolate']],
+    ['vitest stand-ins', units.filter(standsIn), []]
+]) {
+    if (chosen.length === 0) continue;
+    const flags = ['--tagsFilter', '!slow', ...sharing, ...loader, '--experimental.fsModuleCache'];
+    const run = [VITEST, 'run', ...chosen, ...flags, '--passWithNoTests'];
+    pending.push(track(runTask(name, process.execPath, run)));
 }
 if (slow.length > 0) {
     const flags = ['--tagsFilter', 'slow', '--testTimeout', '20000', ...loader];

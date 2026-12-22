@@ -4,7 +4,7 @@
 //
 // The context is built by `createServerContext` over a scratch copy of the engine's config folder
 // (without `local.yml`, which is never copied), with every watcher and the relay replaced by an
-// inert stand-in so nothing polls or listens. The child is a real process of oculus's own
+// inert stand-in so nothing polls or listens. The child is a real process of Oculus's own
 // eslint-child.mjs over the stand-in `eslint` package of the lint fixture; its exit is read from
 // the event `HeldEslints` reports, not from a wait.
 //

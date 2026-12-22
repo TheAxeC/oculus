@@ -17,7 +17,7 @@ import type { OpsTarget } from '../../src/lib/server/files/fs/ops.ts';
 export class WriteLog {
     private base = '';
     private ops = fsWrites();
-    private changes = { file: '', keep: 500, writes: fsWrites() };
+    private changes = { file: '', writes: fsWrites() };
     /** The `at` of each write the case undid, which the History route records as `undoes`. */
     private undone = new Set<string>();
 
@@ -33,7 +33,7 @@ export class WriteLog {
         this.ops = fsWrites();
         // The change log waits on a chain of its own, as the process's does, apart from the
         // writes'.
-        this.changes = { file: join(this.base, 'changes.jsonl'), keep: 500, writes: fsWrites() };
+        this.changes = { file: join(this.base, 'changes.jsonl'), writes: fsWrites() };
         this.undone = new Set();
     }
 

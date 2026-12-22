@@ -15,9 +15,6 @@ import type { Account } from '../../core/reader/request.ts';
 import type { LiteratureDesk } from './desk.ts';
 import type { BibtexQuery } from './request.ts';
 
-/** The longest entry taken. */
-const ENTRY_MAX = 100_000;
-
 /** The least milliseconds between two requests of the lane that serves an entry. */
 const GAP_MS = 1000;
 
@@ -40,11 +37,11 @@ export type BibtexContext = {
 /** What a BibTeX request answers: the entry, and the row it came from with that row's name. */
 export type BibtexAnswer = { bibtex: string | null; from?: string; name?: string };
 
-/** An entry as served, or null for one that is not BibTeX or is too long. */
+/** An entry as served, or null for one that is not BibTeX. */
 function entryOf(text: unknown): string | null {
     if (typeof text !== 'string') return null;
     const entry = text.trim();
-    return entry.startsWith('@') && entry.length <= ENTRY_MAX ? entry : null;
+    return entry.startsWith('@') ? entry : null;
 }
 
 /** The entry the DOI link serves for a DOI. */

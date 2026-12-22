@@ -28,7 +28,7 @@
 // answer says how the build of each main came to (`LatexMain.build`, read by the server from the
 // kept build terminal, so every page reads the same): a PDF written by a build that is running,
 // failed or was stopped is not bumped, since latexmk may write one the build did not stand
-// behind, and the answer that finds the build ended well bumps it. A PDF no oculus build wrote is
+// behind, and the answer that finds the build ended well bumps it. A PDF no Oculus build wrote is
 // bumped unless its log holds errors. Every held folder is read again on a `sessions` push while a
 // build of it runs in any page. The main file's row says `building` while its build is under way
 // (`LatexMain.building`), whichever folder form the row was read by, since the span is kept per
@@ -486,7 +486,7 @@ export function createLatex(
      * the new build. The server's answer says how the build that wrote the PDF came to, the same
      * for every page: a PDF that a build is still writing, or that a build which failed or was
      * stopped wrote, keeps the PDF the viewers show, and the next answer that finds the build
-     * ended well bumps it. A PDF no oculus build wrote is shown unless its log holds errors.
+     * ended well bumps it. A PDF no Oculus build wrote is shown unless its log holds errors.
      */
     function redraw(next: LatexState): void {
         if (next.root === '') return;

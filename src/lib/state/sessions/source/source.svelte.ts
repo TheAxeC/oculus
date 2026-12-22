@@ -13,16 +13,11 @@
 
 import { tick, untrack } from 'svelte';
 import { LOCAL_ROOT, OCULUS_CONFIG_ROOT } from '../../../data/helpers/files/address.ts';
-import { endText, trimText, type KeptPlace } from '../../../data/helpers/files/save-text.ts';
-import { diskRelation, type RootFolder } from '../../../data/helpers/files/paths.ts';
+import { endText, trimText } from '../../../data/helpers/files/save-text.ts';
+import { diskRelation } from '../../../data/helpers/files/paths.ts';
 import { editsBetween, type TextEdit } from '../../../data/prose/text-edits.ts';
 import type { WordWrap } from '../../../data/helpers/editor/editor.ts';
-import type {
-    SocketStore,
-    WriteAnswer,
-    WritesStore,
-    InstanceStates
-} from '../../shared/stores/shapes.ts';
+import type { InstanceStates, WriteAnswer, WritesStore } from '../../shared/stores/shapes.ts';
 import { t } from '../../shared/words/text.ts';
 import { refusalSentence, refusalWord } from '../../shared/answers/answers.ts';
 import {
@@ -30,7 +25,8 @@ import {
     LIFETIME,
     clusterFile,
     diskFileOf,
-    draftOf,
+    isCopyDraft,
+    keepsUntitled,
     keptEdits,
     loadHeadFile,
     loadSource,
@@ -38,42 +34,18 @@ import {
     saveRequest,
     taken,
     unread,
+    untitledDraft,
+    heldCopies,
+    heldTexts,
+    type DroppedCopy,
     type HeadStage,
     type Indent,
     type LibraryAnswer,
+    type SourceDeps,
     type SourceDraft,
     type SourceLoad
 } from './draft.ts';
 import { createDisk } from './disk.svelte.ts';
-
-/** What a save does to the text of a tab before it is sent. */
-export type SaveRules = { trim: boolean; finalNewline: boolean; formatOnSave: boolean };
-
-/** What the store asks of the client that makes it. */
-export type SourceDeps = {
-    /** The page's socket, for the channel of each file an open tab holds. */
-    socket: Pick<SocketStore, 'subscribe' | 'unsubscribe' | 'listen'>;
-    /** The rules of the tab's language for a save, resolved from the configuration. */
-    rules: (id: string, draft: SourceDraft, root: string, path: string) => SaveRules;
-    /** The places the carets of a tab are at, which an automatic save leaves alone. */
-    kept: (id: string) => KeptPlace[];
-    /** The roots the file browser serves, which decide whether two names are one file on disk. */
-    roots: () => readonly RootFolder[];
-    /**
-     * The keys of the roots the page serves, and null while the page has not read them: an empty
-     * list read that way says nothing about what is served.
-     */
-    served: () => readonly string[] | null;
-    /** Whether the page's read of its served roots failed; they stay unknown until a later read. */
-    rootsFailed: () => boolean;
-    /**
-     * Whether a tab's file is read into it as text, asked of the file's head read again before a
-     * tab reads its file on disk again (state/workbench/layout/tabs/hand-over.ts `readsAsText`):
-     * false once a file that is not text was handed to the view its kind needs in the tab's place,
-     * or the tab says it is not text.
-     */
-    readsAsText: (id: string, root: string, path: string) => Promise<boolean>;
-};
 
 /** How one save of a tab is made. */
 type SaveOptions = {
@@ -126,9 +98,15 @@ export type SourceStore = {
     ) => Promise<void>;
     /**
      * Give a tab that shows no file yet an empty text to type into: an untitled text file, which
-     * the first Save writes to a file of its own. A tab that already holds a text keeps it.
+     * the first Save writes to a file of its own. A tab that already holds a text, or the copy of a
+     * dropped file, keeps it. Given `copy`, the tab holds that copy instead, with the dropped
+     * `file`, until its first Save writes it to a file the reader names; its text and its file are
+     * this page's alone, never sent to the page's state the server keeps on disk, so a page loaded
+     * again holds the copy no more.
      */
-    loadUntitledDraft: (id: string) => void;
+    loadUntitledDraft: (id: string, copy?: DroppedCopy, file?: File) => void;
+    /** The file of a copy whose text is as dropped, which its first Save uploads; else null. */
+    droppedFile: (id: string) => File | null;
     /**
      * Read a tab's file again when the tab holds no unsaved text, by its kind; a tab with some
      * keeps it.
@@ -221,10 +199,15 @@ export function createSource(
     const saveListeners = new Set<(root: string, path: string) => void>();
     let asked = Date.now();
 
+    /** Each tab's copy of a dropped file, held by this page alone, out of its state. */
+    const copies = heldCopies();
+    /** Each tab's text of a file as the disk holds it, out of its state as well. */
+    const texts = heldTexts();
+
     /** Working and saved copies belong to the instance, not its currently mounted component. */
     function sourceDraft(id: string): SourceDraft {
         // State that is no map holds no draft, so every field is at its default.
-        return draftOf(ui.instanceState(id));
+        return copies.draft(id, texts.draft(id, ui.instanceState(id)));
     }
 
     /**
@@ -240,7 +223,16 @@ export function createSource(
     function updateDraft(id: string, changes: Partial<SourceDraft>): void {
         // A message is a failure only where it says so, so a later word never keeps the cross.
         const failed = changes.message === undefined ? {} : { failed: changes.failed === true };
-        ui.setInstanceState(id, { ...sourceDraft(id), ...changes, ...failed });
+        const state = ui.instanceState(id);
+        // A state without its text keeps saying so until a read brings the text.
+        if (changes.text === undefined && texts.without(id, state)) {
+            ui.setInstanceState(id, { ...(state as object), ...changes, ...failed });
+            return;
+        }
+        const next = { ...sourceDraft(id), ...changes, ...failed };
+        copies.keep(id, next);
+        const kept = isCopyDraft(next) ? { ...next, text: '', saved: '' } : texts.state(id, next);
+        ui.setInstanceState(id, kept);
     }
 
     /** Tabs whose read found no file while the served roots were unknown, by tab. */
@@ -268,8 +260,20 @@ export function createSource(
             const state = ui.instanceState(id);
             return state === undefined ? null : sourceDraft(id).file;
         },
-        unserved
+        unserved,
+        behind: () => texts.behind(ui)
     });
+
+    /** Whether the tab was read, by this page or by one before it that left its text on disk. */
+    function wasRead(id: string): boolean {
+        return sourceDraft(id).loaded || texts.without(id, ui.instanceState(id));
+    }
+
+    /** Mark a tab unserved; one that has no text to draw says so in the editor's place. */
+    function markUnserved(id: string): void {
+        const error = sourceDraft(id).loaded ? '' : t('source.disk_unserved');
+        updateDraft(id, { disk: 'unserved', conflict: false, error });
+    }
 
     // A tab over a file in a root that is not served is marked unserved, and when its root is
     // served again the tab reads the file again, a tab with unsaved text included. A read of a
@@ -299,10 +303,10 @@ export function createSource(
                 untrack(() => {
                     const draft = sourceDraft(id);
                     const place = diskFileOf(draft.file);
-                    if (!draft.loaded || place === null) return;
+                    if (!wasRead(id) || place === null) return;
                     const out = unserved(place.root);
                     if (out && draft.disk !== 'unserved') {
-                        updateDraft(id, { disk: 'unserved', conflict: false, error: '' });
+                        markUnserved(id);
                     } else if (!out && draft.disk === 'unserved' && !was?.includes(place.root)) {
                         void reloadSource(id);
                     }
@@ -364,7 +368,7 @@ export function createSource(
             const [answer, readonly]: [SourceLoad, boolean] =
                 head === undefined
                     ? await Promise.all([
-                          loadSource(root, path, undefined, writes),
+                          loadSource(root, path, writes),
                           loadSourceReadonly(root, path)
                       ])
                     : [await loadHeadFile(root, path, head), true];
@@ -373,13 +377,13 @@ export function createSource(
                 // A draft restored with the page whose root is not served keeps its text and says
                 // the folder is not served, rather than that the file cannot be opened. A cluster's
                 // folder is never served, so its tab says at once why the cluster did not answer.
-                if (answer.status === 404 && sourceDraft(id).loaded && !clusterFile(root)) {
+                if (answer.status === 404 && wasRead(id) && !clusterFile(root)) {
                     if (deps.served() === null && !deps.rootsFailed()) {
                         unsettled.set(id, { file, error: t('source.cannot_open', answer.error) });
                         return;
                     }
                     if (unserved(root)) {
-                        updateDraft(id, { disk: 'unserved', conflict: false });
+                        markUnserved(id);
                         return;
                     }
                 }
@@ -425,7 +429,6 @@ export function createSource(
                 readIn: LIFETIME,
                 error: '',
                 readonly: true,
-                truncated: false,
                 notText: false,
                 language: language === '' ? answer.language : language
             });
@@ -465,23 +468,10 @@ export function createSource(
         }
     }
 
-    function loadUntitledDraft(id: string): void {
-        const file = `untitled:${id}`;
-        if (sourceDraft(id).loaded && sourceDraft(id).file === file) return;
-        updateDraft(id, {
-            file,
-            text: '',
-            saved: '',
-            base: '',
-            disk: 'same',
-            conflict: false,
-            loaded: true,
-            readIn: LIFETIME,
-            error: '',
-            readonly: false,
-            truncated: false,
-            notText: false
-        });
+    function loadUntitledDraft(id: string, copy?: DroppedCopy, file?: File): void {
+        if (copy === undefined && keepsUntitled(sourceDraft(id), id)) return;
+        if (copy !== undefined) copies.hold(id, copy.text, file ?? null);
+        updateDraft(id, untitledDraft(id, copy));
     }
 
     /**
@@ -504,16 +494,16 @@ export function createSource(
     async function reloadSource(id: string): Promise<void> {
         const draft = sourceDraft(id);
         const place = diskFileOf(draft.file);
-        if (!draft.loaded || place === null) return;
+        if (!wasRead(id) || place === null) return;
         // A file of a root the workspace no longer serves is asked for nothing: the tab is
         // unserved.
         if (unserved(place.root)) {
-            if (draft.disk !== 'unserved') updateDraft(id, { disk: 'unserved', conflict: false });
+            if (draft.disk !== 'unserved') markUnserved(id);
             return;
         }
         if (draft.text !== draft.saved && draft.disk !== 'unserved') return;
         if (!(await deps.readsAsText(id, place.root, place.path))) return;
-        const answer = await loadSource(place.root, place.path, undefined, writes);
+        const answer = await loadSource(place.root, place.path, writes);
         if (ui.instanceState(id) === undefined) return;
         const held = sourceDraft(id);
         if (held.file !== draft.file) return;
@@ -528,16 +518,8 @@ export function createSource(
             else if (held.disk === 'unserved') updateDraft(id, { disk: 'same' });
             return;
         }
-        reachTo(id, held.text, answer.content);
-        updateDraft(id, {
-            text: answer.content,
-            saved: answer.content,
-            base: answer.base,
-            disk: 'same',
-            conflict: false,
-            truncated: answer.truncated,
-            notText: answer.notText
-        });
+        if (held.loaded) reachTo(id, held.text, answer.content);
+        updateDraft(id, taken(answer, held.readonly));
     }
 
     async function reloadHead(
@@ -589,7 +571,7 @@ export function createSource(
             updateDraft(id, { text: draft.saved, message: '' });
             return;
         }
-        const answer = await loadSource(place.root, place.path, undefined, writes);
+        const answer = await loadSource(place.root, place.path, writes);
         if (ui.instanceState(id) === undefined || sourceDraft(id).file !== draft.file) return;
         const held = sourceDraft(id);
         if (answer.ok) {
@@ -600,7 +582,6 @@ export function createSource(
                 base: answer.base,
                 disk: 'same',
                 conflict: false,
-                truncated: answer.truncated,
                 notText: answer.notText,
                 message: ''
             });
@@ -670,10 +651,12 @@ export function createSource(
 
     /**
      * A save acknowledges the exact sent copy, even if more typing follows while it is pending. A
-     * draft the tab holds no complete file for is never sent: the file on disk would lose whatever
-     * the read left out. Saves of one tab run one at a time, so each sends the hash the one before
-     * answered. A save that throws is a failed save on the tab's line, and the saves queued behind
-     * it still run.
+     * draft of a file that is not UTF-8 text throughout is never sent: its decoded text is not the
+     * file. The copy of a dropped file whose text the reader changed is sent, not text throughout
+     * or not, since its first Save writes it to a file it has just made and no file loses
+     * anything; one left as dropped is uploaded as its file's bytes (save/untitled-save.ts). Saves
+     * of one tab run one at a time, so each sends the hash the one before answered. A save that
+     * throws is a failed save on the tab's line, and the saves queued behind it still run.
      */
     function saveSourceDraft(
         id: string,
@@ -704,8 +687,7 @@ export function createSource(
         if (draft.readonly) return saidOnLine(id, t('source.readonly'));
         // The disk line under the editor says already that the folder is not served.
         if (draft.disk === 'unserved') return false;
-        if (draft.truncated) return saidOnLine(id, t('source.truncated'));
-        if (draft.notText) return saidOnLine(id, t('source.not_text'));
+        if (draft.notText && !isCopyDraft(draft)) return saidOnLine(id, t('source.not_text'));
         const base = options.overwrite === true ? '' : draft.base;
         // A tab restored with no base cannot say what it was typed against; its Save is the
         // conflict.
@@ -853,6 +835,7 @@ export function createSource(
         refuseNotText,
         loadLibraryDraft,
         loadUntitledDraft,
+        droppedFile: (id: string) => copies.file(id),
         reloadSource,
         reloadHead,
         editSourceDraft,

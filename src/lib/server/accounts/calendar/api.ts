@@ -8,7 +8,7 @@
 import type { CalendarEvent, CalendarListEntry } from '../../../data/model/index.ts';
 import type { Fetcher } from '../connect/oauth.ts';
 
-export { getJson, httpsLink, PAGE_MAX, rowsOf } from '../connect/api.ts';
+export { getJson, httpsLink, rowsOf } from '../connect/api.ts';
 
 /** The span a calendar is read over, from `days_back` before now to `days_ahead` after it. */
 export type Window = { start: Date; end: Date };

@@ -6,6 +6,11 @@
 // this is a module and not a component's state: the control that started the drag and the pane the
 // pointer ended over never meet.
 //
+// Files dragged in from outside the page (Finder) are drawn the same way while the browser carries
+// them (`filesOver`): the rectangle of where they would land, and every frame taking no pointer, so
+// the drag reaches the pane under a frame. The browser's own drag events report them, so no pointer
+// listener is installed for them, and the pane they are dropped on opens them.
+//
 // In the desktop app a tab let go outside the window, over no pane, is handed to the host with the
 // point it was let go at (`outside` of the sink): another window of the app under that point takes
 // the tab, and none opens a new window there. A window handed a tab by the host performs the drop
@@ -71,10 +76,11 @@ export type DragSink = {
 
 /**
  * What is being dragged: a tab of a pane, which lands in a strip, a body or an edge; a page from
- * the Pages view, which lands on an edge alone, since a page has no tab to put among a pane's; or a
- * view from the catalogue, which lands wherever a tab does, as the tab it opens as.
+ * the Pages view, which lands on an edge alone, since a page has no tab to put among a pane's; a
+ * view from the catalogue, which lands wherever a tab does, as the tab it opens as; or files from
+ * outside the page, which land in a body or on an edge and which the pane's body opens itself.
  */
-export type DragKind = 'tab' | 'page' | 'view';
+export type DragKind = 'tab' | 'page' | 'view' | 'outside';
 
 /** The drag as anything drawing it sees it. */
 export type Dragging = {
@@ -175,6 +181,14 @@ export type DragStore = {
     startView: (view: string, state: unknown, label: string, point: Point, from?: string) => void;
     move: (point: Point, alt?: boolean, screen?: Point) => void;
     hover: (drop: Drop | null, rect?: Rect | null, refused?: boolean) => void;
+    /**
+     * Files dragged from outside the page: the point they are at and where they would land, drawn
+     * as a tab's drop is, or no drop while they are over no pane's body; a null point once they
+     * left the window or were dropped. Such a drag is the browser's own and never the pointer's, so
+     * nothing here performs it: the body that takes the drop opens the files. A drag of anything
+     * else in progress is left as it is.
+     */
+    filesOver: (point: Point | null, drop?: Drop | null, rect?: Rect | null) => void;
     end: () => void;
     cancel: () => void;
     /**
@@ -345,6 +359,32 @@ export function createDrag(layout: LayoutStore, desktop?: Desktop): DragStore {
         store.current = { ...held, drop: taken, rect, refused: taken === null && refused };
     }
 
+    function filesOver(
+        point: Point | null,
+        drop: Drop | null = null,
+        rect: Rect | null = null
+    ): void {
+        const held = store.current;
+        if (held !== null && held.kind !== 'outside') return;
+        if (point === null) {
+            store.current = null;
+            return;
+        }
+        store.current = {
+            id: '',
+            label: '',
+            point,
+            drop,
+            rect,
+            refused: false,
+            alt: false,
+            kind: 'outside',
+            origin: point,
+            armed: true,
+            screen: null
+        };
+    }
+
     /**
      * The pointer came up: the hovered drop is performed, and nothing happens when none is hovered.
      */
@@ -482,6 +522,7 @@ export function createDrag(layout: LayoutStore, desktop?: Desktop): DragStore {
         startView,
         move,
         hover,
+        filesOver,
         end,
         cancel,
         receive

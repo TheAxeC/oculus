@@ -28,7 +28,7 @@
 // reader is composing or reading its session in it or the tab is pinned, and clears a selection
 // that was that terminal.
 // A closed Terminal tab, pane or page, and a page reset that removes a tab, end the running
-// terminals oculus started that the tab lists (the registration the ui store holds), and a start
+// terminals Oculus started that the tab lists (the registration the ui store holds), and a start
 // answered after its tab closed is ended; a tab that is moved, split or reloaded ends none. The
 // workbench is handed in by state/client/context.ts, since a hidden page mounts no view that could
 // notice. Which session runs in which terminal is state/sessions/terminal/session/'s.
@@ -41,14 +41,7 @@ import type { LastRun, UpdateTask } from '../../data/model/index.ts';
 import type { EntitiesStore, SocketStore, WritesStore } from '../shared/stores/shapes.ts';
 import { createHeading } from './terminal/session/heading.svelte.ts';
 import { t } from '../shared/words/text.ts';
-import type {
-    ComposeStart,
-    TaskRef,
-    Terminal,
-    StartKind,
-    TerminalKind,
-    TerminalResume
-} from '../../data/model/index.ts';
+import type { ComposeStart, Terminal, StartKind, TerminalKind } from '../../data/model/index.ts';
 import { isOwnTerminal } from '../../data/model/index.ts';
 import { tabMarkOf } from './terminal/terminal-marks.ts';
 import {
@@ -89,6 +82,7 @@ import { locatePaths, type Located } from './source/locate.ts';
 import type { TerminalTab, TerminalTabs } from './terminal/session/workbench-shape.ts';
 import { createPtyOrder, type PtySize } from './terminal/pty/pty-subscribe.ts';
 import { createPtyWire, type PtyListener } from './terminal/pty/pty-wire.ts';
+import { terminalPosts, type TerminalPosts } from './terminal/pty/terminal-posts.ts';
 import { terminalsReader } from './terminal/terminal-payloads.ts';
 import { createViewports, type Viewport } from './terminal/viewport.ts';
 import {
@@ -127,46 +121,22 @@ export type { LastRun, UpdateTask };
 
 export type { LatexBuildAsk, LatexStep };
 
-/** The calls the store takes from the modules that word them. */
-type WordedCalls = SessionOpening & LatexCalls;
+/**
+ * The calls the store takes from the modules that hold them: the sessions' links and the LaTeX
+ * target's calls, which word what they show, and the posts of /api/terminal that carry nothing of
+ * the store (terminal/pty/terminal-posts.ts).
+ */
+type HeldCalls = SessionOpening & LatexCalls & TerminalPosts;
 
 /** The terminals one client owns, and the actions it runs on them. */
-export type TerminalsStore = WordedCalls & {
+export type TerminalsStore = HeldCalls & {
     terminals: () => Terminal[];
     terminalById: (id: string | null) => Terminal | null;
     /** The strip mark of a tab: its shown terminal's icon and colour token, for a Terminal tab. */
     tabMark: (instance: { view: string; state: unknown }) => { glyph?: string; token?: string };
-    startTerminal: (
-        kind: TerminalKind,
-        cwd: string,
-        cols?: number,
-        rows?: number
-    ) => Promise<TerminalAnswer>;
-    startTask: (
-        kind: UpdateTask,
-        root: string,
-        cols?: number,
-        rows?: number
-    ) => Promise<TerminalAnswer>;
-    startChat: (id: string | null, cols?: number, rows?: number) => Promise<TerminalAnswer>;
-    resumeTerminal: (
-        tool: TerminalResume['tool'],
-        id: string,
-        cols?: number,
-        rows?: number
-    ) => Promise<TerminalAnswer>;
-    stopTerminal: (id: string) => Promise<TerminalAnswer>;
     composeTerminal: (
         start: ComposeStart,
         owner: string,
-        cols?: number,
-        rows?: number
-    ) => Promise<TerminalAnswer>;
-    steerTerminal: (id: string, text: string) => Promise<TerminalAnswer>;
-    interruptTerminal: (id: string) => Promise<TerminalAnswer>;
-    forkTerminal: (
-        tool: TerminalResume['tool'],
-        id: string,
         cols?: number,
         rows?: number
     ) => Promise<TerminalAnswer>;
@@ -256,13 +226,6 @@ export type TerminalsStore = WordedCalls & {
     loadTask: (tab: string, fresh?: boolean) => Promise<string>;
     /** Take the task off a tab's composer. */
     dropTask: (tab: string) => void;
-    /** Approve the seed, folder and agent a composer start with a task asked about. */
-    approveSeed: (
-        task: TaskRef,
-        seed: string,
-        cwd: string,
-        agent: string
-    ) => Promise<TerminalAnswer>;
     /**
      * Start a terminal of a kind at once in `folder`, else in the Terminal tab's folder (the shown
      * terminal's, else the first one's, else the hub root, waited for while it is not known yet),
@@ -440,7 +403,7 @@ export function createTerminals(
         return terminalById(id) ?? (id === null ? null : (started.get(id) ?? null));
     }
 
-    /** Every terminal oculus owns, as the last `sessions` payload reported them. */
+    /** Every terminal Oculus owns, as the last `sessions` payload reported them. */
     function terminals(): Terminal[] {
         return readTerminals(entities.sessions()?.terminals) ?? [];
     }
@@ -480,76 +443,10 @@ export function createTerminals(
         show: (id) => showTerminal(id)
     });
 
-    /** Approve the seed, folder and agent a composer start with a task asked about. */
-    function approveSeed(
-        task: TaskRef,
-        seed: string,
-        cwd: string,
-        agent: string
-    ): Promise<TerminalAnswer> {
-        return post({ action: 'approve-seed', task, seed, cwd, agent });
-    }
-
-    /**
-     * Start one terminal in a directory. The geometry goes with the request because the tmux
-     * session is created at a size and the server requires one (server/machine/pty/sessions.ts,
-     * `geometry`); the view passes what the fit addon measured, and the default is a terminal
-     * nobody has measured yet.
-     */
-    async function startTerminal(
-        kind: TerminalKind,
-        cwd: string,
-        cols: number = COLS,
-        rows: number = ROWS
-    ): Promise<TerminalAnswer> {
-        return post({ action: 'start', kind, cwd, cols, rows });
-    }
-
-    /**
-     * Start one update task of the hub named `root` as a Claude terminal; the server supplies its
-     * argv and the hub's folder.
-     */
-    async function startTask(
-        kind: UpdateTask,
-        root: string,
-        cols: number = COLS,
-        rows: number = ROWS
-    ): Promise<TerminalAnswer> {
-        return post({ action: 'task', kind, root, cols, rows });
-    }
+    const posts = terminalPosts(post);
+    const { startTerminal, stopTerminal } = posts;
 
     const { latex, approveLatex } = latexCalls(post);
-
-    /**
-     * Start a project-focused or portfolio-wide Claude chat; the server supplies argv and
-     * directory.
-     */
-    async function startChat(
-        id: string | null,
-        cols: number = COLS,
-        rows: number = ROWS
-    ): Promise<TerminalAnswer> {
-        return post({ action: 'chat', id, cols, rows });
-    }
-
-    /**
-     * Continue an observed session in a terminal: the one explicit migration, which runs
-     * `claude --resume <id>` or `codex resume <id>` in the session's own directory. The server
-     * reads the directory off the record, so nothing about where it starts travels from the page.
-     */
-    async function resumeTerminal(
-        tool: TerminalResume['tool'],
-        id: string,
-        cols: number = COLS,
-        rows: number = ROWS
-    ): Promise<TerminalAnswer> {
-        return post({ action: 'resume', tool, id, cols, rows });
-    }
-
-    /** Stop one terminal. Its tmux session ends, and with it everything running inside it. */
-    async function stopTerminal(id: string): Promise<TerminalAnswer> {
-        return post({ action: 'stop', id });
-    }
 
     /**
      * Start what the composer of the Terminal tab `owner` asked for. The server builds the argv
@@ -568,32 +465,6 @@ export function createTerminals(
         if (tabById(owner) !== null) return answer;
         endTerminals([answer.terminal.id]);
         return { ok: false, id: '', error: '' };
-    }
-
-    /** Send one message to a running terminal: the text typed literally, then Enter. */
-    async function steerTerminal(id: string, text: string): Promise<TerminalAnswer> {
-        return post({ action: 'steer', id, text });
-    }
-
-    /**
-     * Interrupt the turn a terminal's agent is on with Escape. The session goes on; ending it is
-     * stopTerminal's.
-     */
-    async function interruptTerminal(id: string): Promise<TerminalAnswer> {
-        return post({ action: 'interrupt', id });
-    }
-
-    /**
-     * Continue a session as a new one in a new terminal: `claude --resume <id> --fork-session` or
-     * `codex fork <id>`, in the session's own directory, which the server reads off the record.
-     */
-    async function forkTerminal(
-        tool: TerminalResume['tool'],
-        id: string,
-        cols: number = COLS,
-        rows: number = ROWS
-    ): Promise<TerminalAnswer> {
-        return post({ action: 'fork', tool, id, cols, rows });
     }
 
     /**
@@ -828,17 +699,10 @@ export function createTerminals(
         terminals,
         terminalById,
         tabMark: (instance) => tabMarkOf(instance, terminalById),
-        startTerminal,
-        startTask,
+        ...posts,
         latex,
         approveLatex,
-        startChat,
-        resumeTerminal,
-        stopTerminal,
         composeTerminal,
-        steerTerminal,
-        interruptTerminal,
-        forkTerminal,
         ...links,
         resizeTerminal,
         sendInput: wire.sendInput,
@@ -860,7 +724,6 @@ export function createTerminals(
         attachable,
         attachTerminal,
         ...opening,
-        approveSeed,
         startInTab,
         startingIn,
         newTerminalIn,

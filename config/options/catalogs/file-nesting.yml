@@ -1,7 +1,7 @@
 # ===========================================================================
 # options/catalogs/file-nesting.yml
 # The nesting patterns of catalogs/file-nesting.yml described once. loadConfig() reads it into the merged map under `options`, named catalogs/file-nesting.yml, the entry carrying as its `default` the value catalogs/file-nesting.yml holds. The shape of an entry is the one the head of options/appearance.yml gives.
-# The workspace sets this catalog in its file's settings:, under the key the catalog holds in the merged config, and lays its value over oculus's by shape (src/lib/data/sources/config/merge/in-place.ts): a pattern the workspace names replaces oculus's pattern in oculus's place, a new pattern comes after oculus's, and `<pattern>: null` takes one out. A finding about a value the workspace set names the workspace file and settings.patterns.
+# The workspace sets this catalog in its file's settings:, under the key the catalog holds in the merged config, and lays its value over Oculus's by shape (src/lib/data/sources/config/merge/in-place.ts): a pattern the workspace names replaces Oculus's pattern in Oculus's place, a new pattern comes after Oculus's, and `<pattern>: null` takes one out. A finding about a value the workspace set names the workspace file and settings.patterns.
 # ===========================================================================
 
 options:

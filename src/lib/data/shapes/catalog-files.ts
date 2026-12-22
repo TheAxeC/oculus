@@ -1,4 +1,4 @@
-// Layer 1, data. The whole-file shapes of oculus's own catalogs, config/catalogs/*.yml, of the
+// Layer 1, data. The whole-file shapes of Oculus's own catalogs, config/catalogs/*.yml, of the
 // options files, config/options/*.yml, and of the text files, config/text/**, each a zod object
 // whose keys are the file's top-level keys, by the file it governs. The shapes are in the folder
 // catalog-files/, one file per catalog or group of catalogs, each key described for the editor.

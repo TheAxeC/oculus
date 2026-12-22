@@ -33,10 +33,17 @@
 // order only as far as the rule needs.
 
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
-import { isTexSource, scanFiles, stemOf, type Include } from '../../../data/prose/latex.ts';
+import {
+    isTexSource,
+    leadingComments,
+    scanFiles,
+    stemOf,
+    type Include
+} from '../../../data/prose/latex.ts';
+import { linesForward } from '../../core/files/lines-forward.ts';
 import { inside, realPath } from '../../core/paths.ts';
-import { HEAD_BYTES, declaresClass, head, isFile, sourcesIn } from '../latex.ts';
-import { magicComments, readBounded } from './reader.ts';
+import { declaresClass, isFile, sourcesIn } from '../latex.ts';
+import { magicComments } from './reader.ts';
 
 /** Which rule found a root. */
 export type RootHow = 'magic' | 'self' | 'included' | 'folder';
@@ -47,57 +54,52 @@ export type RootFound = { main: string; how: RootHow };
 /** The folders a build of a main file writes to, which its `.fls` may be in. */
 export type RootFolders = (main: string) => string[];
 
-/**
- * The most files a closure holds, which bounds the walk over a document that includes itself deep.
- */
-const CLOSURE_MAX = 2000;
-
 /** What a step of the magic chain answers when it has met a file it already passed through. */
 const CYCLE = Symbol('cycle');
 
-/** What one call has read: the first bytes of a file, and the text of a file read whole. */
+/** What a call has read of one file: its lines so far, and the ones still to read. */
+type Held = { lines: string[]; rest: Iterator<string> };
+
+/** What one call has read: the lines of each file, and the files a file names. */
 type Walk = {
-    heads: Map<string, string>;
-    texts: Map<string, string | null>;
+    files: Map<string, Held>;
     named: Map<string, { sources: string[]; bibliographies: string[] }>;
 };
 
 function createWalk(): Walk {
-    return { heads: new Map(), texts: new Map(), named: new Map() };
+    return { files: new Map(), named: new Map() };
 }
 
 /**
- * The first bytes of a file, read the first time the call asks for them; the start of the text
- * when the call has read the file whole.
+ * The lines of a file from its start, none for one that cannot be read. A line is read the first
+ * time a step of the call asks for it, so a step that stops leaves the rest of the file unread.
  */
-function headOf(walk: Walk, path: string): string {
-    const whole = walk.texts.get(path);
-    if (typeof whole === 'string') return whole.slice(0, HEAD_BYTES);
-    let held = walk.heads.get(path);
+function* linesOf(walk: Walk, path: string): Generator<string, void> {
+    let held = walk.files.get(path);
     if (held === undefined) {
-        held = head(path);
-        walk.heads.set(path, held);
+        held = { lines: [], rest: linesForward(path) };
+        walk.files.set(path, held);
     }
-    return held;
+    for (let at = 0; ; at += 1) {
+        if (at === held.lines.length) {
+            const next = held.rest.next();
+            if (next.done === true) return;
+            held.lines.push(next.value);
+        }
+        yield held.lines[at];
+    }
 }
 
-/**
- * The text of a file within the byte bound, or null; read the first time the call asks for it,
- * and taken from the first bytes when those were the whole file.
- */
+/** The whole text of a file, or null for one that cannot be read. */
 function textOf(walk: Walk, path: string): string | null {
-    if (!walk.texts.has(path)) {
-        const first = walk.heads.get(path);
-        const complete = first !== undefined && new TextEncoder().encode(first).length < HEAD_BYTES;
-        walk.texts.set(path, complete ? first : readBounded(path));
-    }
-    return walk.texts.get(path) ?? null;
+    const lines = [...linesOf(walk, path)];
+    return lines.length === 0 ? null : lines.join('\n');
 }
 
 /**
  * The names of the main files directly in a folder, in the order `sourcesIn` gives with `first`
- * (the `latex.main_file` setting) first, each file's first bytes read when the name is reached and
- * `wanted` accepts it.
+ * (the `latex.main_file` setting) first, each file read, no further than its class, when the name
+ * is reached and `wanted` accepts it.
  */
 function* mainsOf(
     walk: Walk,
@@ -106,7 +108,7 @@ function* mainsOf(
     wanted: (name: string) => boolean = () => true
 ): Generator<string> {
     for (const name of sourcesIn(dir, first)) {
-        if (wanted(name) && declaresClass(headOf(walk, join(dir, name)))) yield name;
+        if (wanted(name) && declaresClass(linesOf(walk, join(dir, name)))) yield name;
     }
 }
 
@@ -217,7 +219,8 @@ function closureIn(
     if (wanted === main) return seen;
     const dir = dirname(main);
     const queue = [main];
-    while (queue.length > 0 && seen.size < CLOSURE_MAX) {
+    // A file already seen is not queued again, so the walk ends on a document that includes itself.
+    while (queue.length > 0) {
         const file = queue.pop() ?? main;
         const named = namedBy(walk, bound, dir, file);
         for (const found of [...named.sources, ...named.bibliographies]) {
@@ -305,11 +308,11 @@ function followMagic(
 ): string | null | typeof CYCLE {
     if (seen.has(file)) return CYCLE;
     seen.add(file);
-    const named = magicComments(headOf(walk, file)).get('root');
+    const named = magicComments(leadingComments(linesOf(walk, file))).get('root');
     if (named === undefined || named === '') return null;
     const target = fileInside(bound, resolve(dirname(file), named));
     if (target === null || !isTexSource(target)) return null;
-    if (declaresClass(headOf(walk, target))) return target;
+    if (declaresClass(linesOf(walk, target))) return target;
     return followMagic(walk, bound, target, seen);
 }
 
@@ -392,7 +395,7 @@ export function rootOf(
         const magic = followMagic(walk, bound, file, new Set());
         if (magic === CYCLE) return null;
         if (magic !== null) return { main: magic, how: 'magic' };
-        if (declaresClass(headOf(walk, file))) return { main: file, how: 'self' };
+        if (declaresClass(linesOf(walk, file))) return { main: file, how: 'self' };
     }
     const included = includedBy(walk, bound, file, first, folders);
     if (included !== null) return { main: included, how: 'included' };

@@ -3,7 +3,7 @@
     // Frame, Restart and Stop in a strip that floats over the top of the workbench while a session
     // is starting, running or paused and goes when it ends. Pause is drawn for every adapter, since
     // the protocol has no capability for it, and is drawn off unless the program runs; Finish Frame
-    // is oculus's adapter's own request and is drawn only for it. A step and a continue are drawn
+    // is Oculus's adapter's own request and is drawn only for it. A step and a continue are drawn
     // off unless the program is paused. The strip is dragged along the top edge by its grip, on
     // interactjs as a float is (shell/panes/floats/float-gesture.ts), and the place it is let go
     // at is kept in the debug store's record, so the next session draws it there; before it was

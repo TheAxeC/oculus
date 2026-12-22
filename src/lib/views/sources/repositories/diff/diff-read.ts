@@ -2,10 +2,9 @@
 // the one request of a file's, a commit's, a stash's, a worktree's or a Replace Preview's diff (the
 // last a POST, answers.ts's diffRequest), a file of the Refactor Preview (read from the preview),
 // or several reads joined into one answer. A group of changes is one read per path (for a pane the
-// Repositories view opened, the group's paths read uncut first when the git state cut it or the tab
-// is limited to a folder, whose paths under it alone it takes; a session's pane reads the paths its
-// section lists, under the `session` scope the group's paths among the session's (`listed`), read
-// uncut first when the git state cut it; under `git.untracked_changes` mixed the changed group's
+// Repositories view opened in a tab limited to a folder, the group's paths under it alone; a
+// session's pane reads the paths its section lists, under the `session` scope the group's paths
+// among the session's (`listed`); under `git.untracked_changes` mixed the changed group's
 // paths include the new files, each read named as new, so the server reads it from the disk with no
 // `git diff`), and a comparison of a ref with a commit is one read of the files the two differ in
 // and then one per file, each holding the file's two sides; a comparison named with a path is that
@@ -20,8 +19,6 @@
 
 import { mapShape, readJson, readOr } from '$lib/data/shapes/shapes';
 import { refusedAnswer } from '$lib/state/shared/answers/answers';
-import { TEXT_LIMIT } from '$lib/state/sources/fs';
-import { readCapped } from '$lib/state/sources/fs.svelte';
 import { previewKey } from '$lib/state/sources/repositories/diff/replace-preview';
 import type { PreviewSides } from '$lib/state/system/machine/refactor/preview.svelte';
 import { refactorKey } from '$lib/state/sources/repositories/diff/refactor-subject';
@@ -35,12 +32,7 @@ import {
 import { joinAnswers, refCompareUrl } from '$lib/state/sources/repositories/diff/compare';
 import { diffUrl, type DiffState } from '$lib/state/sources/repositories/diff/subject';
 import { fileDiffUrl, readAll } from '$lib/state/sources/repositories/repositories';
-import {
-    limitedGit,
-    listedGit,
-    readUncut,
-    wantsUncut
-} from '$lib/state/sources/repositories/changes/limited';
+import { limitedGit, listedGit } from '$lib/state/sources/repositories/changes/limited';
 import type { GitEntry, GitState } from '$lib/state/client/selectors.svelte';
 import {
     shownChanges,
@@ -75,7 +67,7 @@ async function diskSide(state: DiffState): Promise<DiffAnswer> {
             error: refusedAnswer(response.status)
         };
     }
-    const original = response.ok ? (await readCapped(response, TEXT_LIMIT)).text : '';
+    const original = response.ok ? await response.text() : '';
     const sides = {
         oldPath: state.path,
         newPath: state.path,
@@ -183,34 +175,24 @@ async function depositSide(state: DiffState): Promise<DiffAnswer> {
 }
 
 /**
- * The entries of a group's pane: the group as the repository's state `repo` lists it, or, for a
- * pane the Repositories view opened (one that names a folder, the empty one for the whole
- * repository) whose folder is not empty or whose group the state cut, the group read uncut (GET
- * /api/git?status=, limited.ts `readUncut`) under that folder. A session's pane names no folder and
- * reads the entries the state lists. Either is the group as `git.untracked_changes` (`untracked`)
- * shows it, so under mixed the changed group's pane holds the new files too, each with git's
- * status `?`, which its read names. A failed read answers its sentence.
+ * The entries of a group's pane: the group as the repository's state `repo` lists it, under the
+ * folder a pane the Repositories view opened names (the empty one for the whole repository), or
+ * among the paths a session's pane names (`listed`). Either is the group as
+ * `git.untracked_changes` (`untracked`) shows it, so under mixed the changed group's pane holds the
+ * new files too, each with git's status `?`, which its read names.
  */
-async function groupList(
+function groupList(
     state: DiffState,
     repo: GitState | null,
     group: 'staged' | 'changed',
     untracked: UntrackedChanges | null
-): Promise<GitEntry[] | string> {
+): GitEntry[] {
     if (repo === null) return [];
     const { folder, listed } = state;
     if (listed !== undefined) {
-        const read = wantsUncut(repo) ? await readUncut(fetch, state.root, '') : null;
-        if (read !== null && read.lists === null) return read.failure;
-        const whole = limitedGit(repo, '', read?.lists ?? null);
-        return groupEntries(shownChanges(listedGit(whole, new Set(listed)), untracked), group);
+        return groupEntries(shownChanges(listedGit(repo, new Set(listed)), untracked), group);
     }
-    if (folder === undefined || (folder === '' && !wantsUncut(repo))) {
-        return groupEntries(shownChanges(repo, untracked), group);
-    }
-    const read = await readUncut(fetch, state.root, folder);
-    if (read.lists === null) return read.failure;
-    return groupEntries(shownChanges(limitedGit(repo, folder, read.lists), untracked), group);
+    return groupEntries(shownChanges(limitedGit(repo, folder ?? ''), untracked), group);
 }
 
 /**
@@ -259,10 +241,7 @@ export async function readPaneDiff(
         );
     }
     if (group === undefined) return answer(diffRequest(state, token));
-    const listed = await groupList(state, repo, group, untracked);
-    if (typeof listed === 'string') {
-        return { ok: false, files: null, attributes: null, conflicted: false, error: listed };
-    }
+    const listed = groupList(state, repo, group, untracked);
     return joinAnswers(
         await readAll(listed, GROUP_READS, (entry) =>
             answer({

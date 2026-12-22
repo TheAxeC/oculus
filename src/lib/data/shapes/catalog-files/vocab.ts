@@ -1,9 +1,9 @@
 // Layer 1, data. The whole-file shape of config/catalogs/vocab.yml, the controlled vocabularies the
 // boards and the schemas draw from, with a description on every key at every level. The
 // descriptions say what the file's head comments and readers say each key holds. A hub sets every
-// key in its `.oculus/config.yml`, laid over oculus's value by the key's shape (merge/in-place.ts),
+// key in its `.oculus/config.yml`, laid over Oculus's value by the key's shape (merge/in-place.ts),
 // and the merged value is checked by this shape; the lead key `leads_fit` is a hub's alone, since
-// oculus ships none.
+// Oculus ships none.
 
 import { z } from 'zod';
 import { HEX_COLOUR, colour, flag, text, textMap } from './common.ts';
@@ -543,13 +543,13 @@ export const vocabFileShape = z.strictObject({
         .array(text)
         .optional()
         .describe(
-            "The keys of `categories` in the order a deck places the decks a group discovers; a hub's list replaces oculus's whole."
+            "The keys of `categories` in the order a deck places the decks a group discovers; a hub's list replaces Oculus's whole."
         ),
     rail_color: text
         .regex(HEX_COLOUR)
         .optional()
         .describe(
-            "The colour a project board's rail count is drawn in, written #rrggbb; a hub's value replaces oculus's."
+            "The colour a project board's rail count is drawn in, written #rrggbb; a hub's value replaces Oculus's."
         ),
     leads_fit: textMap.optional().describe("The colour of a Position Lead's fit chip, by its fit."),
     data_access: textMap
@@ -616,13 +616,13 @@ export const vocabFileShape = z.strictObject({
         .array(text)
         .optional()
         .describe(
-            "The texts that, held by a venue's `quartile` or `timing` with case ignored, mark it as running every other year on the Venues month ribbon; a hub's list replaces oculus's whole."
+            "The texts that, held by a venue's `quartile` or `timing` with case ignored, mark it as running every other year on the Venues month ribbon; a hub's list replaces Oculus's whole."
         ),
     venue_no_jif: z
         .array(text)
         .optional()
         .describe(
-            "The texts a venue's `jif` is written as when it has no impact factor, compared trimmed and with case ignored, which a project card's venue line and the venue's card leave out; a hub's list replaces oculus's whole."
+            "The texts a venue's `jif` is written as when it has no impact factor, compared trimmed and with case ignored, which a project card's venue line and the venue's card leave out; a hub's list replaces Oculus's whole."
         ),
     radar_buckets: z
         .array(

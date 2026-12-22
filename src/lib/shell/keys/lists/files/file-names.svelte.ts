@@ -1,9 +1,10 @@
 // Layer 3, shell, partial of shell/keys/Palette.svelte. The names the palette's file mode matches:
-// asked of the search route when the palette opens in the file mode, handed to a matcher
-// (state/sources/search/file-matcher.svelte.ts) when the answer arrives so that no keystroke pays
+// asked of the search route when the palette opens in the file mode, handed part by part to a
+// matcher (state/sources/search/file-matcher.svelte.ts) as they arrive so that no keystroke pays
 // for preparing them, and dropped when the palette closes. An opening that is closed, or replaced
-// by a later one, ends its request and its matcher, and its answer is not kept. The list stays
-// empty while the answer is out; the palette says so, and says the sentence of a refusal.
+// by a later one, ends its request and its matcher, and its names are not kept. The rows grow as
+// the names arrive, and the palette says the files are being listed until the list has ended, and
+// says the sentence of a refusal.
 //
 // The query the file mode holds is posted to the matcher as it changes; the rows are those of the
 // newest query the matcher has answered, and `started` says whether it has answered one.
@@ -16,15 +17,15 @@ import { t } from '$lib/state/shared/words/text';
 /** The two calls of the search store the file mode uses. */
 type NamesSearch = Pick<ClientState['search'], 'names' | 'fileMatcher'>;
 
-/** The matcher the search store makes for an answer. */
+/** The matcher the search store makes for a list of names. */
 type Matcher = ReturnType<NamesSearch['fileMatcher']>;
 
-/** Where the names are: none asked for, on their way, refused, or here. */
+/**
+ * Where the names are: none asked for, refused, or arriving and matched as they come, which the
+ * matcher's `listing` says until the list has ended.
+ */
 type Names =
-    | { phase: 'idle' }
-    | { phase: 'loading' }
-    | { phase: 'refused'; error: string }
-    | { phase: 'ready'; summary: Matcher['summary']; matcher: Matcher };
+    { phase: 'idle' } | { phase: 'refused'; error: string } | { phase: 'ready'; matcher: Matcher };
 
 export type FileNames = {
     /** Where the names are. */
@@ -55,16 +56,17 @@ export function createFileNames(search: NamesSearch, typed: () => string): FileN
         turn += 1;
         const mine = turn;
         const gate = new AbortController();
-        replace({ phase: 'loading' });
-        void search.names(gate.signal).then((read) => {
-            if (mine !== turn) return;
-            if (!read.ok) {
-                replace({ phase: 'refused', error: read.error });
-                return;
-            }
-            const matcher = search.fileMatcher(read.answer);
-            replace({ phase: 'ready', summary: matcher.summary, matcher });
-        });
+        const matcher = search.fileMatcher();
+        replace({ phase: 'ready', matcher });
+        void search
+            .names(gate.signal, (part) => {
+                if (mine === turn) matcher.add(part);
+            })
+            .then((read) => {
+                if (mine !== turn) return;
+                if (read.ok) matcher.done(read.failed);
+                else replace({ phase: 'refused', error: read.error });
+            });
         return () => {
             if (mine !== turn) return;
             turn += 1;

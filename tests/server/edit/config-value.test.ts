@@ -200,7 +200,7 @@ describe(
 describe("a hub's word written into the hub's settings file", { tags: ['slow'] }, () => {
     const STAGES = 'catalogs/vocab.yml';
 
-    /** The stages the reader sees: oculus's without `nascent`, `exploring` relabelled. */
+    /** The stages the reader sees: Oculus's without `nascent`, `exploring` relabelled. */
     function edited(shipped: Record<string, Record<string, unknown>>) {
         return Object.fromEntries(
             Object.entries(shipped)
@@ -212,7 +212,7 @@ describe("a hub's word written into the hub's settings file", { tags: ['slow'] }
         );
     }
 
-    it("writes a removed and a relabelled stage as what changed from oculus's, and the merge gives it back", () => {
+    it("writes a removed and a relabelled stage as what changed from Oculus's, and the merge gives it back", () => {
         const one = world();
         const shipped = inForce(one, 'stages') as Record<string, Record<string, unknown>>;
         const seen = edited(shipped);
@@ -303,7 +303,7 @@ describe("the machine's own file", { tags: ['slow'] }, () => {
 
 describe("an entry's ticker and skip written into the hub's list", { tags: ['slow'] }, () => {
     /**
-     * The hub's list in force with the `events` entry changed by `change`, each file oculus's
+     * The hub's list in force with the `events` entry changed by `change`, each file Oculus's
      * defaults name by a path in the hub written as the place it is in the workspace folder `hub`,
      * since a user's file names a place by its folder.
      */
@@ -395,7 +395,7 @@ function settingsMap(dir: string): unknown {
 }
 
 /**
- * Lab's places of new entries in force, each place oculus's defaults name by a path in the hub
+ * Lab's places of new entries in force, each place Oculus's defaults name by a path in the hub
  * written as the place it is in the workspace folder `lab`, as the Settings view sends them, since
  * a hub's own file names a place by its folder.
  */

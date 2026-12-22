@@ -5,7 +5,7 @@
 // parent to show the folder panel. Started from a terminal it has none and prints.
 //
 // It begins with the first-run checks (lib/server/root/process/start/first-run.ts): the Node
-// version and the installed packages before any package is loaded, then the programs oculus runs by
+// version and the installed packages before any package is loaded, then the programs Oculus runs by
 // name. A required lack ends the start with a sentence and exit 1, and a missing program is a line
 // while the start goes on.
 
@@ -39,7 +39,7 @@ const parsed = parseEngineArgs(process.argv.slice(2), {
     isFile: (path) => statSync(path, { throwIfNoEntry: false })?.isFile() === true
 });
 if ('error' in parsed) {
-    console.error(`oculus: ${parsed.error}`);
+    console.error(`Oculus: ${parsed.error}`);
     process.exit(1);
 }
 
@@ -52,7 +52,6 @@ const writeLack = (line: string): void => {
 };
 if (reportLacks(installLacks(engineDir(), process.versions.node), writeLack)) process.exit(1);
 
-const { BODY_LIMIT_BYTES } = await import('./lib/server/content/memories.ts');
 const { createServerContext } = await import('./lib/server/root/context.ts');
 const { firstAppThemes } = await import('./lib/server/machine/apps/routes/theme.ts');
 const { readMachineWithDefault } = await import('./lib/server/root/process/start/port.ts');
@@ -66,13 +65,14 @@ const t = wordsOf(parsed.engine);
 const facts = await machineFacts(parsed.defaultPort, process.env);
 if (reportLacks(machineLacks(facts, t), writeLack)) process.exit(1);
 
-// How large a request body the built handler's parser accepts. It is a knob of the adapter this
-// process loads, read once when that module is evaluated and only from the environment, so this
-// process sets it before the import below; it is not a setting the reader has, which is why it is
-// not in config/. Left alone the parser refuses a body over 512K, which is any photograph the
-// Memories wall's own control sends, and the page would meet a refused request rather than a
-// sentence. server/content/memories.ts holds the size and enforces the picture's own half of it.
-process.env.BODY_SIZE_LIMIT = String(BODY_LIMIT_BYTES);
+// How large a request body the built handler's parser accepts: any size. It is a knob of the
+// adapter this process loads, read once when that module is evaluated and only from the
+// environment, so this process sets it before the import below; it is not a setting the reader
+// has, which is why it is not in config/. Left alone the parser refuses a body over 512K, and a
+// write the page sends whole (a deck's picture, a long text saved) would meet a refused request.
+// The adapter reads `Infinity` as a number no body exceeds. An upload of the Files view or the
+// Memories wall goes a piece at a time (server/files/fs/operations/staged.ts).
+process.env.BODY_SIZE_LIMIT = 'Infinity';
 
 // The parent port exists in a utility process alone; it is read here once and passed down.
 const parent = parentOf((process as { parentPort?: ParentPort }).parentPort);

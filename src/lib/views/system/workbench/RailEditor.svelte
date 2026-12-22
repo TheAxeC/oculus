@@ -1,5 +1,5 @@
 <script lang="ts">
-    // Layer 3, view partial. The rail list in force (oculus's `rail:` with the open workspace
+    // Layer 3, view partial. The rail list in force (Oculus's `rail:` with the open workspace
     // file's entries laid over it by page) as the Settings view edits it: one row per button with
     // its label, icon and page, the chord and heading glyph of its group in the view catalogue,
     // whose heading is the label, the tick that makes the group the one taking the collection views

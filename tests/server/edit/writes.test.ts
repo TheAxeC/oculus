@@ -5,7 +5,7 @@
 //
 // The hub here is a synthetic one under the system temporary directory, and every path this file
 // writes is asserted to be inside it before it is written; nothing in this file opens the real hub
-// for writing, and the form it checks against is the projects schema oculus ships
+// for writing, and the form it checks against is the projects schema Oculus ships
 // (config/schemas/collections/), so what the form offers and what the write accepts are the same
 // list.
 //
@@ -355,7 +355,7 @@ describe('writing career sections', () => {
 });
 
 /**
- * The file of a collection `sets` oculus ships no schema for, so its own `schema:`, which flags no
+ * The file of a collection `sets` Oculus ships no schema for, so its own `schema:`, which flags no
  * primary key, is its whole schema.
  */
 const SETS_FILE = '.oculus/data/research/sets.yml';

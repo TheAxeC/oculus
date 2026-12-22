@@ -21,38 +21,40 @@ digraph layer_server {
         "folder server/root to folder server/files" [label="33", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/root to folder server/git" [label="5", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/root to folder server/machine" [label="65", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/root to folder server/sessions" [label="12", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/root to folder server/sessions" [label="13", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/root to folder server/transcripts" [label="1", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/root to layer data" [label="74", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/git to folder server/content" [label="2", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/git to folder server/core" [label="81", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/git to folder server/core" [label="77", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/git to folder server/edit" [label="5", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/git to folder server/files" [label="3", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/git to folder server/machine" [label="2", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/git to layer data" [label="40", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/git to layer data" [label="39", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/edit to folder server/accounts" [label="1", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/edit to folder server/content" [label="3", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/edit to folder server/core" [label="90", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/edit to folder server/files" [label="25", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/edit to folder server/machine" [label="5", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/edit to folder server/sessions" [label="3", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/edit to layer data" [label="177", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/edit to layer data" [label="175", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/machine to folder server/content" [label="5", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/machine to folder server/core" [label="113", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/machine to folder server/files" [label="32", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/machine to folder server/sessions" [label="3", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/machine to folder server/transcripts" [label="8", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/machine to layer data" [label="226", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/machine to folder server/core" [label="112", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/machine to folder server/files" [label="31", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/machine to folder server/sessions" [label="2", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/machine to folder server/transcripts" [label="12", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/machine to layer data" [label="213", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/content to folder server/accounts" [label="1", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/content to folder server/core" [label="34", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/content to folder server/files" [label="3", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/content to layer data" [label="68", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/content to folder server/core" [label="36", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/content to folder server/files" [label="4", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/content to layer data" [label="66", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/files to folder server/core" [label="60", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/files to layer data" [label="88", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/sessions to folder server/core" [label="10", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/sessions to folder server/transcripts" [label="5", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
-        "folder server/sessions to layer data" [label="21", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/files to layer data" [label="87", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/sessions to folder server/core" [label="9", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/sessions to folder server/transcripts" [label="9", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/sessions to layer data" [label="20", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/accounts to folder server/core" [label="19", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/accounts to layer data" [label="25", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
+        "folder server/transcripts to layer data" [label="1", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
         "folder server/core to layer data" [label="33", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02"];
     }
     "layer data from folder server/root" [label="data", style=dashed];
@@ -63,6 +65,7 @@ digraph layer_server {
     "layer data from folder server/files" [label="data", style=dashed];
     "layer data from folder server/sessions" [label="data", style=dashed];
     "layer data from folder server/accounts" [label="data", style=dashed];
+    "layer data from folder server/transcripts" [label="data", style=dashed];
     "layer data from folder server/core" [label="data", style=dashed];
     "folder server/root" -> "folder server/git" [style=invis, weight=10, minlen=2];
     "folder server/git" -> "folder server/edit" [style=invis, weight=10, minlen=2];
@@ -89,6 +92,8 @@ digraph layer_server {
     "folder server/root to folder server/machine" -> "folder server/machine" [];
     "folder server/root" -> "folder server/root to folder server/sessions" [arrowhead=none, minlen=5, weight=10];
     "folder server/root to folder server/sessions" -> "folder server/sessions" [];
+    "folder server/root" -> "folder server/root to folder server/transcripts" [arrowhead=none, minlen=7, weight=10];
+    "folder server/root to folder server/transcripts" -> "folder server/transcripts" [];
     "folder server/root" -> "folder server/root to layer data" [arrowhead=none, style=dashed];
     "folder server/root to layer data" -> "layer data from folder server/root" [style=dashed];
     { rank=same; "folder server/root"; "folder server/root to layer data"; "layer data from folder server/root"; }
@@ -159,6 +164,9 @@ digraph layer_server {
     "folder server/accounts" -> "folder server/accounts to layer data" [arrowhead=none, style=dashed];
     "folder server/accounts to layer data" -> "layer data from folder server/accounts" [style=dashed];
     { rank=same; "folder server/accounts"; "folder server/accounts to layer data"; "layer data from folder server/accounts"; }
+    "folder server/transcripts" -> "folder server/transcripts to layer data" [arrowhead=none, style=dashed];
+    "folder server/transcripts to layer data" -> "layer data from folder server/transcripts" [style=dashed];
+    { rank=same; "folder server/transcripts"; "folder server/transcripts to layer data"; "layer data from folder server/transcripts"; }
     "folder server/core" -> "folder server/core to layer data" [arrowhead=none, style=dashed];
     "folder server/core to layer data" -> "layer data from folder server/core" [style=dashed];
     { rank=same; "folder server/core"; "folder server/core to layer data"; "layer data from folder server/core"; }

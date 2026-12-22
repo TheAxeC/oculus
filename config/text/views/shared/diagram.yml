@@ -1,4 +1,4 @@
-# Oculus text owned by the diagram partial: the diagrams of oculus's own documents.
+# Oculus text owned by the diagram partial: the diagrams of Oculus's own documents.
 text:
     diagram:
         failed: 'The diagram {0} could not be drawn ({1}): npm run diagrams writes it.'

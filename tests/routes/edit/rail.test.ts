@@ -1,5 +1,5 @@
 // Layer 2, route tests. What the /api/write route does with the rail list: the list the reader sees
-// written into the `settings:` map of the open workspace file, laid over oculus's rail by `page`,
+// written into the `settings:` map of the open workspace file, laid over Oculus's rail by `page`,
 // with every other byte of the file kept, so a drag keeps its order and a hidden button stays
 // hidden once the merge reads the file again, and the change taken back through the log.
 //

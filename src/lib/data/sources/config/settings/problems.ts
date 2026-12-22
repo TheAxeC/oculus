@@ -35,7 +35,7 @@ import {
     zenodoSettings
 } from './files.ts';
 import { feedRegistries, hubLayout, projectDocList, updateTasks } from './hub-rows.ts';
-import { appsSettings, changesKeep, processesSettings } from './machine.ts';
+import { appsSettings, processesSettings } from './machine.ts';
 import type { SettingProblem } from './reader.ts';
 import { readRows } from './rows/read.ts';
 import { latexBuild, latexFormatting } from './writing/latex.ts';
@@ -64,7 +64,6 @@ const PROBLEM_READERS: ((
     hiddenFolders,
     mailSettings,
     appsSettings,
-    changesKeep,
     usageTiers,
     refreshSettings,
     autofetchMin,

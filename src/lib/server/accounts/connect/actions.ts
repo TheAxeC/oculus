@@ -126,7 +126,7 @@ function page(status: number, sentence: string): Response {
     const body = [
         '<!doctype html>',
         '<html lang="en">',
-        '<head><meta charset="utf-8"><title>oculus</title></head>',
+        '<head><meta charset="utf-8"><title>Oculus</title></head>',
         `<body><p>${escaped(sentence)}</p></body>`,
         '</html>',
         ''

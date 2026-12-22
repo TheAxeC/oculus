@@ -4,23 +4,21 @@
 //
 // An agent's transcript (`<session>/subagents/agent-<agent id>.jsonl`, background.ts `agentFile`)
 // grows while the agent works and can run to megabytes, and a sessions watch scans again on every
-// change. So the reads of one watch keep, per file, the byte read up to, the sums so far and the
-// files edited so far, and a scan reads only the bytes written since, up to the last whole line; a
-// line still being written waits for the next scan. A file that shrank, or that is another file at
-// the same path, is read again from its start, and so is every file after a restart, since the
-// reads live with the watch and the session cache holds none of it.
+// change. So the transcript cache keeps, per file (cache.ts `AgentEntry`), the byte read up to,
+// the sums so far and the files edited so far, and a scan reads only the bytes written since, up
+// to the last whole line; a line still being written waits for the next scan. A file that shrank,
+// or that is another file at the same path, is read again from its start; a new thread, as after
+// a restart, starts from what the cache file holds.
 //
 // Claude Code writes one assistant message on as many lines as it has content blocks, each with the
 // message's id and its whole usage, so a message counts once, at its first line, and its tool calls
 // are read on every line. A file is one of the agent's edits when a tool of fold.ts's `EDIT_TOOLS`
 // names it; each path is kept once, with the tool that last wrote it, how often and when, its real
 // path and the repository that held it (the nearest folder above it with a `.git`), both read once,
-// when it is first written, and the newest MAX_SESSION_FILES are kept, the ones dropped counted by
-// their repository. A finished record's agent lists the files of the session's own repository (the
-// one its working folder is in), each not on the disk now marked `gone`, and counts those of the
-// repository the cap dropped (`filesLeftOut`), so a builder's worktree, another repository and a
-// removed worktree's files are none of the session's. Whether a file is on the disk is asked again
-// at each scan.
+// when it is first written, and every one is kept. A finished record's agent lists the files of
+// the session's own repository (the one its working folder is in), each not on the disk now marked
+// `gone`, so a builder's worktree, another repository and a removed worktree's files are none of
+// the session's. Whether a file is on the disk is asked again at each scan.
 //
 // The session's transcript names an agent's id only in the result of its Agent call, so a
 // foreground agent still working has none there. Claude Code writes `agent-<agent id>.meta.json`
@@ -34,9 +32,10 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
 import type { SessionFile, SessionRecord, SizedAgent } from '../../../data/model/index.ts';
-import { MAX_SESSION_FILES } from '../../../data/model/model-sessions.ts';
 import { readAs } from '../../../data/shapes/shapes.ts';
 import { readJson } from '../../core/json.ts';
+import type { AgentEntries, Edited, UsageRead } from '../cache.ts';
+import { foldFrom } from '../../transcripts/pieces.ts';
 import { claudeMessageFields, usageOf } from '../../transcripts/usage.ts';
 import { EDIT_TOOLS, SYNTHETIC_MODEL, toolPath, toolUseShape } from '../fold.ts';
 import { realFolder } from '../folders.ts';
@@ -48,13 +47,6 @@ import { messagePrice } from './prices.ts';
 /** The message ids last counted, against which a message written on several lines counts once. */
 const COUNTED_IDS = 64;
 
-/** A file an agent's edit tools wrote and the repository that held it when it was first written. */
-type Edited = {
-    file: SessionFile;
-    /** The nearest folder above the file's real path with a `.git`, empty for none. */
-    repository: string;
-};
-
 /** What an agent's transcript says it spent and edited, as far as it has been read. */
 type AgentUsage = {
     /** The model of its newest assistant message, null before one names a model. */
@@ -65,34 +57,13 @@ type AgentUsage = {
     cost: number | null;
     /** The files its edit tools wrote, the newest first. */
     edited: Edited[];
-    /** How many files its edit tools wrote that the cap left out, by the repository of each. */
-    left: ReadonlyMap<string, number>;
 };
 
-/** What is kept of one agent file between the scans of one watch. */
-type Held = {
-    ino: number;
-    offset: number;
-    model: string | null;
-    tokens: number;
-    cost: number;
-    priced: boolean;
-    counted: string[];
-    /** The files edited so far by the path the call named, the least recently written first. */
-    files: Map<string, Edited>;
-    /**
-     * How many edited files were dropped past MAX_SESSION_FILES, by the repository of each; a
-     * dropped file edited again comes back as a new entry and is then counted in both.
-     */
-    left: Map<string, number>;
-};
-
-/** The reader the sums are taken with: every whole line from a byte on, and the bytes consumed. */
-export type LineRead = (
-    path: string,
-    offset: number,
-    apply: (record: Record<string, unknown>) => void
-) => number;
+/**
+ * The sums of one agent file while a read adds to them: its kept usage, with the files edited so
+ * far by the path the call named, the least recently written first.
+ */
+type Held = Omit<UsageRead, 'files'> & { files: Map<string, Edited> };
 
 /** The usages of the agent files one owner reads, a sessions watch or a single read. */
 export type AgentUsages = {
@@ -159,24 +130,34 @@ const assistantShape = z
 /** The tool calls of one assistant line. */
 type Calls = z.output<typeof toolUseShape>[];
 
-function fresh(ino: number): Held {
+/** The usage of an agent file not read yet, the file at inode `inode`. */
+function fresh(inode: number): UsageRead {
     return {
-        ino,
+        inode,
+        mtime: 0,
         offset: 0,
         model: null,
         tokens: 0,
         cost: 0,
         priced: true,
         counted: [],
-        files: new Map(),
-        left: new Map()
+        files: []
+    };
+}
+
+/** A kept usage to add a read to, its lists copied so the kept one is not changed. */
+function opened(usage: UsageRead): Held {
+    const files = usage.files.map((one) => ({ file: { ...one.file }, repository: one.repository }));
+    return {
+        ...usage,
+        counted: [...usage.counted],
+        files: new Map(files.map((one) => [one.file.path, one]))
     };
 }
 
 /**
  * Note the files the edit tools of one line wrote: a path met again moves to the newest end with
- * its count raised, and past MAX_SESSION_FILES the least recently written is dropped and counted
- * under its repository in `left`.
+ * its count raised.
  */
 function noteEdits(held: Held, calls: Calls, stamp: string | null): void {
     for (const call of calls) {
@@ -196,12 +177,6 @@ function noteEdits(held: Held, calls: Calls, stamp: string | null): void {
         one.file.count += 1;
         one.file.last = stamp;
         held.files.set(path, one);
-        const oldest = held.files.entries().next();
-        if (held.files.size > MAX_SESSION_FILES && oldest.done !== true) {
-            const [dropped, { repository }] = oldest.value;
-            held.files.delete(dropped);
-            held.left.set(repository, (held.left.get(repository) ?? 0) + 1);
-        }
     }
 }
 
@@ -235,12 +210,10 @@ function take(held: Held, record: Record<string, unknown>): void {
 }
 
 /**
- * The usages of one owner. `read` folds the whole lines of a file from a byte on and answers the
- * bytes it consumed (transcripts.ts `foldFrom`); it is handed in because that module reads this
- * one.
+ * The usages of one owner, kept in `kept`: a scan thread's in the transcript cache it holds, so a
+ * new thread reads them from the cache file, and a single read's in memory.
  */
-export function createAgentUsages(read: LineRead): AgentUsages {
-    const kept = new Map<string, Held>();
+export function createAgentUsages(kept: AgentEntries): AgentUsages {
     /** Per `subagents/` folder, what each of its meta files named, by the file's name. */
     const metas = new Map<string, Map<string, Meta>>();
     return {
@@ -270,26 +243,28 @@ export function createAgentUsages(read: LineRead): AgentUsages {
         of(path) {
             let size: number;
             let ino: number;
+            let mtimeMs: number;
             try {
-                ({ size, ino } = statSync(path));
+                ({ size, ino, mtimeMs } = statSync(path));
             } catch {
-                kept.delete(path);
+                kept.drop(path);
                 return null;
             }
-            let held = kept.get(path);
-            if (held?.ino !== ino || size < held.offset) held = fresh(ino);
-            kept.set(path, held);
-            if (size > held.offset) {
-                const sums = held;
-                const consumed = read(path, held.offset, (record) => take(sums, record));
-                held.offset += consumed;
+            const entry = kept.get(path);
+            let usage = entry?.usage;
+            if (usage?.inode !== ino || size < usage.offset) usage = fresh(ino);
+            if (size > usage.offset) {
+                const sums = opened(usage);
+                const consumed = foldFrom(path, usage.offset, (record) => take(sums, record));
+                const files = [...sums.files.values()];
+                usage = { ...sums, mtime: mtimeMs, offset: usage.offset + consumed, files };
             }
+            if (usage !== entry?.usage) kept.put({ ...entry, path, usage });
             return {
-                model: held.model,
-                tokens: held.tokens,
-                cost: held.priced && held.tokens > 0 ? held.cost : null,
-                edited: [...held.files.values()].reverse(),
-                left: held.left
+                model: usage.model,
+                tokens: usage.tokens,
+                cost: usage.priced && usage.tokens > 0 ? usage.cost : null,
+                edited: [...usage.files].reverse()
             };
         }
     };
@@ -305,10 +280,9 @@ export function createAgentUsages(read: LineRead): AgentUsages {
  *
  * Each such subagent also takes, as `files`, a copy of the files its edit tools wrote that its
  * read found in the session's repository, the nearest folder with a `.git` above the session's
- * working folder, each not on the disk now marked `gone`; one with none takes no `files`. One
- * whose read dropped files of that repository past the cap takes their count as `filesLeftOut`.
- * The files live on the record's agent, never on the accumulator, so the session cache holds none
- * of them.
+ * working folder, each not on the disk now marked `gone`; one with none takes no `files`. The
+ * files live on the record's agent and in the agent file's own cache entry, never on the session's
+ * accumulator.
  */
 export function settleAgentUsage(acc: Acc, record: SessionRecord, usages: AgentUsages): void {
     if (acc.tool !== 'claude') return;
@@ -331,8 +305,6 @@ export function settleAgentUsage(acc: Acc, record: SessionRecord, usages: AgentU
         home ??= sessionRepository(acc.cwd);
         const files = ownFiles(usage.edited, home);
         if (files.length > 0) sized.files = files;
-        const left = home === '' ? 0 : (usage.left.get(home) ?? 0);
-        if (left > 0) sized.filesLeftOut = left;
     }
 }
 

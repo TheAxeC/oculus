@@ -1,6 +1,6 @@
 // Layer 2, route tests. What the /api/write route does with an audit mute: one finding parked, the
 // `audit_ignore:` list the reader sees written whole into the `settings:` map of the open workspace
-// file, since the list has no `key:` field and replaces oculus's list whole.
+// file, since the list has no `key:` field and replaces Oculus's list whole.
 //
 // The engine is a scratch copy of the checkout's config/ folder and the workspace file is under the
 // fixture's hub (write-fixture.ts `configTarget`), so no case here writes the engine's own

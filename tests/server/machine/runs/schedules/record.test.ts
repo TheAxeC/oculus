@@ -35,6 +35,16 @@ const PAST_THE_WAIT_MS = 2500;
 const TOKEN = 'the write token of this test';
 
 describe('the run record', () => {
+    it('keeps every run of a schedule, the newest first', { tags: ['slow'] }, async () => {
+        const file = join(scratchDir('oculus-record-'), 'schedule.json');
+        for (let at = 0; at < 30; at += 1) {
+            const run = { ...RUN, at: `2026-10-06T05:00:${String(at).padStart(2, '0')}.000Z` };
+            expect(await appendRun(file, 'Weekly radar', run)).toEqual({ ok: true, value: true });
+        }
+        const held = JSON.parse(readFileSync(file, 'utf8')) as Record<string, { runs: unknown[] }>;
+        expect(held['Weekly radar'].runs).toHaveLength(30);
+    });
+
     it('refuses a write over a schedule record it cannot read, leaving it', async () => {
         const dir = scratchDir('oculus-record-');
         const commit = vi.fn(() => true);

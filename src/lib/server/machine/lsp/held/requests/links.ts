@@ -27,11 +27,10 @@
 // are closed once the server answered. The texts the answer names are those the server held when
 // it was asked.
 
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { basename, extname, join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { LinksFailure, LspRpc, LspToServer } from '../../../../../data/model/index.ts';
-import { TEXT_LIMIT } from '../../../../../data/file-ops.ts';
 import { isWholeText } from '../../../../../data/helpers/files/text-kind.ts';
 import { MergedEdits } from '../../../../../data/prose/text-edits.ts';
 import { inside } from '../../../../core/paths.ts';
@@ -95,7 +94,6 @@ function movesOf(message: Links, root: ServedRoot | undefined): Moved[] | null {
 /** The text of a file the page has no tab of, or null when it cannot be read as text. */
 function diskText(real: string): string | null {
     try {
-        if (statSync(real).size > TEXT_LIMIT) return null;
         const bytes = readFileSync(real);
         return isWholeText(bytes) ? bytes.toString('utf8') : null;
     } catch {

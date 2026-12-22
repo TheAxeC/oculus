@@ -3,8 +3,9 @@
     // project's code folder and its deposit, read as repositories. Its count is the number of rows
     // with a tag among the projects whose status `deposit.shown_statuses` lists, none while
     // `audit.deposit_freshness` is off; its row of `counts` draws it on its tab and in the view
-    // catalogue, and adds nothing to the Explorer rail badge. It hands Focus's Needs attention each
-    // deposit whose mirror has work not pushed.
+    // catalogue, and adds nothing to the Explorer rail badge. It hands the Focus
+    // command center each deposit with work not pushed or behind its code folder, and each
+    // reproduction behind its deposit.
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
     import { depositName } from './deposit-names';
 

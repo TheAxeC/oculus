@@ -15,10 +15,8 @@ export const WRONG_SETTINGS: Record<string, unknown> = {
     },
     recover: { data_dir: '/abs', partitions: { a: 'x y' } },
     calendar: { poll_min: 0, days_back: -1, days_ahead: 3651 },
-    search: { max_hits: 0, timeout_s: 0, max_names: 0 },
     literature: { timeout_s: 0, per_source: 500, cache_min: -1 },
     mail: { poll_min: 0, per_signal: 0 },
-    changes: { keep: 0 },
     latex: {
         formatter: 'prettier',
         latexindent_path: 'foo',

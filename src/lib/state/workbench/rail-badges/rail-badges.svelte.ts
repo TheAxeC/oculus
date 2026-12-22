@@ -14,11 +14,12 @@
 // glance as the layout's `command_center:` places the view, read from the same stores its badges
 // read, each in its view's catalog: a repository of the Repositories list with changed files or
 // commits not pushed, a deposit mirror never among them; a deposit whose mark of the deposit checks
-// counts changed files or commits not pushed; a session waiting for its reader's answer; an event
-// of today not yet ended; the threads waiting on an answer or an action; the days since the last
-// LinkedIn post past its cadence; and each venue carrying too many in-flight papers. A view with
-// several items hands one line naming how many, which folds open to a line for each; a view with
-// one names it on its line.
+// counts changed files or commits not pushed, or that the deposit check found behind its code
+// folder; a reproduction the reproduction check found behind its deposit; a session waiting for its
+// reader's answer; an event of today not yet ended; the threads waiting on an answer or an action;
+// the days since the last LinkedIn post past its cadence; and each venue carrying too many
+// in-flight papers. A view with several items hands one line naming how many, which folds open to a
+// line for each; a view with one names it on its line.
 
 import { focusNumber } from '../../../data/sources/config/sections/focus.ts';
 import type { Catalog } from '../../../data/sources/config/catalog/options.ts';
@@ -51,7 +52,13 @@ import type { BoardItem, BoardPreset } from '../../boards/board/index.ts';
 import { stagedEntries } from '../../boards/focus/focus-lanes.ts';
 import { venueLoad, venueWarn } from '../../boards/ticker.ts';
 import { pageLookup, venuePage } from '../../forms/page-entry.ts';
-import type { Collection, DepositRow, GitState, RegistryWord } from '../../../data/model/index.ts';
+import {
+    REPRODUCTION_FINDINGS,
+    type Collection,
+    type DepositRow,
+    type GitState,
+    type RegistryWord
+} from '../../../data/model/index.ts';
 import { hasWord, recordWords, type WordsOf } from '../../../data/shapes/vocab-keys.ts';
 
 /** One coloured count drawn as a cell on a pane tab. `color` is a theme hue name. */
@@ -96,10 +103,9 @@ function cellsPart(cells: BadgeCell[]): RailPart {
 
 /**
  * The work of one repository not yet pushed: its changed files, each path counted once whatever
- * groups list it, the rows a group cut at 200 leaves out added; its commits not pushed, none while
- * the branch tracks nothing; and whether Publish Branch is offered for a branch that holds a commit
- * no remote-tracking branch holds (`localCommits`), so a branch just made from a pushed one is no
- * work.
+ * groups list it; its commits not pushed, none while the branch tracks nothing; and whether
+ * Publish Branch is offered for a branch that holds a commit no remote-tracking branch holds
+ * (`localCommits`), so a branch just made from a pushed one is no work.
  */
 type GitWork = { changed: number; ahead: number; unpublished: boolean };
 
@@ -112,10 +118,8 @@ function gitWork(state: GitState | null, how: UntrackedChanges | null): GitWork 
     const shown = shownChanges(state, how);
     const lists = [shown.staged, shown.unstaged, shown.untracked, shown.conflicted];
     const paths = new Set(lists.flat().map((entry) => entry.path));
-    const held = [shown.held.staged, shown.held.changes, shown.held.untracked, shown.held.merge];
-    const cut = held.reduce((sum, count, at) => sum + Math.max(0, count - lists[at].length), 0);
     const work = {
-        changed: paths.size + cut,
+        changed: paths.size,
         ahead: state.upstream === true ? state.ahead : 0,
         unpublished: canPublish(state) && state.localCommits > 0
     };
@@ -143,16 +147,17 @@ function workWords(name: string, work: GitWork): string {
 /**
  * A view's attention lines out of its items: none for none, the one item on its own line, and for
  * several one line in the words `many` gives their count, folding open to the items, whose press
- * opens the view `view`.
+ * opens the view `view`. `key` names the line among its view's.
  */
 function gathered(
     items: AttentionLine[],
     glyph: string,
     many: (count: number) => string,
-    view: string
+    view: string,
+    key = 'all'
 ): AttentionLine[] {
     if (items.length <= 1) return items;
-    return [{ key: 'all', glyph, label: many(items.length), press: { view }, items }];
+    return [{ key, glyph, label: many(items.length), press: { view }, items }];
 }
 
 /** The reactive view badges of one client. */
@@ -206,8 +211,9 @@ export type RailBadgesStore = {
     /** The Repositories view's attention lines: each repository with work not pushed. */
     repositoryLines: () => AttentionLine[];
     /**
-     * The Deposits view's attention lines: each deposit of `rows` whose mirror has work not pushed,
-     * named by `name`, the Deposits view's name of a project.
+     * The Deposits view's attention lines: each deposit of `rows` whose mirror has work not pushed
+     * or that the deposit check found behind its code folder, then each whose reproduction is
+     * behind it, named by `name`, the Deposits view's name of a project.
      */
     depositLines: (
         rows: readonly DepositRow[],
@@ -405,12 +411,12 @@ export function createRailBadges(
 
     /**
      * The changes of every repository the Repositories list holds, as VS Code's git.countBadge
-     * "all" counts them: the held merge, staged, changes and untracked counts summed, so a file in
-     * two groups counts twice and a list cut at 200 counts what git reported. A repository counts
-     * once however many roots of the `git` channel lie in it, a root that is no repository adds
-     * nothing, and a repository a Repositories tab closed still counts, since the closed list is
-     * that tab's own. The counts the apps' source controls give are added. The untracked count is
-     * added only where `git.untracked_changes` lists the new files in a group (mixed or separate).
+     * "all" counts them: the merge, staged, changes and untracked lists' lengths summed, so a file
+     * in two groups counts twice. A repository counts once however many roots of the `git` channel
+     * lie in it, a root that is no repository adds nothing, and a repository a Repositories tab
+     * closed still counts, since the closed list is that tab's own. The counts the apps' source
+     * controls give are added. The untracked count is added only where `git.untracked_changes`
+     * lists the new files in a group (mixed or separate).
      */
     function repositoriesCount(): number {
         let total = selectors.appSourceCount();
@@ -418,8 +424,12 @@ export function createRailBadges(
         for (const { shown } of selectors.repositories()) {
             const state = selectors.gitFor(shown);
             if (!state?.repository) continue;
-            const { held } = shownChanges(state, how);
-            total += held.merge + held.staged + held.changes + held.untracked;
+            const lists = shownChanges(state, how);
+            total +=
+                lists.conflicted.length +
+                lists.staged.length +
+                lists.unstaged.length +
+                lists.untracked.length;
         }
         return total;
     }
@@ -526,25 +536,54 @@ export function createRailBadges(
      * row by (`DepositMark` on the `deposits` channel), so Focus and the view count one thing one
      * way: the files its Changes list (`changes`), the code folder's edits not yet synced into the
      * mirror among them, and its commits not pushed (`ahead`), each said when it is not zero. A
-     * deposit with neither draws no line whatever its tag, and none is drawn before the first run
-     * of the deposit checks has sent its marks. A press opens the Deposits view with that deposit
-     * chosen.
+     * deposit with neither draws a line only when the deposit check found it behind, by the number
+     * of files it differs in: a deposit whose remote holds commits this machine lacks. So every
+     * deposit the audit finds behind has its line. The reproductions behind their deposit follow on
+     * a line of their own, by the verdicts the view's reproduction behind tag is drawn for
+     * (`REPRODUCTION_FINDINGS`), each while the manifest still names the commit the check read. A
+     * press opens the Deposits view with that deposit chosen.
      */
     function depositLines(
         rows: readonly DepositRow[],
         name: (row: DepositRow) => string
     ): AttentionLine[] {
-        const marks = entities.deposits()?.marks ?? {};
+        const payload = entities.deposits();
+        const pressOf = (row: DepositRow): AttentionPress => ({
+            view: 'deposits',
+            set: { chosen: row.id }
+        });
         const glyph = t('deposits.attention_glyph');
         const items = rows.flatMap((row): AttentionLine[] => {
-            const mark = byKey(marks, row.id);
-            if (mark === undefined || mark.changes + mark.ahead === 0) return [];
-            const work = { changed: mark.changes, ahead: mark.ahead, unpublished: false };
-            const press = { view: 'deposits', set: { chosen: row.id } };
-            return [{ key: row.id, glyph, label: workWords(name(row), work), press }];
+            const mark = byKey(payload?.marks ?? {}, row.id);
+            const found = byKey(payload?.checks ?? {}, row.id)?.deposit;
+            const line = (label: string): AttentionLine[] => [
+                { key: row.id, glyph, label, press: pressOf(row) }
+            ];
+            if (mark !== undefined && mark.changes + mark.ahead > 0) {
+                const work = { changed: mark.changes, ahead: mark.ahead, unpublished: false };
+                return line(workWords(name(row), work));
+            }
+            if (found?.state !== 'behind') return [];
+            const count = found.paths.length;
+            return line(plural('deposits.attention_behind', count, name(row), count));
+        });
+        const projects = entities.portfolio()?.entities.projects ?? {};
+        const runGlyph = t('deposits.attention_reproduction_glyph');
+        const runs = rows.flatMap((row): AttentionLine[] => {
+            const check = byKey(payload?.checks ?? {}, row.id);
+            const state = check?.reproduction?.state ?? '';
+            if (!REPRODUCTION_FINDINGS.includes(state)) return [];
+            if ((byKey(projects, row.id)?.reproduced?.commit ?? '') !== check?.commit) return [];
+            const label = t('deposits.attention_reproduction', name(row));
+            return [{ key: `reproduction:${row.id}`, glyph: runGlyph, label, press: pressOf(row) }];
         });
         const many = (count: number): string => plural('deposits.attention_many', count, count);
-        return gathered(items, glyph, many, 'deposits');
+        const manyRuns = (count: number): string =>
+            plural('deposits.attention_reproductions', count, count);
+        return [
+            ...gathered(items, glyph, many, 'deposits'),
+            ...gathered(runs, runGlyph, manyRuns, 'deposits', 'reproductions')
+        ];
     }
 
     /**

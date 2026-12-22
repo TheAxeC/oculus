@@ -46,7 +46,6 @@
 // build; the `Terminals` of a server holds the one every request of that server shares.
 
 import { z } from 'zod';
-import { SCROLLBACK_LINES } from '../../../data/model/index.ts';
 import type {
     Message,
     PtyPayload,
@@ -79,7 +78,7 @@ export const POLL_MS = 5000;
 /**
  * Milliseconds between two `list-sessions` calls of the poll while nothing is attached and no task
  * terminal runs. Nobody is looking at a terminal then, and the only thing the list can report is a
- * session started outside oculus, so a minute is soon enough and costs a twelfth of the calls the
+ * session started outside Oculus, so a minute is soon enough and costs a twelfth of the calls the
  * attached rate does. A subscribed page's process table ticks list the panes as well.
  */
 export const IDLE_POLL_MS = 60000;
@@ -158,8 +157,6 @@ export type TerminalsOptions = {
     driver?: TerminalDriver;
     /** The terminals the hosts of apps hold as streams. */
     streams?: StreamTerminals;
-    /** How many lines of scrollback an attaching page is given. */
-    scrollbackLines?: number;
     /**
      * Milliseconds between two list polls while a page is attached or a task terminal runs, and
      * between two reads of the process table while a page is subscribed; 0 turns both off.
@@ -188,7 +185,6 @@ export class Terminals {
     readonly ended: EndedTasks;
     #hub: Hub;
     #driver: TerminalDriver;
-    #lines: number;
     #text: () => Record<string, string>;
     #attached = new Map<string, Set<Sink>>();
     #held = new Map<Sink, Set<string>>();
@@ -262,7 +258,6 @@ export class Terminals {
     constructor(hub: Hub, options: TerminalsOptions = {}) {
         this.#hub = hub;
         this.#driver = options.driver ?? tmuxDriver(options.tmux ?? {});
-        this.#lines = options.scrollbackLines ?? SCROLLBACK_LINES;
         this.#text = options.text ?? (() => textCatalog(loadConfig(engineDir()).config));
         this.#driver.onOutput((id, bytes) => this.#output(id, bytes));
         this.#driver.onChange(() => this.refresh());
@@ -322,7 +317,7 @@ export class Terminals {
     }
 
     /**
-     * Every oculus terminal as the last list reported it, or null before any list was read. The
+     * Every Oculus terminal as the last list reported it, or null before any list was read. The
      * `sessions` payload carries this, and carries no list while it is null, so a page that
      * connects in the moment after the server starts is not told that every terminal has gone.
      */
@@ -673,7 +668,7 @@ export class Terminals {
             if (!inChain) await this.#queue.get(id);
             const reading = (args: string[]): Promise<string> =>
                 this.#driver.read(id, args, () => (after.length = 0));
-            read = await paneScreen(targetOf(id), this.#lines, reading);
+            read = await paneScreen(targetOf(id), reading);
         } finally {
             if (opening.get(sink) === after) opening.delete(sink);
             if (opening.size === 0 && this.#opening.get(id) === opening) this.#opening.delete(id);
@@ -776,7 +771,7 @@ export class Terminals {
 
     /**
      * Keep on the pane each set or reset of focus reporting its program writes, in the terminal's
-     * command chain, so a page that attaches after it reads the mode with the screen. Only oculus's
+     * command chain, so a page that attaches after it reads the mode with the screen. Only Oculus's
      * own terminals: a by-hand pane gets nothing written beyond the keys of the box and grid.
      */
     #followFocus(id: string, bytes: Buffer): void {

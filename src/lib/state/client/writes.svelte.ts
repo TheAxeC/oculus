@@ -31,6 +31,7 @@ import { answerShape, refusalsShape, writeTimeout } from './shapes/write-answer.
 import { APP_HEADER, KIND_HEADER, appHeaderValue } from '../../data/helpers/files/apps/apps.ts';
 import { failedAnswer, unreadableAnswer } from '../shared/answers/answers.ts';
 import { t } from '../shared/words/text.ts';
+import { sendPieces } from '../shared/stores/upload-pieces.ts';
 import {
     NO_LOOKUPS,
     depositedFile,
@@ -534,7 +535,7 @@ export function createWrites(
 
     /**
      * Save the rail list as the reader sees it: the endpoint writes it into the open workspace
-     * file's `settings:`, over oculus's rail entry by entry, and the watcher pushes the config,
+     * file's `settings:`, over Oculus's rail entry by entry, and the watcher pushes the config,
      * which is what redraws the rail.
      */
     async function writeRail(rail: RailEntry[], said = false): Promise<WriteAnswer> {
@@ -542,12 +543,12 @@ export function createWrites(
     }
 
     /**
-     * Set one option of a defaults file (`behavior.yml`) at the dotted `key` (`changes.keep`): the
-     * endpoint writes the value into the open workspace file's `settings:`, or for a key of the hub
-     * list into the .oculus/config.yml of the hub `root` names, the primary's when it names none,
-     * and answers a refusal as `refused: [{ field: '<file>:<key>', reason }]` with nothing written.
-     * `copy` adds the key even when the value is the one in force, which Edit in a file sends
-     * before it opens the file. The change is recorded in History and can be taken back.
+     * Set one option of a defaults file (`behavior.yml`) at the dotted `key` (`git.message_model`):
+     * the endpoint writes the value into the open workspace file's `settings:`, or for a key of the
+     * hub list into the .oculus/config.yml of the hub `root` names, the primary's when it names
+     * none, and answers a refusal as `refused: [{ field: '<file>:<key>', reason }]` with nothing
+     * written. `copy` adds the key even when the value is the one in force, which Edit in a file
+     * sends before it opens the file. The change is recorded in History and can be taken back.
      */
     async function writeConfigKey(
         file: string,
@@ -602,7 +603,7 @@ export function createWrites(
     }
 
     /**
-     * Take one option out of the file `writeConfigKey` writes it in, so oculus's value is in force
+     * Take one option out of the file `writeConfigKey` writes it in, so Oculus's value is in force
      * again. A refusal and `root` are as for `writeConfigKey`. The change is recorded in History
      * and can be taken back.
      */
@@ -620,12 +621,15 @@ export function createWrites(
     }
 
     /**
-     * Add one picture to the Memories wall. `data` is the file as base64, which is what the
-     * browser's own FileReader gives; the endpoint is the wall's own rather than /api/write, since
-     * what it writes is bytes into a folder and not a field of a YAML file.
+     * Add one picture to the Memories wall, its bytes sent whole or a piece at a time
+     * (shared/stores/upload-pieces.ts); the endpoint is the wall's own rather than /api/write,
+     * since what it writes is bytes into a folder and not a field of a YAML file.
      */
-    async function addMemory(name: string, data: string): Promise<WriteAnswer> {
-        return send({ name, data }, MEMORIES_PATH);
+    async function addMemory(name: string, body: Blob): Promise<WriteAnswer> {
+        const sent = await sendPieces(body, crypto.randomUUID(), (part) =>
+            send(part, MEMORIES_PATH)
+        );
+        return 'refused' in sent ? sent.refused : send({ name, ...sent }, MEMORIES_PATH);
     }
 
     /**

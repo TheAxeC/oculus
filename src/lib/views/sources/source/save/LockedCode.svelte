@@ -5,9 +5,10 @@
     // gutter, and the tab is told every scroll so the gutter's lines follow. A file this machine's
     // mode locks is drawn by the line alone, over the tab's editor in its read-only form
     // (SourceBody.svelte draws the editor), so the editor is never replaced when the mode changes.
-    // The line and the window are two rows of the tab's grid (SourceBody.svelte). Over a
-    // wallpaper the line is read off a `Surface`, and the code window is its own surface at the
-    // editor's share.
+    // A copy of a dropped file draws the lines that say its text is cut or not text throughout
+    // under the line, each its own (locked-words.ts `notes`). The line and the window are two rows
+    // of the tab's grid (SourceBody.svelte). Over a wallpaper the line is read off a `Surface`, and
+    // the code window is its own surface at the editor's share.
 
     import type { Snippet } from 'svelte';
     import Glyph from '$lib/ui/display/Glyph.svelte';
@@ -35,6 +36,9 @@
         <Glyph name={t('source.locked_glyph')} />
         {lock.words}
     </p>
+    {#each lock.notes as note (note)}
+        <p class="locked note">{note}</p>
+    {/each}
 </Surface>
 {#if lock.window}
     <div class="window">
@@ -58,5 +62,10 @@
         padding: 4px 12px;
         color: var(--muted-txt, var(--muted));
         font-size: var(--fs-md);
+    }
+
+    /* A line under the first follows it with no gap of its own above. */
+    .note {
+        padding-top: 0;
     }
 </style>

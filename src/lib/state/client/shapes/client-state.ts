@@ -190,7 +190,7 @@ export type ClientState = {
     /** The notifications the status bar's bell counts and its centre lists. */
     notices: NoticesStore;
     registry: RegistryStore;
-    /** The apps found while oculus runs, and the frames drawn for them. */
+    /** The apps found while Oculus runs, and the frames drawn for them. */
     apps: AppsStore;
     /**
      * What the apps added to the shell: commands, keys, menus, views and the hosts' registrations.

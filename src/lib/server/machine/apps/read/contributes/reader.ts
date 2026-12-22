@@ -8,7 +8,7 @@
 // default breaks its own declaration. Two things leave the app offered and drop the entry: a menu
 // id the shell does not draw (and an entry that is a submenu) and a view container of another kind
 // than `activitybar` and `panel`. The ids are the app's own: two apps never take one id, which the
-// read of all the apps checks (read/scan.ts), and none takes an id in oculus's namespace.
+// read of all the apps checks (read/scan.ts), and none takes an id in Oculus's namespace.
 
 import type { z } from 'zod';
 import { pathSegmentsOpen } from '../../../../../data/helpers/files/apps/apps.ts';
@@ -60,10 +60,10 @@ const CONTAINER_KINDS: readonly AppContainerKind[] = ['activitybar', 'panel'];
 /** The container of the Files view, which an app's view may name without declaring it. */
 const EXPLORER = 'explorer';
 
-/** The `id` of the translation of a `localizations` entry that holds oculus's words. */
+/** The `id` of the translation of a `localizations` entry that holds Oculus's words. */
 const OCULUS_TRANSLATION = 'oculus';
 
-/** The namespace of oculus's own commands, which no app declares a command in. */
+/** The namespace of Oculus's own commands, which no app declares a command in. */
 const RESERVED = 'oculus.';
 
 /** What the reader needs to know about the app around the key. */
@@ -147,7 +147,7 @@ class Reader {
         return true;
     }
 
-    /** An id the app declares: its own, not oculus's, and not declared twice. */
+    /** An id the app declares: its own, not Oculus's, and not declared twice. */
     #declare(id: string, place: string, reserved = false): void {
         if (!this.#own(id, place)) return;
         if (reserved && id.startsWith(RESERVED))
@@ -164,7 +164,7 @@ class Reader {
     }
 
     /**
-     * An icon: `$(glyph)` of a glyph oculus draws or a file of the app; the empty text for none.
+     * An icon: `$(glyph)` of a glyph Oculus draws or a file of the app; the empty text for none.
      */
     #icon(icon: string | undefined, place: string): string {
         if (icon === undefined || icon === '') return '';
@@ -421,9 +421,9 @@ class Reader {
     }
 
     /**
-     * The display languages: each entry's translation for oculus (`id: oculus`), whose `path` is a
+     * The display languages: each entry's translation for Oculus (`id: oculus`), whose `path` is a
      * folder holding files of the app. A translation for another id is left out with a note, an
-     * entry with no translation for oculus adds no language, and a language declared twice or a
+     * entry with no translation for Oculus adds no language, and a language declared twice or a
      * path that holds no file of the app refuses the app, as a theme's file does.
      */
     #localizations(value: unknown): void {

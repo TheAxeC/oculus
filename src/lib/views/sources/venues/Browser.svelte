@@ -20,7 +20,7 @@
     // view says what is missing and where it is set.
     //
     // The browser is asked only on a press: the view's start lists the hubs' browsers, a request
-    // to oculus that asks no browser, and Search and More each send the one request of their press
+    // to Oculus that asks no browser, and Search and More each send the one request of their press
     // (state/sources/registries/browser.ts). The search is the tab's instance state; the hits are
     // not kept, so a tab drawn again shows none until Search is pressed.
 

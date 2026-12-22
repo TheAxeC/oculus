@@ -15,6 +15,9 @@
 // of refusals runs in a test over a context of plain functions and no frame. A call that settles
 // after its frame was destroyed sends nothing and draws no notice: the context says whether the
 // frame is alive, and each method asks after each wait.
+//
+// A write the reader is asked about first is asked with everything it sends, as the question's
+// detail, whatever its length: the dialog scrolls it.
 
 import {
     CONFIRMED_WRITES,
@@ -109,7 +112,7 @@ export type MethodsContext = {
     ) => Promise<ServerAnswer | null>;
     /** One request to the app's host, or null when the request got no answer. */
     host: (method: unknown, params: unknown) => Promise<ServerAnswer | null>;
-    /** Open an address outside oculus as a browser tab, with no link back to the page. */
+    /** Open an address outside Oculus as a browser tab, with no link back to the page. */
     openUrl: (address: string) => void;
     theme: () => Theme;
     /** Hand a key event to the page's chords. */
@@ -211,13 +214,6 @@ function plainObject(value: unknown): value is Record<string, unknown> {
 function nameOf(value: unknown): string {
     if (typeof value === 'string') return value;
     return jsonText(value) ?? '';
-}
-
-/** The target of a write named in the question: the body as short text. */
-function targetOf(body: unknown): string {
-    const text = jsonText(body);
-    if (text === undefined) return '';
-    return text.length > 300 ? `${text.slice(0, 300)}...` : text;
 }
 
 /** Whether a key event from a frame has the shape the page reads, and every field in it. */
@@ -354,8 +350,8 @@ export function createMethods(context: MethodsContext): Methods {
             if (!writes.take()) return rateRefused();
             if (CONFIRMED_WRITES.includes(kind)) {
                 const yes = await context.confirm({
-                    message: t('apps.confirm_write', row.title, askWords(kind), targetOf(body)),
-                    detail: ''
+                    message: t('apps.confirm_write', row.title, askWords(kind)),
+                    detail: jsonText(body) ?? ''
                 });
                 if (!context.alive()) return never();
                 if (!yes) return refuse(REFUSED.declined);

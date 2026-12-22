@@ -1,4 +1,4 @@
-// Layer 2, server. The JSON-RPC 2.0 connection between oculus and one host, oculus's end of it.
+// Layer 2, server. The JSON-RPC 2.0 connection between Oculus and one host, Oculus's end of it.
 // The framing, the request ids, the cancellation and the progress are `vscode-jsonrpc`'s
 // `createMessageConnection` over the host process's standard input and output; the runner
 // (host-runner.mjs) is its other end.
@@ -60,7 +60,7 @@ export type HostCall = {
     progress?: { token: string; report: (value: unknown) => void };
 };
 
-/** oculus's end of the connection. */
+/** Oculus's end of the connection. */
 export type HostLink = {
     request(method: string, params: unknown, call?: HostCall): Promise<unknown>;
     notify(method: string, params: unknown): void;

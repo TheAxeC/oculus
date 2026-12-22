@@ -2,7 +2,7 @@
 // `~/.oculus` and the folder of secrets of every hub, its `secrets_dir`. No library file lies in
 // them (server/machine/lsp/library/rules.ts), no file of them is given to the YAML language server,
 // and no language server's edit changes one (server/files/fs/lsp-edit.ts and the page's plan). The
-// library rules also withhold oculus's own config folder, which the caller names, since a workspace
+// library rules also withhold Oculus's own config folder, which the caller names, since a workspace
 // folder can hold it. It is one definition for the server and the page, which each compare a file
 // with it: the server marks each served root with the folders of secrets of the hubs that lie in
 // it, each by its path inside the root (`withSecrets`), and the page reads the marks the
@@ -14,7 +14,7 @@
 
 import { joinPath, pathUnder } from './paths.ts';
 
-/** The machine's state folder inside the home folder, oculus's own place for its state. */
+/** The machine's state folder inside the home folder, Oculus's own place for its state. */
 const STATE_FOLDER = '.oculus';
 
 /**

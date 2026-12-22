@@ -1,12 +1,11 @@
 // Layer 2, server. The files of one project folder, for the finder of the project page's card.
 //
 // routes/api/(files)/project-files/+server.ts is the endpoint and holds nothing but its GET, since
-// a route module may export only its verbs. The walk is here, and it is bounded the way the merged
-// config bounds it: only the extensions of `file_index.ext`, at most `file_index.max_per_project`
-// rows newest first, and the folders `file_index.skip_folders` names skipped whole with every dot
-// folder. The wire model keeps this out of the snapshot for the same reason documents are out of
-// it: a card asks for its own folder when it is opened, and a board of fifty projects reads
-// nothing.
+// a route module may export only its verbs. The walk is here, and the merged config says what it
+// lists: every file whose extension `file_index.ext` names, newest first, with the folders
+// `file_index.skip_folders` names skipped whole with every dot folder. The wire model keeps this
+// out of the snapshot for the same reason documents are out of it: a card asks for its own folder
+// when it is opened, and a board of fifty projects reads nothing.
 //
 // The folder walked is the reader's, never the request's: the id, `<hub>:<key>`, names a manifest
 // hubManifests already found under the scan directories of the hub the id names or in a folder of
@@ -49,10 +48,10 @@ export type FilesTarget = {
  */
 export type FileRow = { path: string; size: number; mtime: number };
 
-/** What the walk found: the rows newest first, and whether the cap cut the list short. */
-export type ProjectFiles = { rows: FileRow[]; truncated: boolean };
+/** What the walk found: every row, newest first. */
+export type ProjectFiles = { rows: FileRow[] };
 
-/** What the endpoint answers with: the rows, the cap, and the folder they are relative to. */
+/** What the endpoint answers with: the rows and the folder they are relative to. */
 export type FilesAnswer = ProjectFiles & {
     /** The project's folder relative to the hub, which is what a row's link is built on. */
     folder: string;
@@ -67,18 +66,18 @@ function relPath(root: string, full: string): string {
 }
 
 /**
- * Every file of one project folder the config lists, newest first, capped. A folder that is not
- * there, and a config with `file_index.enabled: false`, both give no rows and no truncation rather
- * than an error: a card with nothing to show shows nothing. Nothing here throws: a folder that
- * cannot be read costs that folder and no more.
+ * Every file of one project folder the config lists, newest first. A folder that is not there, and
+ * a config with `file_index.enabled: false`, both give no rows rather than an error: a card with
+ * nothing to show shows nothing. Nothing here throws: a folder that cannot be read costs that
+ * folder and no more.
  */
 export function projectFiles(folder: string, settings: Record<string, unknown>): ProjectFiles {
     const index = fileIndexSettings(settings);
-    if (!index.enabled) return { rows: [], truncated: false };
+    if (!index.enabled) return { rows: [] };
     const rows: FileRow[] = [];
     walk(folder, folder, index, rows);
     rows.sort((left, right) => right.mtime - left.mtime || left.path.localeCompare(right.path));
-    return { rows: rows.slice(0, index.cap), truncated: rows.length > index.cap };
+    return { rows };
 }
 
 /**

@@ -2,11 +2,11 @@
 // configuration providers, `startDebugging`, the active session with `customRequest`, the session
 // and breakpoint events, as VS Code's `debug` names them.
 //
-// oculus decides when a session runs. It asks the runner to start the adapter of a type
+// Oculus decides when a session runs. It asks the runner to start the adapter of a type
 // (`oculus/debug/start`): the runner asks the factory of the type for a descriptor (an executable
 // the runner starts as a child of the host, a port it connects to, or an adapter object inside the
 // host), opens a `debugAdapter` stream and bridges the adapter's messages to it. A type with no
-// factory runs the executable oculus read from the app's manifest, which the request carries.
+// factory runs the executable Oculus read from the app's manifest, which the request carries.
 // `oculus/debug/configurations` and `oculus/debug/resolve` ask the configuration providers of a
 // type; `oculus/debug/event` tells the session, termination, custom-event and breakpoint events.
 
@@ -95,7 +95,7 @@ function connect(stream, instance, report) {
     stream.onClose(() => instance.kill());
 }
 
-/** A plain copy of a configuration, which crosses to oculus as data. */
+/** A plain copy of a configuration, which crosses to Oculus as data. */
 function plain(value) {
     return JSON.parse(JSON.stringify(value ?? {}));
 }
@@ -123,7 +123,7 @@ export function createDebug(link) {
     let active;
     let breakpoints = [];
 
-    /** The `DebugSession` object of the API for a session oculus told. */
+    /** The `DebugSession` object of the API for a session Oculus told. */
     function sessionOf(info) {
         let held = sessions.get(info.id);
         if (held !== undefined) return held;
@@ -333,7 +333,7 @@ export function createDebug(link) {
         /** The session a `{ $debugSession: id }` argument names; undefined for another value. */
         revive(value) {
             if (typeof value.$debugSession !== 'string') return undefined;
-            // A session of oculus's own adapter is no session of the host; its argument is null.
+            // A session of Oculus's own adapter is no session of the host; its argument is null.
             return sessions.get(value.$debugSession) ?? null;
         },
         stop() {

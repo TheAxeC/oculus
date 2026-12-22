@@ -75,8 +75,6 @@ function addReason(word: string): string {
             return t('apps.add_inside');
         case 'holds':
             return t('apps.add_holds');
-        case 'too_large':
-            return t('apps.add_too_large');
         default:
             return t('apps.add_copy');
     }

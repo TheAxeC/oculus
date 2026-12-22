@@ -1,7 +1,7 @@
 # ===========================================================================
 # options/catalogs/vocab.yml
 # Every list of catalogs/vocab.yml a hub sets, described once. loadConfig() reads it into the merged map under `options`, named catalogs/vocab.yml, each entry carrying as its `default` the value catalogs/vocab.yml holds at its key. The shape of an entry is the one the head of options/appearance.yml gives.
-# A hub sets these keys in its own .oculus/config.yml, and lays its value over oculus's by shape (src/lib/data/sources/config/merge/in-place.ts). A map family (palette, stages, forms, chips, statuses, lead_statuses, focus_lane_tones, ticker_categories, facet_tones, tiers, deposit_statuses, reproduced_statuses, research_audit, leads_fit, data_access, venue_ranks, venue_costs and radar_relevance) merges by word: a word the hub names replaces oculus's row of that word in oculus's place, a new word comes after oculus's words in the hub's order, and `<word>: null` takes one of oculus's words out. `categories` merges by `key`: a row naming oculus's key replaces it in place, a new key comes after oculus's rows, and `{ key: <key>, removed: true }` takes one out. focus_clusters, focus_lanes, fund_stages, position_stages, teaching_stages, roles, venue_categories, pillar_kinds, venue_tiers, venue_biennial, venue_no_jif, radar_buckets and deck_order are replaced whole, since their order is their meaning, a hub's list other than focus_clusters with a row of the wrong kind or with two rows naming one key (one label in a list of stages, one text in deck_order, venue_biennial or venue_no_jif) being a finding with oculus's list standing, focus_clusters being read row by row, and rail_color, a colour written #rrggbb, replaces oculus's. A word the hub's values no longer give, taken out with `<word>: null` or left out of a list the hub replaces whole (roles), is also taken out of every word list that names it, each field described below or in another options file with a `from` naming that list (a board's tier or role among them): in oculus's own values a row left with no word stays, a single word of a field that takes a list becomes an empty list and a word of a lane's move_writes is taken out of it, and in a list or a row the hub writes itself each such word is a finding naming the hub's file at the word's place there, and the word is not read. The defaults Settings shows lose the word the same way. The Settings view writes the hub file as the inverse of the merge and offers no reorder of a word or a category, since the merge keeps oculus's order.
+# A hub sets these keys in its own .oculus/config.yml, and lays its value over Oculus's by shape (src/lib/data/sources/config/merge/in-place.ts). A map family (palette, stages, forms, chips, statuses, lead_statuses, focus_lane_tones, ticker_categories, facet_tones, tiers, deposit_statuses, reproduced_statuses, research_audit, leads_fit, data_access, venue_ranks, venue_costs and radar_relevance) merges by word: a word the hub names replaces Oculus's row of that word in Oculus's place, a new word comes after Oculus's words in the hub's order, and `<word>: null` takes one of Oculus's words out. `categories` merges by `key`: a row naming Oculus's key replaces it in place, a new key comes after Oculus's rows, and `{ key: <key>, removed: true }` takes one out. focus_clusters, focus_lanes, fund_stages, position_stages, teaching_stages, roles, venue_categories, pillar_kinds, venue_tiers, venue_biennial, venue_no_jif, radar_buckets and deck_order are replaced whole, since their order is their meaning, a hub's list other than focus_clusters with a row of the wrong kind or with two rows naming one key (one label in a list of stages, one text in deck_order, venue_biennial or venue_no_jif) being a finding with Oculus's list standing, focus_clusters being read row by row, and rail_color, a colour written #rrggbb, replaces Oculus's. A word the hub's values no longer give, taken out with `<word>: null` or left out of a list the hub replaces whole (roles), is also taken out of every word list that names it, each field described below or in another options file with a `from` naming that list (a board's tier or role among them): in Oculus's own values a row left with no word stays, a single word of a field that takes a list becomes an empty list and a word of a lane's move_writes is taken out of it, and in a list or a row the hub writes itself each such word is a finding naming the hub's file at the word's place there, and the word is not read. The defaults Settings shows lose the word the same way. The Settings view writes the hub file as the inverse of the merge and offers no reorder of a word or a category, since the merge keeps Oculus's order.
 # ===========================================================================
 
 options:
@@ -146,7 +146,7 @@ options:
     focus_clusters:
         heading: boards
         section: Vocabulary
-        help: "The clusters the Focus board groups its lanes into, in drawing order, each with its heading words and glyph, whether it is muted, its layout, the order of its cards and whether the awaiting box counts its lanes. A hub's list replaces oculus's whole."
+        help: "The clusters the Focus board groups its lanes into, in drawing order, each with its heading words and glyph, whether it is muted, its layout, the order of its cards and whether the awaiting box counts its lanes. A hub's list replaces Oculus's whole."
         fields:
             key: the word a lane's cluster names
             label:
@@ -173,7 +173,7 @@ options:
     focus_lanes:
         heading: boards
         section: Vocabulary
-        help: "The lanes of the Focus board, in their order, each with its words, glyph, colour and cluster, the stages or the chips that put a project on it, and what a move onto it writes. A hub's list replaces oculus's whole."
+        help: "The lanes of the Focus board, in their order, each with its words, glyph, colour and cluster, the stages or the chips that put a project on it, and what a move onto it writes. A hub's list replaces Oculus's whole."
         fields:
             key: the word the lane is named by
             label: the words the lane is drawn with
@@ -211,7 +211,7 @@ options:
     fund_stages:
         heading: boards
         section: Vocabulary
-        help: "The stages stacked inside the Focus Funding column, each with the statuses it matches. A hub's list replaces oculus's whole."
+        help: "The stages stacked inside the Focus Funding column, each with the statuses it matches. A hub's list replaces Oculus's whole."
         fields:
             label: the words the stage is drawn with in the Focus Funding column
             color:
@@ -224,7 +224,7 @@ options:
     position_stages:
         heading: boards
         section: Vocabulary
-        help: "The stages stacked inside the Focus Job applications column, each with the statuses it matches. A hub's list replaces oculus's whole."
+        help: "The stages stacked inside the Focus Job applications column, each with the statuses it matches. A hub's list replaces Oculus's whole."
         fields:
             label: the words the stage is drawn with in the Focus Job applications column
             color:
@@ -237,7 +237,7 @@ options:
     teaching_stages:
         heading: boards
         section: Vocabulary
-        help: "The stages stacked inside the Focus Teaching & supervision column, each with the statuses it matches. A hub's list replaces oculus's whole."
+        help: "The stages stacked inside the Focus Teaching & supervision column, each with the statuses it matches. A hub's list replaces Oculus's whole."
         fields:
             label: the words the stage is drawn with in the Focus Teaching & supervision column
             color:
@@ -344,7 +344,7 @@ options:
     roles:
         heading: boards
         section: Vocabulary
-        help: "The user's roles on a project or a collection entry, highest first, each read from a field of the record. A hub's list replaces oculus's whole."
+        help: "The user's roles on a project or a collection entry, highest first, each read from a field of the record. A hub's list replaces Oculus's whole."
         fields:
             key: the word the role is named by, which a board's role names
             label: the words the role is drawn with in the Role facet
@@ -355,7 +355,7 @@ options:
     categories:
         heading: boards
         section: Vocabulary
-        help: "The categories a project is filed under on every board: the first row whose blocks it meets. A row's sort orders the cards of its section after the pinned ones, read left to right, and a row with none goes by stage, then title. A hub's row replaces oculus's row of its key in its place, a new key comes after oculus's rows, and { key: <key>, removed: true } takes one out."
+        help: "The categories a project is filed under on every board: the first row whose blocks it meets. A row's sort orders the cards of its section after the pinned ones, read left to right, and a row with none goes by stage, then title. A hub's row replaces Oculus's row of its key in its place, a new key comes after Oculus's rows, and { key: <key>, removed: true } takes one out."
         key: key
         fields:
             key: the word the category is named by, which a board filter stores
@@ -392,12 +392,12 @@ options:
     deck_order:
         heading: boards
         section: Vocabulary
-        help: "The keys of categories in the order a deck draws them: the decks a group of a deck adds by discover go category by category in this order, the decks of one category by its row's sort and then the board's own order (stage, then title), then the decks whose project no row holds, by folder. A deck reads no pin: a pinned project's deck is placed as any other. A category the list leaves out comes after the listed ones, in the order of categories. A hub's list replaces oculus's whole; a key no row of the hub's categories holds is a finding and is not read."
+        help: "The keys of categories in the order a deck draws them: the decks a group of a deck adds by discover go category by category in this order, the decks of one category by its row's sort and then the board's own order (stage, then title), then the decks whose project no row holds, by folder. A deck reads no pin: a pinned project's deck is placed as any other. A category the list leaves out comes after the listed ones, in the order of categories. A hub's list replaces Oculus's whole; a key no row of the hub's categories holds is a finding and is not read."
         control: list
     rail_color:
         heading: boards
         section: Vocabulary
-        help: "The colour a project board's rail count is drawn in, the count of its projects in the rows of categories that carry rail, written #rrggbb. A hub's value replaces oculus's: the primary hub's on every board, and another hub's on a board whose hub names it; a value of another form is a finding, and oculus's value stands."
+        help: "The colour a project board's rail count is drawn in, the count of its projects in the rows of categories that carry rail, written #rrggbb. A hub's value replaces Oculus's: the primary hub's on every board, and another hub's on a board whose hub names it; a value of another form is a finding, and Oculus's value stands."
         control: colour
     leads_fit:
         heading: boards
@@ -420,7 +420,7 @@ options:
     venue_categories:
         heading: boards
         section: Vocabulary
-        help: "The categories a venue's category takes, in the order the venue form offers them and the Venues view draws a section for each. A venue whose category no row names is drawn under Other. A hub's list replaces oculus's whole."
+        help: "The categories a venue's category takes, in the order the venue form offers them and the Venues view draws a section for each. A venue whose category no row names is drawn under Other. A hub's list replaces Oculus's whole."
         fields:
             key: the word a venue's category writes
             label: the words the category's section of the Venues view is headed by
@@ -430,7 +430,7 @@ options:
     pillar_kinds:
         heading: boards
         section: Vocabulary
-        help: "The kinds a pillar line's kind takes, in the order the Pillars view draws a section for each. The Orphans card is drawn in the first kind's section and the Archival card in the section of the kind that carries archival, or under Other. A line whose kind no row names is drawn under Other. A hub's list replaces oculus's whole."
+        help: "The kinds a pillar line's kind takes, in the order the Pillars view draws a section for each. The Orphans card is drawn in the first kind's section and the Archival card in the section of the kind that carries archival, or under Other. A line whose kind no row names is drawn under Other. A hub's list replaces Oculus's whole."
         fields:
             key: the word a pillar line's kind writes
             label: the words the kind's section of the Pillars view is headed by
@@ -443,7 +443,7 @@ options:
     venue_tiers:
         heading: boards
         section: Vocabulary
-        help: "The tiers a venue's tier takes, in their order, each with its glyph, words and colour. A hub's list replaces oculus's whole."
+        help: "The tiers a venue's tier takes, in their order, each with its glyph, words and colour. A hub's list replaces Oculus's whole."
         fields:
             key: the word a venue's tier writes
             glyph:
@@ -477,17 +477,17 @@ options:
     venue_biennial:
         heading: boards
         section: Vocabulary
-        help: "The texts that, held by a venue's quartile or timing with case ignored, say it runs every other year: the month ribbon of the Venues view marks its chips and names it in their tips. A hub's list replaces oculus's whole."
+        help: "The texts that, held by a venue's quartile or timing with case ignored, say it runs every other year: the month ribbon of the Venues view marks its chips and names it in their tips. A hub's list replaces Oculus's whole."
         control: list
     venue_no_jif:
         heading: boards
         section: Vocabulary
-        help: "The texts a venue's jif is written as when it has no impact factor, compared trimmed and with case ignored: a project card's venue line and the venue's card leave such a JIF out. A hub's list replaces oculus's whole."
+        help: "The texts a venue's jif is written as when it has no impact factor, compared trimmed and with case ignored: a project card's venue line and the venue's card leave such a JIF out. A hub's list replaces Oculus's whole."
         control: list
     radar_buckets:
         heading: boards
         section: Vocabulary
-        help: "The buckets of the Lit Watch radar, in their order, each with its glyph, words and colour. A hub's list replaces oculus's whole."
+        help: "The buckets of the Lit Watch radar, in their order, each with its glyph, words and colour. A hub's list replaces Oculus's whole."
         fields:
             key: the word a radar item's bucket writes
             glyph:

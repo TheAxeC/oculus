@@ -1,4 +1,4 @@
-// Layer 1, data. The pieces every whole-file shape of oculus's own config files is built from: a
+// Layer 1, data. The pieces every whole-file shape of Oculus's own config files is built from: a
 // text, a map of texts, a colour and the `#rrggbb` form of one, a flag of a vocabulary word with
 // its description, and the predicate that tells a key a file's own reader words itself.
 

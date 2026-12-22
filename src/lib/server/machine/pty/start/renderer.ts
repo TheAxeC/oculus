@@ -5,7 +5,7 @@
 // scrollback; without it Claude draws full screen in the alternate screen, with its own scrolling
 // and mouse, and the grid keeps no scrollback of it. `classic` sets the variable on the terminal's
 // session; `fullscreen` starts the terminal's command under `env -u`, so the program sees no such
-// variable even when oculus's own environment or the tmux server's global environment holds it,
+// variable even when Oculus's own environment or the tmux server's global environment holds it,
 // which a session's `-e` pair cannot take away. A value that is neither word is `classic`. A
 // terminal that is running keeps the environment it started with.
 

@@ -31,7 +31,6 @@ import { defaultHistoryDir } from '../../../files/fs/history.ts';
 import { approveApp, defaultApprovalsPath, revokeApp } from '../../approvals/approvals.ts';
 import type { AppHosts } from '../host/manager.ts';
 import { appById, type AppsHeld } from '../read/held.ts';
-import type { WalkLimits } from '../read/record.ts';
 import { checkOpen, diskFs, type OpenFs } from '../reach/open.ts';
 import { closedToApps } from '../reach/private.ts';
 import { withSecrets } from '../../../../data/helpers/files/private-folders.ts';
@@ -74,9 +73,6 @@ export type AppsRouteOptions = {
     /** The text catalog the token refusal is worded from, read when a refusal is made. */
     text: () => Record<string, string>;
     fs: OpenFs;
-    /** The most names a folder lists, and the limits a copied app folder is held to. */
-    scanEntries: () => number;
-    limits: () => WalkLimits;
     /** The local history's folder, where a save copies the file it replaces. */
     history: () => string;
     hosts: AppHosts;
@@ -133,11 +129,6 @@ export function routeOptions(
             }),
         text: () => textCatalog(config()),
         fs: diskFs,
-        scanEntries: () => appsSettings(config()).scanEntries,
-        limits: () => {
-            const settings = appsSettings(config());
-            return { files: settings.maxFiles, bytes: settings.maxMb * 1024 * 1024 };
-        },
         history: () => server.local.history ?? defaultHistoryDir(),
         hosts: server.hosts,
         secrets: server.secrets,
@@ -152,8 +143,7 @@ export function reachOf(options: AppsRouteOptions): FsContext {
         configDir: options.configDir,
         closedPaths: options.closedPaths(),
         privateReal: options.privateReal(),
-        fs: options.fs,
-        scanEntries: options.scanEntries()
+        fs: options.fs
     };
 }
 

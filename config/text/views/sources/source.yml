@@ -40,11 +40,9 @@ text:
         writing_fix_quote_double: 'Replace the curly quote with a straight double quote'
         writing_fix_quote_single: 'Replace the curly quote with a straight single quote'
         writing_folder_blocks: 'Joining the lines would change how a block is laid out'
-        writing_folder_large: 'The file is too large to change here'
         writing_folder_off: 'The writing rules are switched off'
         writing_folder_private: 'The writing rules do not read a private folder'
         writing_folder_stopped: 'The scan was stopped'
-        writing_folder_too_many: 'The folder holds {0} files the writing rules read, and at most {1} are read at once; choose a smaller folder'
         writing_folder_unapplied: 'The changes do not apply to the file as it is now'
         writing_folder_unparsed: 'The changes would change the value the file holds'
         writing_folder_unread: 'The file could not be read'
@@ -60,7 +58,6 @@ text:
         writing_reason_closed: 'The comment reader is closed'
         writing_reason_ended: 'The comment reader ended before it answered'
         writing_reason_grammar: 'The comments of the file cannot be read: {0}'
-        writing_reason_timeout: 'The comments of the file took too long to read'
         writing_suggest_arrow: 'Replace the arrow with the word to'
         writing_suggest_colon: 'Replace the dash with a colon'
         writing_suggest_comma: 'Replace the dash with a comma'
@@ -115,10 +112,13 @@ text:
         code: '{0}, read only'
         compare: Compare
         conflict_gone: The tab this comparison was opened from is closed.
-        conflict_title: '{0} (in file) <-> {0} (in oculus): Resolve save conflict'
+        conflict_title: '{0} (in file) <-> {0} (in Oculus): Resolve save conflict'
+        copy_not_text: This file is not UTF-8 text throughout; Save writes the file as it was dropped.
         disk_changed: The file changed on disk after this tab read it; your changes are kept, and Save is refused until you compare, overwrite or revert.
         disk_gone: The file was deleted on disk; Save writes it again.
         disk_unserved: This file is no longer in a served folder; Save is not offered until its folder is served again.
+        dropped_copy: A copy of a dropped file, not saved anywhere.
+        dropped_directory: The file is not displayed in the text editor because it is a directory.
         failed: failed
         file_not_text: This file is not text, so it cannot be shown here.
         format_failed: 'Saved without formatting: {0}'
@@ -136,7 +136,6 @@ text:
         library_moved: This library file now resolves to another file, so it cannot be shown here.
         library_not_file: This library file can no longer be read; it was removed or is not a regular file.
         library_not_served: The folder this library file was named under is no longer served, so it cannot be read.
-        library_too_large: This library file is too large to show here.
         library_unsent: The library file could not be read; the language server channel did not answer.
         locked_glyph: lock
         lsp_choices_unread: 'The interpreter and compile database choices of this repository could not be read: {0}'
@@ -150,14 +149,13 @@ text:
         lsp_edit_loading: "The folders are still loading, so whether {0} is open in a tab cannot be told yet and the language server's edit was not made."
         lsp_edit_local: "{0} would hold a key the machine does not read ({1}), so the language server's edit was not made."
         lsp_edit_not_text: "{0} is not UTF-8 text throughout, so the language server's edit was not made."
-        lsp_edit_outside: "{0} is outside the folders oculus serves, under a node_modules or dot folder other than a hub's .oculus folder, or in a hub's folder of secrets or ~/.oculus, so the language server's edit was not made."
+        lsp_edit_outside: "{0} is outside the folders Oculus serves, under a node_modules or dot folder other than a hub's .oculus folder, or in a hub's folder of secrets or ~/.oculus, so the language server's edit was not made."
         lsp_edit_partial:
             one: "The language server's edit stopped at {0} after {1} file was written. History undoes it."
             other: "The language server's edit stopped at {0} after {1} files were written. History undoes them."
         lsp_edit_readonly: "{0} is read-only, so the language server's edit was not made."
         lsp_edit_refused: '{0}'
-        lsp_edit_structure: "The language server's edit creates, renames or deletes {0}, which oculus does not do, so nothing was changed."
-        lsp_edit_too_large: "{0} is larger than {1} MB, so the language server's edit was not made."
+        lsp_edit_structure: "The language server's edit creates, renames or deletes {0}, which Oculus does not do, so nothing was changed."
         lsp_edit_typed:
             one: "{0} was typed into after the language server's edit was made, so the tabs were left as they are. {1} file was written, and History undoes it."
             other: "{0} was typed into after the language server's edit was made, so the tabs were left as they are. {1} files were written, and History undoes them."
@@ -176,7 +174,6 @@ text:
         readonly: This file is read-only on this machine; the editor shows it and saves nothing.
         rename_empty: A key cannot be renamed to nothing, so nothing was renamed.
         rename_exists: '{0} is already a key of {1}, so nothing was renamed.'
-        rename_large: '{0} is larger than {1} MB, so nothing was renamed.'
         rename_none: The element can't be renamed.
         rename_preview: Rename With Preview
         rename_project: "{0} is a project's folder name, so it is renamed by renaming the folder in Files."
@@ -185,7 +182,7 @@ text:
         rename_twice: '{0} stands twice in {1}, so nothing was renamed.'
         rename_unparsed: '{0} has unsaved text that does not read as YAML, so nothing was renamed.'
         rename_unread: '{0} could not be read as UTF-8 text, so nothing was renamed.'
-        rename_vocab: "{0} is a word of oculus's vocabulary in config/catalogs/vocab.yml, and oculus's code reads some of those words, so none of them is renamed here."
+        rename_vocab: "{0} is a word of Oculus's vocabulary in config/catalogs/vocab.yml, and Oculus's code reads some of those words, so none of them is renamed here."
         retry: Read again
         revert: Revert
         save_conflict: "Failed to save '{0}': The content of the file is newer. Please compare your version with the file contents or overwrite the content of the file with your changes."
@@ -220,7 +217,7 @@ text:
         submit_no_project: This file is in no project folder, so there is no code to send with it.
         submit_not_sent: This job script is not among the files git keeps, so the copy would not send it.
         submit_not_slurm: This is not a .slurm file on disk.
-        submit_outside: This script is outside the folders oculus serves.
+        submit_outside: This script is outside the folders Oculus serves.
         submit_outside_code: This job script is not inside the code folder of its project.
         submit_pick: 'Pick the cluster to submit {0} to.'
         submit_planning: Preparing the job...
@@ -233,12 +230,12 @@ text:
         submit_unread: 'Not read: {0}.'
         submit_warning: 'This job script never names {0}, the per-job scratch folder of the cluster.'
         toggle_word_wrap: 'View: Toggle Word Wrap'
-        truncated: This file is longer than the editor reads; its first 2 MB are shown and it saves nothing.
         untitled_name: File name
         untitled_no_root: No folder is served to save the file in.
         untitled_outside: The file name must stay inside the chosen folder; it cannot start with a slash or hold a '..' folder.
         untitled_root: Folder
         untitled_save: Save the new text file as
+        save_copy_as: 'Save {0} as'
         untitled_where: The file is made in the chosen folder; a name with folders in it makes them.
     views:
         source: Source

@@ -1,6 +1,6 @@
-// Layer 3, primitive tests. The language settings oculus gives Monaco (kit/rite/settings.ts,
+// Layer 3, primitive tests. The language settings Oculus gives Monaco (kit/rite/settings.ts,
 // `registerSettings`). Every language the editor registers has a comment rule, so Cmd+/ and
-// Shift+Alt+A comment a line or a selection in a file of any of them: either the settings oculus
+// Shift+Alt+A comment a line or a selection in a file of any of them: either the settings Oculus
 // gives hold a `comments` field for the id, or Monaco's own settings of the id do. Monaco's are
 // read from the module Monaco loads them from (`definitions/<id>/<id>.js`, C's from C++'s), and
 // JSON's from what its language mode sets up, so a row follows a Monaco upgrade rather than a list
@@ -9,7 +9,7 @@
 //
 // The settings are given to a stand-in of the ways Monaco takes them, over Monaco's own registry of
 // language settings, which resolves a language's settings field by field as the editor does. An
-// app's settings of a language (kit/languages/register.ts) win over oculus's for the fields they
+// app's settings of a language (kit/languages/register.ts) win over Oculus's for the fields they
 // hold, given to the same stand-in.
 //
 // Monaco's modules read its editor API, which needs a page, at the time they load; the test hands
@@ -195,7 +195,7 @@ function appApi(): typeof Monaco {
 }
 
 describe("an app's settings of a language", () => {
-    it('win over the settings oculus gives the language', () => {
+    it('win over the settings Oculus gives the language', () => {
         const monaco = monacoStandIn();
         registerSettings(monaco);
         expect(monaco.given.get('shellscript')?.comments).toEqual({ lineComment: '#' });

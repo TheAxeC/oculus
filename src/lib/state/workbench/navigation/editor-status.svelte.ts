@@ -63,7 +63,7 @@ export type EditorStatus = {
     actions: EditorAction[];
     /** The absolute path of the file the tab shows, empty for a tab showing no file on disk. */
     file: string;
-    /** The text selected in the editor, empty when none is or when it is too long to carry. */
+    /** The text selected in the editor, all of it, empty when none is. */
     selection: string;
     /**
      * The root and language a language server serves the tab by, null for a tab no server serves.

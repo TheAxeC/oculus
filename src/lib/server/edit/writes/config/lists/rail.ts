@@ -4,9 +4,9 @@
 // The list is checked by the rule the page and the Settings view read it with,
 // data/sources/config/rail.ts, against the arrangements and the glyph names of the merged config,
 // so a list the page would draw with a button missing is refused whole. The list the reader sees is
-// then written through the value write (config-value.ts), which lays it over oculus's rail by each
+// then written through the value write (config-value.ts), which lays it over Oculus's rail by each
 // entry's `page`: every entry of the list in its order, then `{ page: x, removed: true }` for each
-// of oculus's pages the list does not hold, so a hidden button stays hidden and the order of a drag
+// of Oculus's pages the list does not hold, so a hidden button stays hidden and the order of a drag
 // stays as it was dragged. With no workspace file open the write is refused with the sentence that
 // says so.
 //

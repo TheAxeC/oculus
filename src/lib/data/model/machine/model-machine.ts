@@ -1,6 +1,6 @@
 // Layer 1, data. What the machine views read: the Processes view's rows and the payload of one read
 // of the machine's process table, the update tray's schedules (the entries of the schedules file
-// the hub's `schedules` names, with their problems, next runs and latest runs), the terminals tmux
+// the hub's `schedules` names, with their problems, next runs and every run), the terminals tmux
 // holds and the words a terminal request and a press of Write the website are refused with, the
 // messages the page and the language server relay exchange besides JSON-RPC, and what a linter run
 // answers.
@@ -25,13 +25,13 @@ export type ProcessRow = {
     cpu: number;
     /** The resident set in bytes. */
     memory: number;
-    /** The program path and its arguments, cut at 1,000 characters with `...`. */
+    /** The program path and its arguments, whole. */
     command: string;
     /** The process's working folder; empty when `lsof` did not answer for it. */
     folder: string;
     /** Whether the process runs a shell the machine's `/etc/shells` lists. */
     shell: boolean;
-    /** The id of the oculus terminal whose tree holds the process; absent for a matched process. */
+    /** The id of the Oculus terminal whose tree holds the process; absent for a matched process. */
     terminal?: string;
 };
 
@@ -44,11 +44,11 @@ export type ProcessesPayload = {
     rows: ProcessRow[];
     /** The `claude` and `codex` programs on the machine, one per tree of the same program. */
     agents: number;
-    /** The projects an oculus terminal or an agent works in. */
+    /** The projects an Oculus terminal or an agent works in. */
     projects: number;
     /**
      * Whether the read listed the panes of the terminal sessions; when it did not, the rows hold
-     * no process of oculus's own whatever terminals run.
+     * no process of Oculus's own whatever terminals run.
      */
     panes: boolean;
     /** The sentence of the failure while `status` is `failed`. */
@@ -117,7 +117,6 @@ export const SCHEDULE_WORDS = [
     'folder-missing',
     'folder-not-served',
     'prompt-empty',
-    'prompt-too-long',
     'prompt-control',
     'hub-wrong',
     'hub-unknown',
@@ -239,7 +238,7 @@ export type SchedulePayload = {
 };
 
 // ------------------------------------------------------------------ terminals
-// The tmux side of the PTY: one record per tmux session oculus started and per agent in a pane of
+// The tmux side of the PTY: one record per tmux session Oculus started and per agent in a pane of
 // another, and the three messages the `pty:<id>` channel carries. JSON-safe like everything above,
 // so the bytes of a pane travel as base64 rather than as a string that a lone surrogate could
 // break.
@@ -277,15 +276,6 @@ export const TERMINAL_COLORS = [
 
 /** One of the eight colour names. */
 export type TerminalColor = (typeof TERMINAL_COLORS)[number];
-
-/** The longest message one steer types into a terminal, which the server refuses to pass. */
-export const STEER_MAX = 100_000;
-
-/**
- * The lines of a terminal's scrollback the server hands a page that attaches, which is also all
- * the output of a terminal the page keeps before it hears of the terminal.
- */
-export const SCROLLBACK_LINES = 2000;
 
 /**
  * The control characters a steer refuses: each would be typed as a key of its own (Escape,
@@ -336,7 +326,6 @@ export const TERMINAL_REFUSALS = [
     'task-gone',
     'dependency-task',
     'task-changed',
-    'task-too-long',
     'task-needs-agent',
     'task-file-missing',
     'update-task-unlisted',
@@ -428,12 +417,12 @@ export type LatexApproval = {
 /**
  * What the server knows of the last build of one main file: its kept build terminal is `running`,
  * ended with status 0 (`ok`) or ended otherwise, a stopped build included (`failed`); `none` when
- * no oculus terminal built it, as when another program did.
+ * no Oculus terminal built it, as when another program did.
  */
 export const BUILD_OUTCOMES = ['running', 'ok', 'failed', 'none'] as const;
 export type BuildOutcome = (typeof BUILD_OUTCOMES)[number];
 
-/** One tmux session oculus started as `tmux list-sessions` reports it, or a by-hand pane. */
+/** One tmux session Oculus started as `tmux list-sessions` reports it, or a by-hand pane. */
 export type Terminal = {
     /**
      * The session name without the `oculus-` prefix, or a by-hand pane's own id (terminal-ids.ts);
@@ -462,7 +451,7 @@ export type Terminal = {
     pid: number;
     /** When the session was created, as an ISO instant. */
     created: string;
-    /** Whether any client (oculus or a terminal window) is attached to the tmux session. */
+    /** Whether any client (Oculus or a terminal window) is attached to the tmux session. */
     attached: boolean;
     /** The session this terminal continues, or null when it continues nothing. */
     resumes: TerminalResume | null;
@@ -481,16 +470,16 @@ export type Terminal = {
     /** The repository and command or build name a task terminal ran, or null when it is no task. */
     job: TerminalJob | null;
     /**
-     * True for a tmux session that carries the `oculus-` prefix but whose name oculus did not mint.
+     * True for a tmux session that carries the `oculus-` prefix but whose name Oculus did not mint.
      * It is listed, since it is there and the prefix claims it, and the stop and resize actions
-     * refuse it: the commands they build are keyed on an id of oculus's own shape.
+     * refuse it: the commands they build are keyed on an id of Oculus's own shape.
      */
     foreign?: boolean;
     /** The agent the process table shows under the pane, or null while none runs. */
     agent: TerminalAgent | null;
     /**
-     * Set on an agent in a pane oculus did not start. Such a terminal is that one pane, listed only
-     * while it runs an agent, and oculus writes nothing to it beyond the keys of the box and grid.
+     * Set on an agent in a pane Oculus did not start. Such a terminal is that one pane, listed only
+     * while it runs an agent, and Oculus writes nothing to it beyond the keys of the box and grid.
      */
     byHand?: TerminalByHand;
 };
@@ -532,7 +521,7 @@ export type TerminalResize = {
 
 // ------------------------------------------------------------------ language servers
 // What the page and the language server relay (server/machine/lsp/) say to each other on a
-// language's `lsp:<language>` channel beside the JSON-RPC messages of the protocol: the oculus
+// language's `lsp:<language>` channel beside the JSON-RPC messages of the protocol: the Oculus
 // messages, told apart from a JSON-RPC message by their `oculus` field. The relay sends codes and
 // the page words them from its catalogs.
 
@@ -548,11 +537,10 @@ export type LspRefusal = 'choices_unread' | 'choices_write';
 /**
  * Why a library file was not read: the token is not one this page was given for that root and
  * language (`unknown`), the root is not served any more (`not_served`), the path is no longer a
- * regular file (`not_file`) or now resolves to another real path (`moved`), the file is not text
- * (`binary`), or it is over the limit a source tab reads (`too_large`).
+ * regular file (`not_file`) or now resolves to another real path (`moved`), or the file is not text
+ * (`binary`).
  */
-export type LspReadRefusal =
-    'unknown' | 'not_served' | 'not_file' | 'moved' | 'binary' | 'too_large';
+export type LspReadRefusal = 'unknown' | 'not_served' | 'not_file' | 'moved' | 'binary';
 
 /**
  * Why the Markdown servers gave no edit for the moves of a root: the request could not be sent
@@ -581,7 +569,7 @@ export type LspDatabase = {
     key: string;
     /** What the status bar and the picker show: the key. */
     name: string;
-    /** True for a configuration of `.oculus/cpp.yml`, false for a database oculus found. */
+    /** True for a configuration of `.oculus/cpp.yml`, false for a database Oculus found. */
     configuration: boolean;
     /** The folder holding `compile_commands.json`, relative to the repository; empty for none. */
     folder: string;
@@ -607,7 +595,7 @@ export type LspPlace = { root: string; path: string };
 
 /** A page's message to the relay, besides the JSON-RPC ones. */
 export type LspToServer =
-    /** `server` names one server of an app when several serve the language; absent, oculus's. */
+    /** `server` names one server of an app when several serve the language; absent, Oculus's. */
     | { oculus: 'restart'; root: string; server?: string }
     | { oculus: 'output'; root: string; server?: string }
     | { oculus: 'output_off'; root: string; server?: string }
@@ -648,7 +636,7 @@ export type LspToPage =
     | {
           oculus: 'state';
           root: string;
-          /** The id and name of a server an app registered; absent for oculus's own. */
+          /** The id and name of a server an app registered; absent for Oculus's own. */
           server?: string;
           name?: string;
           state: LspState;
@@ -680,7 +668,7 @@ export type LspToPage =
     | {
           oculus: 'legend';
           root: string;
-          /** The id and name of a server an app registered; absent for oculus's own. */
+          /** The id and name of a server an app registered; absent for Oculus's own. */
           server?: string;
           name?: string;
           /**
@@ -713,7 +701,7 @@ export type LspToPage =
     | { oculus: 'links_answer'; id: number; error: LinksFailure };
 
 /**
- * The linters oculus runs on a file, in the order the status bar draws them. Four run a program;
+ * The linters Oculus runs on a file, in the order the status bar draws them. Four run a program;
  * `writing` runs none: it reads the hub's writing rules off the file's text (server/machine/runs/
  * lint/writing/).
  */

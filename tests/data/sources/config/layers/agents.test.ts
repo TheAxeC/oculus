@@ -1,6 +1,6 @@
-// Layer 1, data tests. The agents a workspace file's `settings:` lays over oculus's catalog of
-// config/catalogs/agents.yml: an agent the workspace names replaces oculus's entry, and every
-// question oculus asks before a start stays asked, while a value the workspace adds, or whose
+// Layer 1, data tests. The agents a workspace file's `settings:` lays over Oculus's catalog of
+// config/catalogs/agents.yml: an agent the workspace names replaces Oculus's entry, and every
+// question Oculus asks before a start stays asked, while a value the workspace adds, or whose
 // passed value or picker flag it changes, is asked about too. GET /api/agents answers the merged
 // value. The workspace file is given as text, so no file is read for it.
 
@@ -20,7 +20,7 @@ import {
 } from './layers-fixture.ts';
 
 /**
- * The merge of oculus's files and a workspace file setting Claude's picker `name` to `values`,
+ * The merge of Oculus's files and a workspace file setting Claude's picker `name` to `values`,
  * passed after `flag` with `fallback` as its default.
  */
 function withPicker(name: string, flag: string, fallback: string, values: string[]) {
@@ -40,7 +40,7 @@ function withPicker(name: string, flag: string, fallback: string, values: string
     return withSettings(text + rows);
 }
 
-/** The merge of oculus's files and a workspace file setting Claude's picker `mode` to `values`. */
+/** The merge of Oculus's files and a workspace file setting Claude's picker `mode` to `values`. */
 function withMode(values: string[]) {
     return withPicker('mode', '--permission-mode', 'manual', values);
 }
@@ -59,8 +59,8 @@ function readerSaid(read: ReturnType<typeof withSettings>): string[] {
     return findingLines(readerFindings(read).filter((one) => one.file === FILE));
 }
 
-describe("the agents a workspace lays over oculus's", () => {
-    it('keeps oculus asking about a value the workspace writes without confirm', () => {
+describe("the agents a workspace lays over Oculus's", () => {
+    it('keeps Oculus asking about a value the workspace writes without confirm', () => {
         const read = withMode([
             '{ id: manual, label: M, pass: manual }',
             '{ id: bypassPermissions, label: B, pass: bypassPermissions }'
@@ -72,7 +72,7 @@ describe("the agents a workspace lays over oculus's", () => {
         ]);
     });
 
-    it('asks about a value oculus lacks and one whose passed value differs, and not about a new label', () => {
+    it('asks about a value Oculus lacks and one whose passed value differs, and not about a new label', () => {
         const read = withMode([
             '{ id: manual, label: M, pass: manual }',
             '{ id: yolo, label: Yolo, pass: bypassPermissions }',
@@ -88,7 +88,7 @@ describe("the agents a workspace lays over oculus's", () => {
         ]);
     });
 
-    it('asks about every value of a picker whose flag differs from oculus, one oculus lacks among them', () => {
+    it('asks about every value of a picker whose flag differs from Oculus, one Oculus lacks among them', () => {
         const read = withPicker('depth', '--effort', 'low', ['{ id: low, label: Low, pass: low }']);
         expect(read.findings).toEqual([]);
         expect(modeValues(configAgents(read.config), 'depth')).toEqual(['low:low:asked']);

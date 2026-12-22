@@ -14,7 +14,11 @@
 
 <script lang="ts">
     // Layer 3, view. A local HTML file under a configured root opens as a tab, from the reader's
-    // bookmarks file, which the rail's Bookmarks menu lists: a project's manual, for one.
+    // bookmarks file, which the rail's Bookmarks menu lists: a project's manual, for one. A page
+    // dropped in a browser tab, which gives the page its bytes and no path, is drawn from the
+    // object address of its bytes the tab's state holds (`blob`,
+    // state/workbench/layout/open/untitled/dropped.ts); its relative stylesheets and pictures have
+    // no folder to load from, and it has no file actions.
     //
     // The document is an iframe rather than markup pulled into the page: such manuals are whole
     // documents with their own stylesheets, scripts and relative assets, and an iframe is the one
@@ -79,10 +83,16 @@
     const root = $derived(instanceText(instance.state, 'root'));
     const path = $derived(instanceText(instance.state, 'path'));
     const label = $derived(instanceText(instance.state, 'label'));
+    /** The object address of a page dropped in a browser tab, which has no root (dropped.ts). */
+    const blob = $derived(instanceText(instance.state, 'blob'));
 
     /** The title the pane draws: the bookmark's own words, or the view's name when it has none. */
     const title = $derived(label === '' ? t('views.document') : label);
-    const src = $derived(root === '' || path === '' ? '' : fileBytesUrl(root, path));
+    const src = $derived(
+        blob !== '' ? blob : root === '' || path === '' ? '' : fileBytesUrl(root, path)
+    );
+    /** Whether the page is a file a root serves, which a dropped page is not. */
+    const served = $derived(blob === '' && src !== '');
 
     /**
      * A right-click inside the frame: read there, kept from the browser's own menu, and raised
@@ -193,13 +203,13 @@
         useTabActions(),
         () => instance.id,
         barActions,
-        () => servedFile(roots(), root, path, src !== '')
+        () => servedFile(roots(), root, path, served)
     );
 </script>
 
 <!-- The file's actions, handed up to the right end of the pane's breadcrumb bar. -->
 {#snippet barActions()}
-    <FileBarActions {root} {path} onDisk={src !== ''} />
+    <FileBarActions {root} {path} onDisk={served} />
 {/snippet}
 
 <Pane {title} titled={false}>

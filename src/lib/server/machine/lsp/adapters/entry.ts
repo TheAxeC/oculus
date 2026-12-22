@@ -40,7 +40,7 @@ export type Setup = {
 
 /**
  * The program, its arguments and the folder it runs in. `env` is the whole environment of the
- * child; absent, the child has oculus's own.
+ * child; absent, the child has Oculus's own.
  */
 export type Launch = {
     command: string;
@@ -63,7 +63,7 @@ export type RootEnv = {
     lsp: string;
     /** The approvals file. */
     approvals: string;
-    /** oculus's own environment, whose PATH finds the programs a server is started with. */
+    /** Oculus's own environment, whose PATH finds the programs a server is started with. */
     env: NodeJS.ProcessEnv;
     /** How a program is run to ask it a question; `execFile` unless a test hands one. */
     run?: (command: string, args: string[]) => Promise<string | null>;
@@ -274,11 +274,11 @@ export type Servers = {
 /** What the registry needs of the machine. */
 export type ServersOptions = {
     /**
-     * The oculus folder, which holds `node_modules` with the servers' packages: `ownFolder()` in a
+     * The Oculus folder, which holds `node_modules` with the servers' packages: `ownFolder()` in a
      * server.
      */
     oculus: string;
-    /** The node that runs oculus, `process.execPath`. */
+    /** The node that runs Oculus, `process.execPath`. */
     node: string;
     /** Whether a path exists; `existsSync` unless a test says otherwise. */
     exists?: (path: string) => boolean;

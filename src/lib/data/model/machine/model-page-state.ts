@@ -1,4 +1,4 @@
-// Layer 1, data. The page state oculus keeps for this machine in its state folder (`~/.oculus`):
+// Layer 1, data. The page state Oculus keeps for this machine in its state folder (`~/.oculus`):
 // each workspace's arrangement, the record of layout writes, each tab's view state and the
 // debugger's breakpoints and watches, as the server reads and writes them, as GET and POST
 // /api/state carry them and as the `state` channel tells another page of a save.

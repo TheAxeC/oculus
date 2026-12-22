@@ -69,7 +69,6 @@ text:
         change_next_title: Go to the next change (Alt+F5)
         change_prev: Previous Change
         change_prev_title: Go to the previous change (Shift+Alt+F5)
-        changes_failed: The changes of this repository could not be read in full.
         clear_scope: Show every repository
         clear_scope_title: List every repository again, not only those of the folder
         clone: Clone Repository...

@@ -1,7 +1,7 @@
 // Layer 2, server. The open workspace: what `workspace.json` of the state folder names, read
 // together with the workspace file it names. A workspace file is `.oculus/workspaces/<name>.yml` of
 // a hub, holding `folders:` (a `name` and a `path` each), an optional `primary:` naming the key of
-// one of its hubs, and an optional `settings:`, the reader's values of oculus's options, which the
+// one of its hubs, and an optional `settings:`, the reader's values of Oculus's options, which the
 // config's merge reads (data/sources/config/merge/workspace-layer.ts):
 //
 //     folders:

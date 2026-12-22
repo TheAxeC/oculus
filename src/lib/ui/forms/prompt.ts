@@ -65,7 +65,6 @@ export type PickWords = {
     remove: string;
     removeGlyph: string;
     none: string;
-    more: (count: number) => string;
 };
 
 /**

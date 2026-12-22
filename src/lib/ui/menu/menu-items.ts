@@ -50,6 +50,11 @@ export type MenuItem = {
     turning?: boolean;
     /** A hue name from state/shared/words/tones.ts, drawn as a dot before the label. */
     tone?: string;
+    /**
+     * Draw the choice in the warning tone, the amber of a status bar item that needs attention, for
+     * a choice that stands for something that does.
+     */
+    warning?: boolean;
     /** Live text drawn at the end of the item; an empty string draws no badge. */
     badge?: string;
     /** A glyph name drawn in the badge before its text. */
@@ -61,9 +66,12 @@ export type MenuItem = {
     /**
      * The choices this one stands for, opened to its side as a submenu, as VS Code's are: this
      * choice is the submenu's trigger and is never a pick itself, and picking one of them is what
-     * the caller is told of.
+     * the caller is told of. Such a choice draws `active` as any other does, so a row that shows a
+     * check and opens a list of its own is one choice with both.
      */
     items?: MenuItem[];
+    /** The heading drawn over the submenu of a choice with `items`, or none. */
+    heading?: string;
     /**
      * Draw a rule above this choice, as VS Code draws a line between its menu groups. The list's
      * first choice draws none, so a rule is never the list's first or last line.
@@ -76,6 +84,18 @@ export type MenuItem = {
      */
     action?: MenuAction;
 };
+
+/**
+ * The words an opener draws: one text, or texts and glyphs in their order, for words that hold
+ * icons of their own, such as a count after the glyph that names it. A glyph may turn, for words
+ * that say an action is under way.
+ */
+export type MenuWords = string | readonly (string | { glyph: string; turning?: boolean })[];
+
+/** Whether one item carries a mark, drawn as a dot on its glyph or picture. */
+export function marked(item: MenuItem): boolean {
+    return (item.mark ?? '') !== '';
+}
 
 /** Whether the choice at `index` draws a rule above it: it asks for one and is not the first. */
 export function ruleAbove(items: readonly MenuItem[], index: number): boolean {
@@ -102,6 +122,36 @@ export function grouped(groups: readonly (readonly MenuItem[])[]): MenuItem[] {
  * another group comes before it.
  */
 export type MenuGroup = { id: string; heading: string; items: MenuItem[] };
+
+/**
+ * The choices a long list keeps drawn wherever it is scrolled, by their place in `items`, so the
+ * keys bits-ui reads off the drawn choices reach every one: the first and the last choice that
+ * takes a press (Home, End and a wrap past either end), the choice the keyboard is on (`at`) with
+ * the nearest choice above and below it that takes a press (the arrows), and the choices whose
+ * label begins with the letter the type-ahead started with (`typed`), so the next one it finds
+ * among the drawn choices is the next one in the list.
+ */
+export function keptChoices(
+    items: readonly MenuItem[],
+    at: number | null,
+    typed: string
+): number[] {
+    const live = (index: number): boolean => items[index]?.disabled !== true;
+    const places = items.map((_, index) => index).filter(live);
+    const kept = new Set([places.at(0), places.at(-1)]);
+    if (at !== null) {
+        kept.add(at);
+        kept.add(places.findLast((index) => index < at));
+        kept.add(places.find((index) => index > at));
+    }
+    const letter = typed.slice(0, 1).toLowerCase();
+    if (letter !== '') {
+        for (const index of places) {
+            if (items[index].label.toLowerCase().startsWith(letter)) kept.add(index);
+        }
+    }
+    return [...kept].filter((index) => index !== undefined).sort((one, two) => one - two);
+}
 
 /** How near the window's edges a menu's list may be laid out. */
 const MARGIN = 8;

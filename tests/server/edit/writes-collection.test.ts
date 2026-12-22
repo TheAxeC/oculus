@@ -90,7 +90,7 @@ function unshipped(key: string, file: string, primary?: string): ReturnType<type
     return { ...config, collections: [...config.collections, entry] };
 }
 
-/** The file of the collection `sets`, which oculus ships no schema for. */
+/** The file of the collection `sets`, which Oculus ships no schema for. */
 const SETS_FILE = '.oculus/data/research/sets.yml';
 
 /** A file of the collection `sets` whose `retrieval` is a map with a select inside it. */
@@ -317,7 +317,7 @@ describe('the primary key a write addresses an entry by (G8)', () => {
     ].join('\n');
 
     /**
-     * A file of the collection `contacts`, which oculus ships no schema for, so its own `schema:`
+     * A file of the collection `contacts`, which Oculus ships no schema for, so its own `schema:`
      * decides its primary key: the cases below take that key away each in its own way.
      */
     const CONTACTS_FILE = '.oculus/data/people/contacts.yml';

@@ -7,6 +7,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { relative } from 'node:path';
 import { z } from 'zod';
 import { findingText, pluralFindingText } from '../../../data/helpers/findings/finding-text.ts';
+import { joinPath } from '../../../data/helpers/files/paths.ts';
 import { byKey, isMap, scalar } from '../../../data/helpers/guards.ts';
 import { settingReader } from '../../../data/sources/config/settings/reader.ts';
 import { filledText } from '../../../data/shapes/shapes.ts';
@@ -395,7 +396,7 @@ export function scopeOf(project: Pick<Project, 'folder' | 'workspaceFolder'>): s
 }
 
 /**
- * Whether a project is of a tier `research_audit.skip_tiers` names (with oculus's own vocab.yml,
+ * Whether a project is of a tier `research_audit.skip_tiers` names (with Oculus's own vocab.yml,
  * a personal project), which the research rules do not cover.
  */
 export function isPersonal(project: Pick<Project, 'tier'>, rules: AuditRules): boolean {
@@ -426,8 +427,8 @@ export function fileOf(hub: string, path: string): string {
 
 /**
  * The file a finding about a project is about, as the finding carries it: for a project of the
- * hub, the hub-relative path and no `root`; for a project read from a repository, the path
- * relative to the repository and the key of the root that holds it, which a press on the
+ * hub, the hub-relative path and no `root`; for a project outside it, the path relative to the
+ * workspace folder that holds the project and that folder's name as the root, which a press on the
  * finding's row opens as `{ root, path }`. A path outside the project's root is no file and
  * carries no `root`.
  */
@@ -439,7 +440,8 @@ export function fileIn(
     const { workspaceFolder } = project;
     if (workspaceFolder === undefined) return { file: fileOf(hub, path) };
     const file = fileBelow(workspaceFolder.dir, path);
-    return file === NO_FILE ? { file } : { root: workspaceFolder.root, file };
+    if (file === NO_FILE) return { file };
+    return { root: workspaceFolder.root, file: joinPath(workspaceFolder.path ?? '', file) };
 }
 
 /** One file's text, and the empty string for anything that cannot be read. */

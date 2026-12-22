@@ -14,11 +14,11 @@
 </script>
 
 <script lang="ts">
-    // Layer 3, view. The log of one language server, the last 2000 lines it wrote to its standard
-    // error, in a read-only window as plain text, as VS Code's Output channel of that server shows
-    // it. The tab's state names the root and the language, and the server when an app's host
-    // registered it (an empty `server` is oculus's own). The tab asks the relay for the log when it
-    // opens and tells the relay to stop when it closes, and the relay sends the lines again after a
+    // Layer 3, view. The log of one language server, every line it wrote to its standard error,
+    // in a read-only window as plain text, as VS Code's Output channel of that server shows it. The
+    // tab's state names the root and the language, and the server when an app's host registered it
+    // (an empty `server` is Oculus's own). The tab asks the relay for the log when it opens and
+    // tells the relay to stop when it closes, and the relay sends the lines again after a
     // reconnect. The window follows the end of the log while the reader has not scrolled up.
 
     import { tick } from 'svelte';

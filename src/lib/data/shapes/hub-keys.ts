@@ -1,5 +1,5 @@
 // Layer 1, data. The hub list, the keys a hub's own `.oculus/config.yml` may set with the config
-// file of oculus each belongs to, and the keys of it that each hub's own file is read for, named
+// file of Oculus each belongs to, and the keys of it that each hub's own file is read for, named
 // once for the server and the page: a Settings write of one of those names the hub it writes, and
 // the Settings row shows that hub's value. The other keys of the hub list are read from the primary
 // hub's file alone, so a write of one of them goes to the primary and names no other hub. The
@@ -9,19 +9,19 @@
 import { CV_FIELD_ROLES } from '../model/index.ts';
 
 /**
- * The keys the hub's settings file may set, each with the name of oculus's config file it belongs
+ * The keys the hub's settings file may set, each with the name of Oculus's config file it belongs
  * to (`sources.yml` for config/defaults/sources.yml, `catalogs/vocab.yml` for a catalog), which is
  * the group the Settings view draws it in and the options file under config/options/ that describes
  * it. Each key is a dotted path into the hub file, and a key outside the list is a finding and is
- * not applied. A key of config/catalogs/vocab.yml is laid over oculus's value by its shape
- * (data/sources/config/merge/in-place.ts): a map by its words in oculus's place, `categories` by
+ * not applied. A key of config/catalogs/vocab.yml is laid over Oculus's value by its shape
+ * (data/sources/config/merge/in-place.ts): a map by its words in Oculus's place, `categories` by
  * its rows' `key`, `focus_clusters`, `focus_lanes`, `fund_stages`, `position_stages`,
  * `teaching_stages`, `roles`, `venue_categories`, `pillar_kinds`, `venue_tiers`, `venue_biennial`,
  * `venue_no_jif`, `radar_buckets` and `deck_order` whole, and `rail_color` as a colour written
- * `#rrggbb`; the service rows oculus ships (`literature.sources`, `recover.sources`, `links` and
- * `sign_in` by their `key`, `connections.failures` by its `kind`) are laid over oculus's row by
- * row, so a hub adds, changes or removes one row; every other key replaces oculus's value whole,
- * oculus's value standing where the hub sets none. They are the keys that describe this hub rather
+ * `#rrggbb`; the service rows Oculus ships (`literature.sources`, `recover.sources`, `links` and
+ * `sign_in` by their `key`, `connections.failures` by its `kind`) are laid over Oculus's row by
+ * row, so a hub adds, changes or removes one row; every other key replaces Oculus's value whole,
+ * Oculus's value standing where the hub sets none. They are the keys that describe this hub rather
  * than the engine: its folders and the files of its records, which of its registries are feeds and
  * the word its leads feed records a scout run by, the update tasks its tray offers, the documents a
  * project card marks, the folders a project keeps its code and its deck in, its LinkedIn folder and
@@ -37,7 +37,7 @@ import { CV_FIELD_ROLES } from '../model/index.ts';
  * sections it requires, the folders a stage keeps a project in, the open markers it looks for, the
  * mark of a result that is not final, the folders it never reads and its website's feed), the
  * website its files are written into (`website:`, each of the four paths of `website.files` a key
- * of its own, so a hub that sets one keeps oculus's other three, and each of the three words of
+ * of its own, so a hub that sets one keeps Oculus's other three, and each of the three words of
  * `website.cv_words` a key of its own the same way, with the schema section of the fields that feed
  * it, `website.schema_section`), the values its apps' settings hold, the counts its tabs draw, its
  * vocabulary (every list of vocab.yml) and the fields it adds to the project form, the reader rows
@@ -45,7 +45,7 @@ import { CV_FIELD_ROLES } from '../model/index.ts';
  * is built from, the patterns a deposit leaves out of a code folder with no `.depositignore`
  * (`deposit.default_ignore`), the deposit statuses the Deposits view's Show ticks when a tab opens
  * (`deposit.shown_statuses`), and the Zenodo deposit of its projects (`deposit.zenodo`, each of its
- * three fields a key of its own, so a hub that sets one keeps oculus's other two). Its domains and
+ * three fields a key of its own, so a hub that sets one keeps Oculus's other two). Its domains and
  * theme words are its own registry files'. Which of them each hub's own file is read for, and which
  * the primary's alone, is `OWN_HUB_KEYS` below.
  */

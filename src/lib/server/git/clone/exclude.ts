@@ -2,7 +2,7 @@
 // repository inside a hub as one untracked folder and `git add -A` records it as an embedded
 // repository, which is a link to a commit and not its files. The hub's exclude file (the file
 // `git rev-parse --git-path info/exclude` names, never the `.gitignore`, so the rule stays on this
-// machine) carries one block that oculus owns, with a line for each repository inside the hub:
+// machine) carries one block that Oculus owns, with a line for each repository inside the hub:
 //
 //     # BEGIN nested-repos
 //     /side-projects/p/
@@ -28,7 +28,7 @@ import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { LOCAL_TIMEOUT_MS, type InputRunner } from './clone-git.ts';
 
-/** The line that opens the block oculus owns in the exclude file. */
+/** The line that opens the block Oculus owns in the exclude file. */
 const BLOCK_START = '# BEGIN nested-repos';
 
 /** The line that closes it. */

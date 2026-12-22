@@ -1,9 +1,9 @@
 // Layer 2, client state test. The keybindings of the apps (data/helpers/keys/ and
 // state/system/apps/shell/keys.ts): which bindings are bound on a platform, which press or chord
-// of two presses runs which command, and the keys oculus takes that no app binds. These are the
+// of two presses runs which command, and the keys Oculus takes that no app binds. These are the
 // key resolver's rows of G77.
 //
-// The keys oculus takes are read from the code that takes them (data/helpers/keys/
+// The keys Oculus takes are read from the code that takes them (data/helpers/keys/
 // oculus-keys.ts): a row checks a key of each source, the workbench's resolver, the palette, the
 // editor's LaTeX presses and the desktop menu's accelerators, and the rail's chord letters come
 // from the engine's config/defaults/layout.yml. What this does NOT cover: the DOM that feeds a real
@@ -163,7 +163,7 @@ describe('a binding that needs the editor', () => {
 const takenOn = (platform: KeyPlatform, key: string, letters: readonly string[] = LETTERS) =>
     boundKeys([app('app:notes', binding({ key }))], platform, letters);
 
-describe('a binding equal to a key oculus takes', () => {
+describe('a binding equal to a key Oculus takes', () => {
     it.each([
         ['Cmd+S', 'mac', 'cmd+s', 'workbench'],
         ['Ctrl+S', 'linux', 'ctrl+s', 'workbench'],
@@ -264,7 +264,7 @@ const WORKBENCH = (mac: boolean): KeyContext => ({
     app: true
 });
 
-describe('the keys oculus takes are the ones its resolvers act on', () => {
+describe('the keys Oculus takes are the ones its resolvers act on', () => {
     const ORDER = { chords: Object.fromEntries(LETTERS.map((letter) => [letter, []])) };
 
     it.each([

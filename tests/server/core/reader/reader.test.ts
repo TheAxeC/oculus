@@ -166,7 +166,7 @@ const ARXIV_ROWS: { name: string; query: Record<string, string>; asks: [string, 
     ];
 
 describe('case 15: a primary hub with no literature.sources', () => {
-    it('lists the sources oculus ships, in their order, and sends nothing for the list', async () => {
+    it('lists the sources Oculus ships, in their order, and sends nothing for the list', async () => {
         const hub = plantScratch('oculus-reader-shipped-', { '.oculus/config.yml': '{}\n' });
         const rows = literatureRows(loadConfig(engineDir(), { hub }).config);
         const { fetcher, sent } = standIn(() => ({ body: {} }));
@@ -459,39 +459,74 @@ describe('case 6: requests built from the records of another', () => {
         ]);
     });
 
-    it('follows Synapse folders eight levels down, asks nothing of the ninth and refuses', async () => {
+    /**
+     * A Synapse project `syn0` listed over the folders `below` gives, each folder's own folders by
+     * number, every folder holding one file named by its number, with the folders asked in order.
+     */
+    async function listedOver(
+        below: (folder: number) => number[]
+    ): Promise<{ listed: unknown; asked: string[] }> {
+        const model = 'org.sagebionetworks.repo.model';
         const { fetcher, sent } = standIn((one) => {
-            if (!one.url.endsWith('/entity/children')) {
-                return {
-                    body: { id: 'syn0', concreteType: 'org.sagebionetworks.repo.model.Project' }
-                };
+            const file = /\/entity\/file(\d+)\/filehandles$/.exec(one.url)?.[1];
+            if (file !== undefined) {
+                return { body: { list: [{ fileName: `f${file}.csv`, contentSize: 5 }] } };
             }
-            const parent = Number(
-                (JSON.parse(one.body ?? '{}') as { parentId: string }).parentId.slice(3)
-            );
-            const id = `syn${String(parent + 1)}`;
-            return {
-                body: {
-                    page: [
-                        {
-                            id,
-                            name: `d${String(parent + 1)}`,
-                            type: 'org.sagebionetworks.repo.model.Folder'
-                        }
-                    ]
-                }
-            };
+            if (one.body === undefined) {
+                return { body: { id: 'syn0', concreteType: `${model}.Project` } };
+            }
+            const at = Number((JSON.parse(one.body) as { parentId: string }).parentId.slice(3));
+            const held = below(at).map((id) => ({
+                id: `syn${String(id)}`,
+                name: `d${String(id)}`,
+                type: `${model}.Folder`
+            }));
+            const own = { id: `file${String(at)}`, name: 'f', type: `${model}.FileEntity` };
+            return { body: { page: [own, ...held] } };
         });
         const listed = await listRow(
             rowOf('synapse'),
             entryOf({ ids: ['syn0'] }),
             setupOf(fetcher, [{ service: 'synapse', secret: 'syn-token' }])
         );
-        expect(listed).toEqual({ refused: 'answer', source: 'synapse', label: 'Synapse' });
         const parents = sent
-            .filter((one) => one.url.endsWith('/entity/children'))
-            .map((one) => (JSON.parse(one.body ?? '{}') as { parentId: string }).parentId);
-        expect(parents).toEqual(Array.from({ length: 9 }, (_none, at) => `syn${String(at)}`));
+            .filter((one) => one.body !== undefined)
+            .map((one) => (JSON.parse(one.body ?? '') as { parentId: string }).parentId);
+        return {
+            listed: Array.isArray(listed) ? listed.map((one) => one.name) : listed,
+            asked: parents
+        };
+    }
+
+    it('lists a Synapse dataset twelve folders deep whole', async () => {
+        const { listed } = await listedOver((at) => (at < 12 ? [at + 1] : []));
+        const way = (depth: number): string =>
+            Array.from({ length: depth }, (_none, at) => `d${String(at + 1)}/`).join('');
+        expect(listed).toEqual(
+            Array.from({ length: 13 }, (_none, at) => `${way(at)}f${String(at)}.csv`)
+        );
+    });
+
+    it.each([
+        ['itself', (): number[] => [1], ['syn0', 'syn1']],
+        ['the dataset it is in', (at: number): number[] => (at === 0 ? [1] : [0]), ['syn0', 'syn1']]
+    ])('refuses a Synapse folder that holds %s, asked once', async (_named, below, asked) => {
+        const answer = await listedOver(below);
+        expect(answer).toEqual({
+            listed: { refused: 'answer', source: 'synapse', label: 'Synapse' },
+            asked
+        });
+    });
+
+    it('lists a Synapse folder held by two folders under each of them', async () => {
+        const { listed } = await listedOver((at) => [[1, 2], [3], [3]][at] ?? []);
+        expect(listed).toEqual([
+            'f0.csv',
+            'd1/f1.csv',
+            'd1/d3/f3.csv',
+            'd2/f2.csv',
+            'd2/d3/f3.csv'
+        ]);
     });
 });
 

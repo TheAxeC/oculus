@@ -86,16 +86,19 @@ const IDENTITY = [
 ];
 
 /**
- * The status bar items the workspace file hides (the option `status_bar.hidden`): each one that
- * draws this machine or its user rather than the demo copy, `host` the machine's name, `usage` the
- * state of the agents' usage accounts, `sessions` the count of the agent sessions, and
- * `language_server`, `interpreter` and `linter` which of this machine's programs a file's language
- * server, Python interpreter and linters found; `blame`, whose words count the months since the
- * commit's fixed date, so a shot would change from one month to the next; and `bell`, since the
- * workspace keeps notifications quiet (`QUIET`) and the bell would draw its Do Not Disturb glyph.
- * Every other item draws the copy: its repository, branch and sync, its problems and findings, its
- * HPC state without a `slurm:` block, the page's connection to the server, the LaTeX build, the
- * open file's own items and the unsaved tabs.
+ * The status bar items the workspace file hides (the option `status_bar.hidden`), each by its own
+ * id: each one that draws this machine or its user rather than the demo copy, `host` the machine's
+ * name and `usage` the state of the agents' usage accounts, both members of the Connections group,
+ * `sessions` the count of the agent sessions, and `language_server`, `interpreter` and `linter`,
+ * members of the File group, which of this machine's programs a file's language server, Python
+ * interpreter and linters found; `blame`, whose words count the months since the commit's fixed
+ * date, so a shot would change from one month to the next; and `bell`, since the workspace keeps
+ * notifications quiet (`QUIET`) and the bell would draw its Do Not Disturb glyph. A member hidden
+ * by its own id is left out of its group's item, its words and its warning tone, and the group's
+ * item still stands for its other members. Every other item and group draws the copy: the
+ * Repository group with its repository, branch and sync, its problems and findings, the Connections
+ * group with its HPC state without a `slurm:` block and the page's connection to the server, the
+ * LaTeX build, the File group with the open file's own items, and the unsaved tabs.
  */
 const HIDDEN_ITEMS = [
     'host',

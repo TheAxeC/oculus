@@ -1,13 +1,13 @@
 // Layer 4, server test. How long a language server an app registered lives. It is a server of the
-// relay like oculus's own: `initialize` is given 30 s to answer, it ends 60 s after the last tab
+// relay like Oculus's own: `initialize` is given 30 s to answer, it ends 60 s after the last tab
 // of its root and language closed or the page closed, at once when its root stops being served and
-// when the app stops acting, and with the oculus server; none is started twice for one page and
+// when the app stops acting, and with the Oculus server; none is started twice for one page and
 // root. These are the app-server rows of G36.
 //
 // The relay runs on vitest's fake clock. The host is a feed this file writes, and the stream it
 // opens for a server is a script in this process that answers `initialize` and `shutdown`, or
 // stays silent, so no process runs. What this does NOT cover: the stream over a real host
-// (languages.test.ts) and oculus's own servers (tests/server/machine/lsp/lifetime.test.ts).
+// (languages.test.ts) and Oculus's own servers (tests/server/machine/lsp/lifetime.test.ts).
 
 import { describe, expect } from 'vitest';
 import type { Relay } from '../../../../../../src/lib/server/machine/lsp/relay/relay.ts';
@@ -226,7 +226,7 @@ describe('the server of an app that answers', () => {
         expect([w.streams[0].closed, states(w.page).at(-1)]).toEqual([true, 'failed:root_gone']);
     });
 
-    it('ends at once when the app stops acting and registers no server, and with the oculus server', async () => {
+    it('ends at once when the app stops acting and registers no server, and with the Oculus server', async () => {
         const gone = await opened();
         gone.registered.splice(0);
         gone.changed();

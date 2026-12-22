@@ -2,7 +2,7 @@
 // (presets.ts `boardViews`): one view per board in its order, in the group of the rail entry
 // carrying `project_boards`, each with its label and glyph words, and a board keyed as a view id a
 // module registers or as a collection key is a finding naming it and is not registered. The config
-// is oculus's own, with boards or rail entries laid on it.
+// is Oculus's own, with boards or rail entries laid on it.
 //
 // It does not cover the page registering the views or the catalogue drawing them, which the look
 // does.
@@ -30,7 +30,7 @@ describe('the board views', () => {
         );
     }
 
-    it("registers one view per board of oculus's boards, in its order, in the Projects group", () => {
+    it("registers one view per board of Oculus's boards, in its order, in the Projects group", () => {
         const read = viewsOf(CONFIG);
         expect(read.findings).toEqual([]);
         expect(read.views).toEqual(

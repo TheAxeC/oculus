@@ -40,8 +40,16 @@ export type Probe = {
     starts(pids: number[]): Map<number, number>;
 };
 
-/** One registry file, reduced to what a record needs, plus the two fields only the check uses. */
-export type Candidate = LiveEntry & { sessionId: string; pid: number; procStart: string };
+/**
+ * One registry file, reduced to what a record needs, plus the two fields only the check uses and
+ * the registry folder it is in, which says whose account runs the session.
+ */
+export type Candidate = LiveEntry & {
+    sessionId: string;
+    pid: number;
+    procStart: string;
+    registry: string;
+};
 
 export const systemProbe: Probe = {
     running(pid: number): boolean {
@@ -128,12 +136,7 @@ const candidateShape = z.object({
     cwd: z.string().catch(''),
     startedAt: wholeShape,
     procStart: z.string().catch('')
-}) satisfies z.ZodType<Candidate>;
-
-/** One registry file, reduced to the fields the record needs. Null when it is not usable. */
-function candidate(path: string): Candidate | null {
-    return readAs(candidateShape, readJson(path));
-}
+}) satisfies z.ZodType<Omit<Candidate, 'registry'>>;
 
 /**
  * A pid can be reused by an unrelated process, so the registry's `procStart` must agree with the
@@ -167,34 +170,41 @@ export function registryCandidates(registries: readonly string[], probe: Probe):
         }
         for (const name of names) {
             if (!name.endsWith('.json')) continue;
-            const entry = candidate(join(folder, name));
-            if (entry !== null && probe.running(entry.pid)) candidates.push(entry);
+            const entry = readAs(candidateShape, readJson(join(folder, name)));
+            if (entry === null || !probe.running(entry.pid)) continue;
+            candidates.push({ ...entry, registry: folder });
         }
     }
     return candidates;
 }
 
+/** A live session: its entry, and every registry folder that holds an entry of it. */
+type Registered = { entry: LiveEntry; registries: string[] };
+
 /**
- * Session id to live entry, for the candidates whose start time agrees with the registry's.
- * `starts` is one `probe.starts` answer over every candidate's pid, so `ps` runs once per scan.
+ * Session id to live entry and its registries, for the candidates whose start time agrees with the
+ * registry's. `starts` is one `probe.starts` answer over every candidate's pid, so `ps` runs once
+ * per scan.
  */
 export function liveFrom(
     candidates: readonly Candidate[],
     starts: ReadonlyMap<number, number>
-): Map<string, LiveEntry> {
-    const live = new Map<string, LiveEntry>();
-    for (const entry of candidates) {
-        if (!sameProcess(entry.procStart, starts.get(entry.pid))) continue;
+): Map<string, Registered> {
+    const live = new Map<string, Registered>();
+    for (const one of candidates) {
+        if (!sameProcess(one.procStart, starts.get(one.pid))) continue;
         // sessionId is the key and procStart was a check, so neither goes on the entry.
-        live.set(entry.sessionId, {
-            pid: entry.pid,
-            status: entry.status,
-            name: entry.name,
-            kind: entry.kind,
-            entrypoint: entry.entrypoint,
-            cwd: entry.cwd,
-            startedAt: entry.startedAt
-        });
+        const entry: LiveEntry = {
+            pid: one.pid,
+            status: one.status,
+            name: one.name,
+            kind: one.kind,
+            entrypoint: one.entrypoint,
+            cwd: one.cwd,
+            startedAt: one.startedAt
+        };
+        const registries = [...(live.get(one.sessionId)?.registries ?? []), one.registry];
+        live.set(one.sessionId, { entry, registries });
     }
     return live;
 }

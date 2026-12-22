@@ -1,4 +1,4 @@
-// Layer 2, server tests. The first-run check refuses a start for what oculus cannot run without: a
+// Layer 2, server tests. The first-run check refuses a start for what Oculus cannot run without: a
 // Node outside 24.15 or later on the 24 line and 26 or later, installed packages that are not what
 // package-lock.json says. A start with no workspace, an unparseable workspace state or a workspace
 // that names a hub that is not there is no lack, since the server then serves an empty workspace.

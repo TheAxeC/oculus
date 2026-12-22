@@ -22,11 +22,11 @@
     //
     // The text is the file as saved, read through the file store's text query (`fs.fileText`), the
     // read a save from a source tab marks, so a save redraws this tab; a change made from outside
-    // oculus is seen when the tab is opened again, since no file is polled. The query is held per
+    // Oculus is seen when the tab is opened again, since no file is polled. The query is held per
     // file, not per tab, so an answer that lands after the tab closed or was pointed at another
-    // file draws nothing and throws nothing. A file that cannot be read says so with the source
-    // tab's words, a file longer than the read window says so above its first part with the source
-    // tab's words, and a saved state naming no file says none was chosen.
+    // file draws nothing and throws nothing. A file of any size is read and drawn whole. A file
+    // that cannot be read says so with the source tab's words, and a saved state naming no file
+    // says none was chosen.
     //
     // The tab draws no row of controls and hands none to the pane's strip: the star and, for a file
     // whose extension `open.program_ext` maps, Open in Program stand at the right end of the pane's
@@ -41,7 +41,6 @@
     // row scrolls the tab to that heading (shared/prose/rendered-headings.svelte.ts).
 
     import Empty from '$lib/ui/frame/Empty.svelte';
-    import Glyph from '$lib/ui/display/Glyph.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
     import { handUp, useTabActions } from '$lib/ui/tabs/tab-actions.svelte';
     import FileBarActions from '../../shared/links/FileBarActions.svelte';
@@ -114,23 +113,10 @@
 {/snippet}
 
 <Pane {title} titled={false} tinted>
-    <div
-        class="view"
-        class:noted={named && file.truncated}
-        data-instance={instance.id}
-        data-root={root}
-        data-path={path}
-        bind:this={box}
-    >
+    <div class="view" data-instance={instance.id} data-root={root} data-path={path} bind:this={box}>
         {#if !named}
             <Empty message={t('doc.markdown_none')} glyph={t('doc.markdown_none_glyph')} />
         {:else}
-            {#if file.truncated}
-                <p class="cut" data-markdown-truncated={path}>
-                    <Glyph name={t('source.locked_glyph')} />
-                    {t('source.truncated')}
-                </p>
-            {/if}
             <RenderedMarkdown
                 {path}
                 {root}
@@ -151,21 +137,5 @@
         height: 100%;
         min-width: 0;
         min-height: 0;
-    }
-
-    /* A cut file is two rows: the line takes what it needs, the text the rest. */
-    .view.noted {
-        display: grid;
-        grid-template-rows: auto minmax(0, 1fr);
-        gap: 6px;
-    }
-
-    .cut {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        margin: 0;
-        color: var(--muted-txt, var(--muted));
-        font-size: var(--fs-md);
     }
 </style>

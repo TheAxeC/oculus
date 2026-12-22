@@ -1,5 +1,5 @@
 // Layer 3, view helper of the make dialogs. The words of a group of a make dialog and the one
-// short line of each row, from what oculus's docs/templates.md says of each file and collection:
+// short line of each row, from what Oculus's docs/templates.md says of each file and collection:
 // a file's line through its own catalog key, a collection's through the word its template line's
 // `about:` names. A collection whose line names no word draws no line.
 

@@ -22,7 +22,7 @@ export type KeyStyle = 'plain' | 'single' | 'double';
 
 /**
  * A file of the index, named by the root it is served under (`hub` for the hub's files, `engine`
- * for oculus's own configuration) and its path inside that root.
+ * for Oculus's own configuration) and its path inside that root.
  */
 export type FileId = { root: string; path: string };
 
@@ -87,7 +87,7 @@ export type FileScan = {
     reading: Reading;
     /** True when the text is a tab's own, which replaced the text the build read. */
     open?: true;
-    /** True for a file of oculus's own configuration, which every hub's keys are matched with. */
+    /** True for a file of Oculus's own configuration, which every hub's keys are matched with. */
     engine?: true;
     /**
      * The root whose keys the file names where that is not its own root: the open workspace file,
@@ -99,7 +99,7 @@ export type FileScan = {
     definitions: Definition[];
 };
 
-/** A file of oculus's own configuration and the node that reads where it names a hub key. */
+/** A file of Oculus's own configuration and the node that reads where it names a hub key. */
 export type OptionFile = { path: string; spec: FieldNode };
 
 /** Every file the index reads. */

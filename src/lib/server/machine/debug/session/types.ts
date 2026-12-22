@@ -40,7 +40,7 @@ export type LaunchRequest = {
     breakpoints: { path: string; lines: DebugBreakpointSpec[] }[];
     functions: FunctionSpec[];
     watch: string[];
-    /** Present for a debugger of an app; absent for oculus's own adapter. */
+    /** Present for a debugger of an app; absent for Oculus's own adapter. */
     app?: AppLaunch;
 };
 
@@ -69,9 +69,9 @@ export type Run = {
     wire: Wire | null;
     /** The debugger type: `rite` or an app's. */
     type: string;
-    /** The app's debugger and the configuration it runs; null for the oculus adapter. */
+    /** The app's debugger and the configuration it runs; null for the Oculus adapter. */
     app: AppLaunch | null;
-    /** What the adapter declared in its answer to `initialize`; the oculus adapter's until then. */
+    /** What the adapter declared in its answer to `initialize`; the Oculus adapter's until then. */
     capabilities: Declared;
     /** The thread the commands name: the one the adapter last stopped, `THREAD` before any. */
     thread: number;

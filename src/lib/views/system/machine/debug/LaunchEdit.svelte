@@ -30,7 +30,7 @@
     /** The question on screen, or null. */
     let asking: PromptRequest | null = $state(null);
 
-    /** The words of the fields oculus reads, by their key. */
+    /** The words of the fields Oculus reads, by their key. */
     function ownWord(key: string): string | null {
         if (key === 'name') return t('debug.field_name');
         if (key === 'program') return t('debug.field_program');

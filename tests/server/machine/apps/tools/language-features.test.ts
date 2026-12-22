@@ -4,7 +4,7 @@
 // page's side), over the real runner, the real relay and the page's real transport between the
 // relay and a recording stand-in for Monaco's client:
 //
-// - each feature an app server declares that oculus's own server of the language does not, whether
+// - each feature an app server declares that Oculus's own server of the language does not, whether
 //   in its `initialize` answer or by registering it later, is handed to the client as a
 //   registration, for every client the page makes on the channel, and withdrawn when the server
 //   goes; the semantic tokens of an app server are drawn by the page from its legend and are not
@@ -71,7 +71,7 @@ async function oneApp(name: string, script: ServerScript) {
 const AT = { position: { line: 0, character: 0 } };
 
 describe('a feature a server of an app declares', () => {
-    it('is handed to the page client as a registration, which the transport refuses none of, for a language no oculus server serves', async () => {
+    it('is handed to the page client as a registration, which the transport refuses none of, for a language no Oculus server serves', async () => {
         const { l, client, model } = await oneApp('a', {
             capabilities: { hoverProvider: true },
             hover: 'a note'
@@ -88,7 +88,7 @@ describe('a feature a server of an app declares', () => {
         ]);
     }, 30000);
 
-    it('is handed to the page client for a language oculus serves, when oculus own server does not declare it', async () => {
+    it("is handed to the page client for a language Oculus serves, when Oculus's own server does not declare it", async () => {
         const log = join(scratchDir('oculus-feat-'), 'md.jsonl');
         const l = languageWorld(
             {

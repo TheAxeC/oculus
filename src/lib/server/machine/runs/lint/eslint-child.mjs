@@ -1,7 +1,7 @@
-// The process oculus holds for one repository's ESLint. It is plain JavaScript that node runs
+// The process Oculus holds for one repository's ESLint. It is plain JavaScript that node runs
 // directly, since it must start the same way from `vite dev`, from the built server and from the
 // desktop app, and it imports the ESLint package that Node resolves from the repository's own
-// folder, never oculus's.
+// folder, never Oculus's.
 //
 // Arguments: the folder of the repository's `eslint.config.*` and that file's path. Standard input
 // carries one JSON request a line, `{ id, file }`, and standard output one JSON answer a line:

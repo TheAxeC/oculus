@@ -1,7 +1,7 @@
-// Layer 4, server test. A window the desktop app opens onto an oculus it did not start takes the
-// app themes it may start on from that oculus: the host asks `GET /api/app-theme` for each before
+// Layer 4, server test. A window the desktop app opens onto an Oculus it did not start takes the
+// app themes it may start on from that Oculus: the host asks `GET /api/app-theme` for each before
 // the window opens (`fetchAppThemes` of src/desktop/server/health.ts). The request carries the
-// oculus's own address as its `Origin`, which the origin guard's rule (`sameOrigin` of
+// Oculus's own address as its `Origin`, which the origin guard's rule (`sameOrigin` of
 // lib/server/core/auth.ts) admits, so the stub here answers only a request that rule passes. A
 // refusal, an answer of another shape and no answer in time each give null for that theme.
 
@@ -41,7 +41,7 @@ function headersOf(request: IncomingMessage): Headers {
     return headers;
 }
 
-/** A stub oculus on a free port: `answer` gives the body of a request the guard admits. */
+/** A stub Oculus on a free port: `answer` gives the body of a request the guard admits. */
 async function stub(answer: (choice: string) => unknown, silent = false): Promise<number> {
     const server = createServer((request, response) => {
         if (silent) return;
@@ -56,8 +56,8 @@ async function stub(answer: (choice: string) => unknown, silent = false): Promis
     return (server.address() as AddressInfo).port;
 }
 
-describe('the app themes a window onto another oculus starts on', () => {
-    it('reads each theme the oculus serves, and null for one it refuses', async () => {
+describe('the app themes a window onto another Oculus starts on', () => {
+    it('reads each theme the Oculus serves, and null for one it refuses', async () => {
         const port = await stub((choice) =>
             choice === GOOD ? ANSWER : { ok: false, word: 'missing' }
         );

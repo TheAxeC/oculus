@@ -174,10 +174,11 @@ describe('the order of the Sessions list', () => {
     ])('orders $input', ({ tree, top = [], order }) => {
         const groups = listGroups(
             tree,
-            { states: [], agents: [], query: '' },
+            { states: [], agents: [], query: '', active: 'any' },
             () => false,
             (row) => top.includes(row.id),
-            FOLDERS
+            FOLDERS,
+            NOW
         );
         const drawn = groups.map((one) => `${one.key}: ${one.rows.map((row) => row.id).join(' ')}`);
         expect(drawn).toStrictEqual(order);

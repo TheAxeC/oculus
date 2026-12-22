@@ -334,24 +334,13 @@ describe('the edit a language server asks for', () => {
     });
 
     it('names a closed file the page cannot read for the edit, and posts nothing', async () => {
-        const larger = page({ read: Promise.resolve('too_large') });
-        expect(await createLspEdits(larger.parts).apply(rename(b))).toEqual({
-            applied: false,
-            notice: 'lsp_edit_too_large',
-            words: ['hub/sub/b.py', '5']
-        });
         const binary = page({ read: Promise.resolve('not_text') });
         expect(await createLspEdits(binary.parts).apply(rename(b))).toEqual({
             applied: false,
             notice: 'lsp_edit_not_text',
             words: ['hub/sub/b.py']
         });
-        expect([larger.edited, larger.written, binary.edited, binary.written]).toEqual([
-            [],
-            [],
-            [],
-            []
-        ]);
+        expect([binary.edited, binary.written]).toEqual([[], []]);
     });
 
     it('refuses the rename of a hub key at the plan when a file no longer holds the key at an edited place (case 30c)', async () => {

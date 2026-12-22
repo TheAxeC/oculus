@@ -5,7 +5,7 @@
 // page down with it; the reader drops that pattern and keeps the rest, and the finding says what
 // was dropped. The drops are the reader's own (data/helpers/files/nesting.ts), so the findings and
 // the nesting cannot disagree. They are worded from the merged catalog, as languageFindings' are,
-// and name the file `patterns` was read from (keyPlace): oculus's catalog file, or the open
+// and name the file `patterns` was read from (keyPlace): Oculus's catalog file, or the open
 // workspace file under `settings.patterns` for a value its `settings:` set.
 
 import { findingText } from '../../../helpers/findings/finding-text.ts';

@@ -243,7 +243,7 @@ export function folderToAdd(
 }
 
 /**
- * Where oculus's own config folder lies in the workspace: the folders whose real path is, or holds,
+ * Where Oculus's own config folder lies in the workspace: the folders whose real path is, or holds,
  * that folder, each with the path of the config folder inside it. Null when no folder does, in
  * which case the config files are not indexed or governed by schema.
  */

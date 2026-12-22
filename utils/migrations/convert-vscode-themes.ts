@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Layer 1, data. Convert the colour themes Visual Studio Code ships into oculus's theme blocks and
+// Layer 1, data. Convert the colour themes Visual Studio Code ships into Oculus's theme blocks and
 // the editor's colour rules.
 //
-// Run it from oculus's folder:
+// Run it from Oculus's folder:
 //
 //     node utils/migrations/convert-vscode-themes.ts [--from <extensions folder>] [--check]
 //
@@ -32,7 +32,7 @@
 // extension's colours the mapping uses are the table `GIT_DEFAULTS` there, and `--check` names each
 // that differs from the installed extension's. The workbench's registered colours, the sixteen
 // terminal colours among them, are the table `WORKBENCH` there, which no run compares with the
-// installed VS Code. The tokens oculus adds to a shipped theme, which no VS Code file gives, are
+// installed VS Code. The tokens Oculus adds to a shipped theme, which no VS Code file gives, are
 // the table `ADDED` here, written after the mapping's tokens in that theme's block.
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -81,7 +81,7 @@ const AMONG =
     "among the hexes of the theme's own block and an OKLCH grid around that colour (lightness 0.15 to 0.97 in steps of 0.01, chroma x0.6 to x1.4 in steps of 0.2, hue -20 to +20 in steps of 10), with every measure at 10.5 or more";
 
 /**
- * The tokens oculus adds to a converted theme, by the class of its block: each entry is written
+ * The tokens Oculus adds to a converted theme, by the class of its block: each entry is written
  * after the tokens `mapTheme` gives, and the block's comment names it with `why`. A token the
  * mapping already gives is a failure, so an entry never overrides a theme's own colour unseen.
  */
@@ -91,15 +91,15 @@ const ADDED: Record<string, { tokens: [string, string][]; why: string }> = {
             ['--c-blue', '#699bff'],
             ['--c-slate', '#7285b7']
         ],
-        why: `--c-blue and --c-slate are oculus's own, since the theme gives neither: each ${BRINGS}, and was picked as the nearest to tokens.css's colour of its name (#2563eb, #475569) ${AMONG}.`
+        why: `--c-blue and --c-slate are Oculus's own, since the theme gives neither: each ${BRINGS}, and was picked as the nearest to tokens.css's colour of its name (#2563eb, #475569) ${AMONG}.`
     },
     'vscode-solarized-dark': {
         tokens: [['--c-slate', '#505575']],
-        why: `--c-slate is oculus's own, since the theme gives none: it ${BRINGS}, and was picked as the nearest to tokens.css's #475569 ${AMONG}.`
+        why: `--c-slate is Oculus's own, since the theme gives none: it ${BRINGS}, and was picked as the nearest to tokens.css's #475569 ${AMONG}.`
     },
     'vscode-quiet-light': {
         tokens: [['--c-grey', '#6d705b']],
-        why: `--c-grey is oculus's own, since the theme gives none: it ${BRINGS}, and was picked as the nearest to tokens.css's #9ca3af ${AMONG}.`
+        why: `--c-grey is Oculus's own, since the theme gives none: it ${BRINGS}, and was picked as the nearest to tokens.css's #9ca3af ${AMONG}.`
     }
 };
 
@@ -205,7 +205,7 @@ function readGit(from: string): Record<string, TypeDefaults> {
     return found;
 }
 
-/** oculus's own base tokens: `:root`, and `body.dark` over it. */
+/** Oculus's own base tokens: `:root`, and `body.dark` over it. */
 function readBases(): Context['bases'] {
     const [tokens, themes] = ['tokens.css', 'themes.css'].map((name) =>
         readFileSync(join(ROOT, 'src', 'lib', 'themes', name), 'utf8')
@@ -252,12 +252,12 @@ function describe(cls: string, label: string, file: string, ui: UiTheme, mapped:
             '--muted: --ink at 0.7 over --panel, the rule of VS Code descriptionForeground.'
         );
     }
-    if (mapped.base.length > 0) parts.push(`oculus base: ${mapped.base.join(', ')}.`);
+    if (mapped.base.length > 0) parts.push(`Oculus base: ${mapped.base.join(', ')}.`);
     if (mapped.nudged.length > 0) {
         parts.push(`Nudged to ${MINIMUM}:1: ${mapped.nudged.join(', ')}.`);
     }
     const added = ADDED[cls];
-    if (added !== undefined) parts.push(`Added by oculus: ${added.why}`);
+    if (added !== undefined) parts.push(`Added by Oculus: ${added.why}`);
     return wrapped(parts.join(' '));
 }
 
@@ -274,7 +274,7 @@ function blockOf(cls: string, mapped: Mapped, note: string): string {
 
 function headOf(version: string): string {
     return wrapped(
-        `The VS Code themes: one block per colour theme of Visual Studio Code ${version}, written by utils/migrations/convert-vscode-themes.ts from the theme files under extensions/ of the installed app, which are Microsoft's and MIT licensed with VS Code. Generated: change the converter and run it, never this file, with: node utils/migrations/convert-vscode-themes.ts. A block sets the chrome tokens, the Source Control tokens, the diff's outlines of inserted and removed text (--diff-added-outline, --diff-deleted-outline), the Source Control Graph's three name colours (--c-graph-ref, --c-graph-remote, --c-graph-base), the tab tokens the theme holds, the window's title bar strip (--titlebar-bg, --titlebar-txt, --titlebar-line), the six code hues, the sixteen terminal colours (--ansi-*, each the theme's own or, where it sets none, the default Visual Studio Code 1.145.2 registers for its type) and the tokens oculus adds to that theme (the converter's ADDED); its comment names each token that VS Code's registered default or oculus's base gave, sixteen registered terminal colours in one phrase, and each token oculus adds.`
+        `The VS Code themes: one block per colour theme of Visual Studio Code ${version}, written by utils/migrations/convert-vscode-themes.ts from the theme files under extensions/ of the installed app, which are Microsoft's and MIT licensed with VS Code. Generated: change the converter and run it, never this file, with: node utils/migrations/convert-vscode-themes.ts. A block sets the chrome tokens, the Source Control tokens, the diff's outlines of inserted and removed text (--diff-added-outline, --diff-deleted-outline), the Source Control Graph's three name colours (--c-graph-ref, --c-graph-remote, --c-graph-base), the tab tokens the theme holds, the window's title bar strip (--titlebar-bg, --titlebar-txt, --titlebar-line), the six code hues, the sixteen terminal colours (--ansi-*, each the theme's own or, where it sets none, the default Visual Studio Code 1.145.2 registers for its type) and the tokens Oculus adds to that theme (the converter's ADDED); its comment names each token that VS Code's registered default or Oculus's base gave, sixteen registered terminal colours in one phrase, and each token Oculus adds.`
     );
 }
 
@@ -421,7 +421,7 @@ function listProblem(problem: VscodeProblem): string {
 
 /**
  * The rows of `code_themes.vscode` in appearance.yml, as data/helpers/editor/code-themes.ts reads
- * them out of oculus's own config, against the themes a run writes into vscode-rules.json
+ * them out of Oculus's own config, against the themes a run writes into vscode-rules.json
  * (`rulesJson`): a problem of the list or of a row (`vscodeProblems`, a row without a rules entry
  * among them), a rules entry without a row, and the rows whose `group` does not follow their
  * theme's `uiTheme` (`groupProblems`).

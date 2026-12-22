@@ -6,7 +6,7 @@
     // the deposit checks is in flight, not pressable while the press waits), Toggle Filters (drawn
     // pressed while the filter bar shows, marked while any of its controls is set) and Show (the
     // status ticks and Needs attention, its label as its name and its hover). They sit on the
-    // section's head, as the Explorer's folder section of VS Code and oculus's Graph section draw
+    // section's head, as the Explorer's folder section of VS Code and Oculus's Graph section draw
     // theirs, since each acts on the whole list: a head's control is compact, a menu compact and
     // bare, and each takes the tabindex the head hands it, so they are tab stops only while the
     // head row holds the focus. What they act on stays in the view's keeping, which hands each its

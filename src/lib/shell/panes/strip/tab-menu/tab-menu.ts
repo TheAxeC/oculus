@@ -1,5 +1,5 @@
 // Layer 3, shell. The right-click menu of one tab, VS Code's tab context menu in its groups and
-// words, less what oculus has no part for (Share): the closes, the two copies of a file's path,
+// words, less what Oculus has no part for (Share): the closes, the two copies of a file's path,
 // Reveal in Finder (Open Containing Folder on Linux and WSL2), Show in Files and Open Timeline, the
 // bookmark, Open in Browser and program items, the two compare items, Keep Open and Pin or Unpin,
 // the splits, and in the desktop app Move into New Window and Copy into New Window. A PDF tab also

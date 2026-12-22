@@ -1,8 +1,8 @@
-# Working conventions for oculus
+# Working conventions for Oculus
 
-This repository holds oculus, the workbench that reads a research hub and shows it in one app. These rules bind every session and every agent that works on it, whichever runner and model reads them; `AGENTS.md` is a symlink to this file, so every runner reads the same text. Whatever user-level configuration the runner loads is authoritative where it overlaps with this file.
+This repository holds Oculus, the workbench that reads a research hub and shows it in one app. These rules bind every session and every agent that works on it, whichever runner and model reads them; `AGENTS.md` is a symlink to this file, so every runner reads the same text. Whatever user-level configuration the runner loads is authoritative where it overlaps with this file.
 
-For orientation read `README.md` (how to run and check oculus) and `docs/HELP.md` (what each view, setting and file does, as a user meets it).
+For orientation read `README.md` (how to run and check Oculus) and `docs/HELP.md` (what each view, setting and file does, as a user meets it).
 
 ## Git
 
@@ -27,13 +27,13 @@ For orientation read `README.md` (how to run and check oculus) and `docs/HELP.md
 - **No silent design decisions.** A user-visible choice is raised as an explicit decision before it is built: a config key or vocabulary, a file or folder convention, a wire format or socket protocol, the public shape of a tool or a view. An internal, reversible detail is chosen freely and listed when asked.
 - **Never the lazy option.** The lazy option costs less now and leaves the work undone: a booking instead of a fix, a later step instead of this step, a sentence in a report instead of a change in the code, a narrower reading of the request than the request. When two ways differ only in what they cost to carry out, the cheaper one is not a reason; the one that ends the cause is taken. A step's path list is widened rather than work split out of it, and a booking is made only for a different concern or for work blocked by something in flight, with the report saying which. The same holds for every agent: a shortcut is a finding, and a report that defers work inside its scope is sent back.
 - **Nothing inside a task is left undone.** A miss inside the request is fixed before the work is called done. A fix of a defect in delivered work needs no yes. What does go to the user (a user-visible shape nobody named, a premise found wrong, a rule clash, a red check no fix within the plan covers) is booked in the plan's ledger or state file when it is raised and repeated in every report until it is ruled on.
-- **Credentials are the user's.** Credentials and tokens, the ones oculus reads for an account included, are never printed, quoted in a report or a commit, or copied into a project folder.
+- **Credentials are the user's.** Credentials and tokens, the ones Oculus reads for an account included, are never printed, quoted in a report or a commit, or copied into a project folder.
 - **Filter, then rank.** An option that breaks a rule is dropped before the options are written down; it is never put to the user as a choice.
 - **Rule clashes are raised before work goes on.** When two established rules, decisions or design principles collide, or a requested change clashes with an existing invariant, the clash is named and the user decides it; no side is picked silently and no special case is built around it.
 - **No question boxes.** The session recommends and proceeds, and a question for the user is written as plain text in the message, with its options, their pros and cons and one recommendation. Work stops only where the decision is the user's: a user-visible shape nothing names, a premise found wrong, a red check no fix within the plan covers, a clash between two established rules or decisions.
 - **A question is answered by the session itself.** It reads the code, the files and the data, and runs the commands that show the answer; no diagnosis agent or `/diagnose` run is used for it. The answer comes first in the message that ends the turn, every question in the message is answered in order, and a question never stops work already asked for.
 - **Show code.** When the subject is code, the reply leads with the smallest real snippet (TypeScript, Svelte, YAML, shell) that shows the construct, the call, or the before and after, with prose kept short beside it.
-- **References are not justifications.** Prior art, the tools oculus replaced included, is a cautionary reference for what was slow, awkward or wrong. A design choice is justified from oculus's own goals and decisions, citing the goal or decision it serves; when a choice matches prior art, the reason is still given on oculus's terms.
+- **References are not justifications.** Prior art, the tools Oculus replaced included, is a cautionary reference for what was slow, awkward or wrong. A design choice is justified from Oculus's own goals and decisions, citing the goal or decision it serves; when a choice matches prior art, the reason is still given on Oculus's terms.
 
 ## Plans
 

@@ -140,7 +140,7 @@ export async function asked(
 /** The setup of a reading outside the route, with the `downloads` rows given. */
 export function setupOf(fetcher: Fetcher, downloads: readonly Account[] = []): Setup {
     return {
-        sender: { fetcher, agent: READER_AGENT, timeoutMs: 5000, maxBytes: 5 * 1024 * 1024 },
+        sender: { fetcher, agent: READER_AGENT, timeoutMs: 5000 },
         downloads,
         links: ROWS.links
     };

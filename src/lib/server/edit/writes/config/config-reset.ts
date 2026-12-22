@@ -1,5 +1,5 @@
 // Layer 2, server. Reset of one option: the key taken out of the file at its place, so the value in
-// force is oculus's own again (config/defaults/). The Settings view's Reset sends it for a single
+// force is Oculus's own again (config/defaults/). The Settings view's Reset sends it for a single
 // value, a list and a family alike.
 //
 // The place is config-place.ts's: for a key of the hub list the settings file of the hub the reset

@@ -1,7 +1,7 @@
-// Layer 2, server. One host process: the runner started under oculus's own node, its connection and
+// Layer 2, server. One host process: the runner started under Oculus's own node, its connection and
 // the sequence that stops it.
 //
-// The program is `process.execPath` with `ELECTRON_RUN_AS_NODE=1` added to oculus's own
+// The program is `process.execPath` with `ELECTRON_RUN_AS_NODE=1` added to Oculus's own
 // environment, started with an argument array and never a shell (a path holding spaces or `$(x)`
 // reaches the runner as one argument), in the app's real folder. Its standard error is the host's
 // output, kept by the caller's `HostOutput`; its standard input and output are the connection.
@@ -56,9 +56,9 @@ export type HostProcessOptions = {
     settings: Record<string, unknown>;
     event: ActivationEvent;
     output: HostOutput;
-    /** The handlers of the requests a host makes of oculus. */
+    /** The handlers of the requests a host makes of Oculus. */
     handlers: Record<string, HostHandler>;
-    /** The handlers of the notifications a host sends oculus. */
+    /** The handlers of the notifications a host sends Oculus. */
     notices?: Record<string, HostNotice>;
     stopSeconds: () => number;
     clock: Clock;

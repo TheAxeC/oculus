@@ -35,7 +35,7 @@
 </g>
 <g id="clust7" class="cluster">
 <title>cluster_lib/server/core</title>
-<polygon fill="none" stroke="currentColor" points="216.73,-16818.59 216.73,-16878.59 426.33,-16878.59 426.33,-16818.59 216.73,-16818.59"/>
+<polygon fill="none" stroke="currentColor" points="216.73,-16818.59 216.73,-16878.59 410.55,-16878.59 410.55,-16818.59 216.73,-16818.59"/>
 <text fill="currentColor" xml:space="preserve" text-anchor="middle" x="262.41" y="-16863.79" font-family="Helvetica,Arial,sans-serif" font-size="12.00">lib/server/core</text>
 </g>
 <g id="clust8" class="cluster">
@@ -765,8 +765,8 @@
 </g>
 <g id="clust153" class="cluster">
 <title>cluster_lib/server/core</title>
-<polygon fill="none" stroke="currentColor" points="124.17,-7303 124.17,-7363 215.53,-7363 215.53,-7303 124.17,-7303"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="169.85" y="-7348.2" font-family="Helvetica,Arial,sans-serif" font-size="12.00">lib/server/core</text>
+<polygon fill="none" stroke="currentColor" points="124.02,-7303 124.02,-7363 215.38,-7363 215.38,-7303 124.02,-7303"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="169.7" y="-7348.2" font-family="Helvetica,Arial,sans-serif" font-size="12.00">lib/server/core</text>
 </g>
 <g id="clust154" class="cluster">
 <title>cluster_lib/server/files/fs</title>
@@ -775,18 +775,18 @@
 </g>
 <g id="clust155" class="cluster">
 <title>cluster_lib/data/shapes</title>
-<polygon fill="none" stroke="currentColor" points="486.83,-7303 486.83,-7363 583.55,-7363 583.55,-7303 486.83,-7303"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="535.19" y="-7348.2" font-family="Helvetica,Arial,sans-serif" font-size="12.00">lib/data/shapes</text>
+<polygon fill="none" stroke="currentColor" points="486.68,-7303 486.68,-7363 583.4,-7363 583.4,-7303 486.68,-7303"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="535.04" y="-7348.2" font-family="Helvetica,Arial,sans-serif" font-size="12.00">lib/data/shapes</text>
 </g>
 <g id="clust156" class="cluster">
 <title>cluster_lib/data/sources</title>
-<polygon fill="none" stroke="currentColor" points="485.16,-7235 485.16,-7295 585.21,-7295 585.21,-7235 485.16,-7235"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="535.19" y="-7280.2" font-family="Helvetica,Arial,sans-serif" font-size="12.00">lib/data/sources</text>
+<polygon fill="none" stroke="currentColor" points="485.01,-7235 485.01,-7295 585.06,-7295 585.06,-7235 485.01,-7235"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="535.04" y="-7280.2" font-family="Helvetica,Arial,sans-serif" font-size="12.00">lib/data/sources</text>
 </g>
 <g id="clust157" class="cluster">
 <title>cluster_lib/data/sources/records</title>
-<polygon fill="none" stroke="currentColor" points="319.77,-7269 319.77,-7329 463.16,-7329 463.16,-7269 319.77,-7269"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="391.47" y="-7314.2" font-family="Helvetica,Arial,sans-serif" font-size="12.00">lib/data/sources/records</text>
+<polygon fill="none" stroke="currentColor" points="319.62,-7269 319.62,-7329 463.01,-7329 463.01,-7269 319.62,-7269"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="391.32" y="-7314.2" font-family="Helvetica,Arial,sans-serif" font-size="12.00">lib/data/sources/records</text>
 </g>
 <g id="clust158" class="cluster">
 <title>cluster_lib/data/shapes</title>
@@ -1409,7 +1409,7 @@
 </g>
 <!-- lib/server/edit/writes.ts&#45;&gt;lib/data/sources/config/settings/machine.ts -->
 <g id="edge2" class="edge">
-<title>lib/server/edit/writes.ts&#45;&gt;lib/data/sources/config/settings/machine.ts: appsSettings, changesKeep</title>
+<title>lib/server/edit/writes.ts&#45;&gt;lib/data/sources/config/settings/machine.ts: appsSettings</title>
 <path fill="none" stroke="currentColor" d="M180.88,-16937.59C190.16,-16937.59 199.45,-16937.59 208.73,-16937.59 213.75,-16937.59 218.77,-16937.59 223.79,-16937.59"/>
 <polygon fill="currentColor" stroke="currentColor" points="223.59,-16939.69 229.59,-16937.59 223.59,-16935.49 223.59,-16939.69"/>
 </g>
@@ -1475,20 +1475,20 @@
 <!-- lib/server/core/json.ts -->
 <g id="node10" class="node">
 <title>lib/server/core/json.ts</title>
-<polygon fill="none" stroke="currentColor" stroke-dasharray="5,2" points="418.33,-16848.59 364.33,-16848.59 364.33,-16826.59 418.33,-16826.59 418.33,-16848.59"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="377.38" y="-16833.59" font-family="Helvetica,Arial,sans-serif" font-size="10.00">json.ts</text>
+<polygon fill="none" stroke="currentColor" stroke-dasharray="5,2" points="402.55,-16848.59 348.55,-16848.59 348.55,-16826.59 402.55,-16826.59 402.55,-16848.59"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="361.6" y="-16833.59" font-family="Helvetica,Arial,sans-serif" font-size="10.00">json.ts</text>
 </g>
 <!-- lib/server/core/changes.ts&#45;&gt;lib/server/core/json.ts -->
 <g id="edge9" class="edge">
 <title>lib/server/core/changes.ts&#45;&gt;lib/server/core/json.ts: chained, writeTextAtomic</title>
-<path fill="none" stroke="currentColor" d="M285.09,-16842.59C290.43,-16842.59 295.76,-16842.59 301.09,-16842.59 301.09,-16840.92 301.09,-16839.26 301.09,-16837.59 319.8,-16837.59 338.5,-16837.59 357.21,-16837.59"/>
-<polygon fill="currentColor" stroke="currentColor" points="356.82,-16839.69 362.82,-16837.59 356.82,-16835.49 356.82,-16839.69"/>
+<path fill="none" stroke="currentColor" d="M285.09,-16842.59C290.43,-16842.59 295.76,-16842.59 301.09,-16842.59 301.09,-16840.92 301.09,-16839.26 301.09,-16837.59 314.45,-16837.59 327.81,-16837.59 341.16,-16837.59"/>
+<polygon fill="currentColor" stroke="currentColor" points="341.04,-16839.69 347.04,-16837.59 341.04,-16835.49 341.04,-16839.69"/>
 </g>
 <!-- lib/server/core/changes.ts to file on disk (calls) -->
 <g id="node14" class="node">
 <title>lib/server/core/changes.ts to file on disk (calls)</title>
-<polygon fill="none" stroke="none" points="459.57,-16810.83 323.09,-16810.83 323.09,-16798.35 459.57,-16798.35 459.57,-16810.83"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="391.33" y="-16802.19" font-family="Helvetica,Arial,sans-serif" font-size="8.00">appendFileSync, mkdirSync, rmSync</text>
+<polygon fill="none" stroke="none" points="428.01,-16810.83 323.09,-16810.83 323.09,-16798.35 428.01,-16798.35 428.01,-16810.83"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="375.55" y="-16802.19" font-family="Helvetica,Arial,sans-serif" font-size="8.00">appendFileSync, mkdirSync</text>
 </g>
 <!-- lib/server/core/changes.ts&#45;&gt;lib/server/core/changes.ts to file on disk (calls) -->
 <g id="edge7" class="edge">
@@ -1522,15 +1522,15 @@
 <!-- file on disk -->
 <g id="node13" class="node">
 <title>file on disk</title>
-<path fill="none" stroke="currentColor" d="M547.81,-16815.84C547.81,-16817.22 535.21,-16818.34 519.69,-16818.34 504.17,-16818.34 491.57,-16817.22 491.57,-16815.84 491.57,-16815.84 491.57,-16793.34 491.57,-16793.34 491.57,-16791.96 504.17,-16790.84 519.69,-16790.84 535.21,-16790.84 547.81,-16791.96 547.81,-16793.34 547.81,-16793.34 547.81,-16815.84 547.81,-16815.84"/>
-<path fill="none" stroke="currentColor" d="M547.81,-16815.84C547.81,-16814.46 535.21,-16813.34 519.69,-16813.34 504.17,-16813.34 491.57,-16814.46 491.57,-16815.84"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="496.57" y="-16800.59" font-family="Helvetica,Arial,sans-serif" font-size="10.00">file on disk</text>
+<path fill="none" stroke="currentColor" d="M516.25,-16815.84C516.25,-16817.22 503.65,-16818.34 488.13,-16818.34 472.61,-16818.34 460.01,-16817.22 460.01,-16815.84 460.01,-16815.84 460.01,-16793.34 460.01,-16793.34 460.01,-16791.96 472.61,-16790.84 488.13,-16790.84 503.65,-16790.84 516.25,-16791.96 516.25,-16793.34 516.25,-16793.34 516.25,-16815.84 516.25,-16815.84"/>
+<path fill="none" stroke="currentColor" d="M516.25,-16815.84C516.25,-16814.46 503.65,-16813.34 488.13,-16813.34 472.61,-16813.34 460.01,-16814.46 460.01,-16815.84"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="465.01" y="-16800.59" font-family="Helvetica,Arial,sans-serif" font-size="10.00">file on disk</text>
 </g>
 <!-- lib/server/core/changes.ts to file on disk (calls)&#45;&gt;file on disk -->
 <g id="edge8" class="edge">
 <title>lib/server/core/changes.ts to file on disk (calls)&#45;&gt;file on disk</title>
-<path fill="none" stroke="currentColor" d="M459.57,-16804.59C464.9,-16804.59 470.24,-16804.59 475.57,-16804.59 478.44,-16804.59 481.3,-16804.59 484.17,-16804.59"/>
-<polygon fill="currentColor" stroke="currentColor" points="484.06,-16806.69 490.06,-16804.59 484.06,-16802.49 484.06,-16806.69"/>
+<path fill="none" stroke="currentColor" d="M428.01,-16804.59C433.34,-16804.59 438.68,-16804.59 444.01,-16804.59 446.88,-16804.59 449.74,-16804.59 452.61,-16804.59"/>
+<polygon fill="currentColor" stroke="currentColor" points="452.5,-16806.69 458.5,-16804.59 452.5,-16802.49 452.5,-16806.69"/>
 </g>
 <!-- lib/server/edit/writes.ts -->
 <g id="node15" class="node">
@@ -4334,8 +4334,8 @@
 <!-- lib/server/core/json.ts -->
 <g id="node257" class="node">
 <title>lib/server/core/json.ts</title>
-<polygon fill="none" stroke="currentColor" stroke-dasharray="5,2" points="196.35,-7333 142.35,-7333 142.35,-7311 196.35,-7311 196.35,-7333"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="155.4" y="-7318" font-family="Helvetica,Arial,sans-serif" font-size="10.00">json.ts</text>
+<polygon fill="none" stroke="currentColor" stroke-dasharray="5,2" points="196.2,-7333 142.2,-7333 142.2,-7311 196.2,-7311 196.2,-7333"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="155.25" y="-7318" font-family="Helvetica,Arial,sans-serif" font-size="10.00">json.ts</text>
 </g>
 <!-- lib/server/files/fs/history.ts -->
 <g id="node258" class="node">
@@ -4346,62 +4346,62 @@
 <!-- lib/server/files/fs/history.ts&#45;&gt;lib/server/core/json.ts -->
 <g id="edge239" class="edge">
 <title>lib/server/files/fs/history.ts&#45;&gt;lib/server/core/json.ts: writeBytesAtomic, writeTextAtomic</title>
-<path fill="none" stroke="currentColor" d="M76.02,-7311C87.35,-7311 98.69,-7311 110.02,-7311 110.02,-7314.67 110.02,-7318.33 110.02,-7322 118.3,-7322 126.58,-7322 134.86,-7322"/>
-<polygon fill="currentColor" stroke="currentColor" points="134.84,-7324.1 140.84,-7322 134.84,-7319.9 134.84,-7324.1"/>
+<path fill="none" stroke="currentColor" d="M76.02,-7311C87.35,-7311 98.69,-7311 110.02,-7311 110.02,-7314.67 110.02,-7318.33 110.02,-7322 118.28,-7322 126.53,-7322 134.79,-7322"/>
+<polygon fill="currentColor" stroke="currentColor" points="134.69,-7324.1 140.69,-7322 134.69,-7319.9 134.69,-7324.1"/>
 </g>
 <!-- lib/server/files/fs/history.ts to file on disk (calls) -->
 <g id="node260" class="node">
 <title>lib/server/files/fs/history.ts to file on disk (calls)</title>
-<polygon fill="none" stroke="none" points="206.68,-7295.24 132.02,-7295.24 132.02,-7282.76 206.68,-7282.76 206.68,-7295.24"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="169.35" y="-7286.6" font-family="Helvetica,Arial,sans-serif" font-size="8.00">mkdirSync, rmSync</text>
+<polygon fill="none" stroke="none" points="190.75,-7295.24 147.65,-7295.24 147.65,-7282.76 190.75,-7282.76 190.75,-7295.24"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="169.2" y="-7286.6" font-family="Helvetica,Arial,sans-serif" font-size="8.00">mkdirSync</text>
 </g>
 <!-- lib/server/files/fs/history.ts&#45;&gt;lib/server/files/fs/history.ts to file on disk (calls) -->
 <g id="edge237" class="edge">
 <title>lib/server/files/fs/history.ts&#45;&gt;lib/server/files/fs/history.ts to file on disk (calls)</title>
-<path fill="none" stroke="currentColor" d="M76.02,-7301C89.35,-7301 102.69,-7301 116.02,-7301 116.02,-7297 116.02,-7293 116.02,-7289 121.35,-7289 126.69,-7289 132.02,-7289"/>
+<path fill="none" stroke="currentColor" d="M76.02,-7301C89.35,-7301 102.69,-7301 116.02,-7301 116.02,-7297 116.02,-7293 116.02,-7289 126.56,-7289 137.11,-7289 147.65,-7289"/>
 </g>
 <!-- file on disk -->
 <g id="node259" class="node">
 <title>file on disk</title>
-<path fill="none" stroke="currentColor" d="M295.77,-7300.25C295.77,-7301.63 283.17,-7302.75 267.65,-7302.75 252.13,-7302.75 239.53,-7301.63 239.53,-7300.25 239.53,-7300.25 239.53,-7277.75 239.53,-7277.75 239.53,-7276.37 252.13,-7275.25 267.65,-7275.25 283.17,-7275.25 295.77,-7276.37 295.77,-7277.75 295.77,-7277.75 295.77,-7300.25 295.77,-7300.25"/>
-<path fill="none" stroke="currentColor" d="M295.77,-7300.25C295.77,-7298.87 283.17,-7297.75 267.65,-7297.75 252.13,-7297.75 239.53,-7298.87 239.53,-7300.25"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="244.53" y="-7285" font-family="Helvetica,Arial,sans-serif" font-size="10.00">file on disk</text>
+<path fill="none" stroke="currentColor" d="M295.62,-7300.25C295.62,-7301.63 283.02,-7302.75 267.5,-7302.75 251.98,-7302.75 239.38,-7301.63 239.38,-7300.25 239.38,-7300.25 239.38,-7277.75 239.38,-7277.75 239.38,-7276.37 251.98,-7275.25 267.5,-7275.25 283.02,-7275.25 295.62,-7276.37 295.62,-7277.75 295.62,-7277.75 295.62,-7300.25 295.62,-7300.25"/>
+<path fill="none" stroke="currentColor" d="M295.62,-7300.25C295.62,-7298.87 283.02,-7297.75 267.5,-7297.75 251.98,-7297.75 239.38,-7298.87 239.38,-7300.25"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="244.38" y="-7285" font-family="Helvetica,Arial,sans-serif" font-size="10.00">file on disk</text>
 </g>
 <!-- lib/server/files/fs/history.ts to file on disk (calls)&#45;&gt;file on disk -->
 <g id="edge238" class="edge">
 <title>lib/server/files/fs/history.ts to file on disk (calls)&#45;&gt;file on disk</title>
-<path fill="none" stroke="currentColor" d="M206.68,-7289C212.29,-7289 217.91,-7289 223.53,-7289 226.45,-7289 229.36,-7289 232.28,-7289"/>
-<polygon fill="currentColor" stroke="currentColor" points="232.02,-7291.1 238.02,-7289 232.02,-7286.9 232.02,-7291.1"/>
+<path fill="none" stroke="currentColor" d="M190.75,-7289C201.63,-7289 212.5,-7289 223.38,-7289 226.33,-7289 229.28,-7289 232.23,-7289"/>
+<polygon fill="currentColor" stroke="currentColor" points="231.87,-7291.1 237.87,-7289 231.87,-7286.9 231.87,-7291.1"/>
 </g>
 <!-- lib/data/shapes/vocab&#45;keys.ts -->
 <g id="node261" class="node">
 <title>lib/data/shapes/vocab&#45;keys.ts</title>
-<polygon fill="none" stroke="currentColor" stroke-dasharray="5,2" points="570.76,-7333 498.62,-7333 498.62,-7311 570.76,-7311 570.76,-7333"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="504.62" y="-7318" font-family="Helvetica,Arial,sans-serif" font-size="10.00">vocab&#45;keys.ts</text>
+<polygon fill="none" stroke="currentColor" stroke-dasharray="5,2" points="570.61,-7333 498.47,-7333 498.47,-7311 570.61,-7311 570.61,-7333"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="504.47" y="-7318" font-family="Helvetica,Arial,sans-serif" font-size="10.00">vocab&#45;keys.ts</text>
 </g>
 <!-- lib/data/sources/collections.ts -->
 <g id="node262" class="node">
 <title>lib/data/sources/collections.ts</title>
-<polygon fill="none" stroke="currentColor" stroke-dasharray="5,2" points="568.81,-7265 500.57,-7265 500.57,-7243 568.81,-7243 568.81,-7265"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="506.57" y="-7250" font-family="Helvetica,Arial,sans-serif" font-size="10.00">collections.ts</text>
+<polygon fill="none" stroke="currentColor" stroke-dasharray="5,2" points="568.66,-7265 500.42,-7265 500.42,-7243 568.66,-7243 568.66,-7265"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="506.42" y="-7250" font-family="Helvetica,Arial,sans-serif" font-size="10.00">collections.ts</text>
 </g>
 <!-- lib/data/sources/records/hub.ts -->
 <g id="node263" class="node">
 <title>lib/data/sources/records/hub.ts</title>
-<polygon fill="none" stroke="currentColor" points="371.85,-7277 371.85,-7299 410.09,-7299 410.09,-7277 371.85,-7277"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="start" x="376.85" y="-7284" font-family="Helvetica,Arial,sans-serif" font-size="10.00">hub.ts</text>
+<polygon fill="none" stroke="currentColor" points="371.7,-7277 371.7,-7299 409.94,-7299 409.94,-7277 371.7,-7277"/>
+<text fill="currentColor" xml:space="preserve" text-anchor="start" x="376.7" y="-7284" font-family="Helvetica,Arial,sans-serif" font-size="10.00">hub.ts</text>
 </g>
 <!-- lib/data/sources/records/hub.ts&#45;&gt;lib/data/shapes/vocab&#45;keys.ts -->
 <g id="edge240" class="edge">
 <title>lib/data/sources/records/hub.ts&#45;&gt;lib/data/shapes/vocab&#45;keys.ts: projectForm, shippedSchema</title>
-<path fill="none" stroke="currentColor" d="M410.09,-7293C430.45,-7293 450.8,-7293 471.16,-7293 471.16,-7302.67 471.16,-7312.33 471.16,-7322 477.91,-7322 484.66,-7322 491.4,-7322"/>
-<polygon fill="currentColor" stroke="currentColor" points="491.11,-7324.1 497.11,-7322 491.11,-7319.9 491.11,-7324.1"/>
+<path fill="none" stroke="currentColor" d="M409.94,-7293C430.3,-7293 450.65,-7293 471.01,-7293 471.01,-7302.67 471.01,-7312.33 471.01,-7322 477.76,-7322 484.51,-7322 491.25,-7322"/>
+<polygon fill="currentColor" stroke="currentColor" points="490.96,-7324.1 496.96,-7322 490.96,-7319.9 490.96,-7324.1"/>
 </g>
 <!-- lib/data/sources/records/hub.ts&#45;&gt;lib/data/sources/collections.ts -->
 <g id="edge241" class="edge">
 <title>lib/data/sources/records/hub.ts&#45;&gt;lib/data/sources/collections.ts: collectionKey, readCollections, unnamedCollection</title>
-<path fill="none" stroke="currentColor" d="M410.09,-7283C432.45,-7283 454.8,-7283 477.16,-7283 477.16,-7273.33 477.16,-7263.67 477.16,-7254 482.51,-7254 487.86,-7254 493.21,-7254"/>
-<polygon fill="currentColor" stroke="currentColor" points="493.06,-7256.1 499.06,-7254 493.06,-7251.9 493.06,-7256.1"/>
+<path fill="none" stroke="currentColor" d="M409.94,-7283C432.3,-7283 454.65,-7283 477.01,-7283 477.01,-7273.33 477.01,-7263.67 477.01,-7254 482.36,-7254 487.71,-7254 493.06,-7254"/>
+<polygon fill="currentColor" stroke="currentColor" points="492.91,-7256.1 498.91,-7254 492.91,-7251.9 492.91,-7256.1"/>
 </g>
 <!-- lib/data/shapes/schema&#45;field.ts -->
 <g id="node264" class="node">

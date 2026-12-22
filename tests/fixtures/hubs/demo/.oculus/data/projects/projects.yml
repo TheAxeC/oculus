@@ -1,6 +1,6 @@
 # ===========================================================================
 # .oculus/data/projects/projects.yml
-# The demo hub's projects that have no folder, one row each, with the fields oculus's projects schema gives a project (config/schemas/collections/projects/projects.yml). Each of its projects has a folder under projects/, so the list is empty.
+# The demo hub's projects that have no folder, one row each, with the fields Oculus's projects schema gives a project (config/schemas/collections/projects/projects.yml). Each of its projects has a folder under projects/, so the list is empty.
 # ===========================================================================
 
 entries: []

@@ -1,6 +1,6 @@
 // Layer 2, server. The commands of one repository: the two sources read in their order, the file of
 // the repository first (`.oculus/commands.yml`, which the command form writes too) and the commands
-// oculus found last. A name that two sources hold is listed twice, and a name another command
+// Oculus found last. A name that two sources hold is listed twice, and a name another command
 // depends on resolves to the first of them (data/helpers/run/chain.ts). A role (`default: build`,
 // `default: test`) belongs to the first command that claims it, in that order.
 //

@@ -1,13 +1,13 @@
 // Layer 2, server. The terminals an app's host makes with `window.createTerminal`. One made with
 // `{ name, shellPath, shellArgs, cwd, env, message }` is a tmux terminal of the kind `app`
-// (`oculus/terminals/create`): oculus starts the program in the page's Terminal tab's own tmux and
+// (`oculus/terminals/create`): Oculus starts the program in the page's Terminal tab's own tmux and
 // records the app's view id in the session's `@oculus_app` option, so after a server restart the
 // terminal is still the app's and the host is told of it again (`oculus/terminals/list`). One made
 // with `{ name, pty }` is a `terminal` stream the host opens (stream-terminals.ts).
 //
 // A host reaches only the terminals its own app made. Its `cwd` must lie in the app's scope, the
 // environment names it sets are plain names, and a terminal that is not the app's is refused
-// `missing`. When the terminals oculus lists change, the host is told which of its terminals
+// `missing`. When the terminals Oculus lists change, the host is told which of its terminals
 // closed (`oculus/terminals/event`). The pages' side is the Terminal tab: `show` and `hide` are
 // requests to a page (`showTerminal`, `hideTerminal`), and the page reports the terminal it shows
 // (`active`) for `window.activeTerminal`.
@@ -24,9 +24,6 @@ import type { HostTools } from '../registry.ts';
 import { ToolsScope } from '../scope.ts';
 import type { StreamTerminalSet } from './stream-terminals.ts';
 import { words } from '../../../../core/words.ts';
-
-/** The most terminals one app holds at once. */
-const TERMINALS_MAX = 32;
 
 /** What the terminals of the hosts ask of the process. */
 export type TerminalsEnv = {
@@ -125,12 +122,6 @@ export function terminalHost(host: HostTools, env: TerminalsEnv): TerminalHost {
             claim.taken(claim.rebind);
             return;
         }
-        if (own().length >= TERMINALS_MAX) {
-            host.note(words(host.catalog(), 'server.apps.terminals_full', String(TERMINALS_MAX)));
-            stream.close();
-            claim?.taken('');
-            return;
-        }
         const given = typeof stream.purpose.name === 'string' ? stream.purpose.name : '';
         const name = claim?.job.name ?? given;
         const first = host.scope.folders(host.app()).at(0);
@@ -159,7 +150,6 @@ export function terminalHost(host: HostTools, env: TerminalsEnv): TerminalHost {
         'oculus/terminals/create': async (params) => {
             const app = host.app();
             const body = parsed(createShape, params);
-            if (own().length >= TERMINALS_MAX) throw new Refused('refused:full');
             const cwd = folderOf(body.cwd);
             const program = body.shellPath === '' ? env.shell() : body.shellPath;
             const variables = Object.entries(body.env).flatMap(([name, value]) => {

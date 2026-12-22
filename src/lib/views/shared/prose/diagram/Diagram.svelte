@@ -1,5 +1,5 @@
 <script lang="ts">
-    // Layer 3, shared view partial. One diagram of a document of oculus's own, drawn in the page's
+    // Layer 3, shared view partial. One diagram of a document of Oculus's own, drawn in the page's
     // own text colour.
     //
     // The drawing is the diagram route's SVG, which utils/diagrams/diagrams.mjs writes with no

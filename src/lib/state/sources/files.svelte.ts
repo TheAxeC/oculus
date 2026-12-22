@@ -46,18 +46,15 @@ const fileRowShape = z.object({
     mtime: anyNumberShape.catch(0)
 }) satisfies z.ZodType<FileRow>;
 
-/** What a successful answer carries: the rows it can read, whether it was cut, and the folder. */
+/** What a successful answer carries: the rows it can read and the folder. */
 const filesShape = z.object({
     rows: rowsShape(fileRowShape).catch([]),
-    truncated: z.boolean().catch(false),
     folder: z.string().catch('')
 });
 
 /** One project's files as the view reads them. */
 export type FilesState = {
     rows: FileRow[];
-    /** True when the config's cap cut the listing short. */
-    truncated: boolean;
     /** The project's folder relative to the hub, which a row's link is built on. */
     folder: string;
     /** What the request failed with, or the empty string. */
@@ -67,10 +64,10 @@ export type FilesState = {
 };
 
 /** What an id reads as before its answer arrives. */
-const PENDING: FilesState = { rows: [], truncated: false, folder: '', error: '', loading: true };
+const PENDING: FilesState = { rows: [], folder: '', error: '', loading: true };
 
 /** What no id at all reads as: an empty id asks nothing and waits for nothing. */
-const NOTHING: FilesState = { rows: [], truncated: false, folder: '', error: '', loading: false };
+const NOTHING: FilesState = { rows: [], folder: '', error: '', loading: false };
 
 /** One project folder listing per id, held for one client. */
 export type FilesStore = {
@@ -143,7 +140,6 @@ export function createFiles(
             const body = readAs(filesShape, answer.body);
             return {
                 rows: body?.rows ?? [],
-                truncated: body?.truncated ?? false,
                 folder: body?.folder ?? '',
                 error: '',
                 loading: false

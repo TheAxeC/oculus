@@ -3,8 +3,12 @@
 
 import { z } from 'zod';
 import type { OpsRequest } from '../../../../data/file-ops.ts';
+import { STAGED_ID } from './staged.ts';
 
 const place = z.object({ root: z.string(), path: z.string() });
+
+/** The id of an upload sent in pieces, which names its staged file (staged.ts `STAGED_ID`). */
+const stagedId = z.string().regex(STAGED_ID);
 
 /** The half of a search that a replace and its preview are made under. */
 const queryShape = z.object({
@@ -62,7 +66,14 @@ export const opsShape = z.discriminatedUnion('op', [
         path: z.string(),
         name: z.string(),
         data: z.string(),
-        replace: z.boolean()
+        replace: z.boolean(),
+        staged: stagedId.optional()
+    }),
+    z.object({
+        op: z.literal('upload-part'),
+        id: stagedId,
+        at: z.number().int().min(0),
+        data: z.string()
     }),
     z.object({
         op: z.literal('replace'),

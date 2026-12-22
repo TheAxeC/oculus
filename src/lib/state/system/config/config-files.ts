@@ -26,11 +26,11 @@ export const LOCAL_NAME = 'local.yml';
 export const PRIMARY_ROOT = '';
 
 /**
- * Where a file of a Settings line or row is opened in an editor: a file of oculus's own `config/`
+ * Where a file of a Settings line or row is opened in an editor: a file of Oculus's own `config/`
  * folder (`OCULUS_CONFIG_ROOT`) through the workspace folder that holds it, a file of the primary
  * hub (`PRIMARY_ROOT`) through the primary's folder, and a file of any other served root, such as
  * the open workspace file, there. Null when no folder of the workspace holds the file (a root or a
- * path that is null), which is when a row of oculus's own files draws Show File, the open that only
+ * path that is null), which is when a row of Oculus's own files draws Show File, the open that only
  * reads it, and no Open file.
  */
 export function openTarget(
@@ -96,7 +96,7 @@ export function isPrivateFile(
     return privateFolders(roots, home).some((folder) => pathUnder(same(folder), absolute) !== null);
 }
 
-/** The folder under config/ that holds oculus's defaults files, which Show Defaults opens. */
+/** The folder under config/ that holds Oculus's defaults files, which Show Defaults opens. */
 const DEFAULTS = 'defaults';
 
 /** The options file of the workspace's own words, whose default is the whole text catalog. */

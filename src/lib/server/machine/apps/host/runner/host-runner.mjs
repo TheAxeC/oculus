@@ -1,22 +1,22 @@
-// The process oculus holds for one app's host. It is plain JavaScript that node runs directly,
+// The process Oculus holds for one app's host. It is plain JavaScript that node runs directly,
 // since it must start the same way from `vite dev`, from the built server and from the desktop app,
-// and it needs no package of the app: the app's host file talks to oculus through the object this
+// and it needs no package of the app: the app's host file talks to Oculus through the object this
 // runner hands it.
 //
 // Arguments: the absolute path of the app's host file, and the absolute path of `vscode-jsonrpc`'s
-// node entry in oculus's own `node_modules`. Standard input and standard output carry JSON-RPC 2.0
+// node entry in Oculus's own `node_modules`. Standard input and standard output carry JSON-RPC 2.0
 // messages with `Content-Length` headers, the framing `vscode-jsonrpc` writes on both ends.
 // The process ends when its standard
 // input closes, so a server that is killed leaves no host running.
 //
 // The first `oculus/activate` request carries the app's name, the resolved values of the settings
 // it declares, the real paths of the app's recorded files and the sentences the runner writes to
-// the host's output, worded from oculus's catalog. The runner then installs a module hook that
+// the host's output, worded from Oculus's catalog. The runner then installs a module hook that
 // refuses every `file:` import, dynamic `import()` and `require` of a file that is not one of them,
 // loads the host file, and calls its exported `activate(oculus)` once with the connection object.
 // Whatever the host writes to standard output goes to standard error, so the messages are the only
 // thing on standard output; a write to file descriptor 1 that skips this redirection breaks the
-// message stream, which oculus then reports and answers by stopping the host.
+// message stream, which Oculus then reports and answers by stopping the host.
 
 import { realpathSync } from 'node:fs';
 import { registerHooks } from 'node:module';

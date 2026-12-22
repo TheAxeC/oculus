@@ -1,7 +1,7 @@
 // Layer 2, server. The frames of an `lsp:<language>` channel, read and written. A frame is a JSON
 // text `{ channel, payload }` from the page and `{ channel, version, payload }` from the server,
 // the form every other message of the page's one socket has; the payload is a JSON-RPC message of
-// the protocol, or one of the oculus messages data/model's `LspToServer` and `LspToPage` type
+// the protocol, or one of the Oculus messages data/model's `LspToServer` and `LspToPage` type
 // (UV-2), told apart from a JSON-RPC message by their `oculus` field.
 //
 // The page's frames are read through zod schemas held to those types, so a frame that is none of
@@ -28,7 +28,7 @@ const rootShape = z.string().min(1);
 /** A file as the page names it. */
 const placeShape = z.object({ root: rootShape, path: z.string() });
 
-/** The oculus messages a page may send. */
+/** The Oculus messages a page may send. */
 const oculusShape = z.discriminatedUnion('oculus', [
     z.object({ oculus: z.literal('restart'), root: rootShape, server: z.string().optional() }),
     z.object({ oculus: z.literal('output'), root: rootShape, server: z.string().optional() }),

@@ -1,5 +1,5 @@
 // Layer 2, server (the desktop host). The template of the application menu, which menu.ts hands
-// Electron: oculus, File, Edit, View, Go, Run, Terminal, Window and Help. It is a function of the
+// Electron: Oculus, File, Edit, View, Go, Run, Terminal, Window and Help. It is a function of the
 // catalog's words, the actions, the platform and the recent workspaces, and imports only Electron's
 // types, so a test reads it with no Electron. Every label is a catalog word.
 //

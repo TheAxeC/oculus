@@ -1,8 +1,8 @@
-// What the /api/git route does over one folder of a repository: the uncut read of the changes
-// under the folder, Stage All, Unstage All, Discard All and Discard All Untracked over the paths
-// the page lists, and the commit limited to the folder. A commit with nothing staged stages what
-// the client's `commitStage` (state/sources/repositories/changes/limited.ts) takes from the uncut
-// read before the first write, so every path of the folder past the channel's 200 is committed.
+// What the /api/git route does over one folder of a repository: the changes under the folder as
+// the channel's state lists them, every one of them, Stage All, Unstage All, Discard All and
+// Discard All Untracked over the paths the page lists, and the commit limited to the folder. A
+// commit with nothing staged stages what the client's `commitStage`
+// (state/sources/repositories/changes/limited.ts) takes from that state before the first write.
 // The commit of the listed paths, which a Session tab sends under the `session` scope, is the same
 // commit over the paths its body lists in place of a folder.
 //
@@ -18,19 +18,15 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
-import {
-    handleGit,
-    handleGitGet,
-    type GitOptions
-} from '../../../src/lib/server/git/git-routes.ts';
+import { handleGit, type GitOptions } from '../../../src/lib/server/git/git-routes.ts';
 import { mintToken } from '../../../src/lib/server/core/auth.ts';
 import {
     commitStage,
     limitedGit,
-    listedGit,
-    readUncut
+    listedCount,
+    listedGit
 } from '../../../src/lib/state/sources/repositories/changes/limited.ts';
-import { git as fixtureGit } from '../../fixtures/sessions-fixture.ts';
+import { readState } from '../../../src/lib/server/core/git/state.ts';
 import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
 import { noCredentials } from '../../fixtures/doubles.ts';
 import { it } from '../../fixtures/scratch.ts';
@@ -93,31 +89,33 @@ function repository(): string {
     return repo;
 }
 
-describe('the changes under a folder', () => {
-    it("reads every change under the folder past 200 a group, and none of another folder's", async () => {
+describe('the changes of a repository', () => {
+    it('lists every one of 450 changes and every one of 230 branches in the state the channel carries', async () => {
         const repo = repository();
         for (let at = 0; at < 230; at += 1) put(repo, `${FOLDER}/tracked-${at}.txt`, 'one\n');
-        put(repo, 'beside/one.txt', 'one\n');
         git(repo, 'add', '-A');
         git(repo, 'commit', '-q', '-m', 'Many');
+        // Each branch is written as the loose ref git keeps it as, so the case starts no git per
+        // branch.
+        const head = git(repo, 'rev-parse', 'HEAD');
+        for (let at = 0; at < 230; at += 1) put(repo, `.git/refs/heads/topic-${at}`, head);
         for (let at = 0; at < 230; at += 1) put(repo, `${FOLDER}/tracked-${at}.txt`, 'two\n');
-        for (let at = 0; at < 210; at += 1) put(repo, `${FOLDER}/new-${at}.txt`, 'new\n');
+        for (let at = 0; at < 220; at += 1) put(repo, `${FOLDER}/new-${at}.txt`, 'new\n');
+        const { state } = await readState(noCredentials(), repo, {}, '.worktrees');
+        expect(state.unstaged.length + state.untracked.length).toBe(450);
+        expect(state.branches.filter((one) => one.name.startsWith('topic-'))).toHaveLength(230);
+    });
+
+    it("lists the changes under the folder from the channel's whole lists, and none of another folder's", async () => {
+        const repo = repository();
+        for (let at = 0; at < 230; at += 1) put(repo, `${FOLDER}/new-${at}.txt`, 'new\n');
         put(repo, 'outside.txt', 'two\n');
-        put(repo, 'beside/one.txt', 'two\n');
         put(repo, 'beside/new.txt', 'new\n');
-        const url = `http://127.0.0.1/api/git?status=${encodeURIComponent(repo)}&folder=${FOLDER}`;
-        const response = await handleGitGet(new Request(url), options(repo));
-        expect(response.status).toBe(200);
-        const body = (await response.json()) as {
-            lists: { unstaged: { path: string }[]; untracked: { path: string }[] };
-        };
-        const changed = body.lists.unstaged.map((one) => one.path);
-        const untracked = body.lists.untracked.map((one) => one.path);
-        expect(changed).toHaveLength(230);
-        expect(untracked).toHaveLength(210);
-        expect([...changed, ...untracked].every((path) => path.startsWith(`${FOLDER}/`))).toBe(
-            true
-        );
+        const { state } = await readState(noCredentials(), repo, {}, '.worktrees');
+        const listed = limitedGit(state, FOLDER);
+        expect(listed.untracked).toHaveLength(230);
+        expect(listed.unstaged).toEqual([]);
+        expect(listedCount(listed)).toBe(230);
     });
 });
 
@@ -261,21 +259,14 @@ describe('the commit limited to a folder', () => {
         expect(porcelain(repo)).toEqual(['M  outside.txt']);
     });
 
-    it('commits every changed and untracked path of the folder past 200 a commit with nothing staged takes', async () => {
+    it('commits every changed and untracked path of the folder a commit with nothing staged takes', async () => {
         const repo = repository();
         for (let at = 0; at < 230; at += 1) put(repo, `${FOLDER}/new-${at}.txt`, 'new\n');
         put(repo, `${FOLDER}/kept.txt`, 'two\n');
         put(repo, 'outside.txt', 'two\n');
         put(repo, 'loose.txt', 'new\n');
-        const get = (url: string) =>
-            handleGitGet(new Request(`http://127.0.0.1${url}`), options(repo));
-        const { lists } = await readUncut(get, repo, FOLDER);
-        const channel = fixtureGit({
-            unstaged: lists?.unstaged.slice(0, 1) ?? [],
-            untracked: lists?.untracked.slice(0, 199) ?? [],
-            held: { staged: 0, changes: 2, untracked: 231, merge: 0 }
-        });
-        const stage = commitStage(limitedGit(channel, FOLDER, lists), true, 'mixed');
+        const { state } = await readState(noCredentials(), repo, {}, '.worktrees');
+        const stage = commitStage(limitedGit(state, FOLDER), true, 'mixed');
         expect([stage.changed, stage.untracked]).toEqual([1, 230]);
         const paths = stage.paths ?? { changed: [], untracked: [] };
         const sent = [
@@ -401,16 +392,9 @@ describe('the commit of the listed paths', () => {
         const repo = sessionRepository();
         git(repo, 'reset', '-q');
         put(repo, 'new.txt', 'new\n');
-        const get = (url: string) =>
-            handleGitGet(new Request(`http://127.0.0.1${url}`), options(repo));
-        const { lists } = await readUncut(get, repo, '');
-        const channel = fixtureGit({
-            unstaged: lists?.unstaged ?? [],
-            untracked: lists?.untracked ?? [],
-            held: { staged: 0, changes: 5, untracked: 1, merge: 0 }
-        });
+        const { state } = await readState(noCredentials(), repo, {}, '.worktrees');
         const listed = ['b.txt', 'new.txt', 'loose.txt'];
-        const stage = commitStage(listedGit(channel, new Set(listed)), true, 'mixed');
+        const stage = commitStage(listedGit(state, new Set(listed)), true, 'mixed');
         expect(stage.paths).toEqual({ changed: ['b.txt'], untracked: ['new.txt'] });
         const paths = stage.paths ?? { changed: [], untracked: [] };
         const sent = [

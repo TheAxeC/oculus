@@ -7,7 +7,7 @@
 // shipped default. What this does NOT cover: the page's own check before it asks for an address
 // (tests/state/system/apps/methods.test.ts) and the frame fetching the address.
 
-import { symlinkSync, truncateSync, writeFileSync } from 'node:fs';
+import { mkdirSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { appOf } from '../../../src/lib/server/machine/apps/read/held.ts';
@@ -41,7 +41,7 @@ const TODO = {
 
 /**
  * A world: the app `notes` with these keys, a root `hub` and a root app in the root `one`. The root
- * `oculus` holds oculus's own `config/` folder, and the hub `lab` has a folder over its `.oculus`
+ * `oculus` holds Oculus's own `config/` folder, and the hub `lab` has a folder over its `.oculus`
  * as the root `labdot`, which the set of folders closed to every app covers.
  */
 function world(keys: string, over: { approve?: boolean } = {}) {
@@ -58,7 +58,7 @@ function world(keys: string, over: { approve?: boolean } = {}) {
     fixture.roots.push({ key: 'labdot', dir: join(fixture.base, 'roots', 'lab', '.oculus') });
     outside(fixture.roots.find((one) => one.key === 'hub')?.dir ?? '', fixture.base);
     const held = over.approve === false ? fixture.scan(new Set()) : approvedHeld(fixture);
-    const reach = () => reachOf(fixture, 100);
+    const reach = () => reachOf(fixture);
     const key = appOf(held, '', 'notes')?.row.key ?? '';
     const todoKey = appOf(held, 'one', 'todo')?.row.key ?? '';
     const ask = (path: string, init: RequestInit = {}) =>
@@ -67,9 +67,9 @@ function world(keys: string, over: { approve?: boolean } = {}) {
 }
 
 /**
- * What the route reads the folders from: the world's folders, oculus's config and the private set.
+ * What the route reads the folders from: the world's folders, Oculus's config and the private set.
  */
-function reachOf(fixture: ReturnType<typeof plant>, scanEntries: number) {
+function reachOf(fixture: ReturnType<typeof plant>) {
     return {
         roots: fixture.roots,
         configDir: join(fixture.base, 'roots', 'oculus', 'config'),
@@ -87,8 +87,7 @@ function reachOf(fixture: ReturnType<typeof plant>, scanEntries: number) {
                 }
             ]
         }),
-        fs: diskFs,
-        scanEntries
+        fs: diskFs
     };
 }
 
@@ -165,7 +164,7 @@ const ROWS: Row[] = [
                 [403, 'closed']
             ],
             [
-                'the config folder of oculus, through the folder that holds it',
+                'the config folder of Oculus, through the folder that holds it',
                 'files: [oculus]\n',
                 '.fs/oculus/config/defaults/layout.yml',
                 [403, 'closed']
@@ -235,19 +234,16 @@ const ROWS: Row[] = [
         ]
     ],
     [
-        'a listing of a folder over apps.scan_entries, which answers the names it read first',
+        'a listing of a folder of 150 files, which answers every name',
         async () => {
             const w = world('files: [hub]\n');
-            const small = serveApp({
-                ...serveInput(
-                    new Request(`${ORIGIN}/apps/notes/${w.key}/.dir/hub/projects`),
-                    w.held
-                ),
-                reach: () => reachOf(w.fixture, 2)
-            });
-            return ((await small.json()) as unknown[]).length;
+            const many = join(w.fixture.roots.find((one) => one.key === 'hub')?.dir ?? '', 'many');
+            mkdirSync(many);
+            for (let at = 0; at < 150; at += 1) writeFileSync(join(many, `f${String(at)}.txt`), '');
+            const listed = (await w.ask(`/apps/notes/${w.key}/.dir/hub/many`).json()) as unknown[];
+            return listed.length;
         },
-        2
+        150
     ],
     [
         'a stat of a file and of a folder, with the type, the times and the size',
@@ -342,8 +338,7 @@ const ROWS: Row[] = [
                     configDir: '',
                     closedPaths: ['secrets'],
                     privateReal: [],
-                    fs: diskFs,
-                    scanEntries: 100
+                    fs: diskFs
                 })
             });
             return [answer.status, await answer.text()];

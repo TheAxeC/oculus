@@ -82,7 +82,6 @@ text:
             edit_record: Edit
             eli5: ELI5
             expand_glyph: expand
-            files_capped: showing the {0} most recent
             files_error: 'files: {0}'
             files_glyph: show_in_files
             files_hdr: Files ({0})

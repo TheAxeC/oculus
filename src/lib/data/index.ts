@@ -158,15 +158,15 @@ function deckOf(path: string | null): string | null {
  * paths, the entries naming a word of `feed_registries` (`leads`, `radar` or both), which are no
  * collection; a feed the list leaves out has no file and is not read, and its entry is read as a
  * collection. A registry, feed or career file the merged config does not name is read from
- * oculus's own entry of it in config/defaults/sources.yml (`engineDefaults`, read only then), so a
+ * Oculus's own entry of it in config/defaults/sources.yml (`engineDefaults`, read only then), so a
  * config that leaves one of them out builds. The text catalog travels with it, since every reader
  * words its findings from config/text/findings.yml.
  *
  * The files and folders the settings name are places (data/helpers/keys/setting-place.ts). With
  * `where`, the hub's folder and the workspace's folders, each place is read as a path against the
- * hub's folder (`hubRelative`), so every reader joins it to the hub as it joins oculus's defaults;
+ * hub's folder (`hubRelative`), so every reader joins it to the hub as it joins Oculus's defaults;
  * a place whose `root` the folders do not hold, and every place with a `root` without `where`, is
- * not read, and the registry, feed or file falls back to oculus's entry of it.
+ * not read, and the registry, feed or file falls back to Oculus's entry of it.
  */
 export function portfolioConfigFrom(
     merged: Record<string, unknown>,
@@ -191,7 +191,7 @@ export function portfolioConfigFrom(
         defaults()
             .collections.filter((file) => file.registry === registry)
             .slice(0, 1);
-    // The hubs collection is oculus's own: a hub whose list names it not reads oculus's entry.
+    // The hubs collection is Oculus's own: a hub whose list names it not reads Oculus's entry.
     const hubs = listed.some((file) => file.registry === HUBS_REGISTRY)
         ? []
         : engineEntry(HUBS_REGISTRY);
@@ -309,7 +309,7 @@ export type HubBuild = { snapshot: HubSnapshot; schemas: SchemaSet; references: 
 export type PortfolioBuild = Omit<HubBuild, 'snapshot'> & { snapshot: Snapshot };
 
 /**
- * Where oculus's own config folder lies in the workspace: the folder on disk, and the workspace
+ * Where Oculus's own config folder lies in the workspace: the folder on disk, and the workspace
  * folders that hold it, each with the path of the config folder inside it. The first of them names
  * the config files in the reference index and every one of them governs them by schema.
  */
@@ -342,7 +342,7 @@ type HubRead = { hub: string; root: string; config: PortfolioConfig; raw: RawPor
 
 /**
  * The file a hub's `collections:` list was read from, which its findings are on: the hub's
- * settings file when it names a list, oculus's sources.yml otherwise.
+ * settings file when it names a list, Oculus's sources.yml otherwise.
  */
 function listFileOf(hub: string, config: PortfolioConfig): string {
     return config.unnamed?.collections === true
@@ -511,7 +511,7 @@ export function builtHub(read: HubRead, options: BuildOptions): HubBuild {
 /**
  * The projects of no hub, in a workspace with no primary hub: those the walk of the workspace's
  * folders finds outside every hub's folder that name no hub (`walkedRecords`), read as one
- * portfolio with no registry, collection, feed or career. Its build has the schemas of oculus's own
+ * portfolio with no registry, collection, feed or career. Its build has the schemas of Oculus's own
  * config folder where the workspace holds it and checks nothing a hub's files are checked for,
  * since there are none; a reference to a key `others` holds is kept for the merge of the hubs.
  */
@@ -590,10 +590,10 @@ const VOCAB_FILE = 'catalogs/vocab.yml';
  * file sets `categories`, those of the category check over its own merged config, then, when its
  * settings file sets any key of config/catalogs/vocab.yml, those of the vocabulary check
  * (`vocabFindings`) over the same merged config. Each finding of the two checks names the hub's
- * settings file, one on a value of oculus's that the hub's words make wrong included (a lane of
- * oculus's whose cluster the hub's `focus_clusters` leaves out), since that file is where it is put
- * right. A hub that sets none of a check's keys reads oculus's own values, whose findings would be
- * of oculus's file and not of the hub's, so that check is not run for it. `workspace` is the
+ * settings file, one on a value of Oculus's that the hub's words make wrong included (a lane of
+ * Oculus's whose cluster the hub's `focus_clusters` leaves out), since that file is where it is put
+ * right. A hub that sets none of a check's keys reads Oculus's own values, whose findings would be
+ * of Oculus's file and not of the hub's, so that check is not run for it. `workspace` is the
  * workspace's folders and its primary hub, which decide the hub's records (`HubScope`); the hub is
  * named by `root.key`.
  */
@@ -756,7 +756,7 @@ function hubVocabFiles(hub: string, config: PortfolioConfig): string[] {
 
 /**
  * Where the records of a workspace come from, for its vocabulary: the name of the primary hub
- * (null in a workspace with none), the names of its folders in the workspace's order, and oculus's
+ * (null in a workspace with none), the names of its folders in the workspace's order, and Oculus's
  * own merged config, whose words a folder that is no hub is read under.
  */
 export type VocabPlaces = {
@@ -771,7 +771,7 @@ export type VocabPlaces = {
  * `order` is the primary, then the other hubs in the workspace's order, and with no primary each
  * folder that is no hub at its place among them, since its records carry the folder's name; with a
  * primary such a folder's records are the primary's; a hub no folder names comes last. `own` is
- * oculus's own words, and `ownCollections` oculus's own `collections:` list.
+ * Oculus's own words, and `ownCollections` Oculus's own `collections:` list.
  */
 export function hubVocabs(
     places: VocabPlaces,
@@ -813,7 +813,7 @@ function readHubVocab(
  * The vocabulary of a workspace and every file it was read from: the primary hub's, read from its
  * folder `dir` by the settings `read` holds (none when the workspace has no primary folder), and
  * each other hub's, read by its own settings as `settings` gives them; `places` names the folders
- * and oculus's own config (`hubVocabs`), and `roots` holds the workspace's folders by name and
+ * and Oculus's own config (`hubVocabs`), and `roots` holds the workspace's folders by name and
  * folder, which the places of the settings name (`portfolioConfigFrom`).
  */
 export function workspaceVocabs(

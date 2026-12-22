@@ -1,7 +1,7 @@
-// Layer 2, client state. The tabs a pane leaves out: a tab of a collection view oculus's pages
-// place, an entry of oculus's own `collections:` list with a `group:` (`placedKeys`), whose key no
+// Layer 2, client state. The tabs a pane leaves out: a tab of a collection view Oculus's pages
+// place, an entry of Oculus's own `collections:` list with a `group:` (`placedKeys`), whose key no
 // hub of the workspace lists under `collections:`. The tab stays in the layout and is drawn again
-// when a hub lists the key, so a page's arrangement holds every collection oculus knows and a hub
+// when a hub lists the key, so a page's arrangement holds every collection Oculus knows and a hub
 // that keeps no such collection shows no tab for it. A key no list holds and no registration knows
 // still draws as an unknown view.
 //

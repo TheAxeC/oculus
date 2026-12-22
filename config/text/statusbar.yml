@@ -30,8 +30,29 @@ text:
         item_bell: Notifications
         item_app: '{0} ({1})'
         app_progress_cancel: 'Cancel {0}'
+        group_label: '{0}: {1}'
+        group_tip: 'The items of {0}. Open the list.'
+        group_alert: '{0}: {1}'
+        group_row: '{0}: {1}'
+        group_row_press: '{0}: {1} ({2})'
+        group_show: 'Show {0}'
+        group_repository_join: ': '
+        group_state_join: ', '
+        attention_usage: 'usage {0}'
+        attention_server: 'server {0}'
+        attention_hpc: 'HPC {0}'
+        attention_sync: fetch failed
+        attention_compile_database: compile database findings
+        attention_latex: LaTeX build waits
+        busy_hpc: 'HPC {0} running'
+        press_repository: choose another
+        press_branch: switch branch
+        press_sync: sync
+        press_push: push
+        press_language: change language mode
+        host_row: '{0}, served at {1}'
         host_waiting: waiting
-        host_tip: oculus runs on {0} and is served at {1}. Open Status.
+        host_tip: Oculus runs on {0} and is served at {1}. Open Status.
         host_waiting_tip: The server has not said which machine it runs on yet. Open Status.
         repository_menu: 'Repository {0}'
         repository_tip: 'Repository {0}, at {1}. {2} Choose another.'
@@ -124,7 +145,7 @@ text:
         indent_to_tabs: Convert Indentation to Tabs
         indent_readonly: This file is read only, so its indentation is not changed here.
         encoding: UTF-8
-        encoding_tip: oculus reads and writes every file as UTF-8, and offers no other encoding.
+        encoding_tip: Oculus reads and writes every file as UTF-8, and offers no other encoding.
         line_ending_lf: LF
         line_ending_crlf: CRLF
         line_ending_tip: Select end of line sequence
@@ -174,6 +195,7 @@ text:
         database_tip: 'Compile database: {0}. Select another.'
         database_findings_tip: 'The .oculus/cpp.yml of this repository has findings, which head the Select Compile Database list:'
         database_none_tip: This repository has no compile database and no .oculus/cpp.yml. Select one.
+        linter_join: ', '
         lint_not_found: '{0}: not found'
         lint_failed: '{0}: failed'
         lint_timeout: '{0}: timed out'
@@ -184,9 +206,8 @@ text:
         lint_tip_not_found_shellcheck: 'ShellCheck was not found. Install it with brew install shellcheck, or name its absolute path, or one starting with ~, in lint.shellcheck_path.'
         lint_tip_not_approved: "Approve the repository's ESLint configuration in :eslint-config."
         lint_tip_failed: '{0} failed: {1}'
-        lint_tip_too_large: '{0} wrote more output than oculus reads, so its findings were dropped.'
         lint_tip_timeout: '{0} ran past 30 seconds and was stopped.'
-        lint_tip_unreadable: '{0} wrote output that oculus could not read, so its findings were dropped.'
+        lint_tip_unreadable: '{0} wrote output that Oculus could not read, so its findings were dropped.'
         lint_tip_stopped: '{0} was stopped before it finished. Select to run the linters again.'
         lint_tip_no_answer: '{0} gave no answer. Select to run the linters again.'
         svelte_config_reduced: 'Svelte: reduced mode'

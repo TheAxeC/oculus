@@ -1,5 +1,5 @@
-// Layer 2, server. The tmux target of a terminal id. Every tmux command oculus builds for a
-// terminal goes through `targetOf`, so a by-hand id reaches its one pane and an id oculus minted
+// Layer 2, server. The tmux target of a terminal id. Every tmux command Oculus builds for a
+// terminal goes through `targetOf`, so a by-hand id reaches its one pane and an id Oculus minted
 // its session. It sits apart from sessions.ts so that module, the channels and the driver can all
 // import it.
 

@@ -10,7 +10,7 @@
 // `text_size`, `rice`, `wallpaper.show`, `crt.on`, `code_theme`, `terminal.font_px` and
 // `terminal.transcript_font_px` options of the appearance defaults and the `status_bar`,
 // `editor.suggest_details`, `editor.diff_side_by_side` and `editor.diff_show_trim_whitespace`
-// options of the behavior defaults, as the open workspace file sets them or oculus's defaults hold
+// options of the behavior defaults, as the open workspace file sets them or Oculus's defaults hold
 // them, with `terminal.transcript_font_px` in the workspace file alone, since it has no default. A
 // control that changes one writes the option through the Settings write path, so every page of the
 // server shows the new value from the config push that follows the write. Until that push arrives,
@@ -189,6 +189,10 @@ export type UiStore = CloseHooks & {
     setCrt: (on: boolean) => void;
     setTerminalFont: (size: number | null) => void;
     setTranscriptFont: (size: number | null) => void;
+    /**
+     * Hide one status bar item or show it again: a bar item by its id, a group of `status_groups`
+     * as `group:<name>`, an app's item by its `<view id>/<item id>`.
+     */
     setStatusHidden: (item: string, hidden: boolean) => void;
     setStatusQuiet: (on: boolean) => void;
     /** Keep the repository chosen in the status bar's repository item; null forgets it. */
@@ -486,7 +490,7 @@ export function createUi(given: Partial<UiDeps> = {}): UiStore {
         void writeOption(APPEARANCE, key, Math.round(boundedTerminalPx(size) * 100) / 100);
     }
 
-    /** A terminal grid size; null puts oculus's size back. */
+    /** A terminal grid size; null puts Oculus's size back. */
     function setTerminalFont(size: number | null): void {
         writeTerminalSize('terminal.font_px', size);
     }

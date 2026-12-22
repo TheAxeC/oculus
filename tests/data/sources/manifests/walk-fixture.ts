@@ -1,5 +1,5 @@
 // Layer 1, test helper. The synthetic hub the walk tests of manifests.test.ts read over, and the
-// portfolio the watcher builds over it: oculus's own settings, a project's manifest, the files of
+// portfolio the watcher builds over it: Oculus's own settings, a project's manifest, the files of
 // the hub every row starts from with the ids of its projects, and the build of the primary hub
 // with a second hub beside it.
 
@@ -46,7 +46,7 @@ export function built(
 export const project = (id: string, tier = 'research', stage = 'nascent', extra = ''): string =>
     `id: ${id}\ntier: ${tier}\nstage: ${stage}\n${extra}`;
 
-/** The hub every row is read over: two registries at oculus's own paths, and three projects. */
+/** The hub every row is read over: two registries at Oculus's own paths, and three projects. */
 export const HUB_FILES: Record<string, string> = {
     '.oculus/data/research/venues.yml':
         'entries:\n  - { id: jmlr, name: Journal of Machine Learning }\n',

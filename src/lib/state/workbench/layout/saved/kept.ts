@@ -7,7 +7,6 @@
 import { z } from 'zod';
 import { tabsOf } from '../instance.ts';
 import {
-    KEPT_MAX,
     sameFolder,
     type FolderItem,
     type FolderRef,
@@ -55,7 +54,7 @@ export function itemOf(value: unknown): FolderItem | null {
  * The kept layouts of a saved envelope, oldest first. A value that is no list holds none. An entry
  * is dropped for a folder that does not read, a folder an earlier entry holds, a tree that does not
  * read, an instance id that is held by a page or a float or by an earlier entry, and `states` that
- * is no map or names an instance the tree does not hold. Only the last `KEPT_MAX` are kept.
+ * is no map or names an instance the tree does not hold.
  */
 export function keptOf(
     value: unknown,
@@ -71,7 +70,7 @@ export function keptOf(
         kept.push(entry);
         for (const tab of tabsOf(entry.workbench.root)) ids.add(tab.id);
     }
-    return kept.slice(-KEPT_MAX);
+    return kept;
 }
 
 /** One saved kept layout, or null for one that does not add up against what is already held. */

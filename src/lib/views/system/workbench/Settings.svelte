@@ -16,24 +16,25 @@
     // Code's: a search with the count of the settings found, the scope bar, a table of contents on
     // the left, and a list of groups. The groups are a subject heading for each part of the
     // configuration (Appearance, Editor, Terminal and the rest, each with a line per defaults file
-    // it draws from, whose Show Defaults shows oculus's file read-only), the machine's own file in
-    // the This machine scope, and one each for oculus's catalog, schema and text files. Each
+    // it draws from, whose Show Defaults shows Oculus's file read-only), the machine's own file in
+    // the This machine scope, and one each for Oculus's catalog, schema and text files. Each
     // setting is an item with its control and its default; no row opens a user's file.
     //
     // The scope bar (settings/scopes/ScopeBar.svelte) picks the file every row reads and writes:
     // Workspace (the open workspace file's `settings:`, with its `primary` and its folders' names
-    // set above the rows, settings/scopes/WorkspaceRows.svelte), Primary hub (the primary's
-    // `.oculus/config.yml`), Hub (a picked hub's), This machine (a picked hub's
-    // `.oculus/local.yml`) and Repository (a picked repository's `.oculus/settings.yml`). A scope
-    // draws only the keys its file takes (state/system/config/scopes/). The scope on screen is the
-    // tab's instance state; the hubs and repositories its picker offers follow the workspace at
-    // each push, and a scope whose hub or folder left falls back to Workspace. Every control holds
-    // its change as an unsaved change of the scope on screen (settings/scopes/scopes.svelte.ts),
-    // kept per file, so the Primary hub scope and the Hub scope with the primary picked share one;
-    // the scope's Save, the save key on the tab (Cmd+S, Ctrl+S off macOS), Save All in the bar and
-    // the File menu's Save All write them, one write and one History record per file. The unsaved
-    // workspace asks for a name at its first change. The changes are held while the tab is open,
-    // and the tab reports them as unsaved to a close.
+    // set in its first section, Folders and primary hub, settings/scopes/WorkspaceRows.svelte,
+    // which the table of contents lists first), Primary hub (the primary's `.oculus/config.yml`),
+    // Hub (a picked hub's), This machine (a picked hub's `.oculus/local.yml`) and Repository (a
+    // picked repository's `.oculus/settings.yml`). A scope draws only the keys its file takes
+    // (state/system/config/scopes/). The scope on screen is the tab's instance state; the hubs and
+    // repositories its picker offers follow the workspace at each push, and a scope whose hub or
+    // folder left falls back to Workspace. Every control holds its change as an unsaved change of
+    // the scope on screen (settings/scopes/scopes.svelte.ts), kept per file, so the Primary hub
+    // scope and the Hub scope with the primary picked share one; the scope's Save, the save key on
+    // the tab (Cmd+S, Ctrl+S off macOS), Save All in the bar and the File menu's Save All write
+    // them, one write and one History record per file. The unsaved workspace asks for a name at its
+    // first change. The changes are held while the tab is open, and the tab reports them as unsaved
+    // to a close.
     //
     // A row's value is the value in force of its scope's file: for the workspace and the primary
     // the merged configuration of the config channel, for another hub the slice of its settings
@@ -46,9 +47,9 @@
     // from the stores the page holds (settings/scopes/lists.svelte.ts), the Hub scope's hub
     // offering its own folders and records; one that is not there yet is drawn as loading.
     //
-    // The open findings of the scope are placed once (state/system/config/view/findings.ts): the
-    // list draws those under a row or a file's line, the scope bar those of the scope's file that
-    // no row covers.
+    // The rows of the scope and its open findings are made in settings/scope-groups.svelte.ts. The
+    // findings are placed once (state/system/config/view/findings.ts): the list draws those under
+    // a row or a file's line, the scope bar those of the scope's file that no row covers.
     //
     // The query, the text being typed in a box, the drafts of the list, multi and family editors
     // and the rail list being edited are the tab's instance state, so they are there again after a
@@ -61,26 +62,22 @@
     // toggle that shows it over the list; a press on one of its entries or Escape hides it again
     // (state/system/config/view/contents.ts). The heading at the top of the list is the table's
     // selected row. A press on an entry, and a reveal, first open the folded group the entry or the
-    // row is in (List's `unfold`); a heading inside a folded group is never the top.
+    // row is in (List's `unfold`); a heading inside a folded group is never the top. The header's
+    // Collapse All folds the Workspace scope's own section and every group and titled section of
+    // the scope on screen, by their ids under `folded` of the tab's state.
     //
-    // The partials are in settings/: Header (search, count, the table's toggle), scopes/ (the scope
+    // The partials are in settings/: Header (search, count, the table's toggle, Collapse All),
+    // scope-groups.svelte.ts (the rows of the scope and their findings), scopes/ (the scope
     // bar, the workspace's own rows, the scopes' changes and saves, the files they read), Contents
     // (table of contents), List (groups and sections), Item (one setting), Control (one option's
     // control), Gear (the item's menu), other-rows/ (an app's setting, the wallpaper); the controls
     // themselves and the editors of lists, multis and families are in editors/.
 
-    import { untrack } from 'svelte';
+    import { tick, untrack } from 'svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
     import { OCULUS_CONFIG_ROOT } from '$lib/state/sources/fs';
     import { t } from '$lib/state/shared/words/text';
-    import { appSettingRows } from '$lib/state/system/config/other-rows/app-rows';
-    import {
-        CATALOGS,
-        SCHEMAS,
-        openTarget,
-        workspaceFilePlace
-    } from '$lib/state/system/config/config-files';
-    import { settingsFindings } from '$lib/state/system/config/view/findings';
+    import { workspaceFilePlace } from '$lib/state/system/config/config-files';
     import { movedFrom } from '$lib/state/system/config/editors/draft';
     import {
         savedBase,
@@ -88,9 +85,7 @@
         slotOf,
         withSavedDraft
     } from '$lib/state/system/config/editors/slots';
-    import { catalogOf, settingsGroups, tocOf } from '$lib/state/system/config/groups';
-    import { REPO_OPTION, repoRow } from '$lib/state/system/config/rows';
-    import { scopeGroups } from '$lib/state/system/config/scopes/rows';
+    import { tocOf } from '$lib/state/system/config/groups';
     import {
         scopeIn,
         scopeOfFile,
@@ -102,12 +97,10 @@
     import {
         hubConfig,
         hubReader,
-        hubSettingsUrl,
-        withHubs
+        hubSettingsUrl
     } from '$lib/state/system/config/view/hub-settings.svelte';
     import { searchGroups } from '$lib/state/system/config/search';
     import { contentsAfter, contentsPlace } from '$lib/state/system/config/view/contents';
-    import { listedFiles } from '$lib/state/system/config/view/folders';
     import {
         settingsQuery,
         settingsReveal,
@@ -121,6 +114,8 @@
     import List from './settings/List.svelte';
     import ScopeBar from './settings/scopes/ScopeBar.svelte';
     import WorkspaceRows from './settings/scopes/WorkspaceRows.svelte';
+    import { usePaneFold } from '$lib/views/shared/card/pane-fold';
+    import { WORKSPACE_SECTION, scopeGroupsOf } from './settings/scope-groups.svelte';
     import { provideScopes } from './settings/scopes/context';
     import { createScopeFiles } from './settings/scopes/files';
     import { scopeLists } from './settings/scopes/lists.svelte';
@@ -130,10 +125,8 @@
     import { useReveal } from './reveal.svelte';
 
     const {
-        appShell,
         autosave,
         entities: { config, message },
-        findings,
         fs: { fileText, hubs, listing, primary, refresh, roots, saveWorkspace, workspaces },
         layout: { instanceLayoutState, restateInstance },
         ui,
@@ -141,9 +134,6 @@
     } = useState();
 
     let { instance }: ViewProps = $props();
-
-    /** The folder of the text files, under oculus's config folder like the catalogs'. */
-    const TEXT = 'text';
 
     /** The version of the config channel, which the server moves after a write of a layer. */
     const pushed = $derived(message('config')?.version ?? 0);
@@ -265,6 +255,19 @@
     /** The merged configuration of the config channel, under the primary's settings. */
     const merged = $derived(config()?.config ?? {});
 
+    /** Every row made, the groups of the scope on screen, and the findings placed under them. */
+    const scoped = scopeGroupsOf({
+        merged: () => merged,
+        scope: () => scope,
+        ground: () => ground,
+        primary: () => hubRoot,
+        scopeHub: () => scopeHub,
+        files,
+        reader
+    });
+    const groups = $derived(scoped.groups);
+    const placed = $derived(scoped.placed);
+
     /** The lists a row's controls draw from: the Hub scope's hub's for a row of it. */
     const { listsFor } = scopeLists({
         merged: () => merged,
@@ -282,65 +285,6 @@
     });
 
     const query = $derived(settingsQuery(ui.instanceState(instance.id)));
-
-    /** The catalog of the merged configuration. */
-    const catalog = $derived(catalogOf(merged));
-
-    /** The groups of every row, made for the scope's file, before the scope keeps its own. */
-    const made = $derived(
-        settingsGroups(
-            catalog,
-            merged,
-            files.userFiles(),
-            {
-                catalogs: listedFiles(CATALOGS, (path) => listing(OCULUS_CONFIG_ROOT, path)),
-                schemas: listedFiles(SCHEMAS, (path) => listing(OCULUS_CONFIG_ROOT, path)),
-                texts: listedFiles(TEXT, (path) => listing(OCULUS_CONFIG_ROOT, path))
-            },
-            appSettingRows(appShell.acting(), merged),
-            scope.kind === 'local'
-                ? {
-                      hub: scope.hub,
-                      primary: scope.hub === hubRoot,
-                      file: workspaces().machine.files[scope.hub],
-                      machine: { ...workspaces().machine, primary: hubRoot }
-                  }
-                : undefined
-        )
-    );
-
-    /** The row of the Repository scope's folder, in the place of the workspace's. */
-    const repo = $derived.by(() => {
-        if (scope.kind !== 'repo') return undefined;
-        const entries = Object.hasOwn(catalog, REPO_OPTION.file) ? catalog[REPO_OPTION.file] : {};
-        if (!Object.hasOwn(entries, REPO_OPTION.key)) return undefined;
-        return repoRow(entries[REPO_OPTION.key], scope.root, files.repo(scope.root));
-    });
-
-    const groups = $derived(
-        scopeGroups(
-            scopeHub === null
-                ? made
-                : withHubs(made, {
-                      hub: scopeHub,
-                      config: merged,
-                      read: (hub) => reader.read(hub),
-                      file: (hub) => files.settingsOf(hub)
-                  }),
-            scope,
-            ground,
-            files.read(scope),
-            repo
-        )
-    );
-
-    /** The open findings of the scope: under a row, a file's line or the scope bar's file. */
-    const placed = $derived(
-        settingsFindings(findings.open(), groups, {
-            target: (row) => openTarget(row.place.root, row.place.path, workspaces()),
-            config: workspaces().config
-        })
-    );
 
     // The config channel's push moves a row's value; each editor learns the value now in force. A
     // row that says why it writes nothing holds no value of its file to learn yet.
@@ -369,7 +313,7 @@
     /** The ask to show one row, which the query keeps while it stands. */
     const reveal = useReveal({
         asked: () => settingsReveal(instanceLayoutState(instance.id)),
-        made: () => made,
+        made: () => scoped.made,
         groups: () => groups,
         found: () => found.groups,
         query: () => query,
@@ -383,7 +327,29 @@
 
     /** The groups with the settings the query keeps, the row a reveal asks for among them. */
     const found = $derived(searchGroups(groups, query, reveal.keep()));
-    const toc = $derived(tocOf(found.groups));
+
+    /** Whether the Workspace scope's own section is drawn: in its scope, while no query stands. */
+    const ownRows = $derived(scope.kind === 'workspace' && query === '');
+    const toc = $derived([
+        ...(ownRows
+            ? [{ id: WORKSPACE_SECTION, title: t('settings.workspace_section'), sections: [] }]
+            : []),
+        ...tocOf(found.groups)
+    ]);
+
+    const fold = usePaneFold();
+
+    /** Collapse All: fold the scope's own section and every group and titled section. */
+    function collapseAll(): void {
+        const keys = [
+            WORKSPACE_SECTION,
+            ...groups.flatMap((group) => [
+                group.id,
+                ...group.sections.filter((one) => one.title !== '').map((one) => one.id)
+            ])
+        ];
+        for (const key of keys) if (fold.open(key)) fold.toggle(key);
+    }
 
     /** What a selector names in the list in the order drawn, the hidden and the folded left out. */
     function visible(selector: string): HTMLElement[] {
@@ -404,6 +370,10 @@
     }
 
     async function scrollTo(id: string): Promise<void> {
+        if (id === WORKSPACE_SECTION && !fold.open(id)) {
+            fold.toggle(id);
+            await tick();
+        }
         await drawn?.unfold(id);
         visible('[data-toc-target]')
             .find((heading) => heading.dataset.tocTarget === id)
@@ -446,6 +416,7 @@
             toggle={place.toggle}
             showing={place.over}
             ontoggle={() => (contentsOpen = contentsAfter(contentsOpen, 'toggle', width))}
+            oncollapse={collapseAll}
         />
         <ScopeBar {scope} {ground} {scopes} file={files.read(scope)} {placed} onpick={pickScope} />
         <div class="body">
@@ -457,21 +428,26 @@
             >
                 <Contents entries={toc} current={top} onpick={(id: string) => void scrollTo(id)} />
             </nav>
-            <div class="list" bind:this={list} onscroll={follow}>
-                {#if scope.kind === 'workspace'}
-                    <WorkspaceRows {ground} {scopes} hidden={query !== ''} />
-                {/if}
-                <List
-                    bind:this={drawn}
-                    {groups}
-                    found={found.groups}
-                    id={instance.id}
-                    {writer}
-                    {editors}
-                    {listsFor}
-                    {placed}
-                    onrepo={(root: string) => pickScope({ kind: 'repo', root })}
-                />
+            <div class="list" data-scroll data-windowed bind:this={list} onscroll={follow}>
+                <!-- One box holds all the list scrolls, so a long value's list, which draws the
+                     cards in view alone (editors/Cards.svelte), learns of a change of height
+                     anywhere above it from the boxes around it. -->
+                <div>
+                    {#if scope.kind === 'workspace'}
+                        <WorkspaceRows {ground} {scopes} hidden={query !== ''} />
+                    {/if}
+                    <List
+                        bind:this={drawn}
+                        {groups}
+                        found={found.groups}
+                        id={instance.id}
+                        {writer}
+                        {editors}
+                        {listsFor}
+                        {placed}
+                        onrepo={(root: string) => pickScope({ kind: 'repo', root })}
+                    />
+                </div>
             </div>
         </div>
     </div>

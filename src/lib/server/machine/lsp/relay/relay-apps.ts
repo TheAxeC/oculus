@@ -8,8 +8,8 @@
 // `oculus-app`; the spawn of the relay answers it with a `Child` made over the stream
 // (`streamChild`), so the held server and its process are the shipped ones.
 //
-// A language is served by oculus's own entry (when it has one) and by every app entry whose
-// selector names it, oculus's first and then the apps in the Views list's order. The relay opens
+// A language is served by Oculus's own entry (when it has one) and by every app entry whose
+// selector names it, Oculus's first and then the apps in the Views list's order. The relay opens
 // each document on every one of them (relay-route.ts) and joins their answers (relay-join.ts).
 
 import { PassThrough } from 'node:stream';
@@ -44,7 +44,7 @@ type AppStreamLike = {
     onStderr(listener: (text: string) => void): void;
     onControl(listener: (body: { end?: boolean; code?: number | null }) => void): void;
     onClose(listener: () => void): void;
-    /** The source oculus reads from is paused while the host has granted no credit. */
+    /** The source Oculus reads from is paused while the host has granted no credit. */
     backpressure(pause: () => void, resume: () => void): void;
     readonly closed: boolean;
     close(): void;

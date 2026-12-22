@@ -13,7 +13,7 @@
 // target that exists is refused `exists`, or with `overwrite` deleted first.
 //
 // A copy, a rename or a delete of a folder is refused `closed`, with nothing written, when the
-// folder holds a private folder or file or oculus's own config folder below it: the private places
+// folder holds a private folder or file or Oculus's own config folder below it: the private places
 // are compared with the folder's path, so no walk of the tree is made. The machine's `local.yml`
 // files are protected by the writer itself, which refuses every folder above one.
 
@@ -36,7 +36,6 @@ const WORDS: Record<OpsRefusal, string> = {
     not_a_folder: 'not_a_folder',
     denied: 'denied',
     trash_failed: 'denied',
-    too_large: 'too_large',
     not_base64: 'denied',
     'bad-query': 'denied',
     binary: 'denied',

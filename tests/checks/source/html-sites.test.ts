@@ -1,7 +1,7 @@
 // Layer 4, tree check. Every place the app writes raw HTML into the page draws one of three things:
 // the output of ui/html/html.ts's sanitise, sanitiseSvg or sanitiseGraph, one line of inline
 // Markdown or one long field of block Markdown (inlineMarkdown and fieldMarkdown sanitise what they
-// render), or a string from config/text/, which oculus wrote for itself. A site that draws anything
+// render), or a string from config/text/, which Oculus wrote for itself. A site that draws anything
 // else is listed below by file and expression with the reason it is safe, or this test fails.
 // Adding a {@html} to a view is therefore a choice a reader of this file can see.
 
@@ -125,7 +125,7 @@ function isLiteral(argument: string): boolean {
 }
 
 /**
- * A catalog string is oculus's own words, so `t(...)` is drawn as it is; a value handed to it is
+ * A catalog string is Oculus's own words, so `t(...)` is drawn as it is; a value handed to it is
  * not, so every argument after the key is a literal or has been through one of the two calls.
  */
 function isCatalogLine(site: string): boolean {

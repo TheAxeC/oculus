@@ -3,7 +3,7 @@
 // given through Monaco's language configuration service, its snippets offered by completion, and
 // the JSON schemas the apps bring given to Monaco's JSON support beside the schemas the editor
 // already holds. A configuration is given at a rank above the settings the editor gives at start
-// (rite/settings.ts), so an app's settings of a language win over oculus's and Monaco's for every
+// (rite/settings.ts), so an app's settings of a language win over Oculus's and Monaco's for every
 // field they hold. The kit calls `applyAppLanguages` once the page loaded the editor and again for
 // every change of what the apps give; what an earlier call put in is taken away first, so a
 // language an app stopped adding keeps its id (Monaco cannot unregister one) and loses its
@@ -23,7 +23,7 @@ import { registerSnippets } from './snippets';
 /** What an earlier call put in, to take away at the next one. */
 export type Applied = { dispose(): void };
 
-/** The rank an app's settings of a language are given at, above oculus's own. */
+/** The rank an app's settings of a language are given at, above Oculus's own. */
 const APP_RANK = OCULUS_RANK + 1;
 
 /**

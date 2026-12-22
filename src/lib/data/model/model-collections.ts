@@ -42,7 +42,7 @@ export const REGISTRY_WORDS = [
 export type RegistryWord = (typeof REGISTRY_WORDS)[number];
 
 /**
- * The one word of the hubs collection: its key and registry word, which oculus lists itself with
+ * The one word of the hubs collection: its key and registry word, which Oculus lists itself with
  * no file, every hub being a record of it read from the folder whose `project.yml` says
  * `collection: hubs`; the `collection:` a hubs record writes; and the `foreign_key:` target that
  * names the hubs of the workspace by their keys.
@@ -386,10 +386,10 @@ export type CollectionEntry = CollectionFile & CollectionTraits & CollectionPlac
  * list, the entries of the engine's list whose file the hub holds at the engine's path, each with
  * every field it sets and, when its `label:` names no word of the catalog, its file's `title:`
  * (`ListedCollection`). `list` is that `collections:` list as written and the file it was read
- * from, by which the page names the place of an entry whose key a view of oculus's holds. `words`
+ * from, by which the page names the place of an entry whose key a view of Oculus's holds. `words`
  * is the merged value of each key of config/catalogs/vocab.yml a hub sets and the fields the hub
  * adds to its projects (`project_fields`, the `schema:` rows of its projects file), under this
- * hub's own settings: oculus's value with the hub's `.oculus/config.yml` laid over it.
+ * hub's own settings: Oculus's value with the hub's `.oculus/config.yml` laid over it.
  * `new_entry_folders` is where a new entry of each collection goes in this hub, as the server's
  * write reads it from the hub's settings (`NewEntryFolders`). `feeds` are the registry words whose
  * files are feeds in this hub, its `feed_registries` as `feedRegistries` reads them, by which an
@@ -430,7 +430,7 @@ export type NewEntryFolders = {
 
 /**
  * The setting of the new entries of the collection `collection` (the projects' of tier `tier` when
- * `collection` is the projects collection's key): the one `folders` holds, else oculus's default,
+ * `collection` is the projects collection's key): the one `folders` holds, else Oculus's default,
  * the hub's own folder with the box ticked for a project and clear for any other entry.
  */
 export function newEntryFolder(
@@ -460,8 +460,8 @@ export type ListedCollection = CollectionEntry & { title?: string };
  * hub (null in a workspace with none). `order` is every key a record's hub can carry, in the order
  * a list drawn over several hubs reads them: the primary, then the other hubs in the workspace's
  * order, and in a workspace with no primary each folder that is no hub at its place among them.
- * `own` is oculus's own words (the same keys as `words`), which the records of a folder that is no
- * hub are read under, and `ownCollections` oculus's own `collections:` list
+ * `own` is Oculus's own words (the same keys as `words`), which the records of a folder that is no
+ * hub are read under, and `ownCollections` Oculus's own `collections:` list
  * (config/defaults/sources.yml), whose entry of a registry a hub's list that names none is read by.
  */
 export type HubVocabs = {

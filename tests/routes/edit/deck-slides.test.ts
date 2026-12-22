@@ -75,7 +75,7 @@ function listOf(text: string, group: string): string[] {
 describe('writing a deck lists', () => {
     it('refuses what the file or the roots do not allow, and writes nothing', async () => {
         const into = deckTarget();
-        const outside = 'That deck is outside the folders oculus serves';
+        const outside = 'That deck is outside the folders Oculus serves';
         const changed =
             "The group's slides list changed on disk while you were working. Read the deck again and make the change again.";
         const stale = { base: ['intro.md', 'slides:more', 'slides:pillars'], entries: DECK_ORDER };

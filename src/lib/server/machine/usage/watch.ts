@@ -23,12 +23,8 @@ import type {
 import type { Hub } from '../../core/channels.ts';
 import { ownFolder } from '../lsp/servers.ts';
 import { HeldWorker } from '../threads/held.ts';
-import {
-    claudeAccountFile,
-    defaultUsageRoot,
-    joinUsageAccounts,
-    type UsageTiers
-} from './accounts.ts';
+import { claudeAccountFile } from '../../transcripts/account-file.ts';
+import { defaultUsageRoot, joinUsageAccounts, type UsageTiers } from './accounts.ts';
 import type { FoldAnswer, FoldAsk } from './transcripts.ts';
 
 /** Milliseconds of quiet after the last change before one rebuild starts. */

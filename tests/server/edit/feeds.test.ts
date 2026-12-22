@@ -711,11 +711,11 @@ describe('Lit Watch writes', () => {
         addRadarEntry(into.hub, into.config, fields, VOCAB);
 
     it("checks the bucket and the relevance against the hub's radar_buckets and radar_relevance (G13)", () => {
-        // oculus's words, read from the merged configuration the write route passes.
+        // Oculus's words, read from the merged configuration the write route passes.
         const into = radarWith(`${HEAD}entries:\n${OLD}`);
         expect(radarWords(into.config.merged)).toStrictEqual(VOCAB);
 
-        // A hub's own words: its relevance is taken, oculus's refused with the hub's words named.
+        // A hub's own words: its relevance is taken, Oculus's refused with the hub's words named.
         const own: RadarWords = { buckets: ['near'], relevances: ['close', 'far'] };
         const fresh = { ...ADD, bucket: 'near', relevance: 'med' };
         expect(addRadarEntry(into.hub, into.config, fresh, own).refused).toStrictEqual([

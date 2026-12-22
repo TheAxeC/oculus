@@ -23,10 +23,12 @@
 // arrangement defined, and a float's pane never carries it), `documents` (a pane without the field
 // reads as not the documents pane of a workbench, and a float's pane never carries it) and
 // `recent`, the ids of the other tabs it showed, and a saved pane whose pinned tabs are not first
-// is put in that order on reading.
+// is put in that order on reading. A tab that lives only as long as its page is never written
+// (transient.ts).
 
 import { z } from 'zod';
 import { tabsOf } from '../instance.ts';
+import { lasting } from './transient.ts';
 import {
     DOCK_EDGES,
     LAYOUT_VERSION,
@@ -505,8 +507,12 @@ function checkFloatPane(float: Float, tabIds: Set<string>): string[] {
     return problems;
 }
 
-/** Wrap the pages in the versioned JSON envelope stored by the browser. */
-export function serialiseLayout(pages: Pages): string {
+/**
+ * Wrap the pages in the versioned JSON envelope stored by the browser, without the tabs that live
+ * only as long as their page (saved/transient.ts).
+ */
+export function serialiseLayout(held: Pages): string {
+    const pages = lasting(held);
     return JSON.stringify({
         version: LAYOUT_VERSION,
         pages: pages.pages,

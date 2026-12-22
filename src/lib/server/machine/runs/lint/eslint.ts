@@ -1,9 +1,9 @@
-// Layer 2, server. The ESLint oculus holds for a repository. Starting a repository's ESLint loads
+// Layer 2, server. The ESLint Oculus holds for a repository. Starting a repository's ESLint loads
 // its plugins and takes seconds (17 s measured for a type-aware configuration), so the first lint
 // starts one child process per configuration folder and every later lint of a file of that folder
 // asks the same child, which answers in the time of one file.
 //
-// The child is eslint-child.mjs under the node that runs oculus; this module speaks its protocol
+// The child is eslint-child.mjs under the node that runs Oculus; this module speaks its protocol
 // (one JSON request and one JSON answer a line) and keeps the child's life:
 //
 // - It ends after 15 minutes without a request (`IDLE_MS`), when no served root holds the folder
@@ -37,7 +37,7 @@ export type EslintRun =
     | { kind: 'stopped' }
     | { kind: 'failed'; reason: string };
 
-/** The child of oculus's own program for a configuration folder and its file. */
+/** The child of Oculus's own program for a configuration folder and its file. */
 function launchOf(folder: string, configFile: string): EslintLaunch {
     return {
         command: process.execPath,
@@ -53,9 +53,6 @@ function launchOf(folder: string, configFile: string): EslintLaunch {
 /** One request waiting for its answer. */
 type Waiting = { settle: (run: EslintRun) => void };
 
-/** The lines of standard error kept for the reason a child failed. */
-const STDERR_LINES = 20;
-
 /** One repository's ESLint child, started by its first lint. */
 class HeldEslint {
     #launch: EslintLaunch;
@@ -64,6 +61,7 @@ class HeldEslint {
     #child: ChildProcessWithoutNullStreams | null = null;
     #lines: Interface | null = null;
     #waiting = new Map<number, Waiting>();
+    /** Every line of standard error, the first of which is the reason a child failed. */
     #errors: string[] = [];
     #idle: Timer | null = null;
     #next = 1;
@@ -133,7 +131,6 @@ class HeldEslint {
                     .split('\n')
                     .filter((line) => line.trim() !== '')
             );
-            this.#errors.splice(0, Math.max(0, this.#errors.length - STDERR_LINES));
         });
         child.on('error', (error) => {
             this.#errors.push(error.message);

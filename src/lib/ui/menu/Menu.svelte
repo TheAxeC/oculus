@@ -28,9 +28,14 @@
 
     import { untrack } from 'svelte';
     import { DropdownMenu } from 'bits-ui';
-    import { menuClosing, type MenuGroup, type MenuItem } from '$lib/ui/menu/menu-items';
+    import {
+        menuClosing,
+        type MenuGroup,
+        type MenuItem,
+        type MenuWords
+    } from '$lib/ui/menu/menu-items';
     import { foldControl } from '../frame/toolbar/fold.svelte';
-    import MenuList from './MenuList.svelte';
+    import MenuList from './list/MenuList.svelte';
     import MenuOpener from './trigger/MenuOpener.svelte';
     import { useMenuWatch } from './menu-watch';
 
@@ -89,8 +94,10 @@
          * own few words and its tooltip; its list rises from the item on the body.
          */
         status?: boolean;
-        /** The status item's own few words. */
-        words?: string;
+        /** The status item's own few words: one text, or texts and glyphs in their order. */
+        words?: MenuWords;
+        /** The opener in the warning tone, for one that stands for something needing attention. */
+        warning?: boolean;
         /** The status item's tooltip. */
         title?: string;
         /**
@@ -138,6 +145,7 @@
         primary = false,
         status = false,
         words,
+        warning = false,
         title,
         tabindex,
         stop,
@@ -227,6 +235,7 @@
                     {primary}
                     {status}
                     {words}
+                    {warning}
                     {title}
                     {stop}
                     {turning}

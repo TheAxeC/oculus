@@ -46,14 +46,14 @@ import { readStore, ROOT_DATA, storeFile } from '../store/store.ts';
 export type ScanInput = {
     /**
      * The machine's apps folder with the file its `apps_dir` was read from (the primary hub's
-     * `.oculus/config.yml`, else oculus's config/defaults/sources.yml), which the finding for a
+     * `.oculus/config.yml`, else Oculus's config/defaults/sources.yml), which the finding for a
      * machine folder that is no folder names; null when there is no folder to read, as in a
      * workspace with no primary and a relative `apps_dir`.
      */
     machine: { dir: string; settingsFile: string } | null;
     /**
      * The file `file_icons` was read from, which the findings about it name: the open workspace
-     * file when its `settings:` sets it, else oculus's config/defaults/appearance.yml.
+     * file when its `settings:` sets it, else Oculus's config/defaults/appearance.yml.
      */
     appearanceFile: string;
     /** The folders of the open workspace, in its order. */
@@ -63,7 +63,7 @@ export type ScanInput = {
     /** The merged config: the glyph vocabulary and the words of a finding. */
     config: Record<string, unknown>;
     settings: AppsSettings;
-    /** The port oculus listens on. */
+    /** The port Oculus listens on. */
     port: number;
     /** The content hashes the approvals file holds as approved apps. */
     approved: ReadonlySet<string>;
@@ -82,7 +82,7 @@ export type ScanInput = {
     privateFolders: readonly string[];
     /**
      * The file the `app_settings:` values were read from, which a finding about them names: the
-     * primary hub's `.oculus/config.yml`, else oculus's own config/defaults/behavior.yml.
+     * primary hub's `.oculus/config.yml`, else Oculus's own config/defaults/behavior.yml.
      */
     settingsFile: string;
 };
@@ -128,10 +128,6 @@ export function scanApps(input: ScanInput): AppsHeld {
     const catalog: TextCatalog = textCatalog(input.config);
     const glyphs = new Set(Object.keys(readAs(mapShape, input.config.glyphs) ?? {}));
     const seen = new Set<string>();
-    const limits = {
-        files: input.settings.maxFiles,
-        bytes: input.settings.maxMb * 1024 * 1024
-    };
 
     const folders = closedPaths(input.config).folders;
 
@@ -156,17 +152,7 @@ export function scanApps(input: ScanInput): AppsHeld {
     const readApp = (folder: string, name: string, root: string, rootReal: string): void => {
         const key = findingKey(root, name);
         const manifestFile = join(folder, 'app.yml');
-        const walk = walkApp(folder, limits);
-        if (walk.tooLarge) {
-            const message = findingText(
-                catalog,
-                'findings.apps.too_large',
-                input.settings.maxFiles,
-                input.settings.maxMb
-            );
-            note(key, manifestFile, message, folder);
-            return;
-        }
+        const walk = walkApp(folder);
         const recorded = new Set(walk.files.map((one) => one.path));
         const read = readManifest({
             file: manifestFile,

@@ -164,7 +164,7 @@ export async function startChat(id: unknown, cols: unknown, rows: unknown, optio
                 cwd,
                 cols,
                 rows,
-                name: name.slice(0, 80)
+                name
             },
             { ...options, command: chatCommand(local.claudeBin, system, chatModel(config), seed) }
         );

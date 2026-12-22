@@ -1,7 +1,7 @@
 // What server/files/search/search.ts does with a query and with a request for names: which roots it
 // runs over, and which paths of a hub it gives ripgrep for the hub's notes folder, its `notes_dir`.
 
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import {
@@ -23,19 +23,16 @@ const ROOTS: Root[] = [
     { key: 'notes', dir: '/notes' }
 ];
 
-/** The milliseconds every case gives one root, standing in for `search.timeout_s`. */
-const TIMEOUT = 10000;
-
 /** What a names list of a case is given past its run and the folders it skips. */
-const NAMES = { timeout: TIMEOUT, max: 100, withheld: [] };
+const NAMES = { withheld: [] };
 
 function query(changes: Partial<SearchQuery> = {}): SearchQuery {
-    return { ...emptyQuery(500), q: 'needle', ...changes };
+    return { ...emptyQuery(), q: 'needle', ...changes };
 }
 
 /** A run that answers nothing at all, so the fold sees an empty stream. */
 function quiet(): RunOutcome {
-    return { code: 1, stderr: '', timedOut: false, stopped: false };
+    return { code: 1, stderr: '', stopped: false };
 }
 
 describe('what the process is given', () => {
@@ -48,12 +45,24 @@ describe('what the process is given', () => {
                     started += 1;
                     return Promise.resolve(quiet());
                 },
-                timeout: TIMEOUT,
                 skipFolders: []
             });
             expect(outcome, root).toEqual({ ok: false, refused: 'unknown_root' });
         }
         expect(started).toBe(0);
+    });
+
+    it('runs a pattern of 1500 characters, as it is', async () => {
+        const q = 'n'.repeat(1500);
+        const patterns: string[] = [];
+        const outcome = await runSearch(ROOTS, query({ root: 'hub', q }), {
+            run: (_dir, args) => {
+                patterns.push(...args.filter((one) => one === q));
+                return Promise.resolve(quiet());
+            },
+            skipFolders: []
+        });
+        expect([outcome.ok, patterns]).toEqual([true, [q]]);
     });
 
     it('hands ripgrep one negated glob per name search.skip_folders gives, in a search and a names list (G13)', async () => {
@@ -63,14 +72,15 @@ describe('what the process is given', () => {
             return Promise.resolve(quiet());
         };
         const skipFolders = ['node_modules', 'build out'];
-        await runSearch(ROOTS, query({ root: 'hub' }), { run, timeout: TIMEOUT, skipFolders });
+        await runSearch(ROOTS, query({ root: 'hub' }), { run, skipFolders });
         await runNames(ROOTS, 'hub', { run, skipFolders, ...NAMES });
         const globs = given.map((args) =>
             args.flatMap((one, at) => (args[at - 1] === '--glob' ? [one] : []))
         );
+        // The names list also leaves out the copy an upload lands by (staged.ts `landStaged`).
         expect(globs).toEqual([
             ['!node_modules', '!build\\ out'],
-            ['!node_modules', '!build\\ out']
+            ['!node_modules', '!build\\ out', '!.oculus-landing-*']
         ]);
     });
 
@@ -113,7 +123,7 @@ describe("the hub's notes folder a search reads, the hub's notes_dir", () => {
         const roots: Root[] = [
             { key: 'hub', dir: hubWithNotes(notes), hubs: [''], notes: [notes] }
         ];
-        await runSearch(roots, query({ root: 'hub' }), { run, timeout: TIMEOUT, skipFolders: [] });
+        await runSearch(roots, query({ root: 'hub' }), { run, skipFolders: [] });
         expect(pathsOf(given)).toEqual([paths]);
     });
 
@@ -133,8 +143,41 @@ describe("the hub's notes folder a search reads, the hub's notes_dir", () => {
             { key: 'journal', dir: journal, hubs: [''], notes: ['journal'] }
         ];
         const all = query({ root: ALL_ROOTS, under: NOTES_SCOPE });
-        await runSearch(roots, all, { run, timeout: TIMEOUT, skipFolders: [] });
+        await runSearch(roots, all, { run, skipFolders: [] });
         expect(dirs).toEqual([lab, journal]);
         expect(pathsOf(given)).toEqual([['./.lab/notes'], ['./journal']]);
+    });
+});
+
+describe('the files a search reads', () => {
+    it(
+        'finds a hit in a file of three megabytes, which ripgrep is given no size to skip',
+        { tags: ['slow'] },
+        async () => {
+            const dir = scratchDir('oculus-search-large-');
+            const filler = 'a quiet line of words\n'.repeat(Math.ceil((3 * 1024 * 1024) / 22));
+            writeFileSync(join(dir, 'large.txt'), `${filler}the needle at the end\n`);
+            const roots: Root[] = [{ key: 'big', dir }];
+            const found = await runSearch(roots, query({ root: 'big' }), { skipFolders: [] });
+            expect(found.ok && found.answer.files.map((one) => one.path)).toEqual(['large.txt']);
+        }
+    );
+});
+
+describe('the names a list answers', () => {
+    it('leaves out the copy an upload lands by, at any depth, and keeps every other dotfile', async () => {
+        const dir = scratchDir('oculus-search-landing-');
+        mkdirSync(join(dir, 'sub'));
+        const copy = '.oculus-landing-0b4d6a52-61f4-4d6c-9a43-5a1e6c2f7d14';
+        for (const path of ['a.txt', '.env', copy, `sub/${copy}`])
+            writeFileSync(join(dir, path), 'x');
+        const names: string[] = [];
+        const roots: Root[] = [{ key: 'own', dir }];
+        await runNames(roots, 'own', {
+            skipFolders: [],
+            ...NAMES,
+            onNames: (_root, paths) => names.push(...paths)
+        });
+        expect(names.sort()).toEqual(['.env', 'a.txt']);
     });
 });

@@ -5,7 +5,7 @@
 // its field takes keys from; a value that names no key (a draft word, an id nobody defined) is not
 // one and answers nothing. A reference resolves as the portfolio resolves it
 // (data/snapshot/hubs/merge.ts): source by source, in its own hub first (the hub whose keys its
-// file names, oculus's own configuration counting as every hub's), then in the one other hub that
+// file names, Oculus's own configuration counting as every hub's), then in the one other hub that
 // defines the key, and a key two other hubs define names neither. The match is made when a
 // question is asked, over the files as they are then, so the text of an open tab replaces the text
 // the build read (`overlay`) without the build being redone.
@@ -95,7 +95,7 @@ export function keysRootOf(scan: FileScan): string {
 
 /**
  * The index with every reference and definition held by key, over the files of every hub of the
- * workspace and oculus's own configuration; which definitions a reference names is decided by
+ * workspace and Oculus's own configuration; which definitions a reference names is decided by
  * `resolvedTargets`.
  */
 export function graphOf(index: ReferenceIndex): Graph {
@@ -127,7 +127,7 @@ export function definitionsOf(
     );
 }
 
-/** Whether a definition is of the hub `own`: it stands in that hub's files or in oculus's own. */
+/** Whether a definition is of the hub `own`: it stands in that hub's files or in Oculus's own. */
 function ofHub(one: DefinitionAt, own: string): boolean {
     return one.scan.engine === true || keysRootOf(one.scan) === own;
 }

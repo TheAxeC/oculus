@@ -133,7 +133,7 @@
     }
 
     /* The letters a query matched, marked as the Search view marks a match
-       (views/sources/search/Results.svelte), so oculus has one match look: the accent's text
+       (views/sources/search/Results.svelte), so Oculus has one match look: the accent's text
        colour, bold, on no fill of their own. */
     .hit {
         background: none;

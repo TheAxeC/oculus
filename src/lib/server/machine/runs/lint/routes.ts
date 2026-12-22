@@ -5,7 +5,7 @@
 // linter on the file on disk and answers `{ ok: true, rows, hash }`, `hash` being the SHA-256 of
 // the bytes the rows were read from, or `{ ok: false, state, reason? }` when the linter gave no
 // rows: `not_found` (no such program), `failed` (with the first line the program wrote to stderr,
-// or `too_large`, `unreadable`, `stopped`, or for the writing rules the sentence that says why a
+// or `unreadable`, `stopped`, or for the writing rules the sentence that says why a
 // code file's comments could not be read), `timeout`, `not_approved`, `no_config` and `off`. The
 // action `config` answers the ESLint configuration file the file is linted under and whether its
 // text is approved; `approve` and `revoke` write that approval, the first only for the key the
@@ -194,8 +194,6 @@ async function runProcess(
             return { ok: false, state: 'not_found' };
         case 'timeout':
             return { ok: false, state: 'timeout' };
-        case 'overflow':
-            return failed('too_large');
         case 'stopped':
             return failed('stopped');
         case 'failed':

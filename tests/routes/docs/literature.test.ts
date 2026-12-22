@@ -148,6 +148,45 @@ function namesKeys(held: boolean): (body: string) => void {
     };
 }
 
+describe('the answer of a source', () => {
+    it('is read whole, however long', { tags: ['slow'] }, async () => {
+        const long = JSON.stringify({
+            meta: { count: 1 },
+            results: [
+                {
+                    id: 'https://openalex.org/W1',
+                    display_name: 'A paper',
+                    doi: 'https://doi.org/10.1000/x',
+                    abstract: 'x'.repeat(80 * 1024 * 1024)
+                }
+            ]
+        });
+        const { given } = options({ body: long });
+        const response = await handleLiterature(get('source=openalex&q=tensor'), given);
+        expect(response.status).toBe(200);
+        expect(await response.text()).toContain('A paper');
+    });
+
+    it('is asked for a query of 1500 characters and a venue and an author of 300', async () => {
+        const q = 'q'.repeat(1500);
+        const venue = 'v'.repeat(300);
+        const author = 'a'.repeat(300);
+        const { given, calls } = options({ body: OPENALEX_OK });
+        const form = `source=openalex&q=${q}&venue=${venue}&author=${author}`;
+        const response = await handleLiterature(get(form), given);
+        expect([response.status, calls.length]).toEqual([200, 1]);
+        expect(await response.text()).toContain('A paper');
+    });
+
+    it('is a BibTeX entry taken whole, however long', async () => {
+        const entry = `@article{x,\n  abstract = {${'x'.repeat(200 * 1000)}},\n}`;
+        const { given } = options({ body: entry });
+        const response = await handleLiterature(get('bibtex&doi=10.1000%2Fx'), given);
+        const answer = (await response.json()) as { bibtex: string | null };
+        expect(answer.bibtex).toBe(entry);
+    });
+});
+
 describe('the literature route', () => {
     it('refuses a request without the write token, before any source is asked', async () => {
         const forms = [
@@ -239,7 +278,7 @@ describe('the literature route', () => {
         const thrown: string[] = [];
         for (const status of [401, 403, 429, 500]) {
             const { fetcher } = fetcherFor({ status, body: echo });
-            const sender = { fetcher, agent: 'oculus/test', timeoutMs: 1000, maxBytes: 1 << 20 };
+            const sender = { fetcher, agent: 'oculus/test', timeoutMs: 1000 };
             const request = {
                 url: `https://api.example.org/x?api_key=${secretOf('openalex')}`,
                 headers: { 'X-ELS-APIKey': secretOf('scopus') }

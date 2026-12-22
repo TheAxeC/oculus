@@ -23,11 +23,19 @@
     // holds that sentence, already translated, and nothing to pick. A caller that refuses the text
     // hands the words as `invalid`, as ui/forms/TextInput.svelte takes them: the box carries
     // `aria-invalid`, the red border of a refused field, and the words as its title.
+    //
+    // A long list of suggestions draws only the ones in view and a few past them
+    // (ui/frame/list/VirtualRows.svelte), and every suggestion holding the text typed is listed and
+    // reachable. The keys are bits-ui's and read the drawn suggestions, so the list keeps drawn the
+    // ones a key can move to: the first and the last (Home, End) and the ten on either side of the
+    // highlighted one (the arrows, and Page Up and Page Down, which bits-ui moves ten at a time).
 
+    import type { Attachment } from 'svelte/attachments';
     import { Combobox } from 'bits-ui';
     import TextBoxMenu from '../../controls/text/TextBoxMenu.svelte';
     import { typedInto } from '../../controls/text/text-menu';
-    import FloatingList from '../../frame/FloatingList.svelte';
+    import FloatingList from '../../frame/list/FloatingList.svelte';
+    import VirtualRows from '../../frame/list/VirtualRows.svelte';
     import '../../theme/field.css';
 
     type Props = {
@@ -51,11 +59,17 @@
     let { value, label, oninput, onenter, onblur, suggestions, note, placeholder, invalid }: Props =
         $props();
 
-    /** How many suggestions are listed at once; typing is how the rest are reached. */
-    const LIMIT = 80;
-
     /** How near the window's edges the list may be laid out. */
     const MARGIN = 8;
+
+    /** How many suggestions bits-ui's Page Up and Page Down move the highlight by. */
+    const PAGE_KEYS = 10;
+
+    /** This list's mark on its box, which its rows find the box they scroll in by. */
+    const mark = $props.id();
+
+    /** The suggestion highlighted, which the keys move from; null while none is. */
+    let lit: string | null = $state(null);
 
     let open = $state(false);
     let input: HTMLInputElement | null = $state(null);
@@ -68,14 +82,20 @@
 
     const listed = $derived.by(() => {
         const needle = value.trim().toLowerCase();
-        const matches =
-            needle === ''
-                ? suggestions
-                : suggestions.filter((one) => one.toLowerCase().includes(needle));
-        return matches.slice(0, LIMIT);
+        return needle === ''
+            ? suggestions
+            : suggestions.filter((one) => one.toLowerCase().includes(needle));
     });
 
     const items = $derived(listed.map((one) => ({ value: one, label: one })));
+
+    /** The suggestions kept drawn wherever the list is scrolled, by their place in it. */
+    const kept = $derived.by(() => {
+        const at = lit === null ? -1 : listed.indexOf(lit);
+        const near =
+            at < 0 ? [] : Array.from({ length: PAGE_KEYS * 2 + 1 }, (_, k) => at - PAGE_KEYS + k);
+        return [0, listed.length - 1, ...near].filter((one) => one >= 0 && one < listed.length);
+    });
 
     function typed(event: Event): void {
         arrowed = false;
@@ -144,20 +164,41 @@
                                             {...viewport}
                                             class="viewport"
                                             role="presentation"
+                                            data-floating-scroll={mark}
                                             onmousedown={(event) => event.preventDefault()}
                                         >
                                             {#if note !== undefined}
                                                 <div class="note">{note}</div>
                                             {/if}
-                                            {#each listed as one (one)}
-                                                <Combobox.Item value={one} label={one}>
-                                                    {#snippet child({ props: entry })}
-                                                        <div {...entry} class="item">
-                                                            <span class="name">{one}</span>
-                                                        </div>
-                                                    {/snippet}
-                                                </Combobox.Item>
-                                            {/each}
+                                            <VirtualRows
+                                                tag="div"
+                                                count={listed.length}
+                                                key={(at: number) => listed[at]}
+                                                scroller={`[data-floating-scroll="${mark}"]`}
+                                                keep={kept}
+                                            >
+                                                {#snippet item(
+                                                    at: number,
+                                                    measured: Attachment<HTMLElement>
+                                                )}
+                                                    {@const one = listed[at]}
+                                                    <Combobox.Item
+                                                        value={one}
+                                                        label={one}
+                                                        onHighlight={() => (lit = one)}
+                                                    >
+                                                        {#snippet child({ props: entry })}
+                                                            <div
+                                                                {...entry}
+                                                                class="item"
+                                                                {@attach measured}
+                                                            >
+                                                                <span class="name">{one}</span>
+                                                            </div>
+                                                        {/snippet}
+                                                    </Combobox.Item>
+                                                {/snippet}
+                                            </VirtualRows>
                                         </div>
                                     {/snippet}
                                 </Combobox.Viewport>

@@ -214,7 +214,7 @@ export type EditorKit = {
      */
     paint: Paint;
     /**
-     * Load the grammar of one of oculus's language names once its first model is made, set or
+     * Load the grammar of one of Oculus's language names once its first model is made, set or
      * picked; answers when the grammar is in, or at once for a language that needs none or whose
      * grammar failed to load. Never rejects.
      */
@@ -263,7 +263,7 @@ export function eolOf(
 
 /**
  * Whether the page runs on macOS, by the test Monaco itself reads its platform with: the one test
- * of it in oculus, which the terminal grid's find and link modifier read too. It answers no on the
+ * of it in Oculus, which the terminal grid's find and link modifier read too. It answers no on the
  * server, where there is no navigator.
  */
 export function onMac(): boolean {
@@ -483,7 +483,7 @@ function silenceBuiltin(monaco: typeof Monaco): void {
 /** The page's one theme name, in Shiki and in Monaco. */
 export const THEME = 'oculus';
 
-/** What a highlighter is loaded a grammar from: a Shiki id, or a grammar of oculus's own. */
+/** What a highlighter is loaded a grammar from: a Shiki id, or a grammar of Oculus's own. */
 type Grammar = BundledLanguage | LanguageRegistration;
 
 /** A highlighter as painting holds it: something to bridge, load grammars into and dispose. */

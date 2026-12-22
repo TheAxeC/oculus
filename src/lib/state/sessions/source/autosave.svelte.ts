@@ -29,8 +29,8 @@
 // save waits has the save dropped (`drop`), so nothing is written where it was.
 
 import type { Autosave } from '../../../data/helpers/editor/editor.ts';
-import { diskFileOf, type SourceDraft } from './draft.ts';
-import type { SaveRules, SourceStore } from './source.svelte.ts';
+import { diskFileOf, type SaveRules, type SourceDraft } from './draft.ts';
+import type { SourceStore } from './source.svelte.ts';
 import { t } from '../../shared/words/text.ts';
 
 /** The longest delay at which closing a tab saves it without the question. */
@@ -120,7 +120,6 @@ export function createAutosave(deps: AutosaveDeps): AutosaveStore {
             draft.loaded &&
             draft.text !== draft.saved &&
             !draft.readonly &&
-            !draft.truncated &&
             !draft.notText &&
             draft.disk === 'same' &&
             !draft.conflict &&

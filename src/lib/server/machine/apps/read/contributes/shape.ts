@@ -1,5 +1,5 @@
 // Layer 2, server. The shape of an app's `contributes` key: VS Code's contribution points by their
-// own names, each a zod shape of the fields oculus reads. The shape is part of `appShape`, so the
+// own names, each a zod shape of the fields Oculus reads. The shape is part of `appShape`, so the
 // editor's JSON Schema of `app.yml` marks the same fields this reader refuses. What the shape
 // cannot say (an id that starts with the app's name, a clause that parses, a file that exists) is
 // checked after it by `reader.ts`.

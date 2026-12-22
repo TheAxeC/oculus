@@ -15,7 +15,7 @@
 // first hub that holds it. The fields a hub adds to its projects (`project_fields`, the `schema:`
 // of its projects file) are among a hub's words.
 //
-// The schemas oculus ships for its collections are read here too: a collection's schema is the
+// The schemas Oculus ships for its collections are read here too: a collection's schema is the
 // shipped rows with the rows of the hub file's own `schema:` added (`mergedSchemaRows`), and the
 // project form is the shipped projects schema so merged, as the map the page's form, the schema of
 // project.yml and the manifest write read (`projectForm`).
@@ -343,7 +343,7 @@ export function closestWord(word: string, words: readonly string[]): string | un
 }
 
 /**
- * The key of the merged config holding the schemas oculus ships, one per kind of collection by its
+ * The key of the merged config holding the schemas Oculus ships, one per kind of collection by its
  * registry word, each read from a file of config/schemas/collections/.
  */
 export const COLLECTION_SCHEMAS_KEY = 'collection_schemas';
@@ -355,7 +355,7 @@ export const COLLECTION_SCHEMAS_KEY = 'collection_schemas';
 export const PROJECT_FIELDS_KEY = 'project_fields';
 
 /**
- * One schema oculus ships: its `schema:` rows in the shape of a collection file's `schema:`, the
+ * One schema Oculus ships: its `schema:` rows in the shape of a collection file's `schema:`, the
  * `folder:` beside them as written (`folderRuleOf` reads it), and for the projects the editor's
  * sections in their order and the help line of each map a dotted field lies in (`groups`).
  */
@@ -410,7 +410,7 @@ export function folderRuleTakes(rule: FolderRule, fields: Record<string, unknown
 }
 
 /**
- * The schema oculus ships for the collections that carry the registry word `word`, out of the
+ * The schema Oculus ships for the collections that carry the registry word `word`, out of the
  * merged config; undefined for a word it ships none for and for a value that does not read.
  */
 export function shippedSchema(
@@ -427,7 +427,7 @@ export function shippedSchema(
 
 /**
  * A hub row left out of a collection's schema: its place in the hub's rows, the field, and whether
- * it restates a field an earlier row of the hub's own adds (`repeated`) rather than one oculus
+ * it restates a field an earlier row of the hub's own adds (`repeated`) rather than one Oculus
  * ships.
  */
 export type ShippedClash = { index: number; field: string; repeated?: true };
@@ -442,7 +442,7 @@ function rowField(row: unknown): string | undefined {
 }
 
 /**
- * A collection's schema: the rows oculus ships, then the rows of the hub file's own `schema:` that
+ * A collection's schema: the rows Oculus ships, then the rows of the hub file's own `schema:` that
  * name no shipped field, in the file's order. A hub row naming a shipped `select` field with
  * `options` and nothing else sets that field's choice list; any other row naming a shipped field is
  * a clash, and the shipped field stands. A hub row naming a field an earlier row of its own adds is
@@ -488,14 +488,14 @@ export function mergedSchemaRows(
 }
 
 /**
- * The project form: the schema oculus ships for the projects (`shippedSchema` of `projects`) with
+ * The project form: the schema Oculus ships for the projects (`shippedSchema` of `projects`) with
  * the hub's added rows laid in (`mergedSchemaRows`), as the map the form, the schema of project.yml
  * and the write read: `sections` each name under itself in order, `fields` each row under its
  * `field` key less `field`, and `groups`. An added field is placed after the last field of its
  * section and after the rows before it of that section, in the hub's order, and a section the
  * shipped list does not hold is added after it, in the order the added rows first name it, so a
  * row the hub adds is drawn whatever section it names, as a row added to any collection is. A row
- * is checked by the schema run as every collection file's `schema:` is. Undefined when oculus ships
+ * is checked by the schema run as every collection file's `schema:` is. Undefined when Oculus ships
  * no projects schema.
  */
 export function projectForm(

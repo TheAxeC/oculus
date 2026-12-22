@@ -12,8 +12,8 @@
 //
 // A `source` is followed only when its word resolves by the forms below to a file inside the code
 // folder; every other word is listed as written, with the file that did not print, so the warning
-// says what the rule could not read. The reading is bounded: a file is read once, so two files
-// that source each other end, and at most MAX_READ files are read.
+// says what the rule could not read. A file is read once, so two files that source each other end,
+// and every file the code folder holds that the chain names is read.
 //
 // `scratchText` is the same test over a script's text, for the job script Recover writes
 // (server/machine/runs/recover/cluster.ts), which is never a file in a code folder.
@@ -41,9 +41,6 @@ function scratchPattern(root: string): RegExp {
         `${folder}/(\\$SLURM_JOB_ID(?![A-Za-z0-9_])|\\$\\{SLURM_JOB_ID(\\}|:?[-=+?][^}]*\\}))`
     );
 }
-
-/** The most files one plan reads. */
-const MAX_READ = 20;
 
 /** The word after `source` or `.`: a double-quoted word, or the characters up to a separator. */
 const SOURCE_WORD = /^(?:"[^"]*"|[^\s;&|<>]+)/;
@@ -162,10 +159,6 @@ export async function scratchRule(
     };
     for (let file = pending.shift(); file !== undefined; file = pending.shift()) {
         if (seen.has(file)) continue;
-        if (seen.size >= MAX_READ) {
-            unread(relative(code, file));
-            continue;
-        }
         seen.add(file);
         const lines = await printed(file);
         if (lines === null) {

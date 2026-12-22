@@ -1,4 +1,4 @@
-// Layer 1, data. The whole-file shape of a file of config/schemas/collections/, the schema oculus
+// Layer 1, data. The whole-file shape of a file of config/schemas/collections/, the schema Oculus
 // ships for each kind of collection, with a description on every key: each schema under the
 // registry word of its kind, holding its `schema:` rows in the shape of a collection file's
 // `schema:`, and for the projects the editor's sections and the help line of each map a dotted
@@ -62,7 +62,7 @@ const schemaRow: z.ZodType = z.looseObject({
         .describe('On a rows or records field: the fields of each row.')
 });
 
-/** One schema oculus ships. */
+/** One schema Oculus ships. */
 const shippedSchema = z.strictObject({
     sections: z
         .array(text)

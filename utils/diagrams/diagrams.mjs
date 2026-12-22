@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Layer 4, tool. Draw oculus's diagrams from its source: the layers and the runtime imports that
+// Layer 4, tool. Draw Oculus's diagrams from its source: the layers and the runtime imports that
 // join them, one diagram per layer of its folders in their declared order and the imports among
 // them and out of the layer, the channels from the server module that publishes each to the client
 // modules that read it, and the write chain from the route to the file on disk. Each is written to
@@ -27,7 +27,7 @@
 // one input gives the same bytes on every machine. The drawing has no background and every line
 // and letter is `currentColor`, which is what lets the doc view draw it in the page's own text
 // colour under any theme; a `<style>` in the file gives it a grey of its own when it is opened
-// outside oculus. tests/checks/diagrams/diagrams.test.ts runs staleFiles() in memory and fails,
+// outside Oculus. tests/checks/diagrams/diagrams.test.ts runs staleFiles() in memory and fails,
 // naming every file, when a committed file differs from what the source gives now. Usage:
 //
 //     npm run diagrams
@@ -69,7 +69,7 @@ export const NAMES = [
 /** Where the diagrams are written, relative to the engine directory. */
 export const OUT = 'docs/diagrams';
 
-/** Its own colours outside oculus: dark grey, or light grey on a dark ground under a dark scheme,
+/** Its own colours outside Oculus: dark grey, or light grey on a dark ground under a dark scheme,
  * since a browser draws an SVG opened on its own on white. */
 const STANDALONE =
     'svg { color: #333333; } @media (prefers-color-scheme: dark) { svg { color: #cccccc; background: #1e1e1e; } }';
@@ -87,7 +87,7 @@ const STANDALONE =
  * Every text is set in the families of source.mjs's FONTS, where Graphviz writes the one family it
  * measured the text in.
  *
- * Two things are added for a reader who meets the file outside oculus or points at an edge:
+ * Two things are added for a reader who meets the file outside Oculus or points at an edge:
  *
  * - An edge's tooltip is written by Graphviz as a link wrapper, `<a xlink:title=...>`, which the
  *   graph filter of the doc view drops. Its words are moved into the edge's own `<title>`, after

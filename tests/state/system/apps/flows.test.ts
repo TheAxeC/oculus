@@ -244,8 +244,7 @@ describe('adds an app from a folder the reader chose, and says why when it canno
     it.each([
         ['no_manifest', 'apps.add_no_manifest'],
         ['name', 'apps.add_name'],
-        ['exists', 'apps.add_exists'],
-        ['too_large', 'apps.add_too_large']
+        ['exists', 'apps.add_exists']
     ])('says the sentence of %s when the server refuses the folder', async (word, key) => {
         const { store, notices } = flows([], () => answer({ error: word }, false));
         await store.addPath('/home/me/notes');

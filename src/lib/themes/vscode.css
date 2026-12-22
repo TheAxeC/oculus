@@ -7,15 +7,15 @@
    name colours (--c-graph-ref, --c-graph-remote, --c-graph-base), the tab tokens the theme
    holds, the window's title bar strip (--titlebar-bg, --titlebar-txt, --titlebar-line), the six
    code hues, the sixteen terminal colours (--ansi-*, each the theme's own or, where it sets
-   none, the default Visual Studio Code 1.145.2 registers for its type) and the tokens oculus
+   none, the default Visual Studio Code 1.145.2 registers for its type) and the tokens Oculus
    adds to that theme (the converter's ADDED); its comment names each token that VS Code's
-   registered default or oculus's base gave, sixteen registered terminal colours in one phrase,
-   and each token oculus adds. */
+   registered default or Oculus's base gave, sixteen registered terminal colours in one phrase,
+   and each token Oculus adds. */
 
 /* Light 2026: theme-defaults/themes/2026-light.json, uiTheme vs. Registered VS Code defaults:
    --c-scm-added-bg (diffEditor.insertedLineBackground), --c-scm-deleted-bg
    (diffEditor.removedLineBackground), --c-graph-base (scmGraph.historyItemBaseRefColor), the
-   sixteen terminal colours (terminal.ansi*). oculus base: --c-scm-conflict-bg,
+   sixteen terminal colours (terminal.ansi*). Oculus base: --c-scm-conflict-bg,
    --diff-added-outline, --diff-deleted-outline. */
 body.vscode-light-2026 {
     --bg: #fafafd;
@@ -77,7 +77,7 @@ body.vscode-light-2026 {
    (diffEditor.insertedLineBackground), --c-scm-deleted-bg (diffEditor.removedLineBackground),
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor), the
-   sixteen terminal colours (terminal.ansi*). oculus base: --c-scm-conflict-bg,
+   sixteen terminal colours (terminal.ansi*). Oculus base: --c-scm-conflict-bg,
    --diff-added-outline, --diff-deleted-outline. Nudged to 4.5:1: --tab-inactive-txt from #868686
    (tab.inactiveForeground). */
 body.vscode-light-modern {
@@ -142,7 +142,7 @@ body.vscode-light-modern {
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
    --titlebar-bg (titleBar.activeBackground), --titlebar-txt (titleBar.activeForeground), the
-   sixteen terminal colours (terminal.ansi*). oculus base: --c-scm-conflict-bg,
+   sixteen terminal colours (terminal.ansi*). Oculus base: --c-scm-conflict-bg,
    --diff-added-outline, --diff-deleted-outline. */
 body.vscode-light-plus {
     --bg: #f3f3f3;
@@ -204,7 +204,7 @@ body.vscode-light-plus {
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
    --titlebar-bg (titleBar.activeBackground), --titlebar-txt (titleBar.activeForeground), the
-   sixteen terminal colours (terminal.ansi*). oculus base: --c-scm-conflict-bg,
+   sixteen terminal colours (terminal.ansi*). Oculus base: --c-scm-conflict-bg,
    --diff-added-outline, --diff-deleted-outline, --c-code-name. */
 body.vscode-light-visual-studio {
     --bg: #f3f3f3;
@@ -264,8 +264,8 @@ body.vscode-light-visual-studio {
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
    --titlebar-txt (titleBar.activeForeground), the sixteen terminal colours (terminal.ansi*).
-   oculus base: --c-scm-conflict-bg, --diff-added-outline, --diff-deleted-outline. Added by
-   oculus: --c-grey is oculus's own, since the theme gives none: it brings the Focus headers
+   Oculus base: --c-scm-conflict-bg, --diff-added-outline, --diff-deleted-outline. Added by
+   Oculus: --c-grey is Oculus's own, since the theme gives none: it brings the Focus headers
    drawn in it that touch with every cluster open to a CIEDE2000 of 10 or more from each other
    and from --panel, stays 10 or more from every other status hue of the theme on the hue and on
    its -txt, and was picked as the nearest to tokens.css's #9ca3af among the hexes of the theme's
@@ -331,7 +331,7 @@ body.vscode-quiet-light {
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
    --titlebar-txt (titleBar.activeForeground). --muted: --ink at 0.7 over --panel, the rule of VS
-   Code descriptionForeground. oculus base: --c-scm-conflict-bg, --diff-added-outline,
+   Code descriptionForeground. Oculus base: --c-scm-conflict-bg, --diff-added-outline,
    --diff-deleted-outline. Nudged to 4.5:1: --tab-inactive-txt from #586e75
    (tab.inactiveForeground). */
 body.vscode-solarized-light {
@@ -392,7 +392,7 @@ body.vscode-solarized-light {
    (diffEditor.insertedLineBackground), --c-scm-deleted-bg (diffEditor.removedLineBackground),
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
-   --titlebar-txt (titleBar.activeForeground). oculus base: --c-scm-conflict-bg,
+   --titlebar-txt (titleBar.activeForeground). Oculus base: --c-scm-conflict-bg,
    --diff-added-outline, --diff-deleted-outline. */
 body.vscode-abyss {
     color-scheme: dark;
@@ -451,7 +451,7 @@ body.vscode-abyss {
 
 /* Dark 2026: theme-defaults/themes/2026-dark.json, uiTheme vs-dark. Registered VS Code defaults:
    --c-graph-base (scmGraph.historyItemBaseRefColor), the sixteen terminal colours
-   (terminal.ansi*). oculus base: --c-scm-conflict-bg, --diff-added-outline,
+   (terminal.ansi*). Oculus base: --c-scm-conflict-bg, --diff-added-outline,
    --diff-deleted-outline. */
 body.vscode-dark-2026 {
     color-scheme: dark;
@@ -519,7 +519,7 @@ body.vscode-dark-2026 {
    (diffEditor.insertedLineBackground), --c-scm-deleted-bg (diffEditor.removedLineBackground),
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor), the
-   sixteen terminal colours (terminal.ansi*). oculus base: --c-scm-conflict-bg,
+   sixteen terminal colours (terminal.ansi*). Oculus base: --c-scm-conflict-bg,
    --diff-added-outline, --diff-deleted-outline. */
 body.vscode-dark-modern {
     color-scheme: dark;
@@ -589,7 +589,7 @@ body.vscode-dark-modern {
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
    --titlebar-bg (titleBar.activeBackground), --titlebar-txt (titleBar.activeForeground), the
-   sixteen terminal colours (terminal.ansi*). oculus base: --c-scm-conflict-bg,
+   sixteen terminal colours (terminal.ansi*). Oculus base: --c-scm-conflict-bg,
    --diff-added-outline, --diff-deleted-outline. */
 body.vscode-dark-plus {
     color-scheme: dark;
@@ -657,7 +657,7 @@ body.vscode-dark-plus {
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
    --titlebar-bg (titleBar.activeBackground), --titlebar-txt (titleBar.activeForeground), the
-   sixteen terminal colours (terminal.ansi*). oculus base: --c-scm-conflict-bg,
+   sixteen terminal colours (terminal.ansi*). Oculus base: --c-scm-conflict-bg,
    --diff-added-outline, --diff-deleted-outline, --c-code-name. */
 body.vscode-dark-visual-studio {
     color-scheme: dark;
@@ -724,7 +724,7 @@ body.vscode-dark-visual-studio {
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
    --titlebar-txt (titleBar.activeForeground), the sixteen terminal colours (terminal.ansi*).
-   oculus base: --c-scm-conflict-bg, --diff-added-outline, --diff-deleted-outline. */
+   Oculus base: --c-scm-conflict-bg, --diff-added-outline, --diff-deleted-outline. */
 body.vscode-kimbie-dark {
     color-scheme: dark;
     --shadow: none;
@@ -788,7 +788,7 @@ body.vscode-kimbie-dark {
    (diffEditor.insertedLineBackground), --c-scm-deleted-bg (diffEditor.removedLineBackground),
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
-   --titlebar-txt (titleBar.activeForeground). oculus base: --c-scm-conflict-bg,
+   --titlebar-txt (titleBar.activeForeground). Oculus base: --c-scm-conflict-bg,
    --diff-added-outline, --diff-deleted-outline. */
 body.vscode-monokai {
     color-scheme: dark;
@@ -855,7 +855,7 @@ body.vscode-monokai {
    (diffEditor.insertedLineBackground), --c-scm-deleted-bg (diffEditor.removedLineBackground),
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
-   --titlebar-txt (titleBar.activeForeground). oculus base: --c-scm-conflict-bg,
+   --titlebar-txt (titleBar.activeForeground). Oculus base: --c-scm-conflict-bg,
    --diff-added-outline, --diff-deleted-outline. */
 body.vscode-monokai-dimmed {
     color-scheme: dark;
@@ -922,7 +922,7 @@ body.vscode-monokai-dimmed {
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
    --titlebar-txt (titleBar.activeForeground), the sixteen terminal colours (terminal.ansi*).
-   oculus base: --c-scm-conflict-bg, --diff-added-outline, --diff-deleted-outline,
+   Oculus base: --c-scm-conflict-bg, --diff-added-outline, --diff-deleted-outline,
    --c-code-number. */
 body.vscode-red {
     color-scheme: dark;
@@ -988,8 +988,8 @@ body.vscode-red {
    (diffEditor.insertedLineBackground), --c-scm-deleted-bg (diffEditor.removedLineBackground),
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
-   --titlebar-txt (titleBar.activeForeground). oculus base: --c-scm-conflict-bg,
-   --diff-added-outline, --diff-deleted-outline. Added by oculus: --c-slate is oculus's own,
+   --titlebar-txt (titleBar.activeForeground). Oculus base: --c-scm-conflict-bg,
+   --diff-added-outline, --diff-deleted-outline. Added by Oculus: --c-slate is Oculus's own,
    since the theme gives none: it brings the Focus headers drawn in it that touch with every
    cluster open to a CIEDE2000 of 10 or more from each other and from --panel, stays 10 or more
    from every other status hue of the theme on the hue and on its -txt, and was picked as the
@@ -1063,9 +1063,9 @@ body.vscode-solarized-dark {
    (diffEditor.insertedLineBackground), --c-scm-deleted-bg (diffEditor.removedLineBackground),
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
-   --titlebar-txt (titleBar.activeForeground). oculus base: --c-scm-conflict-bg,
-   --diff-added-outline, --diff-deleted-outline. Added by oculus: --c-blue and --c-slate are
-   oculus's own, since the theme gives neither: each brings the Focus headers drawn in it that
+   --titlebar-txt (titleBar.activeForeground). Oculus base: --c-scm-conflict-bg,
+   --diff-added-outline, --diff-deleted-outline. Added by Oculus: --c-blue and --c-slate are
+   Oculus's own, since the theme gives neither: each brings the Focus headers drawn in it that
    touch with every cluster open to a CIEDE2000 of 10 or more from each other and from --panel,
    stays 10 or more from every other status hue of the theme on the hue and on its -txt, and was
    picked as the nearest to tokens.css's colour of its name (#2563eb, #475569) among the hexes of
@@ -1140,7 +1140,7 @@ body.vscode-tomorrow-night-blue {
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
    --titlebar-bg (titleBar.activeBackground), --titlebar-txt (titleBar.activeForeground),
-   --titlebar-line (titleBar.border), the sixteen terminal colours (terminal.ansi*). oculus base:
+   --titlebar-line (titleBar.border), the sixteen terminal colours (terminal.ansi*). Oculus base:
    --c-scm-conflict-bg, --c-scm-added-bg, --c-scm-deleted-bg. */
 body.vscode-dark-high-contrast {
     color-scheme: dark;
@@ -1209,7 +1209,7 @@ body.vscode-dark-high-contrast {
    --c-graph-ref (scmGraph.historyItemRefColor), --c-graph-remote
    (scmGraph.historyItemRemoteRefColor), --c-graph-base (scmGraph.historyItemBaseRefColor),
    --titlebar-bg (titleBar.activeBackground), --titlebar-txt (titleBar.activeForeground),
-   --titlebar-line (titleBar.border), the sixteen terminal colours (terminal.ansi*). oculus base:
+   --titlebar-line (titleBar.border), the sixteen terminal colours (terminal.ansi*). Oculus base:
    --c-scm-conflict-bg, --c-scm-added-bg, --c-scm-deleted-bg. */
 body.vscode-light-high-contrast {
     --bg: #ffffff;

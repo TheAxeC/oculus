@@ -1,6 +1,6 @@
 // Layer 1, data. The names of the hub's files and folders that the readers of data/sources, the
 // schema generator of data/snapshot, the file server and the page all hold: the manifest's file
-// name, the five tier words and the folder of a repository that holds oculus's own files, how a
+// name, the five tier words and the folder of a repository that holds Oculus's own files, how a
 // record of the merged portfolio names the hub it was read from, how each registry file names its
 // entry list (an entry's id is its file's primary key, read from the file's schema), the targets a
 // `foreign_key:` names that are no collection, and which folders the walk for records enters: the
@@ -115,9 +115,9 @@ export function collectionsOf(collections: Record<Id, Collection>, key: string):
 export { COLLECTION_FLAGS, HUBS_REGISTRY, REGISTRY_WORDS, type CollectionFlag, type RegistryWord };
 
 /**
- * The registries one of oculus's own views draws, by that view's id. Their entries get no card-list
+ * The registries one of Oculus's own views draws, by that view's id. Their entries get no card-list
  * view, and a plain collection keyed by one of those ids gets none either, since its view would
- * take the id oculus's view holds.
+ * take the id Oculus's view holds.
  */
 export const REGISTRY_VIEWS: Partial<Record<RegistryWord, string>> = {
     datasets: 'data',
@@ -129,14 +129,14 @@ export const REGISTRY_VIEWS: Partial<Record<RegistryWord, string>> = {
     radar: 'radar'
 };
 
-/** Whether a `collections:` entry's key is the id of the view of one of oculus's registries. */
+/** Whether a `collections:` entry's key is the id of the view of one of Oculus's registries. */
 function takesRegistryView(key: string): boolean {
     return Object.values(REGISTRY_VIEWS).includes(key);
 }
 
 /**
  * Whether the collection of a `collections:` entry is drawn as a card list of its own: a registry
- * no view of oculus's draws, or a plain collection whose key no such view holds.
+ * no view of Oculus's draws, or a plain collection whose key no such view holds.
  */
 export function hasCardList(entry: Pick<CollectionEntry, 'key' | 'registry'>): boolean {
     if (entry.registry !== undefined) return !Object.hasOwn(REGISTRY_VIEWS, entry.registry);
@@ -194,7 +194,7 @@ export function registryCollection(
 }
 
 /**
- * The entry the hub named `hub` reads a registry by: its own list's entry of it, else oculus's own
+ * The entry the hub named `hub` reads a registry by: its own list's entry of it, else Oculus's own
  * entry of it, which names the file such a hub reads; undefined when neither list names the
  * registry.
  */
@@ -210,7 +210,7 @@ export function registryEntryOf(
 
 /**
  * The key the hub named `hub` gives a registry: the key of the entry it reads the registry by
- * (`registryEntryOf`); undefined when neither its list nor oculus's names the registry.
+ * (`registryEntryOf`); undefined when neither its list nor Oculus's names the registry.
  */
 export function registryKeyOf(
     hubs: Pick<HubVocabs, 'lists' | 'ownCollections'> | null,
@@ -223,8 +223,8 @@ export function registryKeyOf(
 /**
  * One entry of the `collections:` list as written: a key and a file, and the rest. The file is a
  * place (data/helpers/keys/setting-place.ts): a workspace folder and a path inside it, or the text
- * of a path inside the hub's own folder, the form oculus's defaults alone write. The entry of the
- * hubs collection, which oculus lists itself, names no file and is read with the empty text.
+ * of a path inside the hub's own folder, the form Oculus's defaults alone write. The entry of the
+ * hubs collection, which Oculus lists itself, names no file and is read with the empty text.
  */
 const entryShape = z.looseObject({
     key: z.string(),
@@ -276,7 +276,7 @@ export type ListProblem = { index: number; field: string; word: string; values: 
 
 /**
  * A list as its entries with the fields that read, the problems of those that do not, and the
- * problems of the entries whose card-list view a view of oculus's modules holds the key of.
+ * problems of the entries whose card-list view a view of Oculus's modules holds the key of.
  */
 type ReadList = { entries: CollectionEntry[]; problems: ListProblem[]; taken: ListProblem[] };
 
@@ -367,7 +367,7 @@ export const PROJECTS_TARGET = 'projects';
 /**
  * The key a hub lists its projects collection under: the key of the entry of its `collections:`
  * list that carries the registry word `projects`, whatever that key is, else that word, the key
- * oculus's own list gives the entry. The server writes a new project under it and the page sends
+ * Oculus's own list gives the entry. The server writes a new project under it and the page sends
  * it, so the two agree.
  */
 export function projectsKeyIn(
@@ -392,7 +392,7 @@ export function reservedTarget(key: string): boolean {
  * A `collections:` list as its entries. A registry word an earlier entry already names is left off
  * the later entry, the first being the one read; a flag may be carried by several entries, and a
  * feature writing into the flagged collection asks which one. A plain collection keyed by the id of
- * the view of one of oculus's registries, and a collection keyed by a reserved `foreign_key:`
+ * the view of one of Oculus's registries, and a collection keyed by a reserved `foreign_key:`
  * target (`reservedTarget`) other than the projects and the hubs collections, is kept, and is a
  * problem, since the one gets no card-list view and the other's key names the manifests or a list;
  * so is, in `taken`, an entry drawn as a card list under a key `views` holds. Anything that is no
@@ -447,8 +447,8 @@ function readList(value: unknown, words?: ListWords, views?: ReadonlySet<string>
 
 /**
  * The problems of the entries of a `collections:` list that would be drawn as a card list
- * (`hasCardList`) under a key in `views`, the ids of the views oculus's modules register: such an
- * entry gets no view, as a plain collection keyed by the view of one of oculus's registries gets
+ * (`hasCardList`) under a key in `views`, the ids of the views Oculus's modules register: such an
+ * entry gets no view, as a plain collection keyed by the view of one of Oculus's registries gets
  * none. Only the page knows those ids (routes/views.ts `moduleViewIds`), so it reads these and
  * the server reads the rest (`listProblems`).
  */
@@ -493,7 +493,7 @@ export function feedPrimaryKey(value: unknown, feed: 'leads' | 'radar'): string 
  * The problems of a `collections:` list: an unknown registry word, a `ticker:`, a
  * `dissemination_skip:` or a `sort:` that does not read, a registry or a single flag an earlier
  * entry already has, a group, a label, glyph or about, or a ticker category `words` does not hold,
- * and a plain collection keyed by the id of the view of one of oculus's registries.
+ * and a plain collection keyed by the id of the view of one of Oculus's registries.
  */
 export function listProblems(value: unknown, words: ListWords): ListProblem[] {
     return readList(value, words).problems;
@@ -537,7 +537,7 @@ export function resolvedId(holders: Holders, own: string, key: string): string |
 }
 
 /**
- * The folder, relative to a hub, that holds the hub's collection files at oculus's default paths
+ * The folder, relative to a hub, that holds the hub's collection files at Oculus's default paths
  * (config/defaults/sources.yml), one subfolder per kind.
  */
 export const DATA_FOLDER = '.oculus/data';
@@ -562,7 +562,7 @@ export const WORKSPACES_FOLDER = 'workspaces';
 /**
  * The hub's own settings file, `<hub>/.oculus/config.yml`: one map of the keys of the hub list
  * (data/shapes/hub-keys.ts), read after the engine's config. A folder is a hub by its hubs record,
- * never by this file; a hub with none reads oculus's defaults.
+ * never by this file; a hub with none reads Oculus's defaults.
  */
 export const HUB_FILE = `${ROOT_FOLDER}/config.yml`;
 
@@ -609,7 +609,7 @@ export const HUB_CHOICES = [
  * What a folder holds that the make items of the Files view are offered by: `hub` a hubs record (a
  * folder file saying `collection: hubs`), `project` the folder file of any other record
  * (`project.yml` or `.oculus/project.yml`), `home` that it is the home folder, `state` that it is
- * the home folder's `.oculus`, oculus's own state folder, or a folder under it, `git` a `.git` file
+ * the home folder's `.oculus`, Oculus's own state folder, or a folder under it, `git` a `.git` file
  * or folder of its own, `inGit` that it lies inside a `.git` folder, and `configured` that it holds
  * all four repository configuration files (REPOSITORY_FILES). The file server reads them
  * (server/files/project/make.ts), and the page holds them in its listings, so a menu knows what a

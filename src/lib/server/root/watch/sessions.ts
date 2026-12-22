@@ -4,6 +4,20 @@
 // (transcripts) and `<dir>/sessions` (the registry) of each Claude account and `<dir>/sessions`
 // (the rollouts) of each Codex account, every folder once by its real path (sessions/folders.ts).
 //
+// A scan reads the stores in batches (sessions/stores/transcripts.ts `scanBatches`). The first is
+// the transcripts written in the last WINDOW_DAYS days, at most MAX_SESSIONS of each kind. A page
+// asks for more (`older`, POST /api/older-sessions) in one request: every file written since the
+// start of the span its Last active choice shows, every archived session whatever its age, or the
+// next batch of older ones, MAX_SESSIONS more of both kinds that are not archived, newest first,
+// since the list shows an archived one under the Archived state alone. From the first answer
+// on, every scan reads every file of each kind written at or after the oldest of that kind a scan
+// read (`reach`), and the archived ones once a page asked for them, so a session a page was sent
+// never leaves the list as it ages. The scan thread keeps the reach in the cache file and reads it
+// from there, so the first scan after a restart reads as far back as the last one before it. Each
+// payload says the last write of the newest file left unread that is not archived (`older`) and
+// whether every archived session is read (`archivedRead`), which is what the page's Show older row
+// and its Last active and Archived choices read.
+//
 // Every scan runs in a worker thread held here (machine/threads/held.ts), at most one at a time and
 // one waiting, so the server's thread reads no store, runs no `ps` and parses no cache file. The
 // hooks and the terminals are put on its answer here, so a hook that arrives while a scan runs is
@@ -18,22 +32,30 @@
 // from busy to idle, and vanishes when it ends; a rollout appends under YYYY/MM/DD, and a new day
 // makes a new folder, which the recursive watch on the store's root sees. One more is a file no
 // session writes: the overrides file, which is api/write's, and without it a dismissal or a pin
-// made on one page would not reach another until a transcript happened to change. A rescan reads
-// each file from the offset its entry in the byte-offset cache of sessions/cache.ts remembers, so
-// it costs the appended bytes rather than the whole store, and the worker keeps the latest record
-// stamp of each subagent's transcript (sessions/stores/stamps.ts), so such a file is read again
-// only when its size or time moved. A file whose part not yet folded is over the scan's limit is
-// read from its first and its last piece, and the worker's background pass folds it whole after
-// the scan's answer (sessions/stores/transcripts.ts, `createFolds`). While the last answer says the
-// pass has a file to fold, a write of the cache file brings a rescan, so the entry the pass writes
-// at its end is read at once and the whole record published.
+// made on one page would not reach another until a transcript happened to change. And each Claude
+// account's own file is watched, whose account id says which account a transcript names, so another
+// account signed in to a folder reaches the page as it is written. A rescan reads each file from
+// the offset its entry in the byte-offset cache of sessions/cache.ts remembers, so it costs the
+// appended bytes rather than the whole store; the worker holds that cache in its own memory between
+// scans, reading the file once and writing it when it changed, and keeps in it the latest record
+// stamp of each subagent's transcript (sessions/stores/stamps.ts) and what it says its agent spent,
+// so such a file is read again only when its size or time moved, by a new worker too. The scan a
+// page's ask runs reads every file the ask names before it answers, so the rows come with the
+// answer. A file of the window or of an ask whose part not yet folded is longer than one read is
+// answered from its cache entry, or from its first piece, and from its last piece. A file reached
+// only by how far back the scans stand, as after a restart, is answered from its cache entry or not
+// yet. The worker's background pass folds each of those whole after the scan's answer, the window's
+// files first, newest first, then the rest (sessions/stores/transcripts.ts, `createFolds`), and
+// writes the cache file once when it ends. While the pass reads, each liveness re-check publishes
+// what it read since the last answer, so the row of such a file reaches the page within one
+// re-check of its read, and the write of the cache file at the pass's end brings a rescan.
 //
 // The 15 s liveness re-check covers the changes to the payload no file event announces. A process
 // can die without its registry file changing, and a Codex rollout is live only while a codex
 // process runs and the file is fresh (sessions/stores/codex.ts, codexLive), so a session goes from
 // live to ended with nothing written anywhere. The re-check therefore rescans on a timer and
-// publishes only when the set of live ids or one of their states changed, so a quiet machine sees
-// no traffic on the channel.
+// publishes only when the set of live ids or one of their states changed, or while the background
+// pass reads, so a quiet machine sees no traffic on the channel.
 //
 // The slow clock beside it is a full rescan every few minutes whatever the events said. A write
 // that lands while a watch is being opened is announced to nobody, and a re-check that sees the
@@ -44,11 +66,17 @@ import { watch } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import type { FSWatcher } from 'node:fs';
 import { debounce as debounced } from 'lodash-es';
-import type { SessionRecord, SessionsPayload, Terminal } from '../../../data/model/index.ts';
+import type {
+    OlderAsk,
+    SessionRecord,
+    SessionsPayload,
+    Terminal
+} from '../../../data/model/index.ts';
+import { NO_REACH, joinReach, type Reach } from '../../sessions/cache.ts';
 import type { Hub } from '../../core/channels.ts';
 import { ownFolder } from '../../machine/lsp/servers.ts';
 import { HeldWorker } from '../../machine/threads/held.ts';
-import { distinctFolders } from '../../sessions/folders.ts';
+import { distinctFolders, type SessionAccount } from '../../sessions/folders.ts';
 import { defaultOverridesPath } from '../../sessions/overrides.ts';
 import type { ProjectFolder } from '../../sessions/group.ts';
 import {
@@ -60,6 +88,7 @@ import {
 } from '../../sessions/stores/changes.ts';
 import { HookStore } from '../../sessions/stores/hooks.ts';
 import { defaultCachePath } from '../../sessions/stores/transcripts.ts';
+import { claudeAccountFile } from '../../transcripts/account-file.ts';
 import type { Watcher } from './portfolio/portfolio.ts';
 
 /** Milliseconds of quiet after the last file event before one rescan runs. */
@@ -84,6 +113,10 @@ export const LIVENESS = 15000;
  * not what a page shows for the rest of the day.
  */
 export const RESCAN = 300000;
+/**
+ * The first batch: the transcripts written in the last WINDOW_DAYS days, at most MAX_SESSIONS of
+ * each kind. Older ones are read when a page asks (`older`), the next batch MAX_SESSIONS at a time.
+ */
 export const WINDOW_DAYS = 2;
 export const MAX_SESSIONS = 40;
 
@@ -106,6 +139,11 @@ export type SessionsWatchOptions = {
     codexStores?: string[];
     /** Claude Code's session registries, `<dir>/sessions` of every Claude account. */
     registries?: string[];
+    /**
+     * The accounts whose folders those are, by whose labels the sessions are named; the account
+     * file of each Claude account is watched. No session names an account when absent.
+     */
+    accounts?: SessionAccount[];
     /** The byte-offset cache file; `defaultCachePath()` when absent. */
     cache?: string;
     /** The per-session overrides file; `defaultOverridesPath()` when absent. */
@@ -142,16 +180,22 @@ export type SessionsWatchOptions = {
 export type SessionsWatcher = Watcher & {
     /** Subscribe to the rescans of this watcher that published a change. */
     onChange: (listener: () => void) => () => void;
+    /**
+     * Read what a page asks for besides what is read, every session written since a moment, every
+     * archived session, or with neither the next batch of older ones, and publish it; settles once
+     * the scan that reads it has ended, its payload published.
+     */
+    older: (ask: OlderAsk) => Promise<void>;
 };
 
 /**
- * Why a scan was asked for: a file event or the start (`rescan`), the slow clock, or the liveness
- * re-check.
+ * Why a scan was asked for: a file event or the start (`rescan`), the slow clock, the liveness
+ * re-check, or a page asking for more than is read (`older`).
  */
-type ScanKind = 'rescan' | 'clock' | 'recheck';
+type ScanKind = 'rescan' | 'clock' | 'recheck' | 'older';
 
 /** The kinds from the weakest rule to the strongest, which a scan asked for by several runs by. */
-const KINDS: ScanKind[] = ['recheck', 'clock', 'rescan'];
+const KINDS: ScanKind[] = ['recheck', 'clock', 'rescan', 'older'];
 
 /** What the liveness re-check compares: every live session's id and the state it is in. */
 export function liveSignature(records: SessionRecord[]): string {
@@ -185,40 +229,68 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
     let signature: string | null = null;
     /** Whether the last answer said the worker's background pass has a file still to fold. */
     let folding = false;
+    /**
+     * How far back the scans read (sessions/cache.ts `Reach`), widened by every answer and every
+     * page's ask, so no session a page was sent leaves the list as it ages. The scan thread joins
+     * it with the reach the cache file keeps, so the first scan after a restart reads as far.
+     */
+    let reach: Reach = NO_REACH;
+    /**
+     * What the pages asked for since the last scan of an ask: the next one reads those files before
+     * it answers, and no other scan does.
+     */
+    let asked: Reach = NO_REACH;
+    /** Whether a page asked for the next batch of older sessions, which the next scan reads. */
+    let batch = false;
     let closed = false;
 
     const standing = (): SessionsPayload | undefined =>
         hub.latest('sessions')?.payload as SessionsPayload | undefined;
     const scanned = new Scanned(standing());
 
-    const request = (): ScanAsk => ({
-        stores: options.stores,
-        codexStores: options.codexStores,
-        registries: options.registries,
-        cachePath: options.cache,
-        overridesPath: options.overrides,
-        roots: [...(options.roots ?? [])],
-        projectFolders: options.projectFolders?.() ?? [],
-        windowDays: options.windowDays ?? WINDOW_DAYS,
-        maxSessions: options.maxSessions ?? MAX_SESSIONS
-    });
+    const maxSessions = options.maxSessions ?? MAX_SESSIONS;
+    const request = (kind: ScanKind): ScanAsk => {
+        const more = kind === 'older' && batch ? maxSessions || MAX_SESSIONS : 0;
+        const now = kind === 'older' ? asked : NO_REACH;
+        if (kind === 'older') {
+            batch = false;
+            asked = NO_REACH;
+        }
+        return {
+            stores: options.stores,
+            codexStores: options.codexStores,
+            registries: options.registries,
+            accounts: options.accounts,
+            cachePath: options.cache,
+            overridesPath: options.overrides,
+            roots: [...(options.roots ?? [])],
+            projectFolders: options.projectFolders?.() ?? [],
+            windowDays: options.windowDays ?? WINDOW_DAYS,
+            maxSessions,
+            reach,
+            asked: now,
+            more
+        };
+    };
 
     /**
      * Publish what a scan found. A rescan, whatever asked for it, publishes what is not what stands
      * on the channel and tells the listeners; a re-check publishes when a session started, ended or
-     * changed state and tells nobody. So a quiet machine sees no traffic. A re-check that is the
-     * first answer after the background pass ended publishes as a rescan does, so a whole record
-     * whose cache write no event announced reaches the page at the next re-check.
+     * changed state and tells nobody. So a quiet machine sees no traffic. A re-check while the
+     * background pass reads, or the first after it ended, publishes as a rescan does, so a record
+     * the pass read since the last answer, which no event announces, reaches the page at the next
+     * re-check.
      */
     const answered = (answer: ScanAnswer, kind: ScanKind): void => {
         scanned.take(answer);
+        reach = joinReach(reach, answer.reach);
         const before = standing();
         const terminals = options.terminals === undefined ? null : options.terminals.list();
         const payload = scanned.payload(before, hooks, Date.now(), terminals);
         const live = liveSignature(payload.records);
-        const passEnded = folding && !answer.folding;
+        const passRead = folding;
         folding = answer.folding;
-        if (kind === 'recheck' && !passEnded) {
+        if (kind === 'recheck' && !passRead) {
             if (live === signature) return;
             signature = live;
             hub.publish('sessions', payload);
@@ -308,9 +380,13 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
     }
     // A dismissal or a pin is written by something other than a session, so nothing under the
     // stores changes and only this handle carries the write to every open page. The cache's write
-    // at the end of the background pass is announced the same way. The default paths are resolved
-    // at the call, so a process whose home directory differs sees its own.
+    // at the end of the background pass is announced the same way, and so is another account that
+    // signs in to an account's folder, which Claude Code writes in that folder's account file. The
+    // default paths are resolved at the call, so a process whose home directory differs sees its
+    // own.
+    const claude = (options.accounts ?? []).filter((account) => account.tool === 'claude');
     openFiles([
+        ...claude.map((account): [string, () => void] => [claudeAccountFile(account.dir), queue]),
         [options.overrides ?? defaultOverridesPath(), queue],
         [
             options.cache ?? defaultCachePath(),
@@ -337,6 +413,14 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
         onChange(listener: () => void): () => void {
             changeListeners.add(listener);
             return () => changeListeners.delete(listener);
+        },
+        older: (ask) => {
+            const since = ask.since ?? null;
+            const named = { claude: since, codex: since, archived: ask.archived === true };
+            reach = joinReach(reach, named);
+            asked = joinReach(asked, named);
+            if (since === null && ask.archived !== true) batch = true;
+            return scans.ask('older');
         },
         close(): void {
             closed = true;

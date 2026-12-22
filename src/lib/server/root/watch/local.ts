@@ -3,14 +3,14 @@
 // context, which reads the files again, holds every key at once and builds again the watchers made
 // from a key that changed. This module is the watch itself and the two pure answers the context
 // needs after a read: which keys differ from the ones in force, and which watchers those keys are
-// the inputs of. The same answers serve the per-oculus paths the merged config places (the
+// the inputs of. The same answers serve the per-Oculus paths the merged config places (the
 // bookmarks, the schedules and the apps folder), which the context compares at each config push. A
 // move of the primary hub is a key of its own (`workspace`), so the watchers built from the primary
 // hub's files (the bookmarks, the schedules and the usage refresh) are built again with the keys
 // that name them; the portfolio, the git watch and the other parts that read the folders follow the
 // workspace through their own subscription.
 //
-// It watches each hub's `.oculus` folder rather than the file: every write oculus makes replaces
+// It watches each hub's `.oculus` folder rather than the file: every write Oculus makes replaces
 // the file by a rename, and an editor saves the same way, so a watch on the file itself would be
 // left on the file that was replaced. An event for any other name in the folder is not this
 // watcher's. A burst of events is one call after a short quiet, since a save is several events on
@@ -90,16 +90,16 @@ export function watchLocal(
 }
 
 /**
- * A key a change can name: a key of the machine's own values, a per-oculus path the merged config
+ * A key a change can name: a key of the machine's own values, a per-Oculus path the merged config
  * places (`bookmarks`, `schedules`, `appsDir`, which the context compares at each config push), or
  * `workspace`, a move of the open workspace's primary hub, which is no key of any file.
  */
 export type ChangedKey = keyof LocalConfig | keyof PerOculus | 'workspace';
 
-/** Every per-oculus path, as the context holds it. */
+/** Every per-Oculus path, as the context holds it. */
 const PER_OCULUS: (keyof PerOculus)[] = ['bookmarks', 'schedules', 'appsDir'];
 
-/** The per-oculus paths whose value in `next` differs from the one in `held`. */
+/** The per-Oculus paths whose value in `next` differs from the one in `held`. */
 export function changedPaths(held: PerOculus, next: PerOculus): (keyof PerOculus)[] {
     return PER_OCULUS.filter((key) => held[key] !== next[key]);
 }
@@ -144,7 +144,7 @@ export function changedKeys(held: LocalConfig, next: LocalConfig): (keyof LocalC
 const ALL_KEYS: ChangedKey[] = [...FIELDS, ...PER_OCULUS, 'workspace'];
 
 /**
- * The watchers the context builds from local.yml and from the per-oculus paths of the merged
+ * The watchers the context builds from local.yml and from the per-Oculus paths of the merged
  * config, in the order they are built.
  */
 export const WATCHERS = [

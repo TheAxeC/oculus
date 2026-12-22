@@ -69,14 +69,11 @@ export function stateWords(held: SourceRun | undefined, timeoutS: number | null)
 export function refusalWords(word: LiteratureRefusal): string {
     if (word === 'token') return t('literature.refused_token');
     if (word === 'query_empty') return t('literature.refused_query_empty');
-    if (word === 'query_long') return t('literature.refused_query_long');
     if (word === 'source') return t('literature.refused_source');
     if (word === 'year') return t('literature.refused_year');
     if (word === 'cites') return t('literature.refused_cites');
     if (word === 'type') return t('literature.refused_type');
     if (word === 'oa') return t('literature.refused_oa');
-    if (word === 'venue_long') return t('literature.refused_venue_long');
-    if (word === 'author_long') return t('literature.refused_author_long');
     if (word === 'page') return t('literature.refused_page');
     if (word === 'doi') return t('literature.refused_doi');
     return t('literature.refused_id');

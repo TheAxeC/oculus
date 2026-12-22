@@ -212,7 +212,10 @@ export function createPicks(deps: PicksDeps) {
         t
     );
 
-    const dropper = rowDropper({ explorer, say, confirm: asking.ask }, t);
+    const dropper = rowDropper(
+        { explorer, say, confirm: asking.ask, mergeOrReplace: asking.mergeOrReplace },
+        t
+    );
 
     /** The entries of `explorer/context` the open menu ends with. */
     let appOffers: ReturnType<ClientState['appShell']['choices']>['offers'] = [];

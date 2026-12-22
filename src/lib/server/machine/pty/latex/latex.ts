@@ -63,13 +63,7 @@ import { projectDirectory, resolveRootPath } from '../../../files/files.ts';
 import { approveLatex, defaultApprovalsPath } from '../../approvals/approvals.ts';
 import { refusal } from '../refusal.ts';
 import type { TerminalOptions } from '../routes.ts';
-import {
-    NAME_MAX,
-    listTerminals,
-    respawnTerminal,
-    startTerminal,
-    stopForeground
-} from '../sessions.ts';
+import { listTerminals, respawnTerminal, startTerminal, stopForeground } from '../sessions.ts';
 import { shellWord } from '../shell-word.ts';
 import { latexItems, latexNeeds, processHomes, type NeedsInput } from './approval.ts';
 
@@ -123,7 +117,7 @@ function latexNameIn(
     id: string,
     main: string
 ): string {
-    return words(textCatalog(config), 'server.latex.name', step, id, main).slice(0, NAME_MAX);
+    return words(textCatalog(config), 'server.latex.name', step, id, main);
 }
 
 function latexName(options: TerminalOptions, step: LatexStep, id: string, main: string): string {

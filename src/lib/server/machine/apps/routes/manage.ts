@@ -114,7 +114,7 @@ export async function handleAddPost(
     const folder = options.apps.folder();
     if (folder === null) return refuse(words(options.text(), 'server.workspace.no_primary'), 409);
     return chained(options.writes, () => {
-        const done = addApp(body.data.path, folder, options.limits());
+        const done = addApp(body.data.path, folder);
         options.apps.reread();
         if (done.ok) return json({ ok: true, name: done.name }, { headers: NO_STORE });
         return json({ error: done.error }, { status: 409, headers: NO_STORE });

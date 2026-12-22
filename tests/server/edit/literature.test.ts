@@ -17,7 +17,7 @@ import { it, scratchDir } from '../../fixtures/scratch.ts';
 
 /**
  * The head of the Literature file every case starts from: no `schema:` of its own, so its schema is
- * the one oculus ships for the `literature` registry.
+ * the one Oculus ships for the `literature` registry.
  */
 const HEAD = 'title: Literature\n';
 

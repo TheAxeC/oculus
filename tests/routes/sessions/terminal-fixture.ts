@@ -121,7 +121,7 @@ export function makeTaskConfig(): TaskConfig {
     };
 }
 
-/** oculus's defaults, the settings a chat case's hub merges to. */
+/** Oculus's defaults, the settings a chat case's hub merges to. */
 export const BASE_CHAT_CONFIG: Record<string, unknown> = loadConfig(engineDir()).config;
 
 export const CHAT_CONFIG = { ...BASE_CHAT_CONFIG, chat: { model: 'claude-opus-4-1' } };
@@ -297,9 +297,9 @@ export type ChatWorld = {
 /**
  * A workspace of `folders` in their order, each planted in a scratch folder of its own, with
  * `primary` as its primary hub when one is named. A request reads the primary's settings as its
- * merged config (oculus's alone with no primary) and every other hub's from that hub's own file,
+ * merged config (Oculus's alone with no primary) and every other hub's from that hub's own file,
  * each parsed once, as the server keeps one parse of a hub while no file of it changes; its machine
- * values are oculus's defaults with the sessions file in the scratch folder, and its git
+ * values are Oculus's defaults with the sessions file in the scratch folder, and its git
  * credentials those of a server signed in nowhere.
  */
 export function chatWorld(folders: readonly ChatFolder[], primary?: string): ChatWorld {

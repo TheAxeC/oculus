@@ -1,6 +1,6 @@
 // Layer 4, test helper. The world the replace tests run in: a served folder and a hub folder under
-// a scratch directory, the ops target over them with the search timeout of a real server, the real
-// ripgrep binary through the dependency, and the posts a page makes (a replace, an undo).
+// a scratch directory, the ops target over them, the real ripgrep binary through the dependency,
+// and the posts a page makes (a replace, an undo).
 //
 // Every directory is under the system temporary directory, asserted before anything is written.
 
@@ -21,9 +21,6 @@ import { fsWrites } from '../../../src/lib/server/core/json.ts';
 import { handleOps, type OpsTarget } from '../../../src/lib/server/files/fs/ops.ts';
 import { TOKEN as OPS_TOKEN } from '../../server/files/ops-fixture.ts';
 import { TOKEN, changesOf, request, target } from '../edit/write-fixture.ts';
-
-/** The milliseconds one file's search is given, standing in for `search.timeout_s`. */
-export const TIMEOUT = 10000;
 
 export type ReplaceWorld = {
     into: PrimaryTarget;
@@ -58,8 +55,7 @@ export function replaceWorld(files: Record<string, string | Buffer> = {}): Repla
             roots,
             writes,
             changes: into.changes,
-            history,
-            searchTimeout: TIMEOUT
+            history
         }
     };
 }

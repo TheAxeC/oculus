@@ -12,7 +12,7 @@ import { addPerson, addTask, askFields } from '../../../src/lib/state/forms/new-
 import type { WriteAnswer } from '../../../src/lib/state/shared/stores/shapes.ts';
 import { setCatalog, t } from '../../../src/lib/state/shared/words/text.ts';
 
-/** The config oculus ships, whose `statuses` give a new task its status. */
+/** The config Oculus ships, whose `statuses` give a new task its status. */
 const ENGINE = loadConfig(engineDir()).config;
 
 setCatalog(textCatalog(ENGINE));

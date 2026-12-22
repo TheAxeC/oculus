@@ -1,7 +1,7 @@
 # ===========================================================================
 # deck-schema.yml
-# oculus's own configuration, the keys of a deck's `present.yml`, as the hub's `schema:` blocks write
-# them. It governs `deck/present.yml` and every project's `present/present.yml`. oculus turns it into
+# Oculus's own configuration, the keys of a deck's `present.yml`, as the hub's `schema:` blocks write
+# them. It governs `deck/present.yml` and every project's `present/present.yml`. Oculus turns it into
 # a JSON Schema, so the YAML editor completes the keys, shows each help line and marks a key the
 # deck reader does not read. A group's `slides:` are project ids, checked against the projects like
 # any reference and followed as links; the values of `order:` are not looked into: the deck reader

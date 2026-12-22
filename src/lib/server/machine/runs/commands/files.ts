@@ -25,7 +25,6 @@ import type {
     ProjectCommand
 } from '../../../../data/model/index.ts';
 import { inside, realPath } from '../../../core/paths.ts';
-import { NAME_MAX } from '../../pty/sessions.ts';
 
 /** `.oculus/commands.yml` of a repository, relative to it. */
 const COMMANDS_FILE = join('.oculus', 'commands.yml');
@@ -98,7 +97,6 @@ export function typeProblems(error: z.ZodError, wrong: Record<string, string>): 
 /** The reason a name is refused, or null. */
 export function nameProblem(name: string): string | null {
     if (name.trim() === '') return 'must not be empty';
-    if (name.length > NAME_MAX) return `must be at most ${NAME_MAX} characters`;
     // eslint-disable-next-line no-control-regex
     if (/[\u0000-\u001f\u007f]/.test(name))
         return 'must not hold a tab, a line break or any control character';

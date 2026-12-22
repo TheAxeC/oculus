@@ -48,10 +48,10 @@
         treeNodes,
         type Chord,
         type KeyRow,
-        type RowList,
         type RowNode,
         type TreeNav
     } from './tree-keys.ts';
+    import type { RowList } from '../frame/list/virtual.ts';
 
     type Props = {
         /** The tree's accessible name, already translated. */

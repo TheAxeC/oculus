@@ -463,12 +463,12 @@ export type WritesStore = {
         root?: string
     ) => Promise<WriteAnswer>;
     /**
-     * Take one option out of the file the user's value of it lives in, back to oculus's value;
+     * Take one option out of the file the user's value of it lives in, back to Oculus's value;
      * `root` is as for `writeConfigKey`.
      */
     resetConfig: (file: string, key: string, root?: string) => Promise<WriteAnswer>;
     muteFinding: (signature: string, muted: boolean) => Promise<WriteAnswer>;
-    addMemory: (name: string, data: string) => Promise<WriteAnswer>;
+    addMemory: (name: string, body: Blob) => Promise<WriteAnswer>;
     /** Take one recorded change back, by the moment the change log stamped it. */
     undoWrite: (at: string) => Promise<WriteAnswer>;
     writeGit: (

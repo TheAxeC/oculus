@@ -31,9 +31,9 @@
 //   this page holds it too,
 // - a tab's text no longer matches the positions of its edits, or the tab is read-only,
 // - a tab's text is not the text the server computed the edit on,
-// - a file that no tab holds cannot be read, is larger than the write limit or is not UTF-8 text
-//   throughout, or its text no longer matches the positions of its edits, or is not the text
-//   `held` names for it when it names one, or
+// - a file that no tab holds cannot be read or is not UTF-8 text throughout, or its text no longer
+//   matches the positions of its edits, or is not the text `held` names for it when it names one,
+//   or
 // - the edit is the rename of a hub key (it carries the change annotation of that rename) and a
 //   file does not hold the old key at an edited place.
 //
@@ -52,7 +52,7 @@
 // as is a hub's `local.yml` the edit would leave with a key the machine does not read, with the
 // reader's sentence.
 
-import { WRITE_MAX_MEGABYTES, type LspEditFile } from '../../../../data/file-ops.ts';
+import type { LspEditFile } from '../../../../data/file-ops.ts';
 import {
     diskRelation,
     sameDiskFile,
@@ -77,8 +77,8 @@ export type LspEditOutcome =
 /** A file as the page reads it: its text and the SHA-256 of the bytes the text was decoded from. */
 type ReadFile = { text: string; hash: string };
 
-/** Why the page could not read a file whole: it is over the write limit, or not UTF-8 text. */
-type Unreadable = 'too_large' | 'not_text';
+/** Why the page could not read a file whole: it is not UTF-8 text. */
+type Unreadable = 'not_text';
 
 /** What the edits read of the page. */
 export type LspEditsParts = {
@@ -419,9 +419,6 @@ export function createLspEdits(parts: LspEditsParts): LspEdits {
             if (file.tabs.length > 0) continue;
             // A file no tab holds is read once: the text and the hash are of the same bytes.
             const read = await parts.read(file.place.root, file.place.path);
-            if (read === 'too_large') {
-                return stop(refuse('lsp_edit_too_large', file.name, String(WRITE_MAX_MEGABYTES)));
-            }
             if (read === 'not_text') return stop(refuse('lsp_edit_not_text', file.name));
             if (read === null) return stop(refuse('lsp_edit_failed', file.name));
             const named = served.get(file.name);

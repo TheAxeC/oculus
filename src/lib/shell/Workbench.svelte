@@ -281,7 +281,7 @@
     });
 
     // A page of the rail, saved or adopted by its button, is given each of the hub's documents, and
-    // each view and each document of oculus's own folder its arrangement shows, that it has not
+    // each view and each document of Oculus's own folder its arrangement shows, that it has not
     // been given, once, as a tab.
     $effect(() => {
         if (!configured || floatId !== null) return;
@@ -391,9 +391,10 @@
 {#if floatId !== null}
     {#if client.layout.loaded()}
         <FloatWindow id={floatId} onpalette={openPalette} />
-        <!-- The window has no status bar, so the bell is mounted undrawn to show the toasts of what
-         the float's own actions say: a build that failed, a jump no main window could take. -->
-        <Bell drawn={false} />
+        <!-- The window has no status bar, so the notices are mounted with their centre closed to
+         show the toasts of what the float's own actions say: a build that failed, a jump no main
+         window could take. -->
+        <Bell />
     {/if}
 {:else}
     <div class="workbench" class:stripless={!stripped}>

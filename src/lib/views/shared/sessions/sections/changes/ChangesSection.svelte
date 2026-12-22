@@ -5,12 +5,11 @@
     // whose change groups are that view's own (views/shared/changes/groups/GroupList.svelte),
     // selected by the same piece (change-picks.svelte.ts there), and last "Touched, no change now"
     // over the files the session and its agents edited that hold no change now
-    // (ChangesUnchanged.svelte), with, as its last row while it is open, a muted line counting the
-    // edited files the section lists nowhere; the group is drawn while it has a file or that line a
-    // count. The section is one stop of the focus order: the arrows walk its group rows, the
-    // repository's change groups, the heads of its Graph, Stashes, Tags, Branches and Worktrees and
-    // their rows, Left and Right fold them, and the switch, the row of commands, the commit box and
-    // the controls of the sections are reached by Tab.
+    // (ChangesUnchanged.svelte), drawn while it has a file. The section is one stop of the focus
+    // order: the arrows walk its group rows, the repository's change groups, the heads of its
+    // Graph, Stashes, Tags, Branches and Worktrees and their rows, Left and Right fold them, and
+    // the switch, the row of commands, the commit box and the controls of the sections are reached
+    // by Tab.
     //
     // The switch on the repository's row says which changes the groups list: under "Only this
     // session" the changes of the files the session and its agents edited, with a muted line
@@ -97,7 +96,6 @@
     const rows = $derived(
         changesRows({
             unchanged: unchanged.map((file) => file.path),
-            notListed: changes.notListed,
             git: changes.shown,
             root: workspace,
             mode: view.mode,
@@ -195,7 +193,7 @@
             picked={picks.live}
             onpress={picks.pressed}
         />
-        {#if unchanged.length > 0 || changes.notListed > 0}
+        {#if unchanged.length > 0}
             <ChangesUnchanged
                 recordId={record.id}
                 files={unchanged}
@@ -203,7 +201,6 @@
                 {nav}
                 open={unchangedOpen(folded)}
                 ontoggle={() => folding(UNCHANGED_ROW)}
-                notListed={changes.notListed}
             />
         {/if}
     {/snippet}

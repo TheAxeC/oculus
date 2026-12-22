@@ -1,8 +1,8 @@
-// Layer 4, server test. The files oculus keeps one of for a workspace (`bookmarks`, `schedules`,
+// Layer 4, server test. The files Oculus keeps one of for a workspace (`bookmarks`, `schedules`,
 // `apps_dir`) are named by the primary hub's `.oculus/config.yml`, read through the merged config:
 // a place names a workspace folder and a path inside it, and a hub that sets none of them has them
-// in its own `.oculus/` folder, oculus's defaults. A value written with no root, the home and
-// absolute forms included, is a finding of the merge and oculus's default is read in its place. A
+// in its own `.oculus/` folder, Oculus's defaults. A value written with no root, the home and
+// absolute forms included, is a finding of the merge and Oculus's default is read in its place. A
 // hub's `local.yml` that names one is a key `local.yml` does not take
 // (tests/data/sources/config/local/).
 //
@@ -16,7 +16,7 @@ import { plantHub } from '../../../fixtures/hubs/workspace.ts';
 import { it, scratchDir } from '../../../fixtures/scratch.ts';
 
 /**
- * The per-oculus paths of a scratch hub whose settings file holds `settings`, in a workspace whose
+ * The per-Oculus paths of a scratch hub whose settings file holds `settings`, in a workspace whose
  * folders are the hub, `hub`, and a second folder, `shared`; the findings of the merge beside them.
  */
 function placesOf(settings: string): {
@@ -40,7 +40,7 @@ function placesOf(settings: string): {
     };
 }
 
-describe("the per-oculus paths from the primary hub's config.yml", { tags: ['slow'] }, () => {
+describe("the per-Oculus paths from the primary hub's config.yml", { tags: ['slow'] }, () => {
     it('takes each of the three keys the hub names, each a workspace folder and a path inside it', () => {
         const { hub, shared, places } = placesOf(
             [
@@ -66,7 +66,7 @@ describe("the per-oculus paths from the primary hub's config.yml", { tags: ['slo
         });
     });
 
-    it("reads oculus's default, with a finding, for a value with no root, under home or absolute", () => {
+    it("reads Oculus's default, with a finding, for a value with no root, under home or absolute", () => {
         const { hub, places, findings } = placesOf(
             'bookmarks: marks.yml\nschedules: ~/oculus-schedules.yml\napps_dir: /opt/oculus-apps\n'
         );
@@ -83,7 +83,7 @@ describe("the per-oculus paths from the primary hub's config.yml", { tags: ['slo
         expect(places.bookmarks).toBeNull();
     });
 
-    it("has no place for oculus's defaults with no primary hub", () => {
+    it("has no place for Oculus's defaults with no primary hub", () => {
         expect(perOculus({ primaryDir: null, roots: [] }, loadConfig(engineDir()).config)).toEqual({
             bookmarks: null,
             schedules: null,

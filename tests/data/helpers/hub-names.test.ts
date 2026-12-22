@@ -214,7 +214,7 @@ describe('one disk file under two names', () => {
 describe('the collection a flag or a registry names', () => {
     /**
      * The primary hub `hub` keys its files its own way (case 2); the hub `lab` keys funding as
-     * oculus does and names no venues registry (case 3).
+     * Oculus does and names no venues registry (case 3).
      */
     const HUB_LIST: CollectionEntry[] = [
         { key: 'grants', file: 'grants.yml', registry: 'funding', ticker: { category: 'funding' } },
@@ -325,13 +325,13 @@ describe('the collection a flag or a registry names', () => {
         ['Save to Literature and the BibTeX', 'literature', 'hub', 'papers'],
         ["the second hub's Funding view link", 'funding', 'lab', 'funding'],
         [
-            "the Venues view of a hub naming no venues registry, oculus's entry",
+            "the Venues view of a hub naming no venues registry, Oculus's entry",
             'venues',
             'lab',
             'venues'
         ],
         ['a registry neither list names', 'pillars', 'lab', undefined],
-        ["a hub with no list, oculus's entry", 'funding', 'nohub', 'funding']
+        ["a hub with no list, Oculus's entry", 'funding', 'nohub', 'funding']
     ])('%s reads the %s registry of %s under its key', (_feature, registry, hub, key) => {
         expect(registryKeyOf(HUBS, hub, registry)).toBe(key);
     });

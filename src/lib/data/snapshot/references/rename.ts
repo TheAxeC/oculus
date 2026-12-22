@@ -9,13 +9,13 @@
 // unless each edited place reads back as the new key and nothing else in the file moved.
 //
 // A rename is refused, with nothing edited, when it could break what the key means: a project id is
-// its folder's name, a vocabulary word is read by oculus's own code, a key defined twice or in two
+// its folder's name, a vocabulary word is read by Oculus's own code, a key defined twice or in two
 // sources cannot be told apart from its twin, a new key that already exists in the renamed key's
 // hub, or in any hub when a renamed reference stands in another hub, would merge two entries or
-// change what that reference resolves to, a file that does not parse, cannot be read or is too
-// large to write cannot be edited safely. `refuseRename` decides what depends on the key and the
-// files alone, before a new key is asked for; `planRename` makes those checks again, since a file
-// can change between the two requests, and decides the rest, which depends on the new key.
+// change what that reference resolves to, a file that does not parse or cannot be read cannot be
+// edited safely. `refuseRename` decides what depends on the key and the files alone, before a new
+// key is asked for; `planRename` makes those checks again, since a file can change between the two
+// requests, and decides the rest, which depends on the new key.
 
 import { renderScalar } from '../../helpers/files/yaml/collection-text.ts';
 import { applyTextEdits, withoutMark, type TextEdit } from '../../prose/text-edits.ts';
@@ -41,7 +41,6 @@ export type RenameRefusal =
     | { code: 'sources'; key: string; sources: string[] }
     | { code: 'exists'; key: string; source: string }
     | { code: 'unread'; file: string }
-    | { code: 'large'; file: string }
     | { code: 'readback'; key: string; file: string };
 
 /** The edits of one file of the rename, in the order of the file. */
@@ -50,8 +49,8 @@ type FileEdit = { scan: FileScan; edits: TextEdit[] };
 /** The edits of a rename, or its refusal. */
 export type RenamePlan = { ok: true; files: FileEdit[] } | { ok: false; refusal: RenameRefusal };
 
-/** A file's text for the rename: the text, that it is over the write limit, or null if unread. */
-export type FileText = { text: string } | { large: true } | null;
+/** A file's text for the rename: the text, or null if unread. */
+export type FileText = { text: string } | null;
 
 /**
  * The other sources a reference to a hit's targets also names the key in: each source of the
@@ -81,9 +80,9 @@ export function namedScans(graph: Graph, hit: Hit): FileScan[] {
 
 /**
  * The refusal that depends on the key and the files alone, or null when a new key may be asked
- * for: the key and its sources, a tab whose text does not parse, a file that is unread or too
- * large. A key that a reference to it also names in another source is refused from its definition
- * as from the reference.
+ * for: the key and its sources, a tab whose text does not parse, a file that is unread. A key that
+ * a reference to it also names in another source is refused from its definition as from the
+ * reference.
  */
 export function refuseRename(
     graph: Graph,
@@ -111,7 +110,6 @@ export function refuseRename(
         const held = textOf(scan);
         const file = scan.file.path;
         if (held === null) return { code: 'unread', file };
-        if ('large' in held) return { code: 'large', file };
     }
     return null;
 }
@@ -204,7 +202,6 @@ export function planRename(
         const held = textOf(scan);
         const file = scan.file.path;
         if (held === null) return { ok: false, refusal: { code: 'unread', file } };
-        if ('large' in held) return { ok: false, refusal: { code: 'large', file } };
         const mentions = editedIn(scan, graph, hit);
         const edits = mentions.map((one) => ({ range: outer(one), newText: written(newKey, one) }));
         const applied = applyTextEdits(withoutMark(held.text), edits);

@@ -32,7 +32,7 @@ import { scratchText } from '../../hpc/scratch.ts';
 import type { Connection, Runner } from '../../hpc/ssh.ts';
 import { copyVector, type Copier } from '../../hpc/transfer.ts';
 import { shellWord } from '../../pty/shell-word.ts';
-import { CLUSTER_LOG, lastLines, LOG_LINES } from './live/log.ts';
+import { CLUSTER_LOG, logLines } from './live/log.ts';
 import type { RunAction, RunState } from './local.ts';
 import { recoverFiles } from './local.ts';
 import {
@@ -49,7 +49,7 @@ import { checksFromLines } from './verify.ts';
 import { SEVEN_ZIP_FILES, UNPACK_PROGRAM } from './unpack.ts';
 import type { CheckRow } from './plan.ts';
 
-/** The tmux socket of oculus's Recover sessions on the login node. */
+/** The tmux socket of Oculus's Recover sessions on the login node. */
 export const SOCKET = 'oculus-recover';
 
 /** How long one remote command is given. */
@@ -117,7 +117,7 @@ function remoteFiles(hub: string, key: string) {
     };
 }
 
-/** The names of oculus's sessions on the socket; none when no tmux server runs there. */
+/** The names of Oculus's sessions on the socket; none when no tmux server runs there. */
 async function clusterSessions(deps: ClusterDeps): Promise<string[]> {
     const done = await deps.runner(
         deps.connection,
@@ -170,27 +170,24 @@ export async function clusterDisk(
 }
 
 /**
- * The remote command printing the last lines of the fetch log in the dataset's folder and of the
- * latest job's output on the cluster `resource`; the Live HPC batch of that cluster runs it for a
- * run Recover follows there (live/batch.ts).
+ * The remote command printing the fetch log in the dataset's folder and the latest job's output on
+ * the cluster `resource`, whole; the Live HPC batch of that cluster runs it for a run Recover
+ * follows there (live/batch.ts).
  */
-export function clusterLogTails(place: ClusterPlace, home: string, resource: string): string {
+export function clusterLogCommand(place: ClusterPlace, home: string, resource: string): string {
     const job = readJob(home, place, resource);
-    const output =
-        job === null
-            ? ''
-            : `; tail -n ${LOG_LINES} ${pathWord(jobOutput(place, job.id))} 2>/dev/null`;
-    return `tail -n ${LOG_LINES} ${pathWord(`${place.folder}/${CLUSTER_LOG}`)} 2>/dev/null${output}`;
+    const output = job === null ? '' : `; cat ${pathWord(jobOutput(place, job.id))} 2>/dev/null`;
+    return `cat ${pathWord(`${place.folder}/${CLUSTER_LOG}`)} 2>/dev/null${output}`;
 }
 
-/** The last lines of the fetch log in the dataset's folder and of the latest job's output. */
+/** Every line of the fetch log in the dataset's folder and of the latest job's output. */
 export async function clusterLog(place: ClusterPlace, deps: ClusterDeps): Promise<string[]> {
     const done = await deps.runner(
         deps.connection,
-        `${clusterLogTails(place, deps.home, deps.resource)}; true`,
+        `${clusterLogCommand(place, deps.home, deps.resource)}; true`,
         COMMAND_MS
     );
-    return lastLines(done.stdout);
+    return logLines(done.stdout);
 }
 
 /** A job of a dataset as it is kept here: its id and what it does. */
@@ -307,7 +304,7 @@ export async function startClusterFetch(
             names.push(name);
             configs[service] = remote.config(service);
         }
-        const title = `oculus Recover: the fetch of ${place.hub}/${place.key}, removed when it ends`;
+        const title = `Oculus Recover: the fetch of ${place.hub}/${place.key}, removed when it ends`;
         const script = `${place.key}.fetch.sh`;
         writeFileSync(
             join(stage, script),
@@ -380,7 +377,7 @@ function jobScript(
         '#SBATCH --mem=4G',
         '#SBATCH --time=24:00:00',
         `#SBATCH --output=${place.hub}-${place.key}-%j.log`,
-        `# oculus Recover: the ${action} of ${place.hub}/${place.key}`,
+        `# Oculus Recover: the ${action} of ${place.hub}/${place.key}`,
         `WORK=${deps.scratchRoot}/$SLURM_JOB_ID`,
         'mkdir -p "$WORK" || exit 1',
         'trap \'rm -rf "$WORK"\' EXIT',

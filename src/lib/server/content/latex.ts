@@ -22,24 +22,20 @@
 //
 // Whether a path lies in a folder is read from server/core/paths.ts (`inside`).
 
-import { closeSync, openSync, readFileSync, readdirSync, readSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, posix, relative, sep } from 'node:path';
 import {
     PROGRAMS,
     isTexSource,
+    leadingComments,
     oneLine,
     stemOf,
     uncommented,
     type Program
 } from '../../data/prose/latex.ts';
+import { linesForward } from '../core/files/lines-forward.ts';
 import { inside } from '../core/paths.ts';
 import { magicComments } from './latex/reader.ts';
-
-/** How much of a `.tex` file is read to decide whether it declares a document class. */
-export const HEAD_BYTES = 65536;
-
-/** How many lines of a log a warning's message may be joined from before it is cut. */
-const JOIN_MAX = 8;
 
 /** One error or warning of a build: where it is, and what it says, in one line. */
 export type LatexIssue = {
@@ -82,9 +78,13 @@ function mtimeOf(path: string): number | null {
     }
 }
 
-/** Whether the text declares a document class somewhere outside a comment. */
-export function declaresClass(text: string): boolean {
-    for (const line of text.split('\n')) {
+/**
+ * Whether the lines declare a document class somewhere outside a comment, read no further than the
+ * line that does. The rule is "a `\documentclass` outside a comment" and nothing more, so one
+ * inside `\iffalse ... \fi` counts.
+ */
+export function declaresClass(lines: Iterable<string>): boolean {
+    for (const line of lines) {
         if (uncommented(line).includes('\\documentclass')) return true;
     }
     return false;
@@ -109,22 +109,12 @@ export function isFile(path: string): boolean {
 }
 
 /**
- * The first bytes of a file, and no more of it: a preamble is at the top, and a `.tex` that holds a
- * whole book is not read to decide what it declares. The rule the text is read for is "a
- * `\documentclass` outside a comment" and nothing more, so one inside `\iffalse ... \fi` counts.
+ * The head of a source file: its leading comment block, however long, which the magic comments
+ * stand in. The file is read no further than the first line after the block, so one that holds a
+ * whole book costs what a short one does; a file that cannot be read has the empty string.
  */
 export function head(path: string): string {
-    let handle: number | null = null;
-    try {
-        handle = openSync(path, 'r');
-        const bytes = new Uint8Array(HEAD_BYTES);
-        const read = readSync(handle, bytes, 0, HEAD_BYTES, 0);
-        return new TextDecoder().decode(bytes.subarray(0, read));
-    } catch {
-        return '';
-    } finally {
-        if (handle !== null) closeSync(handle);
-    }
+    return leadingComments(linesForward(path));
 }
 
 /**
@@ -166,7 +156,7 @@ export function sourcesIn(dir: string, first: string): string[] {
  * class, in its order, `first` leading.
  */
 export function mainsIn(dir: string, first: string): string[] {
-    return sourcesIn(dir, first).filter((name) => declaresClass(head(join(dir, name))));
+    return sourcesIn(dir, first).filter((name) => declaresClass(linesForward(join(dir, name))));
 }
 
 /**
@@ -176,7 +166,7 @@ export function mainsIn(dir: string, first: string): string[] {
  */
 export function isMainOf(dir: string, name: string): boolean {
     if (name.startsWith('-') || !texSourcesIn(dir).includes(name)) return false;
-    return declaresClass(head(join(dir, name)));
+    return declaresClass(linesForward(join(dir, name)));
 }
 
 /**
@@ -237,14 +227,14 @@ function placedUnder(prefix: string, name: string): string {
 
 /**
  * The continuation of a warning: the rows a package writes under its own name, and any row that is
- * indented, up to the blank row that closes the message. A row that opens a new message closes this
- * one, so two warnings in a row never become one.
+ * indented, up to the blank row that closes the message, however many they are. A row that opens a
+ * new message closes this one, so two warnings in a row never become one.
  */
 function continued(lines: string[], from: number, source: string): { text: string; next: number } {
     const parts: string[] = [];
     let at = from;
     const prefix = source === '' ? '' : `(${source})`;
-    while (at < lines.length && parts.length < JOIN_MAX) {
+    while (at < lines.length) {
         const line = lines[at];
         if (line.trim() === '') break;
         const own = prefix !== '' && line.startsWith(prefix);
@@ -255,11 +245,15 @@ function continued(lines: string[], from: number, source: string): { text: strin
     return { text: parts.join(' '), next: at };
 }
 
-/** The line a `!` error stopped on, read from the context rows that follow it. */
+/**
+ * The line a `!` error stopped on, read from the context rows that follow it, up to the blank row
+ * that closes the message or the row that opens the next error, whose line is not this one's.
+ */
 function stoppedAt(lines: string[], from: number): number | null {
-    for (let at = from; at < lines.length && at < from + JOIN_MAX; at += 1) {
-        if (lines[at].trim() === '') break;
-        const found = STOPPED.exec(lines[at]);
+    for (let at = from; at < lines.length; at += 1) {
+        const line = lines[at];
+        if (line.trim() === '' || BANG.test(line) || FILE_LINE.test(line)) break;
+        const found = STOPPED.exec(line);
         if (found !== null) return Number(found[1]);
     }
     return null;

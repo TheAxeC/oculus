@@ -4,7 +4,7 @@
 // draws it, and whether the row under the editor has anything to say: a save outcome, a sentence
 // the tab said, or the disk line (save/DiskNote.svelte) of a file that changed or is gone.
 
-import type { HeadStage, SourceDraft } from '$lib/state/sessions/source/draft';
+import { isCopyDraft, type HeadStage, type SourceDraft } from '$lib/state/sessions/source/draft';
 import { t } from '$lib/state/shared/words/text';
 import { lockedWords, type Locked } from '../save/locked-words';
 
@@ -59,7 +59,8 @@ export function tabShown(input: TabShownInput): TabShown {
           : draft.error;
     const lock = lockedWords(input.head, draft, input.library);
     const read = error === '' && draft.loaded;
-    const editing = read && lock.words === '';
+    // The copy of a dropped file is typed in under the line that says it is a copy.
+    const editing = read && (lock.words === '' || isCopyDraft(draft));
     // The conflict's sentence is the disk line's, with its three actions.
     const saveMessage = editing && !draft.conflict ? draft.message : '';
     const disked =

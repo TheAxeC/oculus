@@ -22,10 +22,10 @@ import { it, scratchDir } from '../../fixtures/scratch.ts';
 /** Oculus's own merged configuration. */
 const OWN = loadConfig(engineDir()).config;
 
-/** The catalog the findings are worded from: the one oculus ships, read as the server reads it. */
+/** The catalog the findings are worded from: the one Oculus ships, read as the server reads it. */
 const CATALOG = textCatalog(OWN);
 
-/** The words a list's fields are checked against, oculus's own: its catalog, categories, groups. */
+/** The words a list's fields are checked against, Oculus's own: its catalog, categories, groups. */
 const WORDS = listWords(OWN);
 
 /** The file a finding on `ticker_categories` names. */
@@ -320,7 +320,7 @@ describe('the fields of a collections entry', () => {
         expect(findingsOf(list)).toEqual([
             {
                 key: 'collections[0].key',
-                message: 'venues is the id of an oculus view'
+                message: 'venues is the id of an Oculus view'
             }
         ]);
         const [entry] = collectionFiles(list, WORDS);

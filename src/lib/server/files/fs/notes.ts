@@ -20,7 +20,7 @@
 //
 // Each note's links and tags are read from its text with note-links.ts, and each link is answered
 // with the file of the same folder it finds, so a page draws Backlinks, the tags and the graph
-// from one answer. A note over the most a source tab reads is listed without its links.
+// from one answer.
 //
 // A name that lands in a notes folder, by a file operation's create, rename, move, copy or upload,
 // follows the name rule (`noteLanding`): a name the rule refuses is `invalid_name`, a name another
@@ -44,12 +44,6 @@ import {
 } from '../../../data/prose/markdown/note-names.ts';
 import { readJsonChecked, writeJsonAtomic } from '../../core/json.ts';
 import { below, inside, realPath } from '../../core/paths.ts';
-
-/** The most bytes of a note read for its links and tags. */
-const SCAN_MAX = 1024 * 1024;
-
-/** The most characters of a link's line kept for the Backlinks section. */
-const LINE_MAX = 200;
 
 /** A notes folder as it is read: the absolute folder, its `notes_dir` placed, '' for none. */
 export type NotesHub = { notes: string };
@@ -211,27 +205,28 @@ function ordered(found: Found[], order: readonly string[]): Found[] {
     return out;
 }
 
-/** The text of a note for its links, or null for one too large or that does not read. */
+/** The whole text of a note for its links, or null for one that does not read. */
 function noteText(dir: string, path: string): string | null {
     const file = noteFile(dir, path);
     if (file === null) return null;
     try {
-        if (statSync(file).size > SCAN_MAX) return null;
         return readFileSync(file, 'utf8');
     } catch {
         return null;
     }
 }
 
-/** One note's links, each to the file it finds, and its tags, each at every line it is on. */
+/**
+ * One note's links, each to the file it finds with the whole line it is on, and its tags, each at
+ * every line it is on.
+ */
 function linksOf(text: string, paths: readonly string[]): Pick<NoteEntry, 'links' | 'tags'> {
     const scan = scanNote(text);
     const lines = scan.text.split('\n');
     const links = scan.links.flatMap((link) => {
         const to = resolveNote(link.name, paths);
         if (to === null) return [];
-        const line = (lines[link.line] ?? '').trim().slice(0, LINE_MAX);
-        return [{ to, line: link.line, text: line }];
+        return [{ to, line: link.line, text: (lines[link.line] ?? '').trim() }];
     });
     return { links, tags: scan.tags };
 }

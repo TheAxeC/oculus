@@ -20,7 +20,7 @@ import {
 } from '../../../src/lib/data/sources/documents/folder-globs.ts';
 import { it, plantScratch, scratchDir } from '../../fixtures/scratch.ts';
 
-/** oculus's own merged config, read as the server reads it. */
+/** Oculus's own merged config, read as the server reads it. */
 const VOCAB = loadConfig(engineDir()).config;
 
 /** One project of the hub, its deck at `projects/active/<id>/present`. */

@@ -127,6 +127,6 @@ export function hubsTarget(
         hubs: folders
             .filter((one) => one.name !== primary)
             .map((one) => ({ key: one.name, hub: one.dir, config: configOf(one.dir) })),
-        changes: { file: join(base, 'changes.jsonl'), keep: 500, writes: fsWrites() }
+        changes: { file: join(base, 'changes.jsonl'), writes: fsWrites() }
     };
 }

@@ -10,10 +10,10 @@
 // choice that was not written) and `output` (a server's log lines). The port hands the client every
 // message, the relay's own included, and the client ignores those.
 //
-// A language may be served by several servers: oculus's own and the ones the acting apps register.
+// A language may be served by several servers: Oculus's own and the ones the acting apps register.
 // A message about an app's server carries its id (`server`) and name, and the state and the log of
-// each is kept apart from oculus's, whose id is the empty string. `server` answers oculus's own,
-// else the first app's; `servers` lists them all, oculus's first.
+// each is kept apart from Oculus's, whose id is the empty string. `server` answers Oculus's own,
+// else the first app's; `servers` lists them all, Oculus's first.
 //
 // The channel `lsp:workspace` is the page's own and has no language: the page tells the relay which
 // files its tabs hold open, whatever their language (`publishTabs`), and asks which of some files
@@ -87,7 +87,7 @@ type LspLink = {
 
 /** What the page knows of one root's server for one language. */
 type ServerView = {
-    /** The name an app gave its server; empty for oculus's own. */
+    /** The name an app gave its server; empty for Oculus's own. */
     name: string;
     state: LspState;
     /** Why the server is `not_found` or `failed`. */
@@ -137,18 +137,18 @@ const ANSWER_MS = 10_000;
 /** The milliseconds the answer to a question about moved files is waited for. */
 const LINKS_MS = 60_000;
 
-/** One server of a root and language: its id (empty for oculus's own), its name and its state. */
+/** One server of a root and language: its id (empty for Oculus's own), its name and its state. */
 export type ServerEntry = { id: string; name: string; view: ServerView };
 
 export type LspStore = {
     /** The channel of a language, made the first time it is asked for. */
     link: (language: string) => LspLink;
     /**
-     * What the page knows of a root's server for a language, oculus's own or else the first an app
+     * What the page knows of a root's server for a language, Oculus's own or else the first an app
      * registered, or null before any said anything.
      */
     server: (root: string, language: string) => ServerView | null;
-    /** Every server that said anything for a root and language, oculus's own first. */
+    /** Every server that said anything for a root and language, Oculus's own first. */
     servers: (root: string, language: string) => ServerEntry[];
     /** The choices a root last offered for a language, or null before it did. */
     choices: (root: string, language: string) => ChoicesView | null;
@@ -220,7 +220,7 @@ function keyOf(root: string, language: string): string {
     return JSON.stringify([language, root]);
 }
 
-/** The key of one server of a root and language; oculus's own, with no id, is the root's key. */
+/** The key of one server of a root and language; Oculus's own, with no id, is the root's key. */
 function serverKey(root: string, language: string, server: string): string {
     return server === '' ? keyOf(root, language) : JSON.stringify([language, root, server]);
 }

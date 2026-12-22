@@ -82,7 +82,7 @@ export function roleOf(
 
 /**
  * Whether a record carries the Lead badge: the field of the highest role with a field (`lead` in
- * oculus's own vocab.yml) holds the user.
+ * Oculus's own vocab.yml) holds the user.
  */
 export function isLead(
     peopleOf: PeopleOf,

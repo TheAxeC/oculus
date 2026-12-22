@@ -64,10 +64,3 @@ export * from './explorer/rows/decorations.ts';
 export * from './explorer/rows/filter.ts';
 export * from './explorer/rows/nesting.ts';
 export * from './explorer/rows/tree-rows.ts';
-import { TEXT_LIMIT } from '../../data/file-ops.ts';
-
-/**
- * The largest text a code window draws, which is data/file-ops.ts's. A longer file is cut here and
- * the view says so.
- */
-export { TEXT_LIMIT };

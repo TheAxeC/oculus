@@ -5,7 +5,7 @@
 // the controls `folder` and `file`), and the workspace file's `folders:` are the one list of the
 // folders' paths, so no setting names a path to a folder of its own.
 //
-// A value a hub or the workspace file writes names its `root`. oculus's own defaults cannot name a
+// A value a hub or the workspace file writes names its `root`. Oculus's own defaults cannot name a
 // workspace folder, so they keep the form with no `root`, a text: the path inside the hub's own
 // folder. A text that is no default is a hub's value written with no `root`, and is refused, as is
 // a `root` naming no workspace folder and a path that is absolute or climbs out of its folder with
@@ -60,7 +60,7 @@ export function placeForm(value: unknown): SettingPlace | null {
 
 /**
  * The place a setting's value names, given the default it reads in its place (`fallback`, a text
- * of oculus's defaults) and the names of the workspace's folders, with what is wrong with the value
+ * of Oculus's defaults) and the names of the workspace's folders, with what is wrong with the value
  * when it is refused and the default is read: a value that is no place, a text other than the
  * default, a `root` no folder of `folders` holds when the folders are given, and a path that leaves
  * its folder. An absent value is the default with nothing wrong.
@@ -107,7 +107,7 @@ export type PlacesIn = { hub: string; folders: readonly { key: string; dir: stri
 
 /**
  * A place a setting holds as a path against the hub's folder, `/` between its parts: a text, the
- * form oculus's defaults write, as it stands, and a place with a `root` placed under its workspace
+ * form Oculus's defaults write, as it stands, and a place with a `root` placed under its workspace
  * folder (`placeDir`) and written against the hub, climbing out of it with `..` where it lies
  * elsewhere. Null for a value that is no place, a place with a `root` and no `where`, and a `root`
  * the workspace's folders do not hold.

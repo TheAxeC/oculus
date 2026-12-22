@@ -92,10 +92,7 @@ const PENDING: TurnsState = Object.freeze({
 const NOTHING: TurnsState = Object.freeze({ ...PENDING, pending: false });
 
 /** What a call answered, as the server writes it; anything else reads as nothing known. */
-const resultShape = z
-    .object({ text: z.string(), lines: z.number(), cut: z.boolean() })
-    .nullable()
-    .catch(null);
+const resultShape = z.object({ text: z.string(), lines: z.number() }).nullable().catch(null);
 
 /**
  * One turn as the server writes it: a turn missing a field the view draws is left out. A call's
@@ -106,7 +103,6 @@ const turnShape = z.object({
     role: z.enum(['user', 'assistant', 'tool', 'message']),
     text: z.string(),
     html: z.string(),
-    cut: z.boolean(),
     tool: z
         .object({
             id: z.string(),

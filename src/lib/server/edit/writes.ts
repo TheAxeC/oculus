@@ -28,7 +28,7 @@
 // per kind of write), writes/file-undo.ts for taking back a file operation, and the writers of
 // configuration files, in writes/config/: deck.ts for a deck group's slides, audit-mute.ts for the
 // audit's mute list, rail.ts for the rail list, folders.ts for the open workspace's folders,
-// config-key.ts for one option of oculus's defaults files, config-value.ts for one list or family
+// config-key.ts for one option of Oculus's defaults files, config-value.ts for one list or family
 // of one and config-reset.ts for taking one out again, each written in the open workspace file or a
 // hub's settings file, the primary's or the one of the hub the write names (config-place.ts,
 // config-write.ts). What an importer of this module needs of them is re-exported here, so an
@@ -36,7 +36,7 @@
 
 import { json } from '@sveltejs/kit';
 import { join, resolve } from 'node:path';
-import { appsSettings, changesKeep, type LocalConfig } from '../../data/sources/config.ts';
+import { appsSettings, type LocalConfig } from '../../data/sources/config.ts';
 import { FILES_KIND } from '../../data/file-ops.ts';
 import { HUBS_REGISTRY, keyOf } from '../../data/helpers/hub-names.ts';
 import type { FactRecordKind } from '../../data/shapes/project-facts.ts';
@@ -169,8 +169,8 @@ export type WriteTarget = {
     deckGlobs: FolderGlobs;
     bookmarks?: string;
     /**
-     * Where this machine's change log is, how much of it is kept, and the chain an append waits
-     * behind. A caller with no server in hand holds none, and then a write records nothing.
+     * Where this machine's change log is and the chain an append waits behind. A caller with no
+     * server in hand holds none, and then a write records nothing.
      */
     changes?: ChangeLog;
     /**
@@ -361,7 +361,6 @@ export function target(
                 ? undefined
                 : {
                       file: local.changes ?? defaultChangesPath(),
-                      keep: changesKeep(merged),
                       writes: server.fsWrites,
                       undoDir: join(appData, '.undo'),
                       hub: server.hub

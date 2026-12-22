@@ -26,7 +26,6 @@ text:
         compare_not_a_file: A folder cannot be compared with a file.
         compare_outside: One of the two files is not inside a served root.
         compare_title: '{0} vs {1}'
-        compare_too_large: One of the two files is too large to compare.
         delete_button: Move to Trash
         delete_detail: You can restore this file from the Trash.
         delete_detail_many: You can restore these files from the Trash.
@@ -40,7 +39,6 @@ text:
         delete_many_folders: Are you sure you want to delete the following {0} directories and their contents?
         delete_question: "Are you sure you want to delete '{0}'?"
         delete_question_folder: "Are you sure you want to delete '{0}' and its contents?"
-        drop_folder_refused: 'Folders cannot be dropped in from outside: {0}'
         editors: Open Editors
         editors_close: close
         editors_close_all: close all
@@ -112,19 +110,19 @@ text:
         make_group_hub_files: Hub files
         make_group_hub_files_about: The hub's own settings, and this machine's files beside them.
         make_group_repository: Configuration files
-        make_group_repository_about: The files oculus reads for this repository's editor, commands, debugging and C++ compiling. A file that is there already is left as it is.
+        make_group_repository_about: The files Oculus reads for this repository's editor, commands, debugging and C++ compiling. A file that is there already is left as it is.
         make_hub_button: Make
         make_hub_detail: 'Oculus writes the hub record project.yml at the top of {0}, with the key below as its id and its title, and the ticked files into its .oculus/, each from its template in its docs/templates.md with every key commented out at its default. A folder that holds its config.yml already gets the record alone. A key no hub holds, with no / and no :, is asked; a file that is there already stops the make, and nothing is written.'
-        make_hub_line_config: "The hub's own settings: where projects are found, the collections it keeps and the values it sets for oculus."
+        make_hub_line_config: "The hub's own settings: where projects are found, the collections it keeps and the values it sets for Oculus."
         make_hub_line_local: "This machine's own values: the port, the programs, the accounts and the keys, with the .gitignore that keeps it out of git."
         make_hub_line_schedules: 'The schedules of the update tray: an update task, a command of a repository or a prompt, each run at its time.'
         make_hub_title: Make {0} a Hub
         make_refused_exists: '{0} is there already, so nothing was written.'
         make_refused_failed: 'The files could not all be written. Written: {0}.'
         make_refused_git: 'git init failed: {0}'
-        make_refused_offer: This folder is in a hub, is a project already, or is your home folder or oculus's own folder, so it cannot be made one.
-        make_refused_offer_git: This folder is a git repository already, lies inside a .git folder, or is your home folder or oculus's own folder, so it cannot be made one.
-        make_refused_offer_repository: This folder is no repository, holds every configuration file already, or is your home folder or oculus's own folder, so nothing was written.
+        make_refused_offer: This folder is in a hub, is a project already, or is your home folder or Oculus's own folder, so it cannot be made one.
+        make_refused_offer_git: This folder is a git repository already, lies inside a .git folder, or is your home folder or Oculus's own folder, so it cannot be made one.
+        make_refused_offer_repository: This folder is no repository, holds every configuration file already, or is your home folder or Oculus's own folder, so nothing was written.
         make_refused_template: Oculus's docs/templates.md holds no template for it, so nothing was written.
         make_repo_button: Add
         make_repo_detail: 'Oculus writes the ticked files into .oculus/ in {0}, each from its template in its docs/templates.md with every entry commented out, so the repository reads as before until you fill one in.'
@@ -141,6 +139,9 @@ text:
         memory_close_title: Close the memory usage
         memory_mb: '{0} MB'
         memory_refresh: Refresh
+        merge_button: Merge
+        merge_detail: Merging combines the contents of the folders and replaces files with the same name.
+        merge_question: "A folder with the name '{0}' already exists in the destination folder. Do you want to merge or replace it?"
         message_close: Close
         message_close_glyph: dismiss
         menu_add_app: Add as App
@@ -207,7 +208,6 @@ text:
         name_leading_slash: A file or folder name cannot start with a slash.
         name_taken: "A file or folder '{0}' already exists at this location. Please choose a different name."
         name_whitespace: Leading or trailing whitespace detected in file or folder name.
-        names_more: ...and {0} more
         none: No folders yet. Add a folder to this workspace.
         none_glyph: info
         note_glyph: note
@@ -268,6 +268,7 @@ text:
         refused_no_such_note: That note is not on this machine.
         refused_no_such_root: This workspace has no such root.
         refused_not_a_directory: That path is a file, not a folder.
+        refused_inaccessible: Some or all of the dropped files could not be accessed for import.
         refused_not_a_file: That is not a file the editor can open, such as a socket or a pipe.
         refused_not_a_folder: That is not a folder.
         refused_not_absolute: A root is an absolute path, or one starting with ~/.
@@ -282,9 +283,8 @@ text:
         refused_roots_invalid: The folders in the workspace file cannot be rewritten without losing a line, so the file is left as it is.
         refused_search_failed: The search could not be run on the file.
         refused_token: The write token was refused; reload the page.
-        refused_too_large: That file is larger than an upload may be.
         refused_trash_failed: The Trash could not take it.
-        refused_unreadable: '{0} does not read, so oculus leaves it as it is; the Problems view says why'
+        refused_unreadable: '{0} does not read, so Oculus leaves it as it is; the Problems view says why'
         refused_unwritable: The file could not be written.
         remove_root: Remove
         remove_root_confirm: Take {0} out of this workspace?

@@ -89,7 +89,7 @@ export type DebugExceptionFilter = {
 /**
  * What an adapter declared in its answer to `initialize`, as the controls follow it. Pause is not
  * among them: the protocol has no capability for it, and every adapter takes the request. The
- * oculus adapter's are fixed.
+ * Oculus adapter's are fixed.
  */
 export type DebugCapabilities = {
     conditions: boolean;
@@ -111,7 +111,7 @@ export type DebugCapabilities = {
     }[];
 };
 
-/** Which adapter a session runs: oculus's own, or the debugger of an app. */
+/** Which adapter a session runs: Oculus's own, or the debugger of an app. */
 export type DebugAdapterInfo = { type: string; label: string; app: string };
 
 /** A source the adapter reports loaded. */
@@ -164,9 +164,6 @@ export const DEBUG_CONSOLE_KINDS = [
 ] as const;
 export type DebugConsoleKind = (typeof DEBUG_CONSOLE_KINDS)[number];
 
-/** The most lines a session's console holds, on the server and on a page. */
-export const DEBUG_CONSOLE_MAX = 10_000;
-
 /** One line of the console. */
 export type DebugConsoleLine = { kind: DebugConsoleKind; text: string };
 
@@ -176,13 +173,13 @@ export type DebugConsoleLine = { kind: DebugConsoleKind; text: string };
  */
 export type DebugConsoleAppend = { session: number; start: number; lines: DebugConsoleLine[] };
 
-/** The console as the server holds it: `first` is the number of its first held line. */
-export type DebugConsole = { session: number; first: number; lines: DebugConsoleLine[] };
+/** The console as the server holds it: every line of the session, line 0 first. */
+export type DebugConsole = { session: number; lines: DebugConsoleLine[] };
 
 /** One configuration of a repository's `.oculus/launch.yml`, its fields as written. */
 export type DebugConfiguration = {
     name: string;
-    /** The debugger's type: `rite` for oculus's own adapter, else the type an app declares. */
+    /** The debugger's type: `rite` for Oculus's own adapter, else the type an app declares. */
     type: string;
     /** `launch` or `attach`. */
     request: 'launch' | 'attach';

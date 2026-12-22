@@ -9,7 +9,6 @@
 
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { appsSettings } from '$lib/data/sources/config';
 import oculus from '$lib/server/machine/apps/serve/oculus.js?raw';
 import { reachOf, routeOptions } from '$lib/server/machine/apps/routes/routes';
 import { serveApp } from '$lib/server/machine/apps/serve/serve';
@@ -28,10 +27,6 @@ const answer: RequestHandler = ({ request, locals }) =>
     serveApp({
         request,
         held: locals.server.apps.held(),
-        limits: () => {
-            const settings = appsSettings(locals.config().config);
-            return { files: settings.maxFiles, bytes: settings.maxMb * 1024 * 1024 };
-        },
         penpal,
         oculus,
         reach: () => reachOf(routeOptions(locals.server, () => locals.config().config))

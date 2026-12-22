@@ -3,17 +3,14 @@
 // parser through the shared reader of data/prose/bib.ts, for the citation browser.
 //
 // Each file is named in the answer against the served root, with each entry's line, so a pick can
-// open it. A file too large to read, or one the parser refuses, is named in `unread` and gives no
-// entries, so a half-read bibliography is never mistaken for a short one.
+// open it. Every file is read whole; one that cannot be read, or one the parser refuses, is named
+// in `unread` and gives no entries, so a half-read bibliography is never mistaken for a short one.
 
 import { relative, sep } from 'node:path';
 import { bibtexParser } from 'latex-utensils';
 import { citesWith, type Cite } from '../../../data/prose/bib.ts';
-import { readBounded } from './reader.ts';
+import { readText } from './reader.ts';
 import { closureOf } from './root.ts';
-
-/** The largest `.bib` file read; a larger one is named in `unread`. */
-const BIB_MAX_BYTES = 8 * 1024 * 1024;
 
 /** One citation with the file it is in. */
 type FileCite = Cite & { file: string };
@@ -31,7 +28,7 @@ export function citationsOf(bound: string, main: string, folders: string[] = [])
     for (const path of closureOf(bound, main, folders)) {
         if (!path.toLowerCase().endsWith('.bib')) continue;
         const name = relative(bound, path).split(sep).join('/');
-        const text = readBounded(path, BIB_MAX_BYTES);
+        const text = readText(path);
         const found =
             text === null ? null : citesWith((source) => bibtexParser.parse(source), text);
         if (found === null) {

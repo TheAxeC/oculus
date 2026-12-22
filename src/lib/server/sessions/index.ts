@@ -4,10 +4,11 @@
 import { rootOf } from '../../data/helpers/hub-names.ts';
 import { folderOnDisk } from '../../data/places/folder-on-disk.ts';
 import type { SessionsPayload, Snapshot, Terminal } from '../../data/model/index.ts';
+import type { Reach } from './cache.ts';
 import { group, type ProjectFolder } from './group.ts';
 import { HookStore, mergeHooks } from './stores/hooks.ts';
 import { defaultOverridesPath } from './overrides.ts';
-import { scan, type ScanOptions } from './stores/transcripts.ts';
+import { scanBatches, type ScanOptions } from './stores/transcripts.ts';
 
 export type SessionsOptions = ScanOptions & {
     /**
@@ -56,10 +57,19 @@ export function projectFolders(
     return folders;
 }
 
-/** The records, newest first, and the tree they group into. */
-export function sessions(options: SessionsOptions = {}): SessionsPayload {
+/**
+ * The payload of the batches a scan reads (stores/transcripts.ts `scanBatches`): the records,
+ * newest first, and the tree they group into, carrying the last write of the newest file left
+ * unread as `older` and, once every archived session is read, `archivedRead`; and how far back the
+ * scan read, which the next scan reads to.
+ */
+export function sessionBatches(options: SessionsOptions = {}): {
+    payload: SessionsPayload;
+    reach: Reach;
+} {
+    const batch = scanBatches(options);
     const records = mergeHooks(
-        scan(options),
+        batch.records,
         options.hooks ?? new HookStore(),
         Date.now(),
         options.terminals ?? null
@@ -75,6 +85,13 @@ export function sessions(options: SessionsOptions = {}): SessionsPayload {
         options.roots ?? [],
         options.overridesPath ?? defaultOverridesPath()
     );
-    if (options.terminals === null) return { records, workspaces };
-    return { records, workspaces, terminals: options.terminals ?? [] };
+    const unread = {
+        ...(batch.older === null ? {} : { older: batch.older }),
+        ...(batch.reach.archived ? { archivedRead: true as const } : {})
+    };
+    const payload: SessionsPayload =
+        options.terminals === null
+            ? { records, workspaces, ...unread }
+            : { records, workspaces, terminals: options.terminals ?? [], ...unread };
+    return { payload, reach: batch.reach };
 }

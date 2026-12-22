@@ -399,7 +399,6 @@
             remove={t('editor.remove')}
             removeGlyph={t('editor.remove_glyph')}
             none={t('editor.no_choices')}
-            more={(count: number) => t('editor.more_choices', count)}
             onchange={(next: string[]) => onpick(fromWords(spec, value, next))}
         />
     {:else if control === 'words'}
@@ -414,7 +413,6 @@
                     remove={t('editor.remove')}
                     removeGlyph={t('editor.remove_glyph')}
                     none={t('editor.no_choices')}
-                    more={(count: number) => t('editor.more_choices', count)}
                     onchange={(next: string[]) => onpick(fromBlock(value, one.list, next))}
                 />
             {/each}

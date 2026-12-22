@@ -12,15 +12,15 @@
 // - `rename` and `move` are taken back by moving each item to the name it came from, only while the
 //   item is there as the operation left it and the old name is free.
 // - `trash` and `delete` are taken back by writing back each file whose content was kept in the
-//   local history, up to 5 MB, and by making each folder again empty, only while the name is free.
+//   local history, of any size, and by making each folder again empty, only while the name is free.
 //   A file with no kept content and a link are not brought back; an undo that brings back nothing
-//   is refused as `nothing`. A file whose kept copy the history has since pruned refuses the whole
-//   undo as `copy-gone`, before anything is written.
+//   is refused as `nothing`. A file whose kept copy is no longer in the history folder refuses the
+//   whole undo as `copy-gone`, before anything is written.
 // - `replace` is taken back by writing each file back from the copy the replace kept of it, only
 //   while every file is as the replace left it (`moved` otherwise). The undo keeps a copy of each
 //   file as the replace left it and records itself as a `replace` whose `before` names those
 //   copies, so the undo of that record writes the replaced text back: the redo is the same path.
-//   A copy the history has since pruned refuses the whole undo as `copy-gone`.
+//   A copy no longer in the history folder refuses the whole undo as `copy-gone`.
 //
 // The paths of a record are absolute, the log being a file a hand may edit, so every path must lie
 // in a served root. The undo is itself recorded, as the operation that reverses it, so it can be

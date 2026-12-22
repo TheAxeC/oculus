@@ -2,7 +2,7 @@
 // presentations a page holds.
 //
 // What is held here is where decks are: the portfolio deck (`portfolio_deck` of the merged config,
-// a place: a workspace folder and a folder inside it, or for oculus's default a folder of the
+// a place: a workspace folder and a folder inside it, or for Oculus's default a folder of the
 // primary hub) and the deck of every project that has one (the snapshot's `project.deck`),
 // both derived, so a deck added or a project given its first slide reaches the open deck menu on
 // the next push. The deck itself is asked of api/deck the first time it is wanted and held in the

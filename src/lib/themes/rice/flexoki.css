@@ -1,5 +1,5 @@
 /* Flexoki (kepano/flexoki, MIT): dark on its 400 hues, then light on its 600 hues. Flexoki has no
-   teal, so the teal of both palettes is oculus's own, chosen to read apart from the theme's other
+   teal, so the teal of both palettes is Oculus's own, chosen to read apart from the theme's other
    status hues. The terminal colours (`--ansi-*`) are those of kitty/flexoki_dark.conf and
    kitty/flexoki_light.conf of kepano/flexoki. One block per palette, each a set of overrides on the
    tokens of tokens.css; the shape every rice palette shares is `body.rice` in themes.css, and the

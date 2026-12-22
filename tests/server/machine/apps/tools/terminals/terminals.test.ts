@@ -22,7 +22,7 @@ import { world } from '../../world/hosts-world.ts';
 const NOTES = 'app:notes';
 const b64 = (text: string | Buffer): string => Buffer.from(text).toString('base64');
 
-/** The window the host grants oculus for a terminal's bytes, which the protocol fixes. */
+/** The window the host grants Oculus for a terminal's bytes, which the protocol fixes. */
 const BYTE_WINDOW = 1024 * 1024;
 
 /**
@@ -231,7 +231,7 @@ describe('a host that writes faster than the page reads', () => {
         });
         sender.pump();
         // The answer to this request comes after every notification already sent, and a credit
-        // oculus granted before it would have arrived first, so the bytes sent by now are what the
+        // Oculus granted before it would have arrived first, so the bytes sent by now are what the
         // window allowed while the page held still.
         const answered = await host.sendRequest('oculus/terminals/list', {});
         const heldAt = sender.sentBytes();
@@ -247,9 +247,9 @@ describe('a host that writes faster than the page reads', () => {
             delivered,
             read.digest('hex') === sender.digest(),
             Array.isArray(answered),
-            double.streams.replay(row.id).length <= 1024 * 1024
+            double.streams.replay(row.id).length
         ];
         await w.hosts.close();
-        expect(seen).toEqual([BYTE_WINDOW, true, TOTAL, true, true, true]);
+        expect(seen).toEqual([BYTE_WINDOW, true, TOTAL, true, true, TOTAL]);
     }, 90000);
 });

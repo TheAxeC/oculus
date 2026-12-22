@@ -117,7 +117,7 @@ import { BOOKMARKS, createBookmarks, type BookmarksStore } from './fs-parts/book
 import { createKinds, type KindAnswer } from './fs-parts/kinds.ts';
 
 export { BOOKMARK_COLLECTION } from './fs-parts/bookmarks.svelte.ts';
-export { fileBytesUrl, FS_PATH, listingUrl, readCapped } from './fs-transport.ts';
+export { fileBytesUrl, FS_PATH, listingUrl } from './fs-transport.ts';
 export type {
     BookmarkEntry,
     BookmarksState,

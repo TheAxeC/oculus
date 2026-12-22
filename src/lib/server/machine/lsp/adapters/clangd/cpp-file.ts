@@ -87,7 +87,7 @@ function databaseProblem(repo: string, folder: string): string | null {
 
 /**
  * The configurations of `<repo>/.oculus/cpp.yml`. `repo` is the repository's real path and `found`
- * the keys of the databases oculus found, so a configuration cannot take the name of one. No file
+ * the keys of the databases Oculus found, so a configuration cannot take the name of one. No file
  * is no configurations and no finding.
  */
 export function readCppFile(repo: string, found: readonly string[]): CppFile {
@@ -155,7 +155,7 @@ export function readCppText(repo: string, text: string, found: readonly string[]
         } else if (names.has(name)) {
             problems.push(['name', 'repeats a name of this list']);
         } else if (found.includes(name)) {
-            problems.push(['name', 'is the folder of a compile database oculus found']);
+            problems.push(['name', 'is the folder of a compile database Oculus found']);
         }
         const folder = raw.compile_commands;
         if (folder !== undefined && folder !== null) {

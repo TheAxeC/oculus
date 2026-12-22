@@ -1,12 +1,12 @@
-// Layer 4, server test. How long the ESLint oculus holds for a repository lives (G36): it ends
+// Layer 4, server test. How long the ESLint Oculus holds for a repository lives (G36): it ends
 // after 15 minutes without a request, when no served root holds its folder, when the approval it
-// started under is not the one in force, and with the oculus server. A child that exits while a
+// started under is not the one in force, and with the Oculus server. A child that exits while a
 // lint is in flight answers `failed` for that lint, a child that does not answer within the time of
 // a lint is ended and the lint answers `timeout`, and the next lint after either starts a new
 // child.
 //
 // The idle time and the time of a lint run on a stepped clock the case moves; the children are real
-// processes of oculus's own eslint-child.mjs over the stand-in `eslint` package of lint-fixture.ts.
+// processes of Oculus's own eslint-child.mjs over the stand-in `eslint` package of lint-fixture.ts.
 // A child's end is read from the exit event `HeldEslints` reports through its `exited` option,
 // keyed by the process id the stand-in recorded.
 //

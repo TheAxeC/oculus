@@ -1,0 +1,270 @@
+// Layer 3, shell. The bar's own items, those no part of the bar owns: the machine, the problems,
+// the findings, the debug item, the HPC poll, the usage refreshers, the server connection, the
+// live sessions, the unsaved tabs and the bell. What they say comes from the words the page hands
+// the bar (state/workbench/navigation/status.ts) and from the shell's own stores.
+//
+// The problems item is VS Code's: the error and warning counts after their icons, and the info
+// count when there are infos, packed as `1K` from 1000 and `10K+` from 10000. Its tooltip names the
+// severities that have problems, and a press shows the Problems view or hides it.
+//
+// The findings item counts the open findings under the flag glyph, and a press opens Focus, its
+// one tab, at its findings section, unfolded and scrolled into view. While `focus.sections` draws
+// no findings section the item shows its count, takes no press, and its tooltip says the section is
+// off.
+//
+// The debug item is made once a debug session has run since the server started: the name of the
+// last configuration with the bug glyph, and a press lists the repository's configurations, whose
+// pick starts it. The repository's launch file is read while the item is shown (`debugShown`).
+//
+// The usage item needs attention while a refresher is down, the server item while the socket is
+// closed, and the HPC item while it is in the warning tone; the HPC item is busy while jobs run.
+// The Connections group says them by those words (shell/status/entries/groups.ts).
+//
+// The bell counts what the reader has not seen, and a press opens the notification centre
+// (notices/Bell.svelte draws the centre and the toasts).
+
+import { toggleView } from '$lib/shell/keys/keys';
+import type { MenuItem, MenuWords } from '$lib/ui/menu/menu-items';
+import { firstUnsaved, unsavedCount } from '$lib/state/workbench/navigation/pages';
+import {
+    findingsTip,
+    hpcTip,
+    openFocusFindings,
+    type StatusWords
+} from '$lib/state/workbench/navigation/status';
+import { plural, t } from '$lib/state/shared/words/text';
+import { useState } from '$lib/state/client/use';
+import { itemName, packNumber } from '../status-items';
+import type { StatusEntry } from './entry';
+
+/** What the bar's own items are made from. */
+type BarInput = {
+    status: StatusWords;
+    /** Whether the debug item is shown, alone or in its group. */
+    debugShown: boolean;
+    /** Whether the notification centre is open, and its press. */
+    bellOpen: boolean;
+    onbell: () => void;
+};
+
+/** The bell's three faces: nothing new, something unseen, and Do Not Disturb on. */
+const BELL_GLYPH = 'bell';
+const UNREAD_GLYPH = 'bell_unread';
+const QUIET_GLYPH = 'bell_quiet';
+
+/** The bar's own items, made again whenever what they are made from changes. */
+export function barEntries(input: () => BarInput): { readonly entries: StatusEntry[] } {
+    const { debug, layout, notices, ui } = useState();
+    const { activateInstance, hosts, openView, switchPage } = layout;
+
+    const held = $derived(hosts());
+    const dirty = $derived(unsavedCount(held, ui.unsaved));
+
+    /** The repository's launch file is read while the debug item is shown. */
+    const debugRepo = $derived(debug.ran() && input().debugShown ? debug.repo() : null);
+    $effect(() => {
+        const path = debugRepo;
+        if (path === null) return undefined;
+        return debug.watch(path);
+    });
+    const debugListed = $derived(debugRepo === null ? null : debug.launches(debugRepo));
+    const debugChosen = $derived(debugRepo === null ? null : debug.chosen(debugRepo, debugListed));
+    /** The configurations the item lists; a repository with none offers the open file. */
+    const debugChoices = $derived<MenuItem[]>(
+        debugListed === null || debugListed.configurations.length === 0
+            ? [{ id: '', label: t('debug.default_name') }]
+            : debugListed.configurations.map((one) => ({
+                  id: one.name,
+                  label: one.name,
+                  active: one.name === debugChosen?.name
+              }))
+    );
+    /** The configuration that ran last, which the server names in the session it holds. */
+    const debugName = $derived(debug.payload().session?.name ?? t('debug.default_name'));
+
+    function debugPicked(name: string): void {
+        if (debugRepo !== null && name !== '') debug.choose(debugRepo, name);
+        void debug.start();
+    }
+
+    /** Show the first tab holding unsaved text, on its own page; a float needs no page switch. */
+    function openUnsaved(): void {
+        const found = firstUnsaved(held, ui.unsaved);
+        if (found === null) return;
+        switchPage(found.page);
+        activateInstance(found.instance, found.page);
+    }
+
+    const entries = $derived.by((): StatusEntry[] => {
+        const { status, bellOpen, onbell } = input();
+        const counts = status.problems;
+        const parts = [
+            counts.errors > 0 ? t('statusbar.problems_part_errors', counts.errors) : '',
+            counts.warnings > 0 ? t('statusbar.problems_part_warnings', counts.warnings) : '',
+            counts.infos > 0 ? t('statusbar.problems_part_infos', counts.infos) : ''
+        ].filter((part) => part !== '');
+        /** The problems' tooltip: the severities that have problems, as VS Code words them. */
+        const problems =
+            parts.length === 0
+                ? t('statusbar.problems_none')
+                : parts.join(t('statusbar.problems_join'));
+        const problemWords: MenuWords = [
+            packNumber(counts.errors),
+            { glyph: 'warn' },
+            packNumber(counts.warnings),
+            ...(counts.infos > 0 ? [{ glyph: 'info' }, packNumber(counts.infos)] : [])
+        ];
+        const findings = plural('statusbar.findings_name', status.findings, status.findings);
+        const sessions = plural('statusbar.sessions_name', status.live, status.live);
+        const unsaved = plural('statusbar.unsaved_name', dirty, dirty);
+        const count = notices.unread();
+        const quiet = ui.statusQuiet();
+        const bellTip =
+            count > 0
+                ? plural('statusbar.bell_unread', count, count)
+                : quiet === true
+                  ? t('statusbar.bell_quiet')
+                  : t('statusbar.bell_tip');
+        const host = status.host;
+        const made: StatusEntry[] = [
+            {
+                id: 'host',
+                name: itemName('host'),
+                glyph: 'host',
+                label: host?.name ?? t('statusbar.host_waiting'),
+                title:
+                    host === null
+                        ? t('statusbar.host_waiting_tip')
+                        : t('statusbar.host_tip', host.name, host.address),
+                attention: null,
+                row:
+                    host === null
+                        ? t('statusbar.host_waiting')
+                        : t('statusbar.host_row', host.name, host.address),
+                act: () => openView('status')
+            },
+            {
+                id: 'problems',
+                name: itemName('problems'),
+                glyph: 'cross',
+                words: problemWords,
+                label: problems,
+                title: problems,
+                attention: null,
+                row: problems,
+                act: () => toggleView(layout, ui, 'problems', layout.currentPage().id)
+            },
+            {
+                id: 'findings',
+                name: itemName('findings'),
+                glyph: 'flag',
+                words: [String(status.findings)],
+                label: findings,
+                title: findingsTip(status.findings, status.findingsSection),
+                inert: !status.findingsSection,
+                attention: null,
+                row: findings,
+                act: () => openFocusFindings(openView, ui)
+            },
+            {
+                id: 'hpc',
+                name: itemName('hpc'),
+                glyph: 'hpc',
+                label: status.hpc.short,
+                title: hpcTip(status.hpc.long),
+                warning: status.hpc.warning,
+                attention: status.hpc.warning
+                    ? t('statusbar.attention_hpc', status.hpc.short)
+                    : null,
+                alert: status.hpc.short,
+                ...(status.hpc.running > 0
+                    ? { busy: t('statusbar.busy_hpc', status.hpc.running) }
+                    : {}),
+                row: status.hpc.short,
+                act: () => openView('hpc')
+            },
+            {
+                id: 'usage',
+                name: itemName('usage'),
+                glyph: 'usage',
+                label: status.usage,
+                title: status.usageTip,
+                attention: status.usageDown ? t('statusbar.attention_usage', status.usage) : null,
+                alert: status.usage,
+                row: status.usage,
+                act: () => openView('usage')
+            },
+            {
+                id: 'server',
+                name: itemName('server'),
+                glyph: 'server',
+                label: status.socket,
+                title: t('statusbar.server_tip', status.socket),
+                attention: status.socketClosed
+                    ? t('statusbar.attention_server', status.socket)
+                    : null,
+                alert: status.socket,
+                row: status.socket,
+                act: () => openView('status')
+            },
+            {
+                id: 'sessions',
+                name: itemName('sessions'),
+                glyph: 'agents',
+                words: [String(status.live)],
+                label: sessions,
+                title: plural('statusbar.sessions_tip', status.live, status.live),
+                attention: null,
+                row: sessions,
+                act: () => openView('session-list')
+            },
+            {
+                id: 'unsaved',
+                name: itemName('unsaved'),
+                glyph: 'save',
+                words: [String(dirty)],
+                label: unsaved,
+                title:
+                    dirty === 0
+                        ? t('statusbar.unsaved_none')
+                        : plural('statusbar.unsaved_tip', dirty, dirty),
+                disabled: dirty === 0,
+                attention: null,
+                row: unsaved,
+                act: openUnsaved
+            },
+            {
+                id: 'bell',
+                name: itemName('bell'),
+                glyph: quiet === true ? QUIET_GLYPH : count > 0 ? UNREAD_GLYPH : BELL_GLYPH,
+                words: [count > 0 ? String(count) : ''],
+                label: itemName('bell'),
+                title: bellTip,
+                expanded: bellOpen,
+                attention: null,
+                row: bellTip,
+                act: onbell
+            }
+        ];
+        if (debug.ran()) {
+            made.push({
+                id: 'debug',
+                name: itemName('debug'),
+                glyph: 'debug',
+                words: debugName,
+                label: t('statusbar.debug_name', debugName),
+                title: t('statusbar.debug_tip', debugName),
+                attention: null,
+                row: debugName,
+                list: { items: debugChoices, pick: debugPicked }
+            });
+        }
+        return made;
+    });
+
+    return {
+        get entries() {
+            return entries;
+        }
+    };
+}

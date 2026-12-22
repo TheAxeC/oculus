@@ -129,7 +129,7 @@ export type FolderItem = { view: ViewId; state: unknown };
  * the page to one folder, which makes it a workbench in the reader's words; such a page has no
  * `rail` key. `item` is what the page was opened for. `docs` is the documents the page has been
  * given as tabs: the paths of the hub's documents, and the ids (`engine:<path>`) of the documents
- * of oculus's own folder its arrangement shows. A rail page records them so that a document tab the
+ * of Oculus's own folder its arrangement shows. A rail page records them so that a document tab the
  * reader closed is not given again, and a document added to the `docs:` list or to the arrangement
  * later is given once. A page saved with no record has none, and is given every document of its
  * group and of its arrangement it lacks. `views` is the same record for the views of the page's
@@ -211,9 +211,6 @@ export type KeptWorkbench = {
     workbench: Workbench;
     states: Record<string, unknown>;
 };
-
-/** How many closed folder pages' layouts are kept. Closing one more drops the oldest. */
-export const KEPT_MAX = 20;
 
 /**
  * Every page, the floats beside them, and which page is on screen, with the layouts of the folder
@@ -426,7 +423,7 @@ export function defaultWorkbench(): Workbench {
  * A fresh page around a workbench, with the id every page operation addresses it by. The words are
  * the caller's: they come from the catalog, which the layout modules do not read. A page made for a
  * rail button records the documents its tabs hold (`Page.docs`), the paths of the hub's and the ids
- * of oculus's own, and their views (`Page.views`).
+ * of Oculus's own, and their views (`Page.views`).
  */
 export function newPage(
     label: string,

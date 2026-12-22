@@ -61,7 +61,7 @@ export function recoverRows(
 
 /**
  * The row of `venues.browser`, or null when the hub names none (the key missing, null or the empty
- * map oculus's defaults hold) or it does not read.
+ * map Oculus's defaults hold) or it does not read.
  */
 export function browserRow(
     config: Record<string, unknown>,

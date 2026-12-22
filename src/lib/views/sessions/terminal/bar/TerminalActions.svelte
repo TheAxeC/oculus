@@ -37,7 +37,7 @@
         kind: TerminalKind | undefined;
         /** The running terminals no Terminal tab owns, offered under Attach to Session. */
         attachables: Attachable[];
-        /** Whether oculus knows the shown terminal's folder, which Split starts the new one in. */
+        /** Whether Oculus knows the shown terminal's folder, which Split starts the new one in. */
         splittable: boolean;
         /** Split a terminal of this tab. */
         onsplit: (terminal: string) => void;

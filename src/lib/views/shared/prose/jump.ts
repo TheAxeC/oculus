@@ -31,7 +31,7 @@ import { docLinkOf, type DocLink } from './doc-link';
 export type LinkFollower = {
     /**
      * The linking document's path relative to the space it is read in (the engine folder for the
-     * manual and oculus's own guides, the hub for any other document), the empty string when it
+     * manual and Oculus's own guides, the hub for any other document), the empty string when it
      * has none.
      */
     from: string;

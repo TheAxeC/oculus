@@ -7,7 +7,7 @@
 // A record's folder is a folder holding `project.yml` at its top or `.oculus/project.yml`. A folder
 // holding both is read from its top file and the other is a finding naming both. The file's
 // `collection:` key names the collection the record belongs to, a key of the hub's `collections:`
-// list or `hubs`, the collection oculus registers in every hub; no key, or the key of the projects
+// list or `hubs`, the collection Oculus registers in every hub; no key, or the key of the projects
 // collection, makes the record a project. Its id is its `id:` key, never the folder's name: a file
 // with no `id:`, or one whose `id:` is no text or holds `/` or `:` (`recordIdOf`), is a finding and
 // no record. A record of the hubs collection makes its folder a hub (records/hub-list.ts).
@@ -57,12 +57,6 @@ import { HUB_FILE, MANIFEST, PROJECTS_TARGET, entersFolder } from '../../helpers
 import { gitFolderOf, originOf, repositoryStandIns, sameAddress } from '../origin.ts';
 import { errorCode, readYamlMap, rowLine } from '../yaml-file.ts';
 import { hubRecordIn, isFile, nearestHub, placeOf, projectFileIn } from './hub-list.ts';
-
-/**
- * The most a record's folder file may hold. Its keys are a few lines each, so a larger file is not
- * one; the bound keeps a mistaken path (a log, a dump) from being read whole on every rebuild.
- */
-const MANIFEST_MAX_BYTES = 64 * 1024;
 
 /** The key of a folder file that names the collection its record belongs to. */
 export const COLLECTION_KEY = 'collection';
@@ -220,7 +214,7 @@ type ManifestFile =
     { kind: 'absent' } | { kind: 'unusable' } | { kind: 'map'; data: Record<string, unknown> };
 
 /**
- * One record's folder file. Only a regular file within the size bound is opened: a directory, a
+ * One record's folder file. Only a regular file is opened, whatever its size: a directory, a
  * symbolic link, a named pipe or a device is a finding and is never read, so a path that points
  * somewhere else, or at something that blocks, costs the record and nothing more. A file that is
  * not there is `absent`, and the caller decides whether that is a finding.
@@ -244,14 +238,6 @@ function readManifestFile(file: string, catalog: TextCatalog, findings: Finding[
             file,
             key: '',
             message: findingText(catalog, 'findings.manifests.not_file')
-        });
-        return { kind: 'unusable' };
-    }
-    if (stat.size > MANIFEST_MAX_BYTES) {
-        findings.push({
-            file,
-            key: '',
-            message: findingText(catalog, 'findings.manifests.too_large', MANIFEST_MAX_BYTES)
         });
         return { kind: 'unusable' };
     }

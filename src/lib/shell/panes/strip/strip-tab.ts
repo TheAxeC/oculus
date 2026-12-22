@@ -1,6 +1,6 @@
 // Layer 3, shell. The strip's tab for one instance: the registry's words and glyph, or the view's
 // own id when it has none. A state carrying a `label` shows that instead of the view's name, so two
-// documents read as two, and a document tab of oculus's own folder with none shows the last name of
+// documents read as two, and a document tab of Oculus's own folder with none shows the last name of
 // its path. A tab showing a file carries its path, which the strip draws the file's icon for,
 // whether that file is gone from the disk, and the errors and warnings it holds.
 
@@ -30,7 +30,7 @@ export type StripTabFacts = {
     client: ClientState;
     mark: (instance: Instance) => { glyph?: string; token?: string };
     pathOf: (instance: Instance) => string | null;
-    /** Where a document tab's file is: the primary hub, and the hub holding oculus's own folder. */
+    /** Where a document tab's file is: the primary hub, and the hub holding Oculus's own folder. */
     place: (instance: Instance) => DocPlace;
     dirty: (id: string) => boolean;
     /** Whether a file is off the disk, read from the listing of its folder. */

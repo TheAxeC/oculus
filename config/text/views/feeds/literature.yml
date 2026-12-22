@@ -39,18 +39,15 @@ text:
         open: open access
         pdf: Open PDF
         query: Search the literature | title | abstract | DOI ...
-        refused_author_long: The author is over 200 characters.
         refused_cites: The minimum citations must be a whole number.
         refused_doi: That is not a DOI.
         refused_id: That is not an identifier.
         refused_oa: The open access setting is not one of 1 or 0.
         refused_page: That page cursor is not one this source gave.
         refused_query_empty: Type a query.
-        refused_query_long: The query is over 1000 characters.
         refused_source: That is not a source.
         refused_token: The page has no token for this request. Reload the page.
         refused_type: That is not a document type.
-        refused_venue_long: The venue is over 200 characters.
         refused_year: Years must be whole years from 1000 to next year, and the first not after the last.
         scholar: Google Scholar
         scholar_tip: Opens this query on Google Scholar. Only the query, the author and the years are carried over.

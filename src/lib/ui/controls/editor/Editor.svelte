@@ -91,9 +91,6 @@
         EditorSuggest
     } from './types';
 
-    /** The most characters of selected text handed to `onselect`; a longer selection hands none. */
-    const SELECTED_MAX = 65536;
-
     type Props = {
         text: string;
         /**
@@ -134,7 +131,7 @@
         oncaret?: (caret: EditorCaret) => void;
         /** The editor's text area lost focus. */
         onblur?: () => void;
-        /** The selected text on every caret move; empty with none or a selection too long. */
+        /** The selected text, all of it, on every caret move; empty with none. */
         onselect?: (text: string) => void;
         /** How far the text is scrolled, 0 at the top and 1 at the bottom. */
         onscroll?: (fraction: number) => void;
@@ -318,7 +315,7 @@
             selected: held.getValueLengthInRange(selection, LF)
         });
         const length = held.getValueLengthInRange(selection, LF);
-        onselect?.(length > 0 && length <= SELECTED_MAX ? held.getValueInRange(selection, LF) : '');
+        onselect?.(length > 0 ? held.getValueInRange(selection, LF) : '');
     }
 
     // The values that name the model, held as values: a prop handed in as a member of an object (a

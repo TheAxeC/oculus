@@ -13,7 +13,7 @@
 </script>
 
 <script lang="ts">
-    // Layer 3, view. Every key oculus binds, with what it does, as one list a search box narrows:
+    // Layer 3, view. Every key Oculus binds, with what it does, as one list a search box narrows:
     // the workbench's keys with the palette's, the editor's (Monaco's own), the LaTeX tab's, the
     // debugger's, the desktop app's in the app alone, and the apps'. The rows are built from the
     // code that binds each key (rows.ts), so a key bound or freed changes the list with it. The

@@ -5,17 +5,17 @@
 // account happens to have installed.
 //
 // This module has one subprocess call site, as server/core/git/run.ts does: one list argument
-// vector, never a shell string, a timeout, and a bounded read, so a pattern the reader typed can
-// never be read as syntax and a slow mount cannot hold a request open. The arguments and every
-// refusal come from data/helpers/search/query.ts, which the page runs too, so the two sides cannot
-// disagree about what a query is. The replace of the Search view
-// (server/files/fs/operations/replace.ts) runs ripgrep through `runRipgrep` as well, which is why
-// it is exported: this module stays the one place a process is started.
+// vector, never a shell string, and a read folded as it arrives, so a pattern the reader typed can
+// never be read as syntax. A run goes on to its end, however long the roots take, and is ended only
+// when the request that asked for it is gone (`signal`). The arguments and every refusal come from
+// data/helpers/search/query.ts, which the page runs too, so the two sides cannot disagree about
+// what a query is. The replace of the Search view (server/files/fs/operations/replace.ts) runs
+// ripgrep through `runRipgrep` as well, which is why it is exported: this module stays the one
+// place a process is started.
 //
-// The cap bounds the work and not only the answer. The child's output is read as it arrives, line
-// by line, and folded as it is read; the moment a match arrives with no room left the child is
-// killed, so a one-letter pattern over a large root buffers what the cap needs instead of the whole
-// stream. MAX_OUTPUT is the bound on one root's read while it is still under the cap.
+// A search answers every hit there is. The child's output is read as it arrives, line by line, and
+// each file is handed to `onFile` with all its hits the moment ripgrep has ended it, so the route
+// sends the files to the page as they are found and the page draws them as they come.
 //
 // Nothing is searched outside a served root: the roots come in as the list the route composed, and
 // a key that is not one of them is refused before any process starts. A search leaves out the
@@ -24,20 +24,19 @@
 // rootSearchArgs); a root that lies in a private folder is not searched.
 //
 // The names of the files of the served roots (`runNames`) are listed by the same call site with
-// `--files`, one run for each root and all of them at once, so the answer waits at most one
-// timeout. A request for all roots answers a name once: a file under two roots (one lies inside the
-// other) is listed under the root whose folder is deeper. A request for one root answers every
+// `--files`, one run for each root and all of them at once, and each name is handed to `onNames` as
+// it is read. A request for all roots answers a name once: a file under two roots (one lies inside
+// the other) is listed under the root whose folder is deeper. A request for one root answers every
 // path listed under it, the files of a root nested inside it included. The machine's private
 // folders are left out by a glob for each one inside a root, and a root that lies inside one is not
-// listed at all. Each root stops at the cap, with the child ended when a name arrives past it, and
-// the answer is the roots in order cut to the cap in all. A repository inside a root (one of
-// `repositories`, the list the git watcher keeps) is listed by a run of its own in its folder, so
-// its files are listed under its own ignore rules: the root's run leaves the repository out
-// whenever the root's ignore rules name it, as a hub's exclude file names every repository inside
-// the hub, and its files are then answered from the repository's run alone. A repository that lies
-// under a folder the repository holding it ignores (a worktree under an ignored `.agents/`) gets no
-// run of its own and is left to the root's run, which leaves it out: git check-ignore is asked
-// about each folder between the two, the repository's own path not counted.
+// listed at all. A repository inside a root (one of `repositories`, the list the git watcher keeps)
+// is listed by a run of its own in its folder, so its files are listed under its own ignore rules:
+// the root's run leaves the repository out whenever the root's ignore rules name it, as a hub's
+// exclude file names every repository inside the hub, and its files are then answered from the
+// repository's run alone. A repository that lies under a folder the repository holding it ignores
+// (a worktree under an ignored `.agents/`) gets no run of its own and is left to the root's run,
+// which leaves it out: git check-ignore is asked about each folder between the two, the
+// repository's own path not counted.
 
 import { spawn } from 'node:child_process';
 import { statSync } from 'node:fs';
@@ -75,25 +74,11 @@ import { below, realPath, under } from '../../core/paths.ts';
 import { expandHome, resolveRootPath, type Root } from '../files.ts';
 import { notesFolderState } from '../fs/notes.ts';
 
-/**
- * How much of one root's output is read while the fold still has room for what it carries, counted
- * in characters of the decoded stream. The fold's own cut is what ends an ordinary run; this ends a
- * run whose every record the fold had to drop, so no output can grow without a bound.
- */
-const MAX_OUTPUT = 32 * 1024 * 1024;
-
-/** How much of a root's error output is kept, which is more than the one line ever shown. */
-const MAX_STDERR = 4096;
-
-/** What a root whose search did not run is reported as. */
-const TIMED_OUT = 'the search timed out';
-
 /** What one run of the binary answered. `code` is ripgrep's own exit status. */
 export type RunOutcome = {
     code: number;
     stderr: string;
-    timedOut: boolean;
-    /** Whether the child was killed before it finished, by the fold or by the read bound. */
+    /** Whether the child was killed before it finished, by its reader or by the signal. */
     stopped: boolean;
 };
 
@@ -104,15 +89,13 @@ export type OnLine = (line: string) => boolean;
 export type SearchRunner = (
     dir: string,
     args: string[],
-    timeout: number,
-    onLine: OnLine
+    onLine: OnLine,
+    signal: AbortSignal
 ) => Promise<RunOutcome>;
 
 export type SearchOptions = {
     /** How one root is searched; the real binary when absent. */
     run?: SearchRunner;
-    /** Milliseconds one root's search is given, from `search.timeout_s` of the merged config. */
-    timeout: number;
     /** The names of the folders no search descends into, `search.skip_folders`. */
     skipFolders: readonly string[];
     /** The clock the elapsed time is read from, so a test can hold it still. */
@@ -121,55 +104,57 @@ export type SearchOptions = {
      * The folders no hit is answered from (`privateFolders`), as absolute paths; none by default.
      */
     withheld?: string[];
+    /** Fires when the search is no longer wanted, which ends the run of the root it is on. */
+    signal?: AbortSignal;
+    /** Each file with all its hits, as soon as ripgrep has ended it. */
+    onFile?: (file: SearchFile) => void;
 };
 
 /** What a search answers: the files, or the reason it did not run. */
 export type SearchOutcome =
     | { ok: true; answer: SearchAnswer }
     | { ok: false; refused: QueryRefusal }
-    | { ok: false; error: string; timedOut: boolean };
+    | { ok: false; error: string };
 
 /** ripgrep's exit status for a run that failed rather than one that found nothing. */
 const FAILED = 2;
 
+/** A signal that never fires, for a run nothing ends from outside. */
+const NEVER = new AbortController().signal;
+
 /**
- * The one subprocess call site. A list, never a shell; a timeout; and a read the caller stops. The
- * child's own input is closed, so ripgrep reads the directory it was given rather than waiting on a
- * pipe nobody writes to. A failure to start and a timeout both come back as an outcome rather than
- * as a throw, so every caller above reads one shape.
+ * The one subprocess call site. A list, never a shell; a read the caller stops; and the signal that
+ * ends the child when the run is no longer wanted. The child's own input is closed, so ripgrep
+ * reads the directory it was given rather than waiting on a pipe nobody writes to. A failure to
+ * start comes back as an outcome rather than as a throw, so every caller above reads one shape.
  */
 export function runRipgrep(
     dir: string,
     args: string[],
-    timeout: number,
-    onLine: OnLine
+    onLine: OnLine,
+    signal: AbortSignal = NEVER
 ): Promise<RunOutcome> {
     return new Promise((settle) => {
         const child = spawn(rgPath, args, { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
         let rest = '';
         let stderr = '';
-        let read = 0;
         let stopped = false;
-        let timedOut = false;
         let settled = false;
-        const timer = setTimeout(() => {
-            timedOut = true;
-            child.kill('SIGKILL');
-        }, timeout);
-        const finish = (code: number): void => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(timer);
-            settle({ code, stderr, timedOut, stopped });
-        };
         const stop = (): void => {
             stopped = true;
             child.kill('SIGKILL');
         };
+        const finish = (code: number): void => {
+            if (settled) return;
+            settled = true;
+            signal.removeEventListener('abort', stop);
+            settle({ code, stderr, stopped });
+        };
+        if (signal.aborted) stop();
+        else signal.addEventListener('abort', stop, { once: true });
         child.stdout.setEncoding('utf8');
         child.stdout.on('data', (chunk: string) => {
-            if (stopped || timedOut) return;
-            read += chunk.length;
+            if (stopped) return;
             rest += chunk;
             let at = rest.indexOf('\n');
             while (at !== -1) {
@@ -181,50 +166,25 @@ export function runRipgrep(
                 }
                 at = rest.indexOf('\n');
             }
-            // The tail is a line still being written; a tail past the bound is a line nobody sent.
-            if (read > MAX_OUTPUT) stop();
         });
         child.stderr.setEncoding('utf8');
         child.stderr.on('data', (chunk: string) => {
-            if (stderr.length < MAX_STDERR) stderr += chunk;
+            stderr += chunk;
         });
         child.on('error', (error: Error) => {
             if (stderr === '') stderr = error.message;
             finish(FAILED);
         });
         child.on('close', (code: number | null) => {
-            if (!stopped && !timedOut && rest.trim() !== '') onLine(rest);
+            if (!stopped && rest.trim() !== '') onLine(rest);
             finish(typeof code === 'number' ? code : FAILED);
         });
     });
 }
 
-/**
- * The runner's answer, or a timed-out one when the timeout passes first. The real runner carries
- * the same timeout and kills its own process, so this is the bound on a runner that answers late or
- * not at all rather than a second way of stopping one.
- */
-function within(work: Promise<RunOutcome>, timeout: number): Promise<RunOutcome> {
-    return new Promise((settle) => {
-        const timer = setTimeout(
-            () => settle({ code: FAILED, stderr: '', timedOut: true, stopped: false }),
-            timeout
-        );
-        void work.then((outcome) => {
-            clearTimeout(timer);
-            settle(outcome);
-        });
-    });
-}
-
-/** ripgrep's reason for a failure, as the one line the page shows. */
+/** ripgrep's reason for a failure: the last line it wrote on its error stream, whole. */
 function reasonOf(stderr: string): string {
-    const lines = stderr
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line !== '');
-    const last = lines.at(-1) ?? '';
-    return last.length > 200 ? `${last.slice(0, 200)}...` : last;
+    return stderr.trimEnd().split('\n').at(-1)?.trim() ?? '';
 }
 
 /** A `{ text }` field of ripgrep's output; one that carried bytes instead reads as absent. */
@@ -387,75 +347,51 @@ function hitsOf(data: MatchData, pattern: string | undefined): SearchHit[] {
 type Fold = {
     /** Take one line of the stream. */
     line: (text: string) => void;
-    /** Whether a match has already been dropped for want of room, which is when a run may stop. */
-    cut: () => boolean;
-    /** The files, the hits kept, and whether the stream had more to give. */
-    done: () => { files: SearchFile[]; total: number; truncated: boolean };
+    /** The files and the hits they hold, once the stream has ended. */
+    done: () => { files: SearchFile[]; total: number };
 };
 
 /**
- * The fold over one root's JSON stream, keeping at most `room` hits. A line holding two matches is
- * two hits. `pattern` is the query's pattern in regular-expression mode, which is what the groups
- * of each hit are split out of the replacement ripgrep reported, and absent for a literal search.
- *
- * `truncated` has two sources. A match that arrives with no room left is the fold's own cut, and it
- * is what a file holding more matches than the answer can carry produces, since ripgrep is asked
- * for one matching line per file past the cap. A file whose `end` record counts more matching lines
- * than the lines the fold kept for it is the second: that record counts what ripgrep printed, so
- * the two differ only where a printed record was one this fold could not read.
+ * The fold over one root's JSON stream, keeping every hit. A line holding two matches is two hits.
+ * `pattern` is the query's pattern in regular-expression mode, which is what the groups of each hit
+ * are split out of the replacement ripgrep reported, and absent for a literal search. Each file is
+ * handed to `onFile` when ripgrep ends it, or when the stream ends inside it.
  */
-function createFold(root: string, room: number, pattern?: string): Fold {
+function createFold(root: string, onFile: (file: SearchFile) => void, pattern?: string): Fold {
     const files: SearchFile[] = [];
     let held: SearchFile | null = null;
-    let lines = new Set<number>();
     let total = 0;
-    let truncated = false;
 
     function close(): void {
-        if (held !== null && held.hits.length > 0) files.push(held);
+        if (held !== null && held.hits.length > 0) {
+            files.push(held);
+            onFile(held);
+        }
         held = null;
-        lines = new Set<number>();
     }
 
     return {
         line(text: string): void {
-            const held_ = ripgrepRecord(text);
-            if (held_ === null) return;
-            if (held_.type === 'begin') {
+            const record = ripgrepRecord(text);
+            if (record === null) return;
+            if (record.type === 'begin') {
                 close();
-                const path = held_.data.path?.text;
+                const path = record.data.path?.text;
                 held = path === undefined ? null : { root, path: pathIn(path), hits: [] };
                 return;
             }
-            if (held_.type === 'end') {
-                const counted = held_.data.stats?.matched_lines;
-                if (held !== null && counted !== undefined && counted > lines.size) {
-                    truncated = true;
-                }
+            if (record.type === 'end') {
                 close();
                 return;
             }
             if (held === null) return;
-            if (total >= room) {
-                truncated = true;
-                return;
-            }
-            for (const hit of hitsOf(held_.data, pattern)) {
-                if (total >= room) {
-                    truncated = true;
-                    return;
-                }
-                held.hits.push(hit);
-                lines.add(hit.line);
-                total += 1;
-            }
+            const hits = hitsOf(record.data, pattern);
+            held.hits.push(...hits);
+            total += hits.length;
         },
-        cut(): boolean {
-            return truncated && total >= room;
-        },
-        done(): { files: SearchFile[]; total: number; truncated: boolean } {
+        done(): { files: SearchFile[]; total: number } {
             close();
-            return { files, total, truncated };
+            return { files, total };
         }
     };
 }
@@ -478,41 +414,49 @@ function scopeRefusal(roots: Root[], query: SearchQuery): 'outside' | 'missing' 
 }
 
 /**
- * The query over one root or every one of them. Each root is searched in turn and the cap is the
- * whole answer's, so a first root full of hits leaves the later ones unsearched and the answer says
- * it was cut rather than pretending the rest held nothing.
+ * Why a query is refused before any process starts, or null: the query's own refusal, then the
+ * folder it is scoped to.
+ */
+export function searchRefused(
+    roots: Root[],
+    query: SearchQuery,
+    skipFolders: readonly string[]
+): QueryRefusal | null {
+    const plan = searchQuery(
+        query,
+        roots.map((one) => one.key),
+        skipFolders
+    );
+    if (!plan.ok) return plan.refused;
+    return scopeRefusal(roots, query);
+}
+
+/**
+ * The query over one root or every one of them, every hit of each. Each root is searched in turn,
+ * to its end, and each file goes to `onFile` as its hits are read. A search whose signal fires ends
+ * the run it is on and opens no further root.
  *
  * A root ripgrep could not read is not an error for the whole search: it is named in `failed` with
- * whether it ran out of time or failed, and its own reason, and that reason is the answer only when
- * no root answered anything, since one missing directory must not take away the hits of the others.
+ * its own reason, and that reason is the answer only when no root answered anything, since one
+ * missing directory must not take away the hits of the others.
  */
 export async function runSearch(
     roots: Root[],
     query: SearchQuery,
     options: SearchOptions
 ): Promise<SearchOutcome> {
-    const plan = searchQuery(
-        query,
-        roots.map((one) => one.key),
-        options.skipFolders
-    );
-    if (!plan.ok) return { ok: false, refused: plan.refused };
-    const scope = scopeRefusal(roots, query);
-    if (scope !== null) return { ok: false, refused: scope };
+    const refused = searchRefused(roots, query, options.skipFolders);
+    if (refused !== null) return { ok: false, refused };
     const run = options.run ?? runRipgrep;
     const clock = options.now ?? Date.now;
     const started = clock();
+    const signal = options.signal ?? NEVER;
     const files: SearchFile[] = [];
     const failed: SearchFailure[] = [];
     let total = 0;
-    let truncated = false;
     const places = namesPlans(roots, options.withheld ?? [], false, []);
     for (const root of rootsOf(query, roots)) {
-        if (total >= query.max) {
-            // The cap is spent, so the roots behind it are not opened at all.
-            truncated = true;
-            break;
-        }
+        if (signal.aborted) break;
         const place = places.find((one) => one.key === root.key);
         if (place?.private === true) continue;
         const top = expandHome(root.dir);
@@ -525,38 +469,39 @@ export async function runSearch(
             skipped: options.skipFolders
         });
         if (args === null) continue;
-        const fold = createFold(root.key, query.max - total, query.regex ? query.q : undefined);
-        const outcome = await within(
-            run(root.dir, args, options.timeout, (line) => {
+        const fold = createFold(
+            root.key,
+            options.onFile ?? (() => undefined),
+            query.regex ? query.q : undefined
+        );
+        const outcome = await run(
+            root.dir,
+            args,
+            (line) => {
                 fold.line(line);
-                return !fold.cut();
-            }),
-            options.timeout
+                return true;
+            },
+            signal
         );
         const folded = fold.done();
         files.push(...folded.files);
         total += folded.total;
-        if (folded.truncated || outcome.stopped) truncated = true;
-        if (outcome.timedOut) {
-            failed.push({ root: root.key, why: 'timed-out', reason: TIMED_OUT });
-        } else if (!outcome.stopped && outcome.code >= FAILED) {
-            failed.push({ root: root.key, why: 'failed', reason: reasonOf(outcome.stderr) });
+        if (!outcome.stopped && outcome.code >= FAILED) {
+            failed.push({ root: root.key, reason: reasonOf(outcome.stderr) });
         }
     }
-    if (total === 0 && failed.length > 0) {
-        return { ok: false, error: failed[0].reason, timedOut: failed[0].reason === TIMED_OUT };
-    }
-    return { ok: true, answer: { files, total, truncated, ms: clock() - started, failed } };
+    if (total === 0 && failed.length > 0) return { ok: false, error: failed[0].reason };
+    return { ok: true, answer: { files, total, ms: clock() - started, failed } };
 }
 
-/** How the names are listed: the process, the timeout, the cap and the folders kept private. */
+/** How the names are listed: the process, the folders kept private, and where each name goes. */
 export type NamesOptions = {
     /** How one root is listed; the real binary when absent. */
     run?: SearchRunner;
-    /** Milliseconds one root's listing is given, from `search.timeout_s` of the merged config. */
-    timeout: number;
-    /** How many names the whole answer carries, from `search.max_names` of the merged config. */
-    max: number;
+    /** Fires when the list is no longer wanted, which ends every run of it. */
+    signal?: AbortSignal;
+    /** The names of one root as a run reads them, each name once. */
+    onNames?: (root: string, paths: string[]) => void;
     /** The names of the folders no list descends into, `search.skip_folders`. */
     skipFolders: readonly string[];
     /** The folders no name is answered from (`privateFolders`), as absolute paths. */
@@ -665,11 +610,7 @@ type NestedRepo = NamesPlan['nested'][number];
  * The root's own run then lists the folder under the root's ignore rules, which leave it out. A
  * check that did not run answers that nothing is ignored, so the repository stays in the plan.
  */
-async function unignored(
-    plan: NamesPlan,
-    credentials: GitCredentials,
-    timeout: number
-): Promise<NamesPlan> {
+async function unignored(plan: NamesPlan, credentials: GitCredentials): Promise<NamesPlan> {
     if (plan.private || plan.nested.length === 0) return plan;
     const holder = (repo: NestedRepo): NestedRepo | undefined =>
         plan.nested
@@ -692,7 +633,7 @@ async function unignored(
         await Promise.all(
             [...asks].map(
                 async ([dir, folders]) =>
-                    [dir, await ignoredIn(credentials, dir, [...folders], timeout)] as const
+                    [dir, await ignoredIn(credentials, dir, [...folders])] as const
             )
         )
     );
@@ -706,15 +647,16 @@ async function unignored(
     return { ...plan, nested: plan.nested.filter((repo) => !dropped.has(repo)) };
 }
 
-/** What one run of a listing read: the paths, whether the cap cut it, and how it ended. */
-type Listed = { paths: string[]; cut: boolean; outcome: RunOutcome };
+/** What one run of a listing read: the paths and how the run ended. */
+type Listed = { paths: string[]; outcome: RunOutcome };
 
 /**
- * The names one run lists in `dir`, each written as a path inside the root by `prefix`, up to the
- * cap. A path `skip` refuses is not listed. The child is ended when a name arrives past the cap,
- * which is how a list cut at the cap knows more names existed.
+ * The names one run lists in `dir`, every one, each written as a path inside the root `key` by
+ * `prefix`. A path `skip` refuses is not listed. The names a piece of ripgrep's output holds go to
+ * `onNames` together, once the piece is read.
  */
 async function listOne(
+    key: string,
     dir: string,
     withheld: string[],
     prefix: string,
@@ -722,39 +664,41 @@ async function listOne(
     options: NamesOptions
 ): Promise<Listed> {
     const paths: string[] = [];
-    let cut = false;
+    let pending: string[] = [];
+    const flush = (): void => {
+        if (pending.length > 0) options.onNames?.(key, pending);
+        pending = [];
+    };
     const run = options.run ?? runRipgrep;
-    const outcome = await within(
-        run(dir, namesArgs(withheld, options.skipFolders), options.timeout, (line) => {
+    const outcome = await run(
+        dir,
+        namesArgs(withheld, options.skipFolders),
+        (line) => {
             const found = pathIn(line);
             const path = found === '' || prefix === '' ? found : `${prefix}/${found}`;
             if (found === '' || skip(path)) return true;
-            if (paths.length >= options.max) {
-                cut = true;
-                return false;
-            }
             paths.push(path);
+            if (pending.length === 0) queueMicrotask(flush);
+            pending.push(path);
             return true;
-        }),
-        options.timeout
+        },
+        options.signal ?? NEVER
     );
-    return { paths, cut, outcome };
+    flush();
+    return { paths, outcome };
 }
 
 /**
- * The names of one root, up to the cap: the root's own run, which leaves out the folders of the
- * deeper roots and of the repositories inside it, then each repository's run. The runs go at once,
- * so the root waits at most one timeout, and the names a repository's run lists are not listed
- * again from the root's.
+ * The names of one root, every one: the root's own run, which leaves out the folders of the deeper
+ * roots and of the repositories inside it, then each repository's run. The runs go at once, and
+ * the names a repository's run lists are not listed again from the root's.
  */
-async function listRoot(
-    plan: NamesPlan,
-    options: NamesOptions
-): Promise<{ listed: NamesRoot; cut: boolean }> {
-    if (plan.private) return { listed: { root: plan.key, paths: [] }, cut: false };
+async function listRoot(plan: NamesPlan, options: NamesOptions): Promise<NamesRoot> {
+    if (plan.private) return { root: plan.key, paths: [] };
     const held = [...plan.deeper, ...plan.nested.map((repo) => repo.path)];
     const runs = await Promise.all([
         listOne(
+            plan.key,
             plan.dir,
             [...plan.withheld, ...plan.nested.map((repo) => repo.path)],
             '',
@@ -763,6 +707,7 @@ async function listRoot(
         ),
         ...plan.nested.map((repo) =>
             listOne(
+                plan.key,
                 repo.dir,
                 repo.withheld,
                 repo.path,
@@ -771,23 +716,20 @@ async function listRoot(
             )
         )
     ]);
-    const all = runs.flatMap((one) => one.paths);
-    const paths = all.slice(0, options.max);
-    const listed: NamesRoot = { root: plan.key, paths };
-    if (runs.some((one) => one.outcome.timedOut)) listed.error = 'timed_out';
-    else if (runs.some((one) => !one.outcome.stopped && one.outcome.code >= FAILED)) {
+    const listed: NamesRoot = { root: plan.key, paths: runs.flatMap((one) => one.paths) };
+    if (runs.some((one) => !one.outcome.stopped && one.outcome.code >= FAILED)) {
         listed.error = 'failed';
     }
-    return { listed, cut: runs.some((one) => one.cut) || all.length > paths.length };
+    return listed;
 }
 
 /**
  * The names of one served root or of all of them. A request for one root answers every path
  * ripgrep lists under it, the files of a served root nested inside it included; a request for all
  * of them lists each file once, under the deepest root that holds it. A root key that is none of
- * the served ones is refused before any process starts. The roots run at once; the answer keeps
- * them in the order given, cut to the cap in all, and says it was cut. A root whose listing did not
- * finish is named with why and keeps the names read before it stopped.
+ * the served ones is refused before any process starts. The roots run at once, each to its end,
+ * and the answer keeps them in the order given. A root whose listing failed is named with its
+ * error and keeps the names read before it stopped.
  */
 export async function runNames(
     roots: Root[],
@@ -804,17 +746,7 @@ export async function runNames(
         (plan) => root === ALL_ROOTS || plan.key === root
     );
     const credentials = options.credentials ?? gitCredentials(() => []);
-    const plans = await Promise.all(
-        planned.map((plan) => unignored(plan, credentials, options.timeout))
-    );
+    const plans = await Promise.all(planned.map((plan) => unignored(plan, credentials)));
     const listings = await Promise.all(plans.map((plan) => listRoot(plan, options)));
-    let room = options.max;
-    let cut = listings.some((one) => one.cut);
-    const answered = listings.map(({ listed }) => {
-        const kept = listed.paths.slice(0, room);
-        if (kept.length < listed.paths.length) cut = true;
-        room -= kept.length;
-        return { ...listed, paths: kept };
-    });
-    return { ok: true, answer: { roots: answered, cut } };
+    return { ok: true, answer: { roots: listings } };
 }

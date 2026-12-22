@@ -13,7 +13,7 @@ import type { FeedFiles } from '../../../src/lib/data/model/index.ts';
 import { it, plantScratch, test } from '../../fixtures/scratch.ts';
 
 /**
- * The config oculus ships, whose `statuses` say which lead statuses are closed, and the catalog the
+ * The config Oculus ships, whose `statuses` say which lead statuses are closed, and the catalog the
  * findings are worded from, read out of it as the server reads it.
  */
 const ENGINE = loadConfig(engineDir()).config;

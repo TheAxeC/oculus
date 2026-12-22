@@ -1,6 +1,6 @@
 <script lang="ts">
     // Layer 3, sessions view partial. Terminal rows live here because their stop and own-pane
-    // controls change independently of transcript-backed session rows. Every terminal oculus runs
+    // controls change independently of transcript-backed session rows. Every terminal Oculus runs
     // is a row, those no Terminal tab owns among them; a press selects it and shows it in the tab
     // that owns it, or takes it into the Terminal tab of the page on screen (the terminals store's
     // `showTerminal`). The rows are one group of the list's tree, drawn as the Repositories view

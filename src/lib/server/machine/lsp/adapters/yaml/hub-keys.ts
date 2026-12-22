@@ -24,14 +24,13 @@
 //
 // A rename that must not be made is an error whose message is the reason in words. A refusal that
 // does not depend on the new key (a project id or a vocabulary word, a key of two sources, a tab
-// whose text does not parse, a file that is too large, unreadable or open in a tab of another
-// window) is the answer to `prepareRename`, which the page shows where the caret
-// is. A refusal that depends on the new key (an empty key, a key that exists, a key that would not
-// read back) is the answer to `rename`, which the page shows as a notice, as the editor shows a
-// reason a rename gives after its box is closed. The answer to `rename` makes every check again,
-// since a file can change between the two requests.
+// whose text does not parse, a file that is unreadable or open in a tab of another window) is the
+// answer to `prepareRename`, which the page shows where the caret is. A refusal that depends on the
+// new key (an empty key, a key that exists, a key that would not read back) is the answer to
+// `rename`, which the page shows as a notice, as the editor shows a reason a rename gives after its
+// box is closed. The answer to `rename` makes every check again, since a file can change between
+// the two requests.
 
-import { WRITE_MAX_MEGABYTES } from '../../../../../data/file-ops.ts';
 import { diskPath } from '../../../../../data/helpers/files/paths.ts';
 import {
     graphOf,
@@ -133,8 +132,6 @@ function refusalText(refusal: Refusal, catalog: Record<string, string>): string 
             return words(catalog, 'source.rename_exists', refusal.key, refusal.source);
         case 'unread':
             return words(catalog, 'source.rename_unread', refusal.file);
-        case 'large':
-            return words(catalog, 'source.rename_large', refusal.file, WRITE_MAX_MEGABYTES);
         case 'readback':
             return words(catalog, 'source.rename_readback', refusal.key, refusal.file);
     }

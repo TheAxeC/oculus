@@ -1,10 +1,10 @@
-// Layer 2, server. One option of oculus's defaults files set to a value: the Settings view's write
+// Layer 2, server. One option of Oculus's defaults files set to a value: the Settings view's write
 // for a toggle, a number, a text, a scalar, a choice, a glyph, a hue, a colour, a folder, a file
 // or a path, and the write every control of the shell that sets an option sends.
 //
 // The value lands where config-place.ts places the key: a key of the hub list in the settings file
 // of the hub whose layers config-write.ts hands it, the primary's unless the write names another
-// hub, any other in the `settings:` map of the open workspace file; oculus's own files are never
+// hub, any other in the `settings:` map of the open workspace file; Oculus's own files are never
 // written. When the file holds the key as a plain or quoted value, the edit is over the bytes
 // through yaml-edit.ts's `replaceValue`, so the key's own line keeps its comment, its quote style,
 // its line end and every other byte of the file. When it does not hold the key, the write adds it

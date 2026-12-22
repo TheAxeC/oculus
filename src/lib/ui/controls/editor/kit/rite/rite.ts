@@ -1,7 +1,7 @@
 // Layer 3, primitive. The rite language the editor colours: its TextMate grammar and its language
 // configuration (comments, brackets, auto-closing and surrounding pairs, word pattern). They are
 // the two files of the VS Code extension for rite in cathedra (utils/vscode-rite), held here as
-// values in oculus's own tree so that nothing is read from that repository at run time. Every value
+// values in Oculus's own tree so that nothing is read from that repository at run time. Every value
 // is the file's; the word pattern is a RegExp built from the file's string. The grammar loads into
 // the highlighter on the first rite file (kit/load.ts), and the configuration is given to Monaco at
 // start (kit/rite/settings.ts).

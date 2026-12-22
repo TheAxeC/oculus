@@ -1,10 +1,12 @@
 // Layer 2, client state. The folds the session views draw from: the session rows of the tree the
 // selectors group, the tree cut to the rows a list keeps, how many rows a workspace or a list
-// holds, where a terminal may start, a session's agents newest first, the list's filter, search
-// and order, the sessions an update task started, which the list draws in a group of their own,
-// the rows of the Timeline section, and the rows of the Terminal view's list. The relative time a
-// row says it last moved is data/helpers/dates.ts's ago, handed on from here to the views. Pure
-// over the payloads they are handed, so every one is checked without a browser.
+// holds, where a terminal may start, a session's agents newest first, the list's filter, search and
+// order, its Last active choice, what its filter asks the server to read of the sessions the page
+// has not loaded and whether its Show older row is drawn, the sessions an update task started,
+// which the list draws in a group of their own, the rows of the Timeline section, and the rows of
+// the Terminal view's list. The relative time a row says it last moved is data/helpers/dates.ts's
+// ago, handed on from here to the views. Pure over the payloads they are handed, so every one is
+// checked without a browser.
 
 import { z } from 'zod';
 import { readAs } from '../../data/shapes/shapes.ts';
@@ -13,6 +15,7 @@ import type {
     GroupedSession,
     HubTask,
     ListedSession,
+    OlderAsk,
     SessionAgent,
     SessionTurn,
     SizedAgent,
@@ -28,6 +31,7 @@ import { waitsOnReader } from './hooks.ts';
 import { terminalKindWord, terminalTabTitle } from './terminal/terminal-lists.ts';
 
 export { ago } from '../../data/helpers/dates.ts';
+export type { OlderAsk };
 
 /** Every session row of the tree, workspace by workspace and area by area. */
 export function sessionRows(tree: Workspace[]): GroupedSession[] {
@@ -97,13 +101,27 @@ export type ListStateKey = (typeof LIST_STATES)[number];
 export const LIST_AGENTS = ['claude', 'codex'] as const;
 
 /**
- * What one list keeps in its instance state: the states and agents its filter keeps (none kept
- * means every one), and the search text.
+ * The Last active choices the list's filter offers, in the order its menu lists them: any time,
+ * since the local midnight, the last 7 days, the last 30 days, and more than 30 days ago.
  */
-export type ListFilter = { states: ListStateKey[]; agents: string[]; query: string };
+export const LIST_ACTIVE = ['any', 'today', 'week', 'month', 'older'] as const;
 
-/** The filter a list starts with: everything but what was archived, and no search. */
-export const LIST_FILTER: ListFilter = { states: [], agents: [], query: '' };
+/** One Last active choice of the list's filter. */
+export type ListActiveKey = (typeof LIST_ACTIVE)[number];
+
+/**
+ * What one list keeps in its instance state: the states and agents its filter keeps (none kept
+ * means every one), its one Last active choice, and the search text.
+ */
+export type ListFilter = {
+    states: ListStateKey[];
+    agents: string[];
+    query: string;
+    active: ListActiveKey;
+};
+
+/** The filter a list starts with: everything but what was archived, of any time, and no search. */
+export const LIST_FILTER: ListFilter = { states: [], agents: [], query: '', active: 'any' };
 
 /** The entries of `known` that a held list names, in the order of `known`; none for a non-list. */
 function namedIn<T>(known: readonly T[]) {
@@ -117,7 +135,8 @@ function namedIn<T>(known: readonly T[]) {
 const listFilterShape = z.object({
     states: namedIn(LIST_STATES),
     agents: namedIn(LIST_AGENTS),
-    query: z.string().catch('')
+    query: z.string().catch(''),
+    active: z.enum(LIST_ACTIVE).catch('any')
 }) satisfies z.ZodType<ListFilter>;
 
 /** The list's filter out of its instance state, anything malformed read as unset. */
@@ -157,10 +176,16 @@ export function matchesSearch(row: GroupedSession, query: string): boolean {
 }
 
 /**
- * Whether the filter keeps a row. No state picked keeps every state but archived; archived rows
- * are kept only when Archived is picked, which is where the reader finds them again.
+ * Whether the filter keeps a row at `now`. No state picked keeps every state but archived; archived
+ * rows are kept only when Archived is picked, which is where the reader finds them again. The Last
+ * active choice keeps the rows `keptByActive` keeps.
  */
-export function keptByFilter(row: GroupedSession, archived: boolean, filter: ListFilter): boolean {
+export function keptByFilter(
+    row: GroupedSession,
+    archived: boolean,
+    filter: ListFilter,
+    now: number
+): boolean {
     const state = rowState(row, archived);
     const states =
         filter.states.length === 0
@@ -168,7 +193,83 @@ export function keptByFilter(row: GroupedSession, archived: boolean, filter: Lis
             : filter.states;
     if (!states.includes(state)) return false;
     if (filter.agents.length > 0 && !filter.agents.includes(row.tool)) return false;
+    if (!keptByActive(row, filter.active, now)) return false;
     return matchesSearch(row, filter.query);
+}
+
+/** A day, and thirty of them, in milliseconds. */
+const DAY = 24 * 3600 * 1000;
+const MONTH = 30 * DAY;
+
+/**
+ * The earliest moment a Last active choice keeps, by `now`: the local midnight for Today, 7 or 30
+ * days before now for the two spans, and none for Any time and Older.
+ */
+function activeSince(active: ListActiveKey, now: number): number | null {
+    if (active === 'today') return new Date(now).setHours(0, 0, 0, 0);
+    if (active === 'week') return now - 7 * DAY;
+    if (active === 'month') return now - MONTH;
+    return null;
+}
+
+/**
+ * Whether a Last active choice keeps a row, by when the row was last active: its last record, the
+ * last write of its transcript, else its start. Any time keeps every row; a span keeps a row last
+ * active inside it; Older keeps a row last active more than 30 days before `now`. A row with no
+ * time at all is kept by Any time alone.
+ */
+function keptByActive(
+    row: Pick<GroupedSession, 'lastActivity' | 'started'>,
+    active: ListActiveKey,
+    now: number
+): boolean {
+    if (active === 'any') return true;
+    const stamp = row.lastActivity ?? row.started;
+    if (stamp === null) return false;
+    const at = Date.parse(stamp);
+    if (active === 'older') return at < now - MONTH;
+    return at >= (activeSince(active, now) ?? at);
+}
+
+/**
+ * What a filter asks the server to read of the sessions the page has not loaded, in one request,
+ * by `older`, the last write of the newest file the payload leaves unread whose session is not
+ * archived (null when none is left), and `archivedRead`, whether the payload holds every archived
+ * session: a span reaching past what is loaded asks for every file back to its start, the Older
+ * choice for every file, and the Archived state for every archived session while they are not all
+ * read. Null when it needs nothing, as under Any time with no Archived state, where the Show older
+ * row loads the rest.
+ */
+export function olderAsk(
+    filter: ListFilter,
+    older: number | null,
+    archivedRead: boolean,
+    now: number
+): OlderAsk | null {
+    const archived = filter.states.includes('archived') && !archivedRead;
+    const since = filter.active === 'older' ? 0 : activeSince(filter.active, now);
+    const reaches = since !== null && older !== null && older >= since;
+    if (!archived && !reaches) return null;
+    return { ...(reaches ? { since } : {}), ...(archived ? { archived: true } : {}) };
+}
+
+/**
+ * Whether the Show older row is drawn, which reads the next batch of older sessions: only while
+ * older sessions wait, the filter asks for nothing itself (`olderAsk`), its Last active choice is
+ * Any time, since a span is read whole by its own request, and the filter would show what the row
+ * loads, which a filter of the Archived state alone does not once every archived session is read.
+ */
+export function olderShown(
+    filter: ListFilter,
+    older: number | null,
+    archivedRead: boolean,
+    now: number
+): boolean {
+    if (older === null || filter.active !== 'any') return false;
+    if (olderAsk(filter, older, archivedRead, now) !== null) return false;
+    const onlyArchived =
+        filter.states.length > 0 && filter.states.every((one) => one === 'archived');
+    return !onlyArchived;
 }
 
 /**
@@ -322,15 +423,17 @@ export function splitTasks(
     return { groups: kept, tasks };
 }
 
-/** The Sessions list's groups: `listedGroups` over the rows the filter keeps. */
+/** The Sessions list's groups: `listedGroups` over the rows the filter keeps at `now`. */
 export function listGroups(
     tree: Workspace[],
     filter: ListFilter,
     archived: (row: GroupedSession) => boolean,
     top: (row: GroupedSession) => boolean,
-    folders: readonly ListedFolder[]
+    folders: readonly ListedFolder[],
+    now: number
 ): ListGroup[] {
-    return listedGroups(tree, (row) => keptByFilter(row, archived(row), filter), top, folders);
+    const keep = (row: GroupedSession): boolean => keptByFilter(row, archived(row), filter, now);
+    return listedGroups(tree, keep, top, folders);
 }
 
 /**
@@ -379,7 +482,7 @@ export function isTop(row: ListedSession): boolean {
 }
 
 /**
- * One row of a Terminal tab's list: a terminal oculus runs, its kind, the title it is named by
+ * One row of a Terminal tab's list: a terminal Oculus runs, its kind, the title it is named by
  * after what runs in it, and the description drawn muted after the title. The tab orders its rows
  * itself.
  */
@@ -400,9 +503,9 @@ export type TerminalChoice = {
     task: boolean;
     /** The exit status of a task terminal whose line ended, else null. */
     exit: number | null;
-    /** Whether oculus knows the terminal's folder, which Split starts the new terminal in. */
+    /** Whether Oculus knows the terminal's folder, which Split starts the new terminal in. */
     splittable: boolean;
-    /** Whether it is an agent in a pane oculus did not start, which oculus does not end or mark. */
+    /** Whether it is an agent in a pane Oculus did not start, which Oculus does not end or mark. */
     byHand: boolean;
 };
 
@@ -425,7 +528,7 @@ function folderName(path: string): string {
  * and an app's by the title `appTitle` gives its app, else by the app's view id; every other row
  * has no description. The word for what runs in an agent terminal or a shell (`terminalKindWord`)
  * is the row's `word`, which its tooltip and accessible name carry. A `foreign` terminal, a tmux
- * session named under oculus's prefix that oculus did not mint and that runs no agent, is left out,
+ * session named under Oculus's prefix that Oculus did not mint and that runs no agent, is left out,
  * since the tab cannot attach to it; a by-hand terminal is one the tab attaches to.
  */
 export function terminalChoices(

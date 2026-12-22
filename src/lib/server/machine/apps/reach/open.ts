@@ -1,4 +1,4 @@
-// Layer 2, server. Whether an app may have a file of a root opened in oculus: the checks of
+// Layer 2, server. Whether an app may have a file of a root opened in Oculus: the checks of
 // `open({ file: { root, path, page } })` that need the disk, in order,
 // answered as `ok`, `closed` or `missing`, after the rule of the page
 // (`openPage`), which the page ran already and which needs no disk.
@@ -8,7 +8,7 @@
 // and a request to this route runs them again); for a root app, any root but its own; whether the
 // root is shown; the checks on the real path; and last whether the file exists. The real-path
 // checks compare the real paths as the disk spells them, case included. They are made on the file's
-// folder first, so a path inside oculus's own config folder is answered `closed` without a stat, a
+// folder first, so a path inside Oculus's own config folder is answered `closed` without a stat, a
 // real path or a read of the file itself, and then on the file, so a link out of the root or into a
 // dot folder is `closed` too. A real path in a private folder is `closed` whatever root covers it.
 // The file system is an argument, so a test records every read it was asked for.

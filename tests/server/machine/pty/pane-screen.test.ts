@@ -79,7 +79,7 @@ describe('a private tmux server', { tags: ['slow'] }, () => {
             const read = (args: string[]): Promise<string> => run(args, options);
             await vi.waitFor(
                 async () =>
-                    expect((await paneScreen(sessionName(started.id), 50, read)).screen).toContain(
+                    expect((await paneScreen(sessionName(started.id), read)).screen).toContain(
                         LONG
                     ),
                 { timeout: 10000 }
@@ -104,13 +104,12 @@ describe('a private tmux server', { tags: ['slow'] }, () => {
             expect(await client.ready()).toBe(true);
             const byRun = (args: string[]): Promise<string> => run(args, options);
             await vi.waitFor(
-                async () =>
-                    expect((await paneScreen(session, 50, byRun)).screen).toContain(ENTERED),
+                async () => expect((await paneScreen(session, byRun)).screen).toContain(ENTERED),
                 { timeout: 10000 }
             );
-            const screen = await paneScreen(session, 50, byRun);
+            const screen = await paneScreen(session, byRun);
             const byClient = (args: string[]): Promise<string> => client.command(args);
-            expect(await paneScreen(session, 50, byClient)).toEqual(screen);
+            expect(await paneScreen(session, byClient)).toEqual(screen);
         } finally {
             client.close();
             await stopTerminal(started.id, options);
@@ -131,7 +130,7 @@ describe('a private tmux server', { tags: ['slow'] }, () => {
         try {
             expect(await client.ready()).toBe(true);
             await run(resizeArgs(started.id, 90, 20), options);
-            const read = await paneScreen(session, 50, (args) => client.command(args));
+            const read = await paneScreen(session, (args) => client.command(args));
             const told = await run(
                 ['display-message', '-p', '-t', session, '#{pane_width} #{pane_height}'],
                 options
@@ -157,12 +156,12 @@ describe('a private tmux server', { tags: ['slow'] }, () => {
             try {
                 await vi.waitFor(
                     async () =>
-                        expect(
-                            (await paneScreen(sessionName(started.id), 50, read)).screen
-                        ).toContain('mark'),
+                        expect((await paneScreen(sessionName(started.id), read)).screen).toContain(
+                            'mark'
+                        ),
                     { timeout: 10000 }
                 );
-                const { screen } = await paneScreen(sessionName(started.id), 50, read);
+                const { screen } = await paneScreen(sessionName(started.id), read);
                 expect(lastAttributes(screen)).toBe('\u001b[0m');
             } finally {
                 await stopTerminal(started.id, options);

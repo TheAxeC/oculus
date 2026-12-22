@@ -1,5 +1,5 @@
 // Layer 2, server. The keybindings of the apps that are not bound, as findings that leave the app
-// offered. A binding is not bound when its first chord is a key oculus takes or when an earlier app
+// offered. A binding is not bound when its first chord is a key Oculus takes or when an earlier app
 // binds the same chords under the same `when` (data/helpers/files/apps/bound-keys.ts, which the
 // page resolves keys with too). The bindings are judged on each platform, and a binding that is
 // left out on several is told once.
@@ -18,7 +18,7 @@ import { findingKey } from '../manifest.ts';
 
 const PLATFORMS: readonly KeyPlatform[] = ['mac', 'linux', 'win'];
 
-/** The words an oculus key is taken by, as the finding names them. */
+/** The words an Oculus key is taken by, as the finding names them. */
 const TAKERS = {
     workbench: 'the workbench',
     palette: 'the palette',

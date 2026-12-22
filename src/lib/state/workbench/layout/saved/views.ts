@@ -1,5 +1,5 @@
 // Layer 2, client state. The tabs of its arrangement a saved rail page is given when it is
-// restored: the views, and the documents of oculus's own folder the arrangement shows (the `doc`
+// restored: the views, and the documents of Oculus's own folder the arrangement shows (the `doc`
 // tabs with `engine: true`, such as the guides of the Help page). A page made from the config has
 // every tab of its arrangement (config/defaults/layout.yml `arrangements:`); a saved page that
 // lacks one gains a pinned tab of it here, once: a view after the view the arrangement shows just
@@ -83,7 +83,7 @@ function showing(arranged: Instance): Holds {
 }
 
 /**
- * The page with the documents of oculus's own folder that `arranged` shows (`engineDocTabs`) and
+ * The page with the documents of Oculus's own folder that `arranged` shows (`engineDocTabs`) and
  * its record (`Page.docs`) does not hold added, in the arrangement's order. Each goes after the
  * nearest tab before it in the arrangement that the page holds, matched by its id for a document
  * tab and by its view for any other, in the pane that holds that tab (withTab); when the page holds
@@ -111,7 +111,7 @@ function documented(page: Page, arranged: Layout): Page {
 }
 
 /**
- * The pages with every rail page given the views of its arrangement, and the documents of oculus's
+ * The pages with every rail page given the views of its arrangement, and the documents of Oculus's
  * own folder its arrangement shows, that it has not been given. A page no source names, a source
  * whose arrangement does not read, and a page with nothing new stay as they are; the pages
  * themselves when none changed.

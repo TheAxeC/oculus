@@ -1,9 +1,9 @@
-// Layer 2, server. The streams of one host, oculus's end of the `oculus/stream/*` methods: the
+// Layer 2, server. The streams of one host, Oculus's end of the `oculus/stream/*` methods: the
 // byte and message flows of a language server, a debug adapter or a terminal that ride the host's
 // one JSON-RPC connection (host/connection.ts) and never a second pipe.
 //
 // The host opens every stream (`oculus/stream/open`: an `id`, a `kind` and what it is for). A
-// `languageServer` or `debugAdapter` stream was asked for by oculus and carries the `token` of
+// `languageServer` or `debugAdapter` stream was asked for by Oculus and carries the `token` of
 // that ask in its purpose, which settles the `expect` that waited for it; a `terminal` stream is
 // announced to the listener of terminals. An id the host already holds open is refused
 // `refused:id`.
@@ -18,7 +18,7 @@
 // apps/host/runner/streams.mjs, which holds the same windows, the same bound and the same rules
 // for an id it did not open; a change to one is made in both. A `data`, `control` or `close` naming
 // an id the host did not open, or one closed, is dropped and written to the host's output, except a
-// `close` that crosses the close oculus sent for the same stream. Data of a server or an adapter
+// `close` that crosses the close Oculus sent for the same stream. Data of a server or an adapter
 // that is not one message object closes that stream with a line in the output. Neither ends the
 // host.
 
@@ -66,7 +66,7 @@ export type AppStream = {
     onStderr(listener: (text: string) => void): void;
     onControl(listener: (body: StreamControl) => void): void;
     onClose(listener: () => void): void;
-    /** The source oculus reads from is paused while the host has granted no credit. */
+    /** The source Oculus reads from is paused while the host has granted no credit. */
     backpressure(pause: () => void, resume: () => void): void;
     /** How many messages or bytes wait for credit. */
     held(): number;
@@ -128,7 +128,7 @@ export class StreamHub {
             'oculus/stream/data': (params) => this.#data(params),
             'oculus/stream/control': (params) => this.#control(params),
             'oculus/stream/close': (params) => {
-                // A close from the host that crosses the close oculus sent is no fault.
+                // A close from the host that crosses the close Oculus sent is no fault.
                 if (isRecord(params) && this.#closed.has(String(params.id))) return;
                 const stream = this.#named(params, 'close');
                 if (stream !== null) this.#finish(stream, false);
@@ -429,7 +429,7 @@ class Internal implements AppStream {
         if (this.#queue.length === 0) this.#resume?.();
     }
 
-    /** End the stream; the host is told when oculus ends it. */
+    /** End the stream; the host is told when Oculus ends it. */
     end(tell: boolean): void {
         if (this.closed) return;
         this.closed = true;

@@ -1,5 +1,5 @@
 // Layer 1, data tests. The machine's values of a workspace, joined from the `.oculus/local.yml` of
-// each hub it lists (readMachine): a key that is one per oculus comes from the primary hub's file
+// each hub it lists (readMachine): a key that is one per Oculus comes from the primary hub's file
 // alone and a hub that is not the primary and sets it is a problem naming the hub and the key; the
 // three account lists are the rows of every hub's file in folder order, each row marked with its
 // hub, a label two files both give is a problem that leaves the later row out, and the default
@@ -31,7 +31,7 @@ function hubWith(text: string | null): string {
     return hub;
 }
 
-describe('the keys that are one per oculus', () => {
+describe('the keys that are one per Oculus', () => {
     it("are the primary hub's, with a problem naming the other hub that sets one", () => {
         const first = hubWith('port: 8800\nclaude_bin: x\nrite_dap_bin: h\nmail_dir: rel/mail\n');
         const second = hubWith('port: 8801\n');

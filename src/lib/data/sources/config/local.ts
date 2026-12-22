@@ -1,8 +1,8 @@
 // Layer 1, data. This machine's own values: the `local.yml` in a hub's `.oculus/` folder, read by
 // readLocal alone and never merged into the shared map, so a machine's paths, port, accounts and
 // user stay its own (data/sources/config/machine.ts joins the files of the hubs of a workspace).
-// Every key has a default: the `default` of its entry in oculus's config/options/local.yml, or for
-// a path under `~/.oculus`, oculus's own state folder, the one the module that owns the file names.
+// Every key has a default: the `default` of its entry in Oculus's config/options/local.yml, or for
+// a path under `~/.oculus`, Oculus's own state folder, the one the module that owns the file names.
 // A key whose value the file gets wrong takes its default and is a problem naming the key, a row of
 // a list that fails is left out and is a problem naming the row, and a file that does not read at
 // all is every default and one problem: no read of a hub's file throws, so the server starts and
@@ -40,7 +40,7 @@ type LiteratureKeys = {
 };
 
 export type LocalConfig = {
-    /** Port the oculus server listens on, bound to 127.0.0.1. */
+    /** Port the Oculus server listens on, bound to 127.0.0.1. */
     port: number;
     /**
      * The user's own person key, `self` in the file, resolved from the primary hub against the
@@ -223,13 +223,13 @@ const REQUIRED_DEFAULTS = [
     'downloads'
 ];
 
-/** The file of oculus's own config that describes the keys and carries their defaults. */
+/** The file of Oculus's own config that describes the keys and carries their defaults. */
 function shippedFile(): string {
     return join(configDir(engineDir()), OPTIONS_DIR, LOCAL_NAME);
 }
 
 /**
- * The `default` of each entry of oculus's `config/options/local.yml`, by its key; an entry with no
+ * The `default` of each entry of Oculus's `config/options/local.yml`, by its key; an entry with no
  * default, such as a path under `~/.oculus` the module that owns the file defaults, is left out.
  */
 function shippedDefaults(file: string): Record<string, unknown> {
@@ -242,9 +242,9 @@ function shippedDefaults(file: string): Record<string, unknown> {
 }
 
 /**
- * The defaults: the `default` of each entry of oculus's `config/options/local.yml`, read as a
- * file's value of the key is read, a path under the home folder. The file is oculus's own, so a
- * default that does not read, or a key of REQUIRED_DEFAULTS with none, is a defect of oculus and
+ * The defaults: the `default` of each entry of Oculus's `config/options/local.yml`, read as a
+ * file's value of the key is read, a path under the home folder. The file is Oculus's own, so a
+ * default that does not read, or a key of REQUIRED_DEFAULTS with none, is a defect of Oculus and
  * throws, naming the key.
  */
 export function localDefaults(): LocalConfig {
@@ -304,7 +304,7 @@ export type LocalProblem =
 
 /**
  * What a read of the file answers: the values with a default in place of each key that is wrong,
- * the problems in the order the keys are read, the keys the file carries that oculus does not read,
+ * the problems in the order the keys are read, the keys the file carries that Oculus does not read,
  * and whether the file read at all. `sentence` of a problem is the sentence the source tab's save
  * is refused with; it may hold a label of the file, so a finding never uses it.
  */
@@ -514,7 +514,7 @@ const KEY_FILE_WORDS =
 
 /**
  * The keys under `literature:` that read. A value that is no map is a problem and gives none; a key
- * that is not text with something in it is a problem and is absent; a key oculus does not read is
+ * that is not text with something in it is a problem and is absent; a key Oculus does not read is
  * added to `unknown` as `literature.<key>` and ignored.
  */
 function literatureKeys(

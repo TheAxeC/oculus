@@ -1,16 +1,17 @@
-// Layer 3, shell. The status bar's items: their ids, which group each is drawn in and in what
-// order, and the name each is listed under in the bar's right-click menu, where unchecking one
-// hides it.
+// Layer 3, shell. The words the status bar's items share: the name each item is listed under in
+// the bar's right-click menu and in its group's menu, a count packed as VS Code's bar packs it, and
+// a notification's time. The items' ids and the order the bar draws them in are
+// data/sources/config/sections/status-groups.ts's, handed on by
+// state/workbench/navigation/status.ts.
 //
-// The order is VS Code's: on the left what the window is connected to (the machine, the repository
-// with its branch and how far it is from its upstream, the problems, the findings), then the
-// extensions' items oculus keeps (the HPC poll, the usage refreshers, the server connection) and
-// the LaTeX build item; on the right the editor's own items for the source tab on screen (the caret
-// line's blame in a file of a repository, then the caret and the text's own items, then the items
-// of a language server: its state, the Python interpreter, the compile database and the Svelte
-// configuration, each drawn only for the language it belongs to, then the linters of the file, one
-// item each, before the language itself), then the live sessions and the unsaved tabs, and the bell
-// last.
+// The order is VS Code's: on the left the repository with its branch and how far it is from its
+// upstream, the problems, the findings and the debug item, then what the window is connected to
+// (the machine, the HPC poll, the usage refreshers, the server connection) and the LaTeX build
+// item; on the right the editor's own items for the source tab on screen (the caret line's blame in
+// a file of a repository, then the caret and the text's own items, then the items of a language
+// server: its state, the Python interpreter, the compile database and the Svelte configuration,
+// each made only for the language it belongs to, then the linters of the file, before the language
+// itself), then the live sessions and the unsaved tabs, and the bell last.
 //
 // The host item is the server's `os.hostname()` on the `config` channel's `ConfigPayload.host`,
 // with its address. The repository item names the repository the bar follows and lists the
@@ -32,41 +33,8 @@
 // configuration picker. The LaTeX item is the build state of the root of the active LaTeX file or
 // PDF, and opens the TeX view.
 
-import type { EditorStatus } from '$lib/state/workbench/navigation/editor-status.svelte';
+import type { StatusItem } from '$lib/state/workbench/navigation/status';
 import { t } from '$lib/state/shared/words/text';
-
-/** The left group, in the order it is drawn. */
-export const LEFT_ITEMS = [
-    'host',
-    'repository',
-    'branch',
-    'sync',
-    'problems',
-    'findings',
-    'debug',
-    'hpc',
-    'usage',
-    'server',
-    'latex'
-] as const;
-
-/** The right group, in the order it is drawn, the bell against the window's right edge. */
-export const RIGHT_ITEMS = [
-    'blame',
-    'caret',
-    'indent',
-    'encoding',
-    'line_ending',
-    'language_server',
-    'interpreter',
-    'compile_database',
-    'svelte_config',
-    'linter',
-    'language',
-    'sessions',
-    'unsaved',
-    'bell'
-] as const;
 
 /**
  * A count as VS Code's status bar packs it: as it is up to 999, whole thousands from 1000 (`1K`
@@ -78,13 +46,7 @@ export function packNumber(count: number): string {
     return String(count);
 }
 
-/** One item's id, which is its `data-status` and what the ui store keeps a hidden one under. */
-export type StatusItem = (typeof LEFT_ITEMS)[number] | (typeof RIGHT_ITEMS)[number];
-
-/** Every item, left group first, which is the order the right-click menu lists them in. */
-export const STATUS_ITEMS: readonly StatusItem[] = [...LEFT_ITEMS, ...RIGHT_ITEMS];
-
-/** The name an item is listed under in the right-click menu. */
+/** The name an item is listed under in the right-click menu and in its group's menu. */
 export function itemName(item: StatusItem): string {
     switch (item) {
         case 'host':
@@ -140,25 +102,9 @@ export function itemName(item: StatusItem): string {
     }
 }
 
-/** Whether an id the right-click menu hands back is one of the bar's items. */
-export function isStatusItem(id: string): id is StatusItem {
-    return (STATUS_ITEMS as readonly string[]).includes(id);
-}
-
 /** A notification's time as the centre and a toast draw it, hours and minutes of the day. */
 export function clockOf(at: number): string {
     const when = new Date(at);
     const pad = (value: number): string => String(value).padStart(2, '0');
     return `${pad(when.getHours())}:${pad(when.getMinutes())}`;
 }
-
-/** What a component drawing a part of the right group is given by the status bar. */
-export type ItemsProps = {
-    /** The source tab on screen, by its instance id. */
-    instance: string;
-    status: EditorStatus;
-    /** Whether an item is drawn, the reader having not hidden it. */
-    shown: (item: StatusItem) => boolean;
-    /** Open the palette on a query. */
-    onpalette: (prefill: string) => void;
-};

@@ -59,7 +59,7 @@ export type ChoiceItem = {
 /**
  * The choices of a context menu's entries, a rule above the first of every group after the first.
  * `hint` gives the key bound to a command, and `enabled` whether its `enablement` holds. Given a
- * `prefix`, the choices are appended to a menu of oculus's own: each id starts with the prefix and
+ * `prefix`, the choices are appended to a menu of Oculus's own: each id starts with the prefix and
  * a colon, and the first has a rule above it.
  */
 export function choicesOf(

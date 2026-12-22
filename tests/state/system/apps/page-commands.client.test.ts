@@ -1,5 +1,5 @@
 // Layer 2, client state test, in Svelte's client runtime because the request store takes a request
-// in an effect. The commands of oculus's own that an app runs on a page
+// in an effect. The commands of Oculus's own that an app runs on a page
 // (lib/state/system/apps/shell/page-commands.ts): `oculus.theme`, `oculus.crt`, `oculus.tab` and
 // `oculus.goto`, and the `preserveFocus` that a terminal show is passed on with. These are the
 // page's half of the `executeCommand` rows of G77: the page that has the focus takes the request
@@ -39,7 +39,7 @@ function page() {
     return { deps, told };
 }
 
-describe('the page commands of oculus', () => {
+describe('the page commands of Oculus', () => {
     afterEach(() => vi.unstubAllGlobals());
 
     it('change the page that has the focus and no other page', async () => {

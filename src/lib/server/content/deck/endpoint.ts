@@ -7,40 +7,33 @@
 // Both take an optional `keep`, the keys of the projects the Present view's filter keeps: on the
 // GET a parameter holding a JSON array, on the POST a field of the body. With it every group of
 // project decks draws only the members whose project's key it holds; absent, the deck is whole. A
-// `keep` that is not an array of non-empty strings, or holds more than `MAX_KEEP` of them, is
-// refused with the word every refused query of the route answers, never read as no filter.
+// `keep` that is not an array of non-empty strings is refused with the word every refused query of
+// the route answers, never read as no filter.
 //
 // Like the search, both carry the page's token: they read Markdown files and a `present.yml` of
 // any served root, and, through a group's `find:`, the folders of the whole hub below it. A root
-// nothing serves and a path that leaves its root are refused as `outside`. A draft larger than
-// `MAX_DRAFT_BYTES` refuses the request.
+// nothing serves and a path that leaves its root are refused as `outside`. Every draft the page
+// sends is read, however many and however large.
 
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { readAs } from '../../../data/shapes/shapes.ts';
-import { MAX_DRAFT_BYTES } from '../../../data/file-ops.ts';
 import { hasToken } from '../../core/auth.ts';
 import { readDeck, type DeckSource } from './read.ts';
 
 /** What every answer of this route carries besides its type: nothing of it is cached. */
 const NO_STORE = { 'cache-control': 'no-store' };
 
-/** The most drafts one request may carry. */
-const MAX_DRAFTS = 64;
-
-/** The most project keys one `keep` may hold. */
-const MAX_KEEP = 1024;
-
 /** The keys of the projects a filter keeps. */
-const keepShape = z.array(z.string().min(1)).max(MAX_KEEP);
+const keepShape = z.array(z.string().min(1));
 
 /** The body of a POST: the deck, the drafts it is read over and the filter's keys. */
 const postShape = z.object({
     root: z.string().min(1),
     path: z.string(),
-    drafts: z
-        .array(z.object({ root: z.string().min(1), path: z.string().min(1), text: z.string() }))
-        .max(MAX_DRAFTS),
+    drafts: z.array(
+        z.object({ root: z.string().min(1), path: z.string().min(1), text: z.string() })
+    ),
     keep: keepShape.optional()
 });
 
@@ -51,7 +44,7 @@ function invalid(): Response {
 
 /**
  * The keys a GET's `keep` parameter holds: undefined when there is none, null when it is no JSON
- * array of non-empty strings within the bound.
+ * array of non-empty strings.
  */
 function keepOf(param: string | null): string[] | undefined | null {
     if (param === null) return undefined;
@@ -100,9 +93,6 @@ export async function handleDeckDrafts(
     }
     const asked = readAs(postShape, body);
     if (asked === null) return invalid();
-    if (asked.drafts.some((one) => Buffer.byteLength(one.text) > MAX_DRAFT_BYTES)) {
-        return json({ error: 'large' }, { status: 413, headers: NO_STORE });
-    }
     const deck = readDeck(source, asked.root, asked.path, asked.drafts, asked.keep);
     if (deck === 'outside') {
         return json({ error: 'outside' }, { status: 403, headers: NO_STORE });

@@ -16,12 +16,7 @@ import { join, resolve, sep } from 'node:path';
 import { describe, expect } from 'vitest';
 import { handleWrite } from '../../../src/lib/server/edit/writes.ts';
 import { undoChange } from '../../../src/lib/server/edit/writes/undo.ts';
-import {
-    actWith,
-    logChanges,
-    readChanges,
-    writtenWith
-} from '../../../src/lib/server/core/changes.ts';
+import { actWith, logChanges, readChanges } from '../../../src/lib/server/core/changes.ts';
 import { fsWrites } from '../../../src/lib/server/core/json.ts';
 import { mintToken } from '../../../src/lib/server/core/auth.ts';
 import type { Hub } from '../../../src/lib/server/core/channels.ts';
@@ -64,7 +59,7 @@ const HOST = '127.0.0.1:8791';
 /**
  * A synthetic hub with a log beside it, every path asserted to be under the temporary directory.
  */
-function target(keep = 500): PrimaryTarget {
+function target(): PrimaryTarget {
     const dir = scratchDir('oculus-changes-');
     const folder = join(dir, 'projects', 'manuscripts', 'alpha');
     mkdirSync(folder, { recursive: true });
@@ -88,7 +83,7 @@ function target(keep = 500): PrimaryTarget {
     for (const path of [changes, overrides, bookmarks]) {
         expect(resolve(path).startsWith(resolve(dir) + sep)).toBe(true);
     }
-    return targetOver(dir, { overrides, bookmarks, changes }, keep);
+    return targetOver(dir, { overrides, bookmarks, changes });
 }
 
 /** The log of a target, which every case asserts is where the lines went. */
@@ -482,11 +477,10 @@ describe('what each writer records', { tags: ['slow'] }, () => {
 });
 
 describe('what a store write leaves in the undo folder', () => {
-    it('keeps the values of a record outside its line and deletes them when the record leaves the window', async () => {
+    it('keeps the values of each record outside its line, however many records follow it', async () => {
         const dir = scratchDir('oculus-changes-kept-');
         const log: ChangeLog = {
             file: join(dir, 'changes.jsonl'),
-            keep: 2,
             writes: fsWrites(),
             undoDir: join(dir, '.undo')
         };
@@ -509,37 +503,12 @@ describe('what a store write leaves in the undo folder', () => {
             before: { n: 0 },
             after: { n: 1 }
         });
-        for (const n of [1, 2, 3]) await logChanges(log, 'app-store', [record(n)]);
-        expect(existsSync(keptFile)).toBe(true);
-        await logChanges(log, 'app-store', [record(4)]);
-        expect(existsSync(keptFile)).toBe(false);
-        const left = readChanges(log);
-        expect(left).toHaveLength(2);
-        for (const change of left) {
+        for (const n of [1, 2, 3, 4, 5, 6]) await logChanges(log, 'app-store', [record(n)]);
+        const held = readChanges(log);
+        expect(held.map((one) => one.before)).toEqual([6, 5, 4, 3, 2, 1, 0]);
+        for (const change of held) {
             expect(existsSync(join(dir, '.undo', `${change.at}.json`))).toBe(true);
         }
-    });
-});
-
-describe("the change log's prune", () => {
-    it('keeps a whole act when the cut of the window falls inside it', async () => {
-        const dir = scratchDir('oculus-changes-act-');
-        const log: ChangeLog = { file: join(dir, 'changes.jsonl'), keep: 2, writes: fsWrites() };
-        const record = (key: string, file: string) => ({
-            file: join(dir, file),
-            key,
-            field: 'new',
-            before: '',
-            after: file,
-            undo: 'field' as const
-        });
-        await logChanges(log, 'deck-edit', [record('act-x', 'x1.md'), record('act-x', 'x2.md')]);
-        await logChanges(log, 'deck-edit', [record('act-y', 'y1.md'), record('act-y', 'y2.md')]);
-        // Five lines pass the bound of four, and the cut at the last two falls between y1 and y2.
-        await logChanges(log, 'deck-edit', [record('act-z', 'z1.md')]);
-        const left = readChanges(log);
-        expect(left.map((one) => one.key)).toEqual(['act-z', 'act-y', 'act-y']);
-        expect(writtenWith(log, left[1]).map((one) => one.after)).toEqual(['y1.md', 'y2.md']);
     });
 });
 
@@ -552,7 +521,6 @@ describe("the change log's announcement", () => {
         const published: { channel: string; payload: unknown; lines: number }[] = [];
         const log: ChangeLog = {
             file: join(dir, 'changes.jsonl'),
-            keep: 500,
             writes: fsWrites(),
             hub: {
                 publish: (channel, payload) => {
@@ -580,14 +548,13 @@ describe("the change log's announcement", () => {
         expect(published).toEqual([{ channel: 'changes', payload: { at: newest.at }, lines: 2 }]);
     });
 
-    it('publishes nothing for a write that changed nothing, and the newest moment when an append cuts the log to its window', async () => {
+    it('publishes nothing for a write that changed nothing, and the moment of its own record for each write after another', async () => {
         const { log, published } = announcing();
         await logChanges(log, 'manifest', []);
         expect(published).toEqual([]);
-        const cut: ChangeLog = { ...log, keep: 2 };
         for (const field of ['a', 'b', 'c', 'd', 'e'])
-            await logChanges(cut, 'manifest', [record(field)]);
-        const newest = readChanges(cut)[0];
-        expect(published.at(-1)?.payload).toEqual({ at: newest.at });
+            await logChanges(log, 'manifest', [record(field)]);
+        const moments = readChanges(log).map((one) => ({ at: one.at }));
+        expect(published.map((one) => one.payload)).toEqual(moments.reverse());
     });
 });

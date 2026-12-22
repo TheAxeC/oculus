@@ -100,14 +100,6 @@ const SELECT = [
     'webLink'
 ].join(',');
 
-/**
- * How many pages the unlabeled signal follows before it stops. That signal is the one filtered here
- * rather than in the query, so a page can be all categorised and yield nothing; the bound keeps an
- * inbox whose newest hundred messages are all filed from costing an unbounded walk, and four pages
- * of `per_signal` is four times what the signal can keep.
- */
-const UNLABELED_PAGE_MAX = 4;
-
 /** The two folders the whole-plate drops are decided by, read once per account per round. */
 export type MailboxFacts = { sentFolder: string; trashFolder: string };
 
@@ -206,14 +198,16 @@ function listingUrl(args: MailReadArgs, signal: Signal): string {
  * The messages of one signal, at most `per_signal` of them, every listing asked newest first. A
  * filtered signal is one page, sorted here as well so the order does not rest on the provider. The
  * unlabeled signal has no filter, and its pages are followed until it holds `per_signal`
- * uncategorised messages or UNLABELED_PAGE_MAX pages have been read: the category test is made
- * here, so a page of messages that are all filed yields none of them and the next page is where the
- * signal's own rows are.
+ * uncategorised messages or the listing ends: the category test is made here, so a page of
+ * messages that are all filed yields none of them and the next page is where the signal's own rows
+ * are. A page the listing already gave ends it, so an answer that names a page twice is read once.
  */
 async function messagesFor(args: MailReadArgs, signal: Signal): Promise<Message[]> {
     const kept: Message[] = [];
+    const asked = new Set<string>();
     let url: string | undefined = listingUrl(args, signal);
-    for (let read = 0; read < UNLABELED_PAGE_MAX && url !== undefined; read += 1) {
+    while (url !== undefined && !asked.has(url)) {
+        asked.add(url);
         const answered: { rows: Message[]; next: string | undefined } = await page(args, url);
         kept.push(
             ...(signal === 'unlabeled'

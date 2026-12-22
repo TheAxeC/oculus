@@ -1,4 +1,4 @@
-// Layer 2, server. The authenticated open action for a file or a folder, and the two ways oculus
+// Layer 2, server. The authenticated open action for a file or a folder, and the two ways Oculus
 // hands anything to the operating system's opener: macOS `open`, `xdg-open` on Linux, and
 // `wslview` on Linux under WSL2, where `/proc/version` names Microsoft's kernel.
 //

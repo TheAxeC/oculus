@@ -1,6 +1,6 @@
 // Layer 2, server. The language features an app registers with
 // `oculus.languages.register*Provider`, served as one language server inside the host. Every
-// registration carries a document selector; oculus is told the union of the selectors and the
+// registration carries a document selector; Oculus is told the union of the selectors and the
 // capabilities the providers answer (`oculus/languages/providers`), starts the server for a folder
 // with the first document of a selected language under it, and speaks the protocol with it over a
 // `languageServer` stream, so the editor's features are the ones it draws for any server.
@@ -24,7 +24,7 @@ const INTERNAL_ERROR = -32603;
 const REQUEST_CANCELLED = -32800;
 
 /**
- * A test of a path for a glob, read as every glob of oculus is (data/helpers/search/glob.ts): dot
+ * A test of a path for a glob, read as every glob of Oculus is (data/helpers/search/glob.ts): dot
  * files match, and a glob without a slash is tested on the file's name.
  */
 function globTest(glob) {
@@ -488,7 +488,7 @@ export function createProviders(link) {
         return caps;
     }
 
-    /** Tell oculus what the providers cover, when it changed. */
+    /** Tell Oculus what the providers cover, when it changed. */
     function publish() {
         const caps = capabilities();
         const selector = registrations.flatMap((one) => one.filters);
@@ -723,7 +723,7 @@ export function createProviders(link) {
         return made;
     }
 
-    /** A diagnostic collection: its entries are told to oculus as they change. */
+    /** A diagnostic collection: its entries are told to Oculus as they change. */
     function createDiagnosticCollection(name = '') {
         const key = name === '' ? `collection-${collections.size + 1}` : name;
         if (collections.has(key)) throw new Error('refused:registered');

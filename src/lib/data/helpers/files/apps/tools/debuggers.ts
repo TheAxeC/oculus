@@ -1,13 +1,13 @@
 // Layer 1, data. The debuggers the acting apps declare (`contributes.debuggers`) and the languages
 // their `contributes.breakpoints` let take a breakpoint in the gutter, as the page reads them:
 // which debugger a file's language starts, which languages take breakpoints, and the configurations
-// the Debug view's Add Configuration offers for a debugger. oculus's own debugger (type `rite`) is
+// the Debug view's Add Configuration offers for a debugger. Oculus's own debugger (type `rite`) is
 // not in the apps' rows; its language is `rite`.
 
 import type { AppDebugger, AppRow, DebugConfiguration } from '../../../../model/index.ts';
 import { appActive, appViewId } from '../apps.ts';
 
-/** The type and language of oculus's own debugger. */
+/** The type and language of Oculus's own debugger. */
 export const RITE_TYPE = 'rite';
 
 /** A debugger of an acting app, and the view id of the app that declares it. */
@@ -44,7 +44,7 @@ export function debuggerFor(
 
 /** One configuration Add Configuration offers: where it comes from and what it holds. */
 export type ConfigurationChoice = {
-    /** The debugger's type, `rite` for oculus's own. */
+    /** The debugger's type, `rite` for Oculus's own. */
     type: string;
     label: string;
     description: string;
@@ -87,7 +87,7 @@ export function initialChoices(one: ActingDebugger): ConfigurationChoice[] {
 
 /**
  * The configuration of a debugger's type a map stands for, as a launch of it is asked: the keys
- * oculus reads from an entry of `launch.yml` read out and every other key kept as an argument of
+ * Oculus reads from an entry of `launch.yml` read out and every other key kept as an argument of
  * the adapter.
  */
 export function configurationOf(

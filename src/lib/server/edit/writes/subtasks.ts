@@ -291,7 +291,7 @@ export type CareerRules = {
 
 /**
  * The career file of the merged config, `career_file`, read against the workspace's folders
- * `folders`. A value the merge refused never reaches here; a `root` no folder holds is oculus's own
+ * `folders`. A value the merge refused never reaches here; a `root` no folder holds is Oculus's own
  * path of config/defaults/sources.yml, as the build reads it.
  */
 export function careerRules(

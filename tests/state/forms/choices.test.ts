@@ -25,7 +25,7 @@ const VENUE_ENTRIES = [
 ];
 
 /**
- * The venues file of the venues registry, read with the schema oculus ships for it, which ranks
+ * The venues file of the venues registry, read with the schema Oculus ships for it, which ranks
  * `short` 1 and `name` 2.
  */
 const VENUES = VENUE_ENTRIES.join('\n');
@@ -61,7 +61,7 @@ const NOTES = [
     ''
 ].join('\n');
 
-/** A file of the people registry holding one person, read with the schema oculus ships. */
+/** A file of the people registry holding one person, read with the schema Oculus ships. */
 function people(key: string, name: string): string {
     return ['entries:', `  - { key: ${key}, name: ${name} }`, ''].join('\n');
 }

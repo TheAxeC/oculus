@@ -4,7 +4,7 @@
 // The files are the ones the build reads. The hub's data files and the manifests come as the texts
 // `runSchemas` read, so no file is read twice; the decks (the portfolio deck's `present.yml` and
 // the `present.yml` of each project's deck folder, its `paths.deck_dir` else the hub's
-// `deck_dir`) and oculus's own configuration files that carry a reference
+// `deck_dir`) and Oculus's own configuration files that carry a reference
 // (`defaults/behavior.yml`, `defaults/sources.yml` and the other defaults files whose options name
 // a hub list, and `catalogs/vocab.yml`) are read here.
 // A file under the hub's folder of secrets (its `secrets_dir`) and the manifest of a workspace
@@ -24,8 +24,8 @@
 // file the keys of the option rows of its own schema's fields.
 //
 // Files are named by the workspace folder they are served under: the hub's key for a hub's files,
-// and for oculus's own configuration folder the name of the first workspace folder that holds it,
-// with the path of the config folder in it. A workspace that lists no folder holding oculus's
+// and for Oculus's own configuration folder the name of the first workspace folder that holds it,
+// with the path of the config folder in it. A workspace that lists no folder holding Oculus's
 // config has no openable file there, so the index holds none of its files and a reference into it
 // finds no definition.
 
@@ -70,7 +70,7 @@ export type EngineConfigFolder = { dir: string; root: string; path: string };
  */
 export type SettingsFile = FileId & { file: string };
 
-/** The file of oculus's own configuration that holds the vocabulary lists. */
+/** The file of Oculus's own configuration that holds the vocabulary lists. */
 const VOCAB_FILE = 'catalogs/vocab.yml';
 
 /** What an index is made of. */
@@ -86,7 +86,7 @@ export type ReferenceSources = {
     manifests: RawManifest[];
     /** The projects' own decks, which the build found. */
     decks: Record<string, RawDeck>;
-    /** The files of oculus's own configuration that name a hub key, read from the catalog. */
+    /** The files of Oculus's own configuration that name a hub key, read from the catalog. */
     options: OptionFile[];
     /** The open workspace file, or null for the unsaved workspace and a build of another hub. */
     workspace?: SettingsFile | null;
@@ -237,7 +237,7 @@ function vocabListsNamed(scans: FileScan[], engineNodes: FieldNode[]): string[] 
     return [...named].sort();
 }
 
-/** The scans of oculus's own configuration: the files the options catalog follows and vocab.yml. */
+/** The scans of Oculus's own configuration: the files the options catalog follows and vocab.yml. */
 function engineScans(
     sources: ReferenceSources,
     scans: FileScan[],

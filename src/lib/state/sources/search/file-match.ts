@@ -1,17 +1,17 @@
 // Layer 2, client state. The files of a names answer and the matching of a query against them, for
 // the palette's file mode: a file is a `FileEntry`, the list prepares every entry once, and a query
-// lists at most `FILE_ROWS` of them with the file name outranking the folder. A query that is a
+// lists every file it matches with the file name outranking the folder. A query that is a
 // file's whole name, or the end of its path from a folder boundary (`site/run.sh`), lists that file
 // ahead of every fuzzy match, as VS Code's Quick Open ranks a whole-name match first.
 //
 // The matching runs in a web worker (file-match.worker.ts), because a hundred thousand names are
 // matched in more than a frame when several words are typed. This module is what that worker and
 // the unit runs share: `fileList` is the synchronous form, `fileWorkerCore` turns the two messages
-// the page posts (the names, then each query with its number) into the answers the page reads, and
-// the message types are the whole of the protocol. It imports nothing that needs a window, so the
-// worker bundle holds only the matcher.
+// the page posts (each part of the names as it arrives, and each query with its number) into the
+// answers the page reads, and the message types are the whole of the protocol. It imports nothing
+// that needs a window, so the worker bundle holds only the matcher.
 
-import type { NamesAnswer } from '../../../data/model/index.ts';
+import type { NamesAnswer, NamesRoot } from '../../../data/model/index.ts';
 import {
     fuzzyIndex,
     partsBetween,
@@ -21,9 +21,6 @@ import {
 
 /** One file the file mode lists: its root, its path inside it, its name and its folder. */
 export type FileEntry = { root: string; path: string; name: string; folder: string };
-
-/** How many rows the file mode draws for one query. */
-const FILE_ROWS = 200;
 
 /**
  * The score under which a file is not a match. A query's letters found far apart in a long name
@@ -61,19 +58,30 @@ export function plainFile(entry: FileEntry): FileMatch {
 }
 
 /**
- * The files a query matches in an index, at most `FILE_ROWS`: those whose name matched first, then
- * those only the path matched. A match in the path is drawn across the folder and the name it
- * spans.
+ * How a file matched, first to last: the query names it whole, its name matched, or only its path
+ * did.
  */
-function matchesIn(index: FuzzyIndex<FileEntry>, query: string): FileMatch[] {
-    return index.search(query, FILE_ROWS).map(({ row, key, parts }) => {
-        if (key === 0) return { ...plainFile(row), name: parts };
+const RANKS = { whole: 0, name: 1, path: 2 } as const;
+
+/** One file a query matched, with what it is ranked by: how it matched, then how well. */
+type RankedFile = { match: FileMatch; rank: number; score: number };
+
+/**
+ * Every file a query matches in an index: those whose name matched first, then those only the path
+ * matched. A match in the path is drawn across the folder and the name it spans.
+ */
+function rankedIn(index: FuzzyIndex<FileEntry>, query: string): RankedFile[] {
+    return index.search(query).map(({ row, key, score, parts }) => {
+        if (key === 0) {
+            return { match: { ...plainFile(row), name: parts }, rank: RANKS.name, score };
+        }
         const named = row.folder === '' ? 0 : row.folder.length + 1;
-        return {
+        const match = {
             entry: row,
             name: partsBetween(parts, named, row.path.length),
             folder: partsBetween(parts, 0, row.folder.length)
         };
+        return { match, rank: RANKS.path, score };
     });
 }
 
@@ -103,18 +111,19 @@ export type FileSummary = {
     count: number;
     /** How many roots hold at least one of them. */
     roots: number;
-    /** Whether the answer was cut at the configured number of names. */
-    cut: boolean;
-    /** The roots whose list is not whole because a run of theirs ran out of time or failed. */
+    /** The roots whose list is not whole because a run of theirs failed. */
     partial: string[];
 };
 
-/** The summary of a names answer, read from the answer without preparing any name. */
-export function fileSummary(answer: NamesAnswer): FileSummary {
+/**
+ * The summary of a names answer, read from the answer without preparing any name. A streamed list
+ * sends a root in several parts, so a root is counted once however many parts name it.
+ */
+function fileSummary(answer: NamesAnswer): FileSummary {
     return {
         count: answer.roots.reduce((sum, one) => sum + one.paths.length, 0),
-        roots: answer.roots.filter((one) => one.paths.length > 0).length,
-        cut: answer.cut,
+        roots: new Set(answer.roots.filter((one) => one.paths.length > 0).map((one) => one.root))
+            .size,
         partial: answer.roots.filter((one) => one.error !== undefined).map((one) => one.root)
     };
 }
@@ -123,7 +132,20 @@ export function fileSummary(answer: NamesAnswer): FileSummary {
 type FileList = FileSummary & {
     /** The files a query matches, best first. */
     matches: (query: string) => FileMatch[];
+    /** The same files with what they are ranked by, for a list that is one part of several. */
+    ranked: (query: string) => RankedFile[];
 };
+
+/**
+ * The files a query matches in several lists, in the order one list of all their files answers
+ * them: by how each matched, then best score first, then in the order the files came.
+ */
+function matchesOver(lists: readonly FileList[], query: string): FileMatch[] {
+    return lists
+        .flatMap((list) => list.ranked(query))
+        .sort((left, right) => left.rank - right.rank || right.score - left.score)
+        .map((one) => one.match);
+}
 
 /**
  * The files of a names answer with every name prepared, which is done here and once: the file name
@@ -140,8 +162,8 @@ export function fileList(answer: NamesAnswer): FileList {
         else held.push(entry);
     }
     /** The fuzzy matches, with the files the query names whole ahead of them in list order. */
-    function matches(query: string): FileMatch[] {
-        const fuzzy = matchesIn(index, query);
+    function ranked(query: string): RankedFile[] {
+        const fuzzy = rankedIn(index, query);
         const whole = query.trim().toLowerCase();
         if (whole === '' || /\s/.test(whole)) return fuzzy;
         const named = byName.get(whole.slice(whole.lastIndexOf('/') + 1)) ?? [];
@@ -149,24 +171,38 @@ export function fileList(answer: NamesAnswer): FileList {
         if (exact.length === 0) return fuzzy;
         const first = new Set(exact);
         return [
-            ...exact.map((entry) => wholeMatch(entry, whole)),
-            ...fuzzy.filter((one) => !first.has(one.entry))
-        ].slice(0, FILE_ROWS);
+            ...exact.map((entry) => ({
+                match: wholeMatch(entry, whole),
+                rank: RANKS.whole,
+                score: 1
+            })),
+            ...fuzzy.filter((one) => !first.has(one.match.entry))
+        ];
     }
-    return { ...fileSummary(answer), matches };
+    return {
+        ...fileSummary(answer),
+        ranked,
+        matches: (query) => ranked(query).map((one) => one.match)
+    };
 }
 
-/** What the page posts to the worker: the names once, then each query with its number. */
+/**
+ * What the page posts to the worker: each part of the names as it arrives, then each query with its
+ * number.
+ */
 export type FileWorkerIn =
-    { kind: 'names'; answer: NamesAnswer } | { kind: 'query'; id: number; query: string };
+    { kind: 'more'; roots: NamesRoot[] } | { kind: 'query'; id: number; query: string };
 
 /** What the worker answers: the rows of the query with that number. */
 export type FileWorkerOut = { id: number; rows: FileMatch[] };
 
 /**
  * The worker's side of the protocol: a function that takes each message the page posts and posts
- * an answer through `post`. The names message is prepared with `prepare` (`fileList` in the
- * worker), which replaces any earlier list; a query before any names is answered with no rows.
+ * an answer through `post`. The names that arrive between two queries are prepared together with
+ * `prepare` (`fileList` in the worker) when the later query is answered, and that list is kept
+ * beside the lists before it, so a name is prepared once however many parts and queries follow it.
+ * A query is answered over all the lists as over one (`matchesOver`), and with no rows before any
+ * names.
  *
  * A message is handled when `later` runs, after the messages already waiting have arrived too, and
  * of the queries among them only the newest is answered: the page draws only the newest query's
@@ -177,7 +213,8 @@ export function fileWorkerCore(
     post: (out: FileWorkerOut) => void,
     later: (run: () => void) => void
 ): (message: FileWorkerIn) => void {
-    let list: FileList | null = null;
+    const lists: FileList[] = [];
+    let arrived: NamesRoot[] = [];
     let waiting: FileWorkerIn[] = [];
 
     function drain(): void {
@@ -185,9 +222,12 @@ export function fileWorkerCore(
         waiting = [];
         const newest = batch.findLast((one) => one.kind === 'query');
         for (const message of batch) {
-            if (message.kind === 'names') list = prepare(message.answer);
-            else if (message === newest) {
-                post({ id: message.id, rows: list === null ? [] : list.matches(message.query) });
+            if (message.kind === 'more') {
+                arrived.push(...message.roots);
+            } else if (message === newest) {
+                if (arrived.length > 0) lists.push(prepare({ roots: arrived }));
+                arrived = [];
+                post({ id: message.id, rows: matchesOver(lists, message.query) });
             }
         }
     }

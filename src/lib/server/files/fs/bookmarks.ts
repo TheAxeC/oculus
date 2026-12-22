@@ -40,7 +40,7 @@ export const BOOKMARKS = 'bookmarks';
  * written.
  */
 const SCAFFOLD = [
-    "# The hub's bookmarks, written by oculus from the Files view.",
+    "# The hub's bookmarks, written by Oculus from the Files view.",
     '# Each entry is a file, a folder or the top of one of the roots the file browser serves.',
     'title: Bookmarks',
     '',

@@ -146,7 +146,7 @@ function folderParts(build: HubBuild): HubPart[] {
  * one part per folder, the folder's name its hub. The YAML server's schemas and reference index
  * join each hub's, the primary's as they are and another hub's under its own name. The primary hub
  * alone reads the workspace's repositories, its settings file, its own `.oculus/local.yml` for the
- * index and oculus's own config folder `engine`. The user is marked once over the merge, the
+ * index and Oculus's own config folder `engine`. The user is marked once over the merge, the
  * person the key `self` of the primary's `local.yml` names as the primary resolves it
  * (snapshot/hubs/self.ts). The decks' folder globs are read through `globs`, the store the
  * server holds for the process, so a rebuild walks only the patterns whose keys an event dropped.

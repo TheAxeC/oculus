@@ -7,18 +7,17 @@
 //
 // `list` lists the folders unfolded at once in one run, those of every root of the cluster the
 // request names together, each folder's entries or the remote's words for why not. `read` answers a
-// file's bytes as they are, at most the editor's text limit and one byte, so the page tells a
-// capped or binary file as it tells a local one. `write` writes the editor's text into the file the
-// name resolves to, keeping its mode, refused `changed` (409, as the source route refuses a changed
-// local file) when the file's hash on the cluster is not the one the tab read; no history copy is
-// made of a cluster file. `make`, `place` (a move, a rename or a copy), `delete` (for good) and
-// `upload` (a file of the Mac, in base64) answer in the write route's shape. A failed run answers
+// file's bytes as they are, all of them, so the page tells a binary file as it tells a local one.
+// `write` writes the editor's text into the file the name resolves to, keeping its mode, refused
+// `changed` (409, as the source route refuses a changed local file) when the file's hash on the
+// cluster is not the one the tab read; no history copy is made of a cluster file. `make`, `place`
+// (a move, a rename or a copy), `delete` (for good) and `upload` (a file of the Mac, in base64)
+// answer in the write route's shape. A failed run answers
 // its stderr as the error, so the page says the remote's own words (no connection, a full quota).
 // `terminal` runs nothing: it answers the ssh command line a shell of the page runs to log in on
 // the cluster in a folder, so the cluster's login options stay on this server.
 
 import { json } from '@sveltejs/kit';
-import { TEXT_LIMIT } from '../../../../data/file-ops.ts';
 import { clusterOfRoot, clusterPath } from '../../../../data/helpers/files/address.ts';
 import { isMap } from '../../../../data/helpers/guards.ts';
 import { gatedBody } from '../../../core/auth.ts';
@@ -131,7 +130,7 @@ export async function handleHpcFiles(request: Request, target: HpcFilesTarget): 
     }
     if (op === 'read') {
         if (typeof body.path !== 'string') return bad();
-        const result = await ssh(readCommand(at(body.path), TEXT_LIMIT));
+        const result = await ssh(readCommand(at(body.path)));
         if (result.code !== 0) {
             return json({ ok: false, error: failure(result.stderr, result.code) }, { status: 404 });
         }

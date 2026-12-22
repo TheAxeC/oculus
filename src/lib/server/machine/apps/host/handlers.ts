@@ -1,4 +1,4 @@
-// Layer 2, server. What oculus answers to the requests a host makes: its store, its secrets, a
+// Layer 2, server. What Oculus answers to the requests a host makes: its store, its secrets, a
 // message to its pages and the API of an app it depends on. Each handler reads the app from the
 // host that asked, never from the params, so a host reaches its own store and secrets and nothing
 // else. A refusal is a `Refused` with the word the host's promise rejects with.

@@ -1,6 +1,6 @@
 // Layer 3, view partial. The right-click menu of a row of the Files view, as VS Code's Explorer
 // builds its row menu: which items a file, a folder and a root offer, in VS Code's groups, the two
-// paths the copy items put on the clipboard, and what each pick does. Only the items oculus can run
+// paths the copy items put on the clipboard, and what each pick does. Only the items Oculus can run
 // are offered, and each pick runs what the view or the stores already have: a file opened as a
 // press opens it but in a pane beside (opening.ts), a file the configuration names an application
 // for (`open.program_ext`) handed to that application through the open endpoint, a picture, a PDF

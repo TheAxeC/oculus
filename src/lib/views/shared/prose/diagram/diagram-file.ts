@@ -1,4 +1,4 @@
-// Layer 3, shared view helper. The address a view fetches one diagram of oculus's own documents at,
+// Layer 3, shared view helper. The address a view fetches one diagram of Oculus's own documents at,
 // and the fetch itself.
 //
 // A document shows a diagram as an image of its file, `docs/diagrams/<name>.svg` from the engine's

@@ -8,7 +8,7 @@
     // a tooltip only on a row that is pressed. The context row draws its meter in the value's
     // place.
     //
-    // The Session group's runs-in row names the oculus terminal the session runs in, read from the
+    // The Session group's runs-in row names the Oculus terminal the session runs in, read from the
     // terminals the page holds (`terminalOfSession`), so it changes as that list does.
     //
     // While a title is typed, the title row holds the title's field (ui/tree/row/NameField.svelte)

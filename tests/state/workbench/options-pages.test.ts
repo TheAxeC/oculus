@@ -122,7 +122,7 @@ describe('an option set on one page, over two pages of one server', { tags: ['sl
         const open = {
             root: 'hub',
             path: WORKSPACE,
-            text: { text: held, truncated: false, error: '', loading: false }
+            text: { text: held, error: '', loading: false }
         };
         const entries = catalogOf(at.config)['appearance.yml'];
         const rows = fileRows('appearance.yml', entries, at.config, { workspace: open }).rows;

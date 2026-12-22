@@ -25,7 +25,7 @@ export type SectionSource = {
     /** Whether the layout draws one column, the modified side's. */
     inline: () => boolean;
     sessionById: (id: string) => GroupedSession | null;
-    /** The oculus terminal a session runs in, or null when it runs elsewhere. */
+    /** The Oculus terminal a session runs in, or null when it runs elsewhere. */
     terminalOfSession: (record: GroupedSession | null) => { id: string } | null;
     steer: SendDeps['steer'];
 };

@@ -92,7 +92,7 @@ function response(state: RelayState, held: Held, message: LspRpc): void {
 
 /**
  * Answer a joined request when it can be answered: every server answered, or the bound passed and
- * the servers of oculus answered. Only errors from every server is an error.
+ * the servers of Oculus answered. Only errors from every server is an error.
  */
 export function settleJoin(state: RelayState, join: Join, late: boolean): void {
     if (join.replied || !complete(join, late)) return;
@@ -221,7 +221,7 @@ export function initialized(state: RelayState, page: Page, channel: string): voi
 
 /**
  * Register with the page's client of a channel each feature a server of an app of the page declares
- * for the channel's language that oculus's own server of it does not and that is not registered
+ * for the channel's language that Oculus's own server of it does not and that is not registered
  * yet, and withdraw each registered one that no such server declares; `leaving` is a server being
  * retired, whose features are not counted.
  */

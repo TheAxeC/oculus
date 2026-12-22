@@ -1,7 +1,7 @@
 // Layer 2, server. VS Code's `Uri` as the host's object offers it: `Uri.file`, `Uri.parse`,
 // `Uri.joinPath` and `uri.with`, the components `scheme`, `authority`, `path`, `query` and
 // `fragment`, `fsPath` and `toString`. A path in the API is a `Uri` of the `file:` scheme with a
-// real absolute path; oculus turns it into a root and a path where it crosses to a page. It is
+// real absolute path; Oculus turns it into a root and a path where it crosses to a page. It is
 // plain JavaScript that the runner imports before it installs its import guard.
 
 const PATTERN = /^(([^:/?#]+?):)?(\/\/([^/?#]*))?([^?#]*)(\?([^#]*))?(#(.*))?/;
@@ -59,7 +59,7 @@ export class Uri {
         return this.#fragment;
     }
 
-    /** The path as a file system path: the path itself, since oculus runs on POSIX paths. */
+    /** The path as a file system path: the path itself, since Oculus runs on POSIX paths. */
     get fsPath() {
         return this.#authority !== '' && this.#path.length > 1 && this.#scheme === 'file'
             ? `//${this.#authority}${this.#path}`

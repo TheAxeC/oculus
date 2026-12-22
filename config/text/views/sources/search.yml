@@ -87,7 +87,6 @@ text:
         title_types: Type Hierarchy
     search:
         actions: Search actions
-        capped: cut at {0}
         case: case
         case_title: Match the pattern's own upper and lower case
         clear_notes: Search every root
@@ -96,6 +95,7 @@ text:
         clear_scope_title: Search every folder of the root again
         count: '{0} in {1}, {2} ms'
         count_replacing: '{0} would be replaced in {1}, {2} ms'
+        count_running: '{0} in {1} so far'
         hits:
             one: '{0} hit'
             other: '{0} hits'
@@ -129,10 +129,8 @@ text:
         refused_missing: That folder is not there.
         refused_outside: A folder is searched under one root, inside it.
         refused_pattern: 'The pattern could not be read: {0}'
-        refused_timed_out: The search ran out of time.
         refused_token: The write token was refused; reload the page.
-        refused_too_long: That pattern is longer than a search takes.
-        refused_unknown_root: That root is not one oculus serves.
+        refused_unknown_root: That root is not one Oculus serves.
         regex: regex
         regex_title: Read the pattern as a regular expression instead of as text to find
         replace_all: Replace All
@@ -140,7 +138,6 @@ text:
         replace_all_title: Replace every hit listed here
         replace_ask: Replace {0} across {1} with '{2}'?
         replace_ask_empty: Replace {0} across {1}?
-        replace_ask_capped: The search stopped at {0} hits, so only the hits listed are replaced.
         replace_box: Replace
         replace_done: Replaced {0} across {1} with '{2}'.
         replace_done_empty: Replaced {0} across {1}.
@@ -163,7 +160,6 @@ text:
         root_all: Every root
         root_failed: 'No answer from {0}: ripgrep could not search it.'
         root_gone: '{0} is not a root this workspace serves, so it has nothing to search.'
-        root_timed_out: '{0} ran out of time.'
         run: Search
         run_glyph: search
         run_title: Run this search over the files of the chosen root

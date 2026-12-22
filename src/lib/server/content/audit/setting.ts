@@ -96,7 +96,7 @@ function freshnessIn(config: Readonly<Record<string, unknown>>): unknown {
  * value of `audit.deposit_freshness` in the hub's merged configuration `config`, which is
  * config/defaults/behavior.yml's, since the key is a setting of the hub that a workspace's
  * `settings:` cannot set. A hub that sets a value that is no boolean has that value in its merged
- * configuration; it is then the value of oculus's own configuration, read again without the hub's
+ * configuration; it is then the value of Oculus's own configuration, read again without the hub's
  * file. Only the boolean true turns them on.
  */
 function shippedFreshness(config: Readonly<Record<string, unknown>>): boolean {

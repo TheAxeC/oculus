@@ -50,7 +50,7 @@ export function railPages(config: Record<string, unknown> | undefined): RailPage
 }
 
 /**
- * The documents the catalogue lists and a chord counts after the views: those of oculus's own
+ * The documents the catalogue lists and a chord counts after the views: those of Oculus's own
  * folder the rail pages' arrangements show as tabs, then the `docs:` entries.
  */
 export function chordDocs(config: Record<string, unknown> | undefined): DocEntry[] {

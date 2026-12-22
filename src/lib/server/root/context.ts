@@ -5,7 +5,7 @@
 // which is why server/root is the top of the server's folder order.
 //
 // The open workspace (server/files/workspace) decides what the server serves: its folders are the
-// roots, its primary hub gives the one-per-oculus values, and the context follows a switch of
+// roots, its primary hub gives the one-per-Oculus values, and the context follows a switch of
 // workspace and a hand edit of the open file through the workspace's one poll. The machine's values
 // are the `.oculus/local.yml` of each hub of the workspace, read again when a file changes or the
 // workspace moves.
@@ -293,7 +293,7 @@ export function createServerContext(
         if (built.parts === undefined) throw new Error('the watchers are not built yet');
         return built.parts;
     };
-    // The one owner of the git credentials: every git oculus starts and every terminal is handed
+    // The one owner of the git credentials: every git Oculus starts and every terminal is handed
     // these, read from the `sign_in` rows in force at each start (live-settings.ts holds them).
     const credentials = gitCredentials(() => built.live?.signIn() ?? signIn);
     // The workspace is taken from the holder at the call, as the git watcher's roots are, so a
@@ -381,14 +381,14 @@ export function createServerContext(
     const startAutofetchWatcher = (): AutofetchWatcher =>
         startAutofetch(make, hub, () => owned().git, gitFetchFailures, credentials, depositChecks);
     const paths = () => perOculus(open(), configCache.quiet().config);
-    // The per-oculus paths the watchers were built with. Every rebuild of the portfolio compares
+    // The per-Oculus paths the watchers were built with. Every rebuild of the portfolio compares
     // them with the merged config's, so a change of `bookmarks`, `schedules` or `apps_dir` in the
     // primary hub's settings file builds again what reads it; the comparison is set once the
     // watchers and their rebuild exist.
     let heldPaths = paths();
     let followPaths: (() => void) | null = null;
     // The reader's own bookmarks lie under no root, so the git watcher's handles say nothing about
-    // them: this one carries a bookmark written outside oculus to every open page.
+    // them: this one carries a bookmark written outside Oculus to every open page.
     const startBookmarks = (): Watcher => make.watchBookmarks(hub, { file: paths().bookmarks });
 
     // The files are read from the keys at the call that builds the watcher, which a change of
@@ -661,6 +661,7 @@ export function createServerContext(
         depositChecks,
         recover,
         rescan: () => owned().portfolio.rescan(),
+        olderSessions: (ask) => owned().sessions.older(ask),
         wallpaper: wallpaperMemory(),
         icons,
         close(): void {
@@ -833,7 +834,7 @@ export function createServerContext(
         const kept = local.port;
         for (const key of Object.keys(local)) Reflect.deleteProperty(local, key);
         Object.assign(local, next, { port: kept });
-        // A move of the primary builds again what the per-oculus paths name, so they are held as
+        // A move of the primary builds again what the per-Oculus paths name, so they are held as
         // the new primary places them.
         if (changed.includes('workspace')) heldPaths = paths();
         rebuild(rebuiltBy(changed), previous);

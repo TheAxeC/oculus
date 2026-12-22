@@ -4,7 +4,7 @@
 // tests/checks/config/setting-findings.test.ts's. The sentences checkLocal answers, and
 // readLocal's problems, are rows of tests/data/sources/config/local/local.test.ts, and the join of
 // the hubs' local.yml files is tests/data/sources/config/local/machine.test.ts. The config folder
-// oculus ships is read by tests/checks/config/config-folder.test.ts.
+// Oculus ships is read by tests/checks/config/config-folder.test.ts.
 
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
@@ -34,7 +34,7 @@ function scratch(): string {
     return dir;
 }
 
-/** The sentence file oculus ships, which loadConfig words its own findings from. */
+/** The sentence file Oculus ships, which loadConfig words its own findings from. */
 const FINDINGS_FILE = join(engineDir(), 'config', 'text', 'findings.yml');
 
 /** The flat catalog entries of that file, as a merged `text` map holds them. */

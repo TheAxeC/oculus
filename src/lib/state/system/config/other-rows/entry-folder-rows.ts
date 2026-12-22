@@ -3,8 +3,8 @@
 // tier, labelled "Projects, research" and so on, each with the place a new entry's folder is made
 // in (a workspace folder and a path inside it) and whether the Add form's box "Give it a folder"
 // starts ticked. A row reads the value of `new_entry_folders:` in force, and a row not set there
-// shows oculus's default, the hub's own folder with the box ticked for a tier of projects and
-// clear for any other collection. A place oculus's defaults write with no folder, the hub's own,
+// shows Oculus's default, the hub's own folder with the box ticked for a tier of projects and
+// clear for any other collection. A place Oculus's defaults write with no folder, the hub's own,
 // is shown as the hub's place: the workspace folder that holds the hub (`own`) and the path inside
 // it. A change of one row gives the whole value back with that row set, every place naming its
 // workspace folder, which the row writer holds as the row's change; the Save's write checks it by
@@ -94,7 +94,7 @@ function settingOf(row: EntryFolderRow): Record<string, unknown> {
     return { place, folder_by_default: row.ticked };
 }
 
-/** A setting of the value with a place of no folder, oculus's form, named under the hub's own. */
+/** A setting of the value with a place of no folder, Oculus's form, named under the hub's own. */
 function placedSetting(held: unknown, own: EntryFolderInput['own']): unknown {
     if (!isMap(held) || !isMap(held.place)) return held;
     const { root, path } = held.place;
@@ -105,7 +105,7 @@ function placedSetting(held: unknown, own: EntryFolderInput['own']): unknown {
 
 /**
  * The value `value` with the row `row` written in, every other collection and tier as it was, and
- * every place oculus's defaults wrote with no folder named under the hub's own (`own`), so the
+ * every place Oculus's defaults wrote with no folder named under the hub's own (`own`), so the
  * value the Save writes holds no place a hub's settings may not write.
  */
 export function withEntryFolderRow(

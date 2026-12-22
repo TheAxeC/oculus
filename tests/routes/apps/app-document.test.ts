@@ -90,6 +90,25 @@ describe('the bytes a custom editor reads', () => {
         const answer = await read(setup, 'one', 'pic.png');
         expect(Buffer.from(answer.content ?? '', 'base64').equals(PNG)).toBe(true);
     });
+
+    it(
+        'are those of a file of 21 MiB, read whole and saved whole',
+        { tags: ['slow'] },
+        async () => {
+            const { setup, file } = world();
+            const big = Buffer.alloc(21 * 1024 * 1024, 7);
+            writeFileSync(file('big.bin'), big);
+            const answer = await read(setup, 'one', 'big.bin');
+            const next = Buffer.alloc(21 * 1024 * 1024, 9);
+            const sent = await save(setup, 'one', 'big.bin', next, hashOf(big));
+            expect([
+                answer.ok,
+                Buffer.from(answer.content ?? '', 'base64').length,
+                sent.body.ok,
+                readFileSync(file('big.bin')).equals(next)
+            ]).toEqual([true, big.length, true, true]);
+        }
+    );
 });
 
 describe('a save of new bytes', () => {

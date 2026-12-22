@@ -1,6 +1,6 @@
 // Layer 2, server. `oculus.window.registerFileDecorationProvider` of the host's object: the badge,
 // tooltip and colour a provider gives a file of the Files view. A provider is registered with
-// oculus once for the host (`oculus/decorations/register`); oculus asks for the decorations of the
+// Oculus once for the host (`oculus/decorations/register`); Oculus asks for the decorations of the
 // files a page draws (`oculus/decorations/provide`, a list of URIs answered by a list of the
 // answers of every provider, in the order they were registered) and is told which files changed
 // (`oculus/decorations/changed`, a list of URIs, or none for every file).
@@ -18,7 +18,7 @@ const FRAME_MS = 16;
 /** The most URIs one change message holds; a larger set is told as a change of every file. */
 const CHANGES_MAX = 5000;
 
-/** A decoration as oculus is sent it, or null when the provider gave none. */
+/** A decoration as Oculus is sent it, or null when the provider gave none. */
 function plain(value) {
     if (value === null || value === undefined || typeof value !== 'object') return null;
     const color = value.color;

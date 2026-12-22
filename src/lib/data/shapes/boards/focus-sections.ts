@@ -26,7 +26,7 @@ type SectionsEntry = { options?: readonly string[]; default?: unknown };
  * The Focus board's sections as `focus.sections` gives them: `sections`, the ones drawn in drawing
  * order, each a section of the board (a word of the entry's `options`) once; `unknown`, each listed
  * word that is no section; `twice`, each section listed again after its first place; `listed`,
- * false when the value is no list, in which case the sections are the entry's `default`, oculus's
+ * false when the value is no list, in which case the sections are the entry's `default`, Oculus's
  * list; and `held`, whether the `focus:` block names `sections` at all.
  */
 type FocusSections = {

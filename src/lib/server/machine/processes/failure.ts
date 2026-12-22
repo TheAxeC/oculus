@@ -1,6 +1,6 @@
 // Layer 2, server. Why a read of the Processes view failed, as a value the read carries and the
 // catalog words. The `ps` run and the read raise a ReadFailure with the cause; the watcher turns it
-// into the sentence the view shows, so no sentence of oculus's own and no message of the system or
+// into the sentence the view shows, so no sentence of Oculus's own and no message of the system or
 // of a library reaches the reader.
 
 import { pluralWords, words } from '../../core/words.ts';

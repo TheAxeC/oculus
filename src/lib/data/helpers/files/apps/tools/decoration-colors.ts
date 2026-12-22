@@ -1,5 +1,5 @@
 // Layer 1, data. The colours an app's file decoration may name, by the id VS Code gives them, and
-// the custom property of oculus's theme each is drawn in. An id this table does not hold draws no
+// the custom property of Oculus's theme each is drawn in. An id this table does not hold draws no
 // colour, so a decoration of an unknown id still shows its badge and tooltip. The git extension's
 // ids map to the same properties the Files view draws git's letters in.
 
@@ -44,7 +44,7 @@ const PROPERTIES: Readonly<Record<string, string>> = {
     'terminal.ansiCyan': '--c-cyan-txt'
 };
 
-/** The custom property a colour id is drawn in, or null for an id oculus has no colour for. */
+/** The custom property a colour id is drawn in, or null for an id Oculus has no colour for. */
 export function decorationProperty(id: string): string | null {
     return Object.hasOwn(PROPERTIES, id) ? PROPERTIES[id] : null;
 }

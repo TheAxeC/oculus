@@ -4,7 +4,7 @@
 // file beside themselves when they are imported, so a marker is the proof that code of the
 // repository ran.
 //
-// The server is the real `svelte-language-server` of oculus's own `node_modules`, started through
+// The server is the real `svelte-language-server` of Oculus's own `node_modules`, started through
 // the relay as the page starts it; the page is a recording sink.
 //
 // After the page's `approve` message for the configuration, the server restarts trusted and imports

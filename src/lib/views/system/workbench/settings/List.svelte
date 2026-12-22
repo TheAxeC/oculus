@@ -4,14 +4,14 @@
     // item per setting. Each file is one box (other-rows/FileBox.svelte) at the list's left edge,
     // its title and controls on its first line and its description folded under it. The box of a
     // file the options folder describes holds the file's subject as its title and Show Defaults
-    // (oculus's file of the values in force where the user sets none, the defaults file or the
+    // (Oculus's file of the values in force where the user sets none, the defaults file or the
     // catalog or schema file itself, in a source tab that only reads it; none for the workspace's
     // words, whose default is the whole text catalog). The machine's own file has a box with its
     // title and its tag. No box opens a user's file: the user's values are set in the rows, in the
-    // file of the scope on screen. The Catalogs, Schemas and Texts groups list oculus's own files
+    // file of the scope on screen. The Catalogs, Schemas and Texts groups list Oculus's own files
     // instead, one box per file: its path, then Show File, which opens the file in a source tab
-    // that only reads it wherever oculus runs, then Open file where a folder of the workspace holds
-    // oculus's `config/` folder, which opens the file through that folder to edit. Show File comes
+    // that only reads it wherever Oculus runs, then Open file where a folder of the workspace holds
+    // Oculus's `config/` folder, which opens the file through that folder to edit. Show File comes
     // first, so the control every box has stands in one place on every box. A folder that is not
     // listed says so under its group. Each heading and each section carries the id the table of
     // contents scrolls to.
@@ -133,14 +133,14 @@
     const targetOf = (root: string | null, file: string | null) =>
         openTarget(root, file, workspaces());
 
-    /** Open one file of oculus's config tree in a source tab through the folder that holds it. */
+    /** Open one file of Oculus's config tree in a source tab through the folder that holds it. */
     function openFile(root: string | null, file: string | null): void {
         const target = targetOf(root, file);
         if (target !== null) openView('source', sourceTabState(target.root, target.path));
     }
 
     /**
-     * Open a file of oculus's own `config/` folder through the read-only route over it, in a source
+     * Open a file of Oculus's own `config/` folder through the read-only route over it, in a source
      * tab that cannot save it: the file a line's Show Defaults names and the file of a row's Show
      * File.
      */

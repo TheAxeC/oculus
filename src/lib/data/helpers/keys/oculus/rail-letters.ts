@@ -2,7 +2,7 @@
 // of each group of `nav_groups`, and the `direct_chord` of config/defaults/layout.yml. The page
 // reads the same letters into the keys of the rail's `chords`
 // (state/workbench/navigation/catalogue.ts), and the workbench holds a bare press of one as the
-// start of a chord (resolve.ts), so an app's key on one is a key oculus takes.
+// start of a chord (resolve.ts), so an app's key on one is a key Oculus takes.
 
 import { z } from 'zod';
 import { isMap } from '../../guards.ts';

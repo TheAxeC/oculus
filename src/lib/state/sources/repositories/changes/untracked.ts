@@ -1,8 +1,8 @@
 // Layer 2, client state, pure. Where the change groups list the files git does not track, by the
 // setting `git.untracked_changes` (`untrackedChanges`, the reader of
 // data/sources/config/settings/files.ts, re-exported here for the views): the state the groups
-// show (`shownChanges`) from a repository's state as the `git` channel or a tab's uncut read lists
-// it, which keeps git's split of changed and untracked paths.
+// show (`shownChanges`) from a repository's state as the `git` channel lists it, which keeps git's
+// split of changed and untracked paths.
 //
 // Under `mixed` the untracked entries join the changed ones in `unstaged`, ordered by path, each
 // keeping git's status `?`, so a row knows its file is new; `untracked` is empty and the count of
@@ -31,14 +31,8 @@ function byPath(one: GitEntry, other: GitEntry): number {
 /** The state the change groups show under `how`, from the state as git split it. */
 export function shownChanges(git: GitState, how: UntrackedChanges | null): GitState {
     if (how === null || how === 'separate') return git;
-    const held = { ...git.held, untracked: 0 };
-    if (how === 'hidden') return { ...git, untracked: [], held };
-    return {
-        ...git,
-        unstaged: [...git.unstaged, ...git.untracked].sort(byPath),
-        untracked: [],
-        held: { ...held, changes: git.held.changes + git.held.untracked }
-    };
+    if (how === 'hidden') return { ...git, untracked: [] };
+    return { ...git, unstaged: [...git.unstaged, ...git.untracked].sort(byPath), untracked: [] };
 }
 
 /**

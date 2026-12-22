@@ -2,8 +2,8 @@
 // sessions grouped by workspace (state/sessions/folds.ts `listGroups`), each group named as the
 // workspace picker names its folder (views/shared/sessions/place-names.ts), the sessions an update
 // task started taken out into the group "Update tasks", which is drawn after the workspaces' groups
-// and only while it holds a row, the terminals, and the rows the list's tree walks with the count
-// drawn on the fold's head.
+// and only while it holds a row, the terminals, and the rows the list's tree walks, the Show older
+// row last while older sessions wait, with the count drawn on the fold's head.
 //
 // A session is an update task's when its first prompt is the sentence the server starts a task's
 // session with (folds.ts `updateTaskOf`), read from the catalog key the server fills,
@@ -44,6 +44,10 @@ type ListInput = {
     dir: () => string | null;
     limited: () => boolean;
     open: (key: string) => boolean;
+    /** The minute the page is in, which the filter's Last active choice is judged at. */
+    now: () => number;
+    /** Whether the Show older row is drawn, at the end of the list. */
+    older: () => boolean;
 };
 
 /** The update task a session runs, by the sentence the server starts a task's session with. */
@@ -60,7 +64,14 @@ export function useListRows(input: ListInput) {
     } = useState();
 
     const listed = $derived(
-        listGroups(input.tree(), input.filter(), input.archived, input.top, workspaces().folders)
+        listGroups(
+            input.tree(),
+            input.filter(),
+            input.archived,
+            input.top,
+            workspaces().folders,
+            input.now()
+        )
     );
     const split = $derived(splitTasks(listed, taskOf, input.top));
     const names = $derived(
@@ -95,7 +106,8 @@ export function useListRows(input: ListInput) {
                     ? []
                     : [{ key: TERMINALS_FOLD, rows: panes.map((one) => terminalRowId(one.id)) }])
             ],
-            input.open
+            input.open,
+            input.older()
         )
     );
     /** How many rows the list holds, drawn on the fold's head. */

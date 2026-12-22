@@ -7,7 +7,7 @@ options:
     read_limits:
         heading: boards
         section: Audit checks
-        help: "Soft limits, in characters, for the audit's readability warnings. A manifest field longer than its limit earns a finding, and a field with no limit here is not checked. A workspace file's settings: overrides a field's limit, adds one for a field with none, and takes one of oculus's out with <field>: null."
+        help: "Soft limits, in characters, for the audit's readability warnings. A manifest field longer than its limit earns a finding, and a field with no limit here is not checked. A workspace file's settings: overrides a field's limit, adds one for a field with none, and takes one of Oculus's out with <field>: null."
         fields:
             key:
                 help: the manifest field, status.line, next, latest or eli5, or results for each entry of the results list
@@ -112,25 +112,25 @@ options:
     website.files.site:
         heading: sources
         section: Website
-        help: "The website's own file, a path relative to the website's folder, whose map at the key website.site_programs holds the research lines a paper may name. A missing file holds none. A path that is empty, is absolute, leaves the folder or names the file of another key of website.files stops Write the website and is a finding of the audit while website.folder is set. oculus names none: this is a setting of the primary hub, kept in its .oculus/config.yml."
+        help: "The website's own file, a path relative to the website's folder, whose map at the key website.site_programs holds the research lines a paper may name. A missing file holds none. A path that is empty, is absolute, leaves the folder or names the file of another key of website.files stops Write the website and is a finding of the audit while website.folder is set. Oculus names none: this is a setting of the primary hub, kept in its .oculus/config.yml."
         control: text
         empty: true
     website.files.cv:
         heading: sources
         section: Website
-        help: "The CV's file, a path relative to the website's folder, which Write the website writes from the hub's files and the audit compares with what they give. A path that is empty, is absolute, leaves the folder or names the file of another key of website.files stops Write the website and is a finding of the audit while website.folder is set. oculus names none: this is a setting of the primary hub, kept in its .oculus/config.yml."
+        help: "The CV's file, a path relative to the website's folder, which Write the website writes from the hub's files and the audit compares with what they give. A path that is empty, is absolute, leaves the folder or names the file of another key of website.files stops Write the website and is a finding of the audit while website.folder is set. Oculus names none: this is a setting of the primary hub, kept in its .oculus/config.yml."
         control: text
         empty: true
     website.files.papers:
         heading: sources
         section: Website
-        help: "The publications' file, a path relative to the website's folder, which Write the website writes from the hub's files and the audit compares with what they give. A path that is empty, is absolute, leaves the folder or names the file of another key of website.files stops Write the website and is a finding of the audit while website.folder is set. oculus names none: this is a setting of the primary hub, kept in its .oculus/config.yml."
+        help: "The publications' file, a path relative to the website's folder, which Write the website writes from the hub's files and the audit compares with what they give. A path that is empty, is absolute, leaves the folder or names the file of another key of website.files stops Write the website and is a finding of the audit while website.folder is set. Oculus names none: this is a setting of the primary hub, kept in its .oculus/config.yml."
         control: text
         empty: true
     website.files.industry:
         heading: sources
         section: Website
-        help: "The employer CVs' file, a path relative to the website's folder, which Write the website writes from the hub's files and the audit compares with what they give. A path that is empty, is absolute, leaves the folder or names the file of another key of website.files stops Write the website and is a finding of the audit while website.folder is set. oculus names none: this is a setting of the primary hub, kept in its .oculus/config.yml."
+        help: "The employer CVs' file, a path relative to the website's folder, which Write the website writes from the hub's files and the audit compares with what they give. A path that is empty, is absolute, leaves the folder or names the file of another key of website.files stops Write the website and is a finding of the audit while website.folder is set. Oculus names none: this is a setting of the primary hub, kept in its .oculus/config.yml."
         control: text
         empty: true
     website.kinds:
@@ -240,7 +240,7 @@ options:
     website.file_header:
         heading: sources
         section: Website
-        help: 'The comment line each file written for the website opens with. Empty writes no comment line. oculus names none: this is a setting of the primary hub, kept in its .oculus/config.yml.'
+        help: 'The comment line each file written for the website opens with. Empty writes no comment line. Oculus names none: this is a setting of the primary hub, kept in its .oculus/config.yml.'
         control: text
         empty: true
     website.site_programs:
@@ -580,7 +580,7 @@ options:
     usage_tiers:
         heading: sessions
         section: Usage figures
-        help: "The words shown for the subscription tier ids that the supported command-line agents report. A workspace file's settings: overrides the words of a tier id, adds a tier id, and takes one of oculus's out with <tier id>: null."
+        help: "The words shown for the subscription tier ids that the supported command-line agents report. A workspace file's settings: overrides the words of a tier id, adds a tier id, and takes one of Oculus's out with <tier id>: null."
         fields:
             key:
                 help: a tier id as the agent reports it
@@ -620,13 +620,6 @@ options:
         section: File finder
         help: Whether project cards list the project's files. false turns the file finder off.
         control: toggle
-    file_index.max_per_project:
-        heading: boards
-        section: File finder
-        help: How many files the finder lists for one project, the newest first. A value that is not a whole number of at least 1 is a finding, and oculus's value stands.
-        control: number
-        min: 1
-        whole: true
     file_index.ext:
         heading: boards
         section: File finder
@@ -832,7 +825,7 @@ options:
     processes.patterns:
         heading: terminal
         section: Processes
-        help: The program names the Processes view lists beside oculus's own terminals. A name matches a process whose program, or whose first argument, has that file name.
+        help: The program names the Processes view lists beside Oculus's own terminals. A name matches a process whose program, or whose first argument, has that file name.
         control: list
         form: program
     chat.model:
@@ -975,7 +968,7 @@ options:
     editor.languages:
         heading: editor
         section: Source editor
-        help: "The editor options of a language, by the editor's language name, as VS Code's per-language settings give them. A record sets any of the fields below for the files of that language and overrides the global key of the same name; a repository's .oculus/settings.yml has a languages key of the same records that overrides these for the files of that repository. A language the editor does not colour, a field not listed and a value outside its words or range are not read and are findings, drawn under this setting's row and in Focus's findings section. A workspace file's settings: overrides a language's record, adds one for a language with none, and takes one of oculus's out with <language>: null."
+        help: "The editor options of a language, by the editor's language name, as VS Code's per-language settings give them. A record sets any of the fields below for the files of that language and overrides the global key of the same name; a repository's .oculus/settings.yml has a languages key of the same records that overrides these for the files of that repository. A language the editor does not colour, a field not listed and a value outside its words or range are not read and are findings, drawn under this setting's row and in Focus's findings section. A workspace file's settings: overrides a language's record, adds one for a language with none, and takes one of Oculus's out with <language>: null."
         fields:
             key:
                 help: the language's name as the editor and the status bar show it
@@ -1139,7 +1132,7 @@ options:
     latex.recipes:
         heading: editor
         section: LaTeX
-        help: "The recipes a build can run, each a name and the tools it chains in order. A recipe whose name an earlier recipe took, one with no name, one that names no tool and one that names a tool latex.tools does not hold is not read and is a finding, drawn under this setting's row and in Focus's findings section. A workspace file's settings: overrides a recipe by its name, adds a recipe with a new name, and takes one of oculus's out with { name: <recipe>, removed: true }; the recipes it names come first, in its order."
+        help: "The recipes a build can run, each a name and the tools it chains in order. A recipe whose name an earlier recipe took, one with no name, one that names no tool and one that names a tool latex.tools does not hold is not read and is a finding, drawn under this setting's row and in Focus's findings section. A workspace file's settings: overrides a recipe by its name, adds a recipe with a new name, and takes one of Oculus's out with { name: <recipe>, removed: true }; the recipes it names come first, in its order."
         key: name
         fields:
             name: the name the build asks for, which a % !LW recipe = <name> comment also names
@@ -1149,7 +1142,7 @@ options:
     latex.tools:
         heading: editor
         section: LaTeX
-        help: "The tools recipes chain, each a program and its arguments. An argument may hold the placeholders %DOC%, %DOC_EXT%, %DOCFILE%, %DOCFILE_EXT%, %DIR%, %OUTDIR% and %AUXDIR%. A tool whose name an earlier tool took, or that has no name or no program, is not read and is a finding, drawn under this setting's row and in Focus's findings section. A workspace file's settings: overrides a tool by its name, adds a tool with a new name, and takes one of oculus's out with { name: <tool>, removed: true }; the tools it names come first, in its order."
+        help: "The tools recipes chain, each a program and its arguments. An argument may hold the placeholders %DOC%, %DOC_EXT%, %DOCFILE%, %DOCFILE_EXT%, %DIR%, %OUTDIR% and %AUXDIR%. A tool whose name an earlier tool took, or that has no name or no program, is not read and is a finding, drawn under this setting's row and in Focus's findings section. A workspace file's settings: overrides a tool by its name, adds a tool with a new name, and takes one of Oculus's out with { name: <tool>, removed: true }; the tools it names come first, in its order."
         key: name
         fields:
             name: the name recipes call the tool by
@@ -1184,7 +1177,7 @@ options:
     latex.texlab_path:
         heading: editor
         section: LaTeX
-        help: 'The texlab program the LaTeX language server runs. Empty: texlab on the PATH oculus was started with.'
+        help: 'The texlab program the LaTeX language server runs. Empty: texlab on the PATH Oculus was started with.'
         control: path
         empty: true
     lint.chktex:
@@ -1215,25 +1208,25 @@ options:
     lint.chktex_path:
         heading: editor
         section: Linting
-        help: 'Where ChkTeX is: an absolute path or one that starts with ~. Empty: ChkTeX on the PATH oculus was started with. A named path that cannot be used is reported as not found, and the PATH is not tried in its place.'
+        help: 'Where ChkTeX is: an absolute path or one that starts with ~. Empty: ChkTeX on the PATH Oculus was started with. A named path that cannot be used is reported as not found, and the PATH is not tried in its place.'
         control: path
         empty: true
     lint.ruff_path:
         heading: editor
         section: Linting
-        help: 'Where Ruff is: an absolute path or one that starts with ~. Empty: Ruff on the PATH oculus was started with. A named path that cannot be used is reported as not found, and the PATH is not tried in its place.'
+        help: 'Where Ruff is: an absolute path or one that starts with ~. Empty: Ruff on the PATH Oculus was started with. A named path that cannot be used is reported as not found, and the PATH is not tried in its place.'
         control: path
         empty: true
     lint.shellcheck_path:
         heading: editor
         section: Linting
-        help: 'Where ShellCheck is: an absolute path or one that starts with ~. Empty: ShellCheck on the PATH oculus was started with. A named path that cannot be used is reported as not found, and the PATH is not tried in its place.'
+        help: 'Where ShellCheck is: an absolute path or one that starts with ~. Empty: ShellCheck on the PATH Oculus was started with. A named path that cannot be used is reported as not found, and the PATH is not tried in its place.'
         control: path
         empty: true
     lint.chktex_args:
         heading: editor
         section: Linting
-        help: The arguments ChkTeX runs with, as LaTeX Workshop's latex-workshop.linting.chktex.exec.args offers them. oculus adds the output format, -I0 and the .chktexrc it finds beside the file or in the root.
+        help: The arguments ChkTeX runs with, as LaTeX Workshop's latex-workshop.linting.chktex.exec.args offers them. Oculus adds the output format, -I0 and the .chktexrc it finds beside the file or in the root.
         control: list
     lint.writing_skip:
         heading: editor
@@ -1255,13 +1248,6 @@ options:
         section: Notes
         help: Milliseconds a note of a hub's notes folder waits after the last keystroke before its tab saves it, whatever editor.autosave says. Closing the tab inside the wait saves first.
         control: number
-    changes.keep:
-        heading: editor
-        section: Change log
-        help: How many changes the change log holds. Every write that changed something is recorded in ~/.oculus/changes.jsonl, or where the changes key of local.yml puts it, and the file is rewritten down to this number once it has grown past twice it.
-        control: number
-        min: 1
-        whole: true
     files.confirm_delete:
         heading: editor
         section: Files
@@ -1294,7 +1280,7 @@ options:
     git.autofetch_minutes:
         heading: editor
         section: Git
-        help: Minutes between two automatic git fetch --prune of every repository oculus shows that has a remote, as VS Code's auto fetch, which also fetches every deposit mirror with a remote and then runs the deposit checks. 0, the default, fetches only when Fetch or Fetch All is pressed; nothing else reaches a remote unasked. It is read again within a minute of a change.
+        help: Minutes between two automatic git fetch --prune of every repository Oculus shows that has a remote, as VS Code's auto fetch, which also fetches every deposit mirror with a remote and then runs the deposit checks. 0, the default, fetches only when Fetch or Fetch All is pressed; nothing else reaches a remote unasked. It is read again within a minute of a change.
         control: number
         min: 0
         max: 35791
@@ -1360,26 +1346,6 @@ options:
                 help: the sentence that says where the token is made, shown while the row is missing
                 control: text
                 empty: true
-    search.max_hits:
-        heading: editor
-        section: Search
-        help: How many hits one answer of the Search view carries before it says it was cut.
-        control: number
-        min: 1
-        whole: true
-    search.timeout_s:
-        heading: editor
-        section: Search
-        help: Seconds one root's ripgrep search, or its list of file names, is given.
-        control: number
-        min: 1
-    search.max_names:
-        heading: editor
-        section: Search
-        help: How many file names the palette's file mode lists in all before it says the list was cut.
-        control: number
-        min: 1
-        whole: true
     search.skip_folders:
         heading: editor
         section: Search
@@ -1661,7 +1627,7 @@ options:
                 help: the fields a file is read by (name, size, checksum, url), each a path, a CSS selector with attr, or a record of the path and its operation
                 described_by: reader_fields
             then:
-                help: the follow-up requests, each with its own address, format, records and fields, and one of ids, for_each (one request per record) or recurse (the folders below, down to max_depth)
+                help: the follow-up requests, each with its own address, format, records and fields, and one of ids, for_each (one request per record) or recurse (the folders below, each asked in turn)
                 described_by: reader_step
             pace:
                 help: the gap between two downloads
@@ -1835,7 +1801,7 @@ options:
     open.program_ext:
         heading: editor
         section: Opening in programs
-        help: "The extensions a file may carry to be handed to a program on this machine, each with the bundle id of the one application it opens in on macOS; on Linux the desktop's own program for the type opens it and the bundle id is not used. A file of any other extension, and a listed file with an execute bit, marked as a Finder alias on macOS or ending .desktop on Linux, is refused, and a folder is shown in Finder on macOS and opened in the file manager on Linux. Read again at every request. A workspace file's settings: overrides the application of an extension, adds an extension, and takes one of oculus's out with <extension>: null."
+        help: "The extensions a file may carry to be handed to a program on this machine, each with the bundle id of the one application it opens in on macOS; on Linux the desktop's own program for the type opens it and the bundle id is not used. A file of any other extension, and a listed file with an execute bit, marked as a Finder alias on macOS or ending .desktop on Linux, is refused, and a folder is shown in Finder on macOS and opened in the file manager on Linux. Read again at every request. A workspace file's settings: overrides the application of an extension, adds an extension, and takes one of Oculus's out with <extension>: null."
         fields:
             key:
                 help: an extension with its dot, compared in lower case
@@ -1896,38 +1862,10 @@ options:
         control: number
         min: 1
         whole: true
-    apps.max_files:
-        heading: apps
-        section: App limits
-        help: How many files an app's folder may hold before the app is refused.
-        control: number
-        min: 1
-        whole: true
-    apps.max_mb:
-        heading: apps
-        section: App limits
-        help: How many megabytes an app's files may total before the app is refused, and the most a custom editor reads or saves in one file.
-        control: number
-        min: 1
-        whole: true
-    apps.host_output_kb:
-        heading: apps
-        section: App limits
-        help: How many kilobytes of a host's output are kept, beside the last 1000 lines.
-        control: number
-        min: 1
-        whole: true
     apps.host_stop_seconds:
         heading: apps
         section: App limits
         help: How many seconds a host's `deactivate` is given to settle before the host is sent SIGTERM.
-        control: number
-        min: 1
-        whole: true
-    apps.scan_entries:
-        heading: apps
-        section: App limits
-        help: How many entries per root a `workspaceContains` look and a `readDirectory` read at most.
         control: number
         min: 1
         whole: true
@@ -1939,7 +1877,7 @@ options:
     status_bar.hidden:
         heading: appearance
         section: Status bar
-        help: The status bar items hidden from the bar, each by the id the bar gives it. The bar's right-click menu hides an item and shows it again.
+        help: "The status bar items hidden from the bar, each by the id the bar gives it, and the groups of status_groups hidden, each as group:<name> (group:Connections). The bar's right-click menu hides an item or a group and shows it again; a member of a group hidden by its own id is left out of the group's menu and its words."
         control: list
     status_bar.quiet:
         heading: appearance
@@ -1952,6 +1890,22 @@ options:
         help: "The repository the reader last chose in the status bar's repository item, a workspace folder and the path of the repository inside it, { root: <folder>, path: <path> }, the path empty for a repository at the folder's top. Empty is none chosen."
         control: folder
         empty: true
+    status_groups:
+        heading: appearance
+        section: Status bar
+        help: "The groups of the status bar's items, each drawn as one item that opens a menu of its members, in this order in the bar's right-click menu. A group stands in the bar at the place of its first member, and an item in no group keeps its own place; the empty list draws every item in its own place. An entry that is no map or has no name, a group named twice, a group with no members, a member that is no item of the bar (an app's item among them), a member named twice in a group or held by an earlier group, and a glyph the glyph catalog does not hold are findings, and the rest is drawn; a value that is no list is a finding and the shipped groups are drawn. A workspace file sets it whole; a hub's .oculus/config.yml does not take it."
+        control: records
+        fields:
+            name:
+                help: the group's name, the heading of its menu and its row in the bar's right-click menu, and the group:<name> its hide is kept under in status_bar.hidden
+                control: text
+            glyph:
+                help: the glyph the group's item draws, a name of the glyph catalog; empty draws none
+                control: text
+                empty: true
+            members:
+                help: 'the ids of the items the group holds, in the order its menu lists them: repository, branch, sync, problems, findings, debug, host, hpc, usage, server, latex, blame, caret, indent, encoding, line_ending, language_server, interpreter, compile_database, svelte_config, linter, language, sessions, unsaved and bell'
+                control: list
 descriptions:
     reader_value:
         help: 'a value read from an answer: a path (`[]` a list, `[name=value]` the element whose field has that value), a CSS selector for html, a text with {name} holes, or a record of where it is read and the operation applied to it'
@@ -2096,7 +2050,7 @@ descriptions:
             key: the key of the body
             value: its value
     reader_step:
-        help: the follow-up requests, each with its own address, format, records and fields, and one of ids (the ids of the request before, joined by commas), for_each (one request per record) or recurse (the folders below, down to max_depth)
+        help: the follow-up requests, each with its own address, format, records and fields, and one of ids (the ids of the request before, joined by commas), for_each (one request per record) or recurse (the folders below, each asked in turn)
         sparse: true
         fields:
             address: the address asked, with holes
@@ -2144,7 +2098,7 @@ descriptions:
                     key: the field
                     value: the value
             recurse:
-                help: a request asked again with each folder record's id, down to max_depth folders
+                help: a request asked again with each folder record's id, however deep the folders go; a folder that holds itself refuses the listing
                 holds: record
                 fields:
                     when:
@@ -2154,11 +2108,6 @@ descriptions:
                             value: the value
                     id: the field of a folder's id
                     folder: the field of a folder's name, added to the names below it
-                    max_depth:
-                        help: the deepest folder followed; one below it refuses the listing
-                        control: number
-                        min: 0
-                        whole: true
             then:
                 help: the requests that follow this one
                 described_by: reader_step
@@ -2176,7 +2125,7 @@ groups:
     clusters: The key Account setup makes for a cluster, its type and the path it is written to.
     connections: The rows that tell a failed ssh or git connection apart, each with the words naming the failure and its fix.
     recover: Recover, the address its cluster side downloads Node.js from, and the reader rows a hub's dataset files are listed and fetched with.
-    processes: The Processes view and the programs it lists beside oculus's own terminals.
+    processes: The Processes view and the programs it lists beside Oculus's own terminals.
     chat: The in-page chat sessions and the model they start with.
     calendar: The reads of the calendar accounts, how often they run and the window of days they read.
     mail: The reads of the inbox plate, how often they run and how many threads each of its signals takes.
@@ -2185,9 +2134,8 @@ groups:
     lint: The linters run on a saved file, which ones run, where their programs are, the arguments ChkTeX takes, and the files the writing rules leave alone or let draw arrows.
     writes: Saving from a form, and how long a save waits for the server's answer.
     notes: The notes of a hub's notes folder, and how soon a note is saved after the last keystroke.
-    changes: The change log of every write, and how many changes it keeps.
     files: The Files view, whether a move to the Trash asks first, and where a file's icon sits beside its sibling folders' arrows.
-    git: Git in oculus, the model a suggested commit message is asked of, and how often every repository and every deposit mirror with a remote is fetched.
+    git: Git in Oculus, the model a suggested commit message is asked of, and how often every repository and every deposit mirror with a remote is fetched.
     deposit: The deposit of a project's code beside its GitHub repository.
     deposit.zenodo: The Zenodo deposit of the Deposits view, the address its calls go to, how long one upload is given and the token it signs in with.
     search: The Search view and the palette's file mode, how many hits and file names an answer carries, and how long one root is searched.

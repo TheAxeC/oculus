@@ -1,5 +1,5 @@
 // Layer 3, primitive. The editor's colour map: every colour key monaco-editor registers,
-// each painted from an oculus token, so no part of the editor, its widgets or its menus draws in a
+// each painted from an Oculus token, so no part of the editor, its widgets or its menus draws in a
 // colour of VS Code's own.
 //
 // A value is a token, or a token and a two-digit alpha where VS Code's default is translucent; the
@@ -387,7 +387,7 @@ export const COLOURS: Record<string, string> = {
     // Text on a filled control, translucent.
     'button.separator': '--c-on 66',
 
-    // The scrollbars: the thumb every oculus scrollbar is drawn with.
+    // The scrollbars: the thumb every Oculus scrollbar is drawn with.
     'scrollbarSlider.background': '--scroll-thumb 80',
     'scrollbarSlider.hoverBackground': '--scroll-thumb b3',
     'scrollbarSlider.activeBackground': '--scroll-thumb',

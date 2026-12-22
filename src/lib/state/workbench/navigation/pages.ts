@@ -12,7 +12,7 @@
 // breadcrumb and its right-click menu name a file by these rules, and so do the Files view's
 // outline, timeline, tree and row menu. The tab menu's file items are here as well: what the menu
 // offers for a tab's file (tabFileFacts), its bookmark made or taken out (bookmarkTabFile), and the
-// file shown in a browser tab (openInBrowserTab). A document tab of oculus's own folder is placed
+// file shown in a browser tab (openInBrowserTab). A document tab of Oculus's own folder is placed
 // in a hub by the folder's place there (`DocPlace`), which the caller passes from the server's
 // answer (the client state's `docPlaceFor`); the tab's saved state never holds it.
 //
@@ -618,9 +618,9 @@ const docShape = z.object({
 
 /**
  * Where a document tab's file is: the name of the workspace folder holding the primary hub, which
- * a tab with no `root` is a document of, and where oculus's own folder lies, the workspace folder
+ * a tab with no `root` is a document of, and where Oculus's own folder lies, the workspace folder
  * that holds it and its path in that folder. The primary's folder is the empty string with no
- * primary, and the engine parts are empty when no folder holds oculus's.
+ * primary, and the engine parts are empty when no folder holds Oculus's.
  */
 export type DocPlace = { primary: string; engineRoot: string; engineAt: string };
 
@@ -628,7 +628,7 @@ export type DocPlace = { primary: string; engineRoot: string; engineAt: string }
 export const NO_PLACE: DocPlace = { primary: '', engineRoot: '', engineAt: '' };
 
 /**
- * Whether a tab is a document of oculus's own folder: a doc tab whose state flags `engine`, whose
+ * Whether a tab is a document of Oculus's own folder: a doc tab whose state flags `engine`, whose
  * path is relative to that folder.
  */
 export function isEngineDoc(tab: { view: string; state: unknown }): boolean {
@@ -647,7 +647,7 @@ export function engineDocName(tab: { view: string; state: unknown }): string | n
 /**
  * The file a tab shows, or null when its view shows no one file. A document tab holds a path under
  * a workspace folder, so it is read as a file of the folder named by its `root`, else of the
- * folder holding the primary hub. A document tab of oculus's own folder holds a path under that
+ * folder holding the primary hub. A document tab of Oculus's own folder holds a path under that
  * folder, which is a file of `place.engineRoot` at `place.engineAt` joined with it, the folder's
  * place in a workspace folder as the server's answer for the manual gives it; it shows no file
  * when that place is empty, since the tab alone cannot place the folder. The path `.` names a

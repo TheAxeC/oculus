@@ -1,21 +1,18 @@
 // Layer 3, view helper of views/boards/focus/CommandCenter.svelte. The lines of the command
-// center's groups Needs attention, To fix and At a glance as ticker rows, with what a press on each
-// opens; and the words of the buttons the command center's heading row draws for the usage
-// accounts.
+// center's groups Needs attention and At a glance as ticker rows, with what a press on each opens;
+// and the words of the buttons the command center's heading row draws for the usage accounts.
 //
-// Needs attention and At a glance draw the lines each view of their list hands the board through
-// its registration's `attention` hook (state/workbench/navigation/registry.ts `AttentionLine`), in
-// the list's order (`attentionRun`); To fix draws one line per open finding of the audit of a kind
-// its list names, kind by kind in the list's order (`fixRun`). The lists are the layout's
-// `command_center:` (data/sources/config/sections/command-center.ts), so nothing here orders the
-// lines. A view not registered, or one whose hook hands nothing, draws no line. A line that covers
-// several items folds open to them, the items drawn set in under it while its fold is open, and
-// whether it is open is kept in the tab's state under `attention:<view>:<line>`
-// (state/boards/focus/tab.ts `FoldKey`), closed until the reader opens it.
+// Both groups draw the lines each view of their list hands the board through its registration's
+// `attention` hook (state/workbench/navigation/registry.ts `AttentionLine`), in the list's order
+// (`attentionRun`). The lists are the layout's `command_center:`
+// (data/sources/config/sections/command-center.ts), so nothing here orders the lines. A view not
+// registered, or one whose hook hands nothing, draws no line. A line that covers several items
+// folds open to them, the items drawn set in under it while its fold is open, and whether it is
+// open is kept in the tab's state under `attention:<view>:<line>` (state/boards/focus/tab.ts
+// `FoldKey`), closed until the reader opens it.
 
 import type { TickerRow } from '$lib/ui/display/ticker/ticker-rows';
-import type { FoldKey, Project } from '$lib/state/boards/focus';
-import type { FixItem } from '$lib/state/boards/focus/fix';
+import type { FoldKey } from '$lib/state/boards/focus';
 import type {
     AttentionLine,
     AttentionPress,
@@ -31,19 +28,12 @@ import {
 import { t } from '$lib/state/shared/words/text';
 
 /**
- * What a press on a line of the command center opens: what a view's line names, or, for a line of
- * To fix about the website, the board's own Findings section (`findings`), where the finding is
- * listed under its hub.
- */
-export type CommandPress = AttentionPress | { findings: true };
-
-/**
  * The rows of a run of lines, what a press on each opens by the row's id, and the fold key of each
  * row that folds, by the row's id.
  */
 export type AttentionRun = {
     rows: TickerRow[];
-    presses: Map<string, CommandPress>;
+    presses: Map<string, AttentionPress>;
     folds: Map<string, FoldKey>;
 };
 
@@ -58,7 +48,7 @@ export function attentionRun(
     scope: AttentionScope,
     isOpen: (key: FoldKey) => boolean
 ): AttentionRun {
-    const presses = new Map<string, CommandPress>();
+    const presses = new Map<string, AttentionPress>();
     const folds = new Map<string, FoldKey>();
     const rows = ids.flatMap((view) =>
         (registry.viewFor(view)?.attention?.(client, scope) ?? []).flatMap((line) => {
@@ -92,49 +82,6 @@ function lineRow(id: string, line: AttentionLine): TickerRow {
         ...(line.tone === undefined ? {} : { tone: line.tone }),
         ...(line.whole === undefined ? {} : { whole: line.whole })
     };
-}
-
-/** The glyph a line of To fix is drawn with, by its kind. */
-function fixGlyph(kind: string): string {
-    if (kind === 'deposit_behind') return t('focus.command.fix_deposit_glyph');
-    if (kind === 'reproduction_behind') return t('focus.command.fix_reproduction_glyph');
-    return t('focus.command.fix_cv_glyph');
-}
-
-/**
- * What a press on a line of To fix opens, where its finding is set right: for a deposit or a
- * reproduction behind, the Deposits view with the project's deposit chosen, where its Take and Set
- * as Reproduced Commit are; for a CV finding, the board's own Findings section, opened and scrolled
- * into view, as the status bar's findings item opens it.
- */
-function fixPress(item: FixItem): CommandPress {
-    if (item.kind !== 'cv_left_out' && item.project !== null) {
-        return { view: 'deposits', set: { chosen: item.project.id } };
-    }
-    return { findings: true };
-}
-
-/**
- * The lines of To fix as one run: one line per item of `items` in their order, naming its project
- * by `named`, or the website by the catalog's word for a finding about the website itself, with
- * the finding's sentence after it.
- */
-export function fixRun(
-    items: readonly FixItem[],
-    named: (project: Project) => string
-): AttentionRun {
-    const presses = new Map<string, CommandPress>();
-    const rows = items.map((item, at): TickerRow => {
-        const id = `fix:${item.kind}:${item.finding.signature}:${String(at)}`;
-        presses.set(id, fixPress(item));
-        return {
-            id,
-            glyph: fixGlyph(item.kind),
-            label: item.project === null ? t('focus.command.fix_website') : named(item.project),
-            detail: item.finding.message
-        };
-    });
-    return { rows, presses, folds: new Map() };
 }
 
 /** The words of one window on a usage button: "5h 34%", "week 82%". */

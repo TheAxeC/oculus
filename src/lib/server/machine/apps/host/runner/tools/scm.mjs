@@ -2,10 +2,10 @@
 // `SourceControl`, its input box, resource groups and resource states, as VS Code's `scm` names
 // them.
 //
-// A source control is created with oculus (`oculus/scm/create`) and from then on every change the
+// A source control is created with Oculus (`oculus/scm/create`) and from then on every change the
 // host makes to it, to its input box, count, commands, groups or the states of a group, is sent as
 // the whole source control (`oculus/scm/update`), once for the changes of one turn of the event
-// loop. oculus draws it as a section of the Repositories view. What the reader does reaches the
+// loop. Oculus draws it as a section of the Repositories view. What the reader does reaches the
 // host as `oculus/scm/input` (the box's text as typed), `oculus/scm/accept` (the accept command
 // runs), `oculus/scm/pressed` (a row's command runs, or the file opens), `oculus/scm/execute` (a
 // menu command runs with the source control, group or states it was pressed on) and
@@ -14,7 +14,7 @@
 import { NO_CANCEL } from '../values/events.mjs';
 import { Uri } from '../values/uri.mjs';
 
-/** A command as oculus reads it: its id, title and tooltip; the arguments stay in the host. */
+/** A command as Oculus reads it: its id, title and tooltip; the arguments stay in the host. */
 function commandOf(command) {
     if (command === undefined || command === null || typeof command.command !== 'string') {
         return null;
@@ -26,7 +26,7 @@ function commandOf(command) {
     };
 }
 
-/** One resource state as oculus reads it. */
+/** One resource state as Oculus reads it. */
 function resourceOf(state) {
     const decorations = state.decorations ?? {};
     return {

@@ -8,7 +8,7 @@ import type { ISearchOptions } from '@xterm/addon-search';
 import type { ITerminalOptions, ITheme, Terminal } from '@xterm/xterm';
 import { wcagContrast } from 'culori';
 import type { TerminalOptions } from '$lib/state/shared/words/appearance';
-import { FIND_LIMIT, linkHandler } from '../terminal-list';
+import { FIND_EVERY, linkHandler } from '../terminal-list';
 import { copySelection, type SelectionClipboard } from './grid-actions';
 import { scheduleReflow } from './reflow';
 import './grid.css';
@@ -39,6 +39,15 @@ const ANSI: [keyof ITheme, string][] = (
  * panel and its ink, its dim form in half the panel's colour.
  */
 const CONTRAST_FLOOR = 4.5;
+
+/**
+ * The rows a grid keeps above its screen: the most xterm holds, the `MAX_BUFFER_SIZE` of its buffer
+ * (4294967295, src/common/buffer/Buffer.ts in @xterm/xterm), to which its options clamp any larger
+ * scrollback (src/common/services/OptionsService.ts). A grid then drops no row its program wrote,
+ * as its tmux pane keeps every line (server/machine/pty/sessions.ts, HISTORY_ALL); xterm draws only
+ * the rows on its screen, and a row above it is read when the grid is scrolled to it.
+ */
+const SCROLLBACK_ALL = 4294967295;
 
 /**
  * The grid's palette and font in force, read off the body, which is where the theme's class sits
@@ -72,12 +81,12 @@ function gridLook(): GridLook {
 
 /**
  * The options a new grid is built with: the look, a line feed drawn as the program wrote it
- * (`convertEol` off, so xterm adds no carriage return), the contrast floor (`CONTRAST_FLOOR`), the
- * font size when there is one, xterm's own size otherwise, xterm's proposed API, which the search
- * addon's match marks and the wide-character tables (`term.unicode`) need and throw without, and
- * the cursor and Option options the config holds (`terminal`). An option the config leaves out is
- * left out, so xterm's own default stands; the copy key is the grid's to follow
- * (`followTerminalOptions`), not xterm's.
+ * (`convertEol` off, so xterm adds no carriage return), every row the program wrote kept
+ * (`SCROLLBACK_ALL`), the contrast floor (`CONTRAST_FLOOR`), the font size when there is one,
+ * xterm's own size otherwise, xterm's proposed API, which the search addon's match marks and the
+ * wide-character tables (`term.unicode`) need and throw without, and the cursor and Option options
+ * the config holds (`terminal`). An option the config leaves out is left out, so xterm's own
+ * default stands; the copy key is the grid's to follow (`followTerminalOptions`), not xterm's.
  */
 function gridOptions(
     look: GridLook,
@@ -87,6 +96,7 @@ function gridOptions(
     const options: ITerminalOptions = {
         ...look,
         convertEol: false,
+        scrollback: SCROLLBACK_ALL,
         allowProposedApi: true,
         minimumContrastRatio: CONTRAST_FLOOR
     };
@@ -116,7 +126,7 @@ export async function buildGrid(size: number | undefined, terminal: TerminalOpti
     const term = new xterm.Terminal(gridOptions(gridLook(), size, terminal));
     const fit = new addon.FitAddon();
     term.loadAddon(fit);
-    const searcher = new finder.SearchAddon({ highlightLimit: FIND_LIMIT });
+    const searcher = new finder.SearchAddon({ highlightLimit: FIND_EVERY });
     term.loadAddon(searcher);
     const opened = (url: string) => window.open(url, '_blank', 'noopener');
     term.loadAddon(new links.WebLinksAddon(linkHandler(mac, opened)));

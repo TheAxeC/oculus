@@ -3,18 +3,16 @@
 // passes ahead of any run. routes.ts holds the actions; the rules are here.
 //
 // A start with a task is checked in this order, each step answering one word of TERMINAL_REFUSALS:
-// the agent is Claude or Codex (`task-needs-agent`), the task is in the hub (`task-unknown`), the
-// seed built now is the seed the page showed (`task-changed`), and the seed with the reader's own
-// words fits the longest prompt (`task-too-long`). The permission question (`needs-confirm`) is
-// asked by compose() on the argv, after these. A start whose seed, folder and agent were never
-// approved on this machine answers the approval instead of starting; the approval text is the
-// agent, the real path of the folder and the seed, so the reader's own words stay outside it and a
-// changed seed or a moved folder asks again.
+// the agent is Claude or Codex (`task-needs-agent`), the task is in the hub (`task-unknown`), and
+// the seed built now is the seed the page showed (`task-changed`). The permission question
+// (`needs-confirm`) is asked by compose() on the argv, after these. A start whose seed, folder and
+// agent were never approved on this machine answers the approval instead of starting; the approval
+// text is the agent, the real path of the folder and the seed, so the reader's own words stay
+// outside it and a changed seed or a moved folder asks again.
 
 import { resolve } from 'node:path';
 import type { HubSettings } from '../../../../data/index.ts';
 import type { ComposeStart, TaskRef } from '../../../../data/model/index.ts';
-import { PROMPT_MAX } from '../../../../data/helpers/run/schedules.ts';
 import { splitHubId } from '../../../../data/helpers/hub-names.ts';
 import { textCatalog } from '../../../../data/sources/config.ts';
 import { primaryConfig, hubTargets } from '../../../files/roots.ts';
@@ -88,14 +86,13 @@ export type TaskPrompt = { prompt: string; name: string; seed: string };
 export type SeedApproval = { seed: string; cwd: string; agent: string };
 
 /**
- * The prompt and name of a start that carries a task, after the first three checks of the file
- * head: the seed alone, or the seed, a blank line and the reader's own words.
+ * The prompt and name of a start that carries a task, after the three checks of the file head: the
+ * seed alone, or the seed, a blank line and the reader's own words.
  */
 export function taskPrompt(request: ComposeStart, ref: TaskRef, source: SeedSource): TaskPrompt {
     if (request.agent === 'shell') throw new TerminalRefused('task-needs-agent');
     const facts = currentSeed(ref, request.seed, source);
     const prompt = request.prompt.trim() === '' ? facts.seed : `${facts.seed}\n\n${request.prompt}`;
-    if (prompt.length > PROMPT_MAX) throw new TerminalRefused('task-too-long');
     return { prompt, name: facts.name, seed: facts.seed };
 }
 

@@ -2,8 +2,9 @@
     // Layer 3, partial of views/sources/files/Files.svelte. The Backlinks section: the notes that
     // link to the note of the file tab the Outline follows (followedTab in
     // state/sources/explorer/sections/followed-tab.ts), each by its name with a row per link under
-    // it, the line the link is on and its number; a press opens that note at the link. The links
-    // are read from the notes of every hub as the page holds them (fs.svelte.ts's `notes`, through
+    // it, the line the link is on and its number; a press opens that note at the link. The row cuts
+    // the line at its own width and its hover words hold the line whole. The links are read from
+    // the notes of every hub as the page holds them (fs.svelte.ts's `notes`, through
     // state/sources/explorer/notes/note-index.ts), so the section follows a note saved, made,
     // renamed, moved or removed, by the page or by another program, as the notes are read again.
     //
@@ -113,7 +114,7 @@
                             {nav}
                             level={3}
                             depth={1}
-                            title={t('notes.backlinks_line_title', group.title, link.line + 1)}
+                            title={`${link.text}\n${t('notes.backlinks_line_title', group.title, link.line + 1)}`}
                             onclick={() => goTo(group.path, link.line)}
                         >
                             {#snippet detail()}

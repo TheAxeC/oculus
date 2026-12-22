@@ -1,7 +1,7 @@
 <script lang="ts">
     // Layer 3, primitive. Several of a list of choices: the chosen ones as chips that remove
     // themselves, a box that filters the rest, and the keyboard through them. It is the control the
-    // relation fields need, where the list is a registry of a hundred keys and nobody scrolls it.
+    // relation fields need, where the list is a registry of a hundred keys the filter narrows.
     //
     // `free` is what tells a field of names from a field of keys: with it, what is typed is a
     // choice of its own, which is how `waiting-on` takes a person the registries do not hold.
@@ -19,10 +19,13 @@
     //
     // The filter box carries the text boxes' editing menu (TextBoxMenu.svelte).
     //
-    // At most LIMIT choices are drawn at once; when more match, a control after them says how many
-    // more there are and draws them all when pressed, so every choice is reachable without typing,
-    // and a filter typed after that starts from LIMIT again.
+    // Every match is drawn, in a box no taller than `--line-rows-height` on the caller, 240px when
+    // the caller sets none, as LineRows.svelte's is, which scrolls past that. The keyboard goes
+    // through the matches by the arrow keys in the filter box, which bring the choice at the cursor
+    // into view, and Tab goes from the filter box past all of them, so a long list puts no presses
+    // between two fields.
 
+    import { tick } from 'svelte';
     import Glyph from '../../display/Glyph.svelte';
     import '../../theme/field.css';
     import TextBoxMenu from '../../controls/text/TextBoxMenu.svelte';
@@ -51,8 +54,6 @@
         free?: boolean;
         /** What to say when the filter matches nothing. Already translated. */
         none: string;
-        /** The words of the control that draws the `count` choices past LIMIT. Translated. */
-        more: (count: number) => string;
         /** The choice the caller makes of the typed text, or null for none. */
         extra?: (typed: string) => Extra | null;
     };
@@ -67,25 +68,18 @@
         removeGlyph,
         free = false,
         none,
-        more,
         extra
     }: Props = $props();
-
-    /** How many choices are drawn at once until the reader asks for the rest. */
-    const LIMIT = 12;
 
     let typed = $state('');
     let at = $state(0);
     /** Whether the filter box has focus. */
     let focused = $state(false);
     let box: HTMLInputElement | null = $state(null);
-    /** Whether the reader asked for every match, until the filter changes. */
-    let whole = $state(false);
+    /** The box the matches are drawn in. */
+    let list: HTMLElement | null = $state(null);
 
     const matches = $derived(filtered(typed));
-    const shown = $derived(whole ? matches : matches.slice(0, LIMIT));
-    /** How many matches are not drawn. */
-    const past = $derived(matches.length - shown.length);
     /** The caller's choice for what is typed now. */
     const offered = $derived(extra?.(typed) ?? null);
 
@@ -100,11 +94,16 @@
         );
     }
 
+    /** Scroll the least that shows the choice at the cursor, once its matches are drawn. */
+    async function follow(): Promise<void> {
+        await tick();
+        list?.querySelector(`[data-choice="${String(at)}"]`)?.scrollIntoView({ block: 'nearest' });
+    }
+
     function add(id: string): void {
         if (id === '' || values.includes(id)) return;
         typed = '';
         at = 0;
-        whole = false;
         onchange([...values, id]);
     }
 
@@ -112,7 +111,6 @@
     function take(choice: Extra): void {
         typed = '';
         at = 0;
-        whole = false;
         choice.run();
     }
 
@@ -139,23 +137,25 @@
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             const step = event.key === 'ArrowDown' ? 1 : -1;
-            if (shown.length === 0) return;
-            at = (at + step + shown.length) % shown.length;
+            if (matches.length === 0) return;
+            at = (at + step + matches.length) % matches.length;
+            void follow();
             return;
         }
         if (event.key === 'Enter') {
             event.preventDefault();
-            const choice = shown.at(at);
+            const choice = matches.at(at);
             if (choice !== undefined) add(choice.id);
             else if (offered !== null) take(offered);
             else if (free) add(typed.trim());
+            void follow();
             return;
         }
         if (event.key === 'Escape') {
             event.preventDefault();
             typed = '';
             at = 0;
-            whole = false;
+            void follow();
         }
     }
 
@@ -164,7 +164,7 @@
         if (field instanceof HTMLInputElement) {
             typed = field.value;
             at = 0;
-            whole = false;
+            void follow();
         }
     }
 </script>
@@ -215,8 +215,8 @@
             bind:this={box}
         />
     </TextBoxMenu>
-    <div class="choices">
-        {#each shown as choice, index (choice.id)}
+    <div class="choices" tabindex="-1" bind:this={list}>
+        {#each matches as choice, index (choice.id)}
             {#if choice.hub === undefined}
                 <ToolButton
                     label={choice.label}
@@ -224,6 +224,8 @@
                     active={focused && index === at}
                     onclick={() => add(choice.id)}
                     title={choice.id}
+                    tabindex={-1}
+                    data={{ choice: String(index) }}
                 />
             {:else}
                 <ToolButton
@@ -231,6 +233,8 @@
                     active={focused && index === at}
                     onclick={() => add(choice.id)}
                     title={choice.id}
+                    tabindex={-1}
+                    data={{ choice: String(index) }}
                 >
                     {#if choice.glyph !== undefined}
                         <Glyph name={choice.glyph} />
@@ -240,17 +244,14 @@
                 </ToolButton>
             {/if}
         {/each}
-        {#if past > 0}
-            <ToolButton label={more(past)} onclick={() => (whole = true)} />
-        {/if}
         {#if offered !== null}
             <ToolButton
                 label={offered.label}
-                active={focused && shown.length === 0}
+                active={focused && matches.length === 0}
                 onclick={() => take(offered)}
             />
         {/if}
-        {#if shown.length === 0 && offered === null}
+        {#if matches.length === 0 && offered === null}
             {#if free && typed.trim() !== ''}
                 <ToolButton
                     label={typed.trim()}
@@ -278,5 +279,10 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 4px;
+    }
+
+    .choices {
+        max-height: var(--line-rows-height, 240px);
+        overflow: auto;
     }
 </style>

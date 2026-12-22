@@ -7,7 +7,10 @@
 // Windows zone name such as `W. Europe Standard Time` is read by the rules the file itself gives,
 // and nothing is registered in ical.js's process-wide zone service; a repeating event is expanded
 // by ical.js's own iterator, which honours EXDATE, and an occurrence moved by a RECURRENCE-ID is
-// read from its exception. Only the fetch and the mapping to CalendarEvent are written here.
+// read from its exception. Written here are the fetch, the mapping to CalendarEvent, and where the
+// expansion of a series begins: a start computed just ahead of the window (`expansionStart`), so a
+// series begun long before the window reaches it without stepping through every past occurrence,
+// and taken once a start further back gives the same occurrences (`seriesOccurrences`).
 //
 // A time keeps the zone it was written in: an all-day event is its date alone, a timed one the wall
 // clock of its zone with that zone's offset at that moment, and a floating time, which names no
@@ -33,11 +36,17 @@ export type IcsArgs = {
 /** The id the one calendar of a published link carries, since the file names no id of its own. */
 const CALENDAR_ID = 'ics';
 
-/**
- * How many occurrences of one repeating event are stepped through before the reader gives up on
- * reaching the window. A daily series begun a century before the window is well inside it.
- */
-const MAX_STEPS = 40000;
+/** The wall-clock span of one step of a frequency whose steps are all as long, in seconds. */
+const STEP_SECONDS: Record<string, number | undefined> = {
+    SECONDLY: 1,
+    MINUTELY: 60,
+    HOURLY: 3600,
+    DAILY: 86400,
+    WEEKLY: 7 * 86400
+};
+
+/** The span of one step of a frequency counted in months. */
+const STEP_MONTHS: Record<string, number | undefined> = { MONTHLY: 1, YEARLY: 12 };
 
 /** The address a published link is fetched at: `webcal://` is the same address over https. */
 export function icsAddress(link: string): string {
@@ -84,6 +93,101 @@ function inside(start: ICAL.Time, end: ICAL.Time, window: Window): boolean {
     const to = Math.max(from, end.toJSDate().getTime());
     if (from >= window.end.getTime()) return false;
     return to === from ? from >= window.start.getTime() : to > window.start.getTime();
+}
+
+/**
+ * Where the expansion of a repeating event may begin: its own start moved forward by whole periods
+ * of its rule (the frequency times the interval) to a start whose occurrence ends before the window
+ * opens, `back` periods and one more short of the last such start, so a shift of the clock cannot
+ * carry it past. The rule repeats period by period from such a start, so the first occurrence in
+ * the window is reached by computing the move rather than by stepping every occurrence before it.
+ * A rule with a COUNT is counted from the event's own start and an event of more than one rule has
+ * no one period, so both begin at the event's own start: the count ends the first, the window the
+ * second.
+ */
+function expansionStart(event: ICAL.Event, window: Window, back: number): ICAL.Time {
+    const start = event.startDate;
+    const rules = event.component.getAllProperties('rrule');
+    const rule: unknown = rules.length === 1 ? rules[0].getFirstValue() : undefined;
+    if (!(rule instanceof ICAL.Recur) || rule.count) return start;
+    const every = Math.max(1, rule.interval);
+    const latest = window.start.getTime() - event.duration.toSeconds() * 1000;
+    const seconds = STEP_SECONDS[rule.freq];
+    if (seconds !== undefined) {
+        const step = seconds * every * 1000;
+        const before = latest - step * (1 + back);
+        // The move is in wall-clock time, which a change of the zone's offset puts past the time
+        // it was counted for; it is counted again by the excess until it lands before.
+        let periods = Math.floor((before - start.toJSDate().getTime()) / step);
+        while (periods > 0) {
+            const span = periods * every * seconds;
+            const moved = start.clone();
+            moved.adjust(Math.floor(span / 86400), 0, 0, span % 86400);
+            const excess = moved.toJSDate().getTime() - before;
+            if (excess <= 0) return moved;
+            periods -= Math.ceil(excess / step);
+        }
+        return start;
+    }
+    const months = STEP_MONTHS[rule.freq];
+    if (months === undefined) return start;
+    const end = new Date(latest);
+    const apart = (end.getUTCFullYear() - start.year) * 12 + end.getUTCMonth() + 1 - start.month;
+    // A start on a day the moved month does not have is no start, so the move is one period less.
+    const first = Math.floor(apart / (months * every)) - 1 - back;
+    for (let periods = first; periods > 0; periods -= 1) {
+        const total = start.month - 1 + periods * months * every;
+        const year = start.year + Math.floor(total / 12);
+        const month = (total % 12) + 1;
+        if (start.day > ICAL.Time.daysInMonth(month, year)) continue;
+        const moved = start.clone();
+        moved.year = year;
+        moved.month = month;
+        return moved;
+    }
+    return start;
+}
+
+/** The occurrences an iterator of the series from `from` gives before the window's end. */
+function occurrencesFrom(event: ICAL.Event, from: ICAL.Time, window: Window): ICAL.Time[] {
+    const steps = event.iterator(from);
+    const found: ICAL.Time[] = [];
+    for (;;) {
+        // Once the series has ended, `next` gives nothing and the expansion says it is complete.
+        const next = steps.next();
+        if (steps.complete) return found;
+        if (next.toJSDate().getTime() >= window.end.getTime()) return found;
+        found.push(next);
+    }
+}
+
+/** Whether two lists of occurrences name the same times in the same order. */
+function sameTimes(one: ICAL.Time[], other: ICAL.Time[]): boolean {
+    return one.length === other.length && one.every((time, at) => time.compare(other[at]) === 0);
+}
+
+/**
+ * The occurrences of a series before the window's end, expanded from a moved start
+ * (`expansionStart`). From a start that is not one of its own occurrences, ical.js's iterator can
+ * give a first stretch the series does not have: it can leave out the first hour a BYHOUR names,
+ * or give the first of March in the years after it for a BYMONTHDAY February lacks. So an
+ * expansion is taken only when one from a start further back gives the same occurrences from the
+ * later start on; until the two agree the start goes back twice as far, at the most to the event's
+ * own start, which is the series itself.
+ */
+function seriesOccurrences(event: ICAL.Event, window: Window): ICAL.Time[] {
+    let from = expansionStart(event, window, 0);
+    let found = occurrencesFrom(event, from, window);
+    for (let back = 1; from.compare(event.startDate) !== 0; back *= 2) {
+        const earlier = expansionStart(event, window, back);
+        const again = occurrencesFrom(event, earlier, window);
+        const later = from;
+        const fromLater = again.filter((time) => time.compare(later) >= 0);
+        if (sameTimes(fromLater, found)) return found;
+        from = earlier;
+        found = again;
+    }
+    return found;
 }
 
 /** The name of the file's one calendar: the name the file gives it, or the account's label. */
@@ -157,13 +261,7 @@ export function readIcsText(body: string, args: IcsArgs): Reading {
             }
             return;
         }
-        const steps = event.iterator();
-        for (let step = 0; step < MAX_STEPS; step += 1) {
-            // Once the series has ended, `next` gives nothing and the expansion says it is
-            // complete.
-            const next = steps.next();
-            if (steps.complete) return;
-            if (next.toJSDate().getTime() >= args.window.end.getTime()) return;
+        for (const next of seriesOccurrences(event, args.window)) {
             const details = event.getOccurrenceDetails(next);
             if (!inside(details.startDate, details.endDate, args.window)) continue;
             events.push(

@@ -2,7 +2,7 @@
 // write of the one chosen into `.oculus/launch.yml` of a repository; and the edit and the deletion
 // of a configuration the file holds, each written by the server in the entry's place.
 //
-// What is offered is oculus's own configuration (it runs the open `.rite` file) and, for each
+// What is offered is Oculus's own configuration (it runs the open `.rite` file) and, for each
 // debugger of an app that acts, the snippets it declares (`configurationSnippets`), its
 // `initialConfigurations` and the configurations its providers give (`provideDebugConfigurations`,
 // asked of the app's host through the debug route). A provider that fails is said as a notice and
@@ -30,7 +30,7 @@ import type { DebugDeps } from './debug.svelte.ts';
 /** The file the launch configurations are kept in, relative to a repository. */
 export const LAUNCH_FILE = '.oculus/launch.yml';
 
-/** oculus's own configuration: it runs the `.rite` file on screen. */
+/** Oculus's own configuration: it runs the `.rite` file on screen. */
 function riteChoice(): ConfigurationChoice {
     const name = t('debug.default_name');
     return {
@@ -42,7 +42,7 @@ function riteChoice(): ConfigurationChoice {
 }
 
 /**
- * The configurations Add Configuration offers for a repository, oculus's own first. A debugger of
+ * The configurations Add Configuration offers for a repository, Oculus's own first. A debugger of
  * an app is asked for the configurations its providers give, one after the other.
  */
 export async function configurationChoices(

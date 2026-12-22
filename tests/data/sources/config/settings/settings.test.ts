@@ -1,21 +1,19 @@
 // Layer 1, data tests. The typed readers of single settings out of the merged map (slurm, calendar,
-// search, literature search, open, mail, the change log's length, the usage tiers, the Processes
-// view's program names, the usage refresh, the automatic fetch, where the change groups list new
-// files, the editor's paint limit, the Files view's delete prompt and folder arrows, the project
-// cards' file finder, the apps' limits and closed folders, the Repositories view's scan depth, the
-// website's schema section, the hidden folders and the chat's collection keys of sources.yml). The
-// writing tools' readers are tested in writing.test.ts. Each reader is run over the map of
-// synthetic.ts, whose every default differs from the shipped one, so a default written in code
-// instead of read from the entry fails a row. A wrong value answers the entry's default and a
-// problem naming the key; a missing key answers the default and no problem; a catalog with no
-// entry for a key throws.
+// search, literature search, open, mail, the usage tiers, the Processes view's program names, the
+// usage refresh, the automatic fetch, where the change groups list new files, the editor's paint
+// limit, the Files view's delete prompt and folder arrows, the project cards' file finder, the
+// apps' limits and closed folders, the Repositories view's scan depth, the website's schema
+// section, the hidden folders and the chat's collection keys of sources.yml). The writing tools'
+// readers are tested in writing.test.ts. Each reader is run over the map of synthetic.ts, whose
+// every default differs from the shipped one, so a default written in code instead of read from the
+// entry fails a row. A wrong value answers the entry's default and a problem naming the key; a
+// missing key answers the default and no problem; a catalog with no entry for a key throws.
 
 import { describe, expect } from 'vitest';
 import { it, plantScratch } from '../../../../fixtures/scratch.ts';
 import {
     autofetchMin,
     calendarSettings,
-    changesKeep,
     chatContext,
     confirmDelete,
     engineDir,
@@ -47,7 +45,7 @@ import {
 import { settingProblems } from '../../../../../src/lib/data/sources/config/settings/problems.ts';
 import { SOURCES, mapWith, outcome } from './synthetic.ts';
 
-/** Where the shipped config was read from: oculus's own files, no hub. */
+/** Where the shipped config was read from: Oculus's own files, no hub. */
 const SHIPPED_AT = { engine: engineDir(), hub: null, from: loadConfig(engineDir()).from };
 
 const NOT_FINITE = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, '5', null];
@@ -157,33 +155,8 @@ describe('calendarSettings', () => {
 describe('searchSettings', () => {
     const read = (search: unknown) => outcome((p) => searchSettings(mapWith({ search }), p));
 
-    it('answers the default for each value that is not above zero, and for a fraction of a count', () => {
-        for (const bad of [...NOT_FINITE, -1, 0]) {
-            expect(read({ max_hits: bad, timeout_s: 4, max_names: 8 })).toMatchObject({
-                value: { maxHits: 300, timeoutS: 4, maxNames: 8 },
-                problems: [expect.stringMatching(/^search\.max_hits: /)]
-            });
-            expect(read({ max_hits: 9, timeout_s: bad, max_names: 8 })).toMatchObject({
-                value: { maxHits: 9, timeoutS: 15, maxNames: 8 },
-                problems: [expect.stringMatching(/^search\.timeout_s: /)]
-            });
-            expect(read({ max_hits: 9, timeout_s: 4, max_names: bad })).toMatchObject({
-                value: { maxHits: 9, timeoutS: 4, maxNames: 7000 },
-                problems: [expect.stringMatching(/^search\.max_names: /)]
-            });
-        }
-        expect(read({ max_hits: 10.5, timeout_s: 4, max_names: 8 })).toStrictEqual({
-            value: { maxHits: 300, timeoutS: 4, maxNames: 8, skipFolders: ['vendor'] },
-            problems: ['search.max_hits: whole']
-        });
-        expect(read({ max_hits: 9, timeout_s: 4, max_names: 10.5 })).toStrictEqual({
-            value: { maxHits: 9, timeoutS: 4, maxNames: 7000, skipFolders: ['vendor'] },
-            problems: ['search.max_names: whole']
-        });
-    });
-
     it('reads the skipped folder names, and the default for a name holding a slash (G13)', () => {
-        expect(read({ skip_folders: ['dist', '.cache'] })).toMatchObject({
+        expect(read({ skip_folders: ['dist', '.cache'] })).toStrictEqual({
             value: { skipFolders: ['dist', '.cache'] },
             problems: []
         });
@@ -270,27 +243,6 @@ describe('mailSettings', () => {
             value: { pollMin: 12, perSignal: 30, todoLabel: 'later' },
             problems: ['mail.todo_label: text']
         });
-    });
-});
-
-describe('changesKeep', () => {
-    const read = (changes: unknown) => outcome((p) => changesKeep(mapWith({ changes }), p));
-
-    it('answers the default for a keep that is not a whole number above zero', () => {
-        for (const [keep, kind] of [
-            [-1, 'range'],
-            [0, 'range'],
-            [2.5, 'whole'],
-            ['3', 'number'],
-            [null, 'number']
-        ] as const) {
-            expect(read({ keep })).toStrictEqual({
-                value: 400,
-                problems: [`changes.keep: ${kind}`]
-            });
-        }
-        expect(read({})).toStrictEqual({ value: 400, problems: [] });
-        expect(read({ keep: 9 })).toStrictEqual({ value: 9, problems: [] });
     });
 });
 
@@ -462,19 +414,14 @@ describe('websiteSection', () => {
 describe('fileIndexSettings', () => {
     const read = (file_index: unknown) =>
         outcome((p) => fileIndexSettings(mapWith({ file_index }), p));
-    const DEFAULT = { enabled: false, ext: ['.a'], cap: 50, skipFolders: ['cache'] };
+    const DEFAULT = { enabled: false, ext: ['.a'], skipFolders: ['cache'] };
 
     it.each([
         { input: 'nothing set', block: {}, value: DEFAULT, problems: [] },
         {
             input: 'every key set',
-            block: {
-                enabled: true,
-                ext: ['.PDF', '.md'],
-                max_per_project: 9,
-                skip_folders: ['out', '.venv']
-            },
-            value: { enabled: true, ext: ['.pdf', '.md'], cap: 9, skipFolders: ['out', '.venv'] },
+            block: { enabled: true, ext: ['.PDF', '.md'], skip_folders: ['out', '.venv'] },
+            value: { enabled: true, ext: ['.pdf', '.md'], skipFolders: ['out', '.venv'] },
             problems: []
         },
         {
@@ -506,24 +453,6 @@ describe('fileIndexSettings', () => {
             block: { ext: ['.md', 5] },
             value: DEFAULT,
             problems: ['file_index.ext: strings']
-        },
-        {
-            input: 'a cap of 0',
-            block: { max_per_project: 0 },
-            value: DEFAULT,
-            problems: ['file_index.max_per_project: range']
-        },
-        {
-            input: 'a cap that is a fraction',
-            block: { max_per_project: 2.5 },
-            value: DEFAULT,
-            problems: ['file_index.max_per_project: whole']
-        },
-        {
-            input: 'a cap that is text',
-            block: { max_per_project: '9' },
-            value: DEFAULT,
-            problems: ['file_index.max_per_project: number']
         }
     ])('reads $input', ({ block, value, problems }) => {
         expect(read(block)).toStrictEqual({ value, problems });
@@ -549,11 +478,7 @@ describe('appsSettings', () => {
         opensPerMin: 41,
         keysPerS: 25,
         messagesPerMin: 700,
-        maxFiles: 600,
-        maxMb: 25,
-        hostOutputKb: 300,
         hostStopSeconds: 6,
-        scanEntries: 12000,
         closedPaths: undefined
     };
     const closed = (held: unknown) => {
@@ -583,8 +508,8 @@ describe('appsSettings', () => {
         ],
         [
             'a limit that is not whole',
-            () => limits({ max_files: 2.5, closed_paths: [] }),
-            { value: DEFAULT_LIMITS, problems: ['apps.max_files: whole'] }
+            () => limits({ store_max_kb: 2.5, closed_paths: [] }),
+            { value: DEFAULT_LIMITS, problems: ['apps.store_max_kb: whole'] }
         ],
         [
             'limits that are set',

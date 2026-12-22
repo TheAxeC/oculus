@@ -6,18 +6,22 @@
 import { describe, expect, it } from 'vitest';
 import { fallbackShell } from '../../../src/lib/data/places/platform.ts';
 import {
+    appNames,
     archiveStep,
+    bundleSteps,
     iconSteps,
-    signSteps,
     type AppPlatform
 } from '../../../src/desktop/release-steps.ts';
 
-/** Every program the packager runs for one platform: the icon's, macOS's signing, the archive's. */
+/**
+ * Every program the packager runs for one platform: the icon's, macOS's naming and signing of the
+ * bundle, the archive's.
+ */
 function programs(platform: AppPlatform): string[] {
     const icon = iconSteps(platform, '/co/assets/app-icon.png', '/work');
-    const sign = signSteps(platform, '/work/out/oculus.app');
+    const bundle = bundleSteps(platform, '/work/out/oculus.app');
     const archive = archiveStep(platform, '/work/out/made', '/r/archive');
-    return [...icon.steps, ...sign, archive].map((step) => step.program);
+    return [...icon.steps, ...bundle, archive].map((step) => step.program);
 }
 
 describe('each platform branch runs the program its platform has', () => {
@@ -30,18 +34,26 @@ describe('each platform branch runs the program its platform has', () => {
         expect(fallbackShell('linux', { SHELL: '' })).toBe('/bin/bash');
     });
 
-    it('packages macOS with sips, iconutil, ditto and codesign, and Linux with the PNG and tar alone', () => {
+    it('packages macOS with sips, iconutil, plutil, ditto and codesign, and Linux with the PNG and tar alone', () => {
         const mac = programs('darwin');
-        expect(new Set(mac)).toEqual(new Set(['sips', 'iconutil', 'ditto', 'codesign']));
+        expect(new Set(mac)).toEqual(new Set(['sips', 'iconutil', 'plutil', 'ditto', 'codesign']));
         expect(mac.filter((one) => one === 'sips')).toHaveLength(10);
         expect(iconSteps('darwin', '/co/assets/app-icon.png', '/work').icon).toBe(
             '/work/oculus.icns'
         );
 
-        expect(signSteps('darwin', '/apps/oculus.app')).toEqual([
+        const plist = '/apps/oculus.app/Contents/Info.plist';
+        expect(bundleSteps('darwin', '/apps/oculus.app')).toEqual([
+            {
+                program: 'plutil',
+                args: ['-replace', 'CFBundleDisplayName', '-string', 'Oculus', plist]
+            },
             { program: 'codesign', args: ['--force', '--deep', '--sign', '-', '/apps/oculus.app'] },
             { program: 'codesign', args: ['--verify', '--deep', '--strict', '/apps/oculus.app'] }
         ]);
+        expect(bundleSteps('linux', '/apps/oculus-linux-arm64')).toEqual([]);
+        expect(appNames('darwin')).toEqual({ name: 'Oculus', executableName: 'oculus' });
+        expect(appNames('linux')).toEqual({ name: 'oculus', executableName: 'oculus' });
 
         expect(programs('linux')).toEqual(['tar']);
         expect(iconSteps('linux', '/co/assets/app-icon.png', '/work').icon).toBe(

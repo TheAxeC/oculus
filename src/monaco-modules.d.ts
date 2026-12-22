@@ -16,7 +16,7 @@
 // above Monaco's own and the apps' settings (kit/languages/register.ts) at a rank above those, and
 // the registry it keeps, over which
 // tests/ui/controls/editor/kit/comment-rules.test.ts resolves the settings given; and Monaco's
-// module of Julia, whose settings that test gives after oculus's. Each subpath is declared here as
+// module of Julia, whose settings that test gives after Oculus's. Each subpath is declared here as
 // the part of it that the tree uses.
 
 declare module 'monaco-editor/platform/contextkey/common/contextkey' {

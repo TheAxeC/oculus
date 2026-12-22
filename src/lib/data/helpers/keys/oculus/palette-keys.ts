@@ -1,7 +1,7 @@
 // Layer 1, data. The keys that open the palette: F1, Cmd+Shift+P and Cmd+P by mode, Cmd+K and
 // Ctrl+K, and the colon. The workbench's key handler (shell/keys/workbench-keys.svelte.ts) and the
 // terminal grid answer a press through these, and the audit of an app's keybindings asks them
-// whether oculus takes a key. The keys and the colon are the rows of the palette table
+// whether Oculus takes a key. The keys and the colon are the rows of the palette table
 // (palette-table.ts).
 
 import { isPress, KEY_ROWS, PREFIX_ROWS } from './palette-table.ts';

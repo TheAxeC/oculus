@@ -19,7 +19,7 @@ digraph writes {
         "1. routes/api/write/+server.ts" [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD CELLPADDING="4">+server.ts</TD><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="o0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD></TR></TABLE>>, pos="48.19,16945.59!"];
     }
     "1. lib/data/sources/config/settings/machine.ts" -> "1. lib/data/sources/config/settings/reader.ts" [tooltip="settingReader", pos="e,323.46,16945.59 291.45,16945.59 296.78,16945.59 302.12,16945.59 307.46,16945.59 310.34,16945.59 313.22,16945.59 316.11,16945.59"];
-    "1. lib/server/edit/writes.ts" -> "1. lib/data/sources/config/settings/machine.ts" [tooltip="appsSettings, changesKeep", pos="e,231.10,16945.59 180.88,16945.59 190.16,16945.59 199.45,16945.59 208.73,16945.59 213.75,16945.59 218.77,16945.59 223.79,16945.59"];
+    "1. lib/server/edit/writes.ts" -> "1. lib/data/sources/config/settings/machine.ts" [tooltip="appsSettings", pos="e,231.10,16945.59 180.88,16945.59 190.16,16945.59 199.45,16945.59 208.73,16945.59 213.75,16945.59 218.77,16945.59 223.79,16945.59"];
     "1. routes/api/write/+server.ts" -> "1. lib/server/edit/writes.ts" [tooltip="carriedOf, handleWrite, target", pos="e,132.21,16945.59 75.77,16945.59 85.64,16945.59 95.50,16945.59 105.37,16945.59 111.87,16945.59 118.38,16945.59 124.88,16945.59"];
     subgraph "cluster_2. lib/server/core" {
         bb="718.65,16926.59,810.01,16986.59"; lp="764.33,16975.39";
@@ -41,10 +41,10 @@ digraph writes {
     "2. lib/server/edit/writes.ts to lib/server/core/auth.ts (refuses)" -> "2. lib/server/core/auth.ts" [style=dashed, pos="e,743.32,16945.59 694.65,16945.59 699.99,16945.59 705.32,16945.59 710.65,16945.59 719.05,16945.59 727.45,16945.59 735.85,16945.59"];
     "2. routes/api/write/+server.ts" -> "2. lib/server/edit/writes.ts" [tooltip="carriedOf, handleWrite, target", pos="e,549.67,16945.59 493.23,16945.59 503.10,16945.59 512.96,16945.59 522.83,16945.59 529.33,16945.59 535.84,16945.59 542.34,16945.59"];
     subgraph "cluster_3. lib/server/core" {
-        bb="216.73,16826.59,426.33,16886.59"; lp="262.41,16875.39";
+        bb="216.73,16826.59,410.55,16886.59"; lp="262.41,16875.39";
         label="lib/server/core"; style=solid;
         "3. lib/server/core/changes.ts" [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">changes.ts</TD><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="o0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR><TR><TD PORT="o1" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD></TR></TABLE>>, pos="254.91,16845.59!"];
-        "3. lib/server/core/json.ts" [shape=box, style=dashed, margin=0.0139, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">json.ts</TD></TR></TABLE>>, pos="391.33,16845.59!"];
+        "3. lib/server/core/json.ts" [shape=box, style=dashed, margin=0.0139, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">json.ts</TD></TR></TABLE>>, pos="375.55,16845.59!"];
     }
     subgraph "cluster_3. lib/server/edit" {
         bb="113.37,16826.59,200.73,16886.59"; lp="157.05,16875.39";
@@ -56,11 +56,11 @@ digraph writes {
         label="routes/api/write"; style=solid;
         "3. routes/api/write/+server.ts" [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD CELLPADDING="4">+server.ts</TD><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="o0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD></TR></TABLE>>, pos="48.19,16845.59!"];
     }
-    "3. file on disk" [shape=cylinder, margin=0, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">file on disk</TD></TR></TABLE>>, pos="519.69,16812.59!"];
-    "3. lib/server/core/changes.ts to file on disk (calls)" [label="appendFileSync, mkdirSync, rmSync", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="391.33,16812.59!"];
+    "3. file on disk" [shape=cylinder, margin=0, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">file on disk</TD></TR></TABLE>>, pos="488.13,16812.59!"];
+    "3. lib/server/core/changes.ts to file on disk (calls)" [label="appendFileSync, mkdirSync", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="375.55,16812.59!"];
     "3. lib/server/core/changes.ts" -> "3. lib/server/core/changes.ts to file on disk (calls)" [arrowhead=none, pos="285.09,16840.59 292.43,16840.59 299.76,16840.59 307.09,16840.59 307.09,16831.26 307.09,16821.92 307.09,16812.59 312.43,16812.59 317.76,16812.59 323.09,16812.59"];
-    "3. lib/server/core/changes.ts to file on disk (calls)" -> "3. file on disk" [pos="e,491.57,16812.59 459.57,16812.59 464.90,16812.59 470.24,16812.59 475.57,16812.59 478.44,16812.59 481.30,16812.59 484.17,16812.59"];
-    "3. lib/server/core/changes.ts" -> "3. lib/server/core/json.ts" [tooltip="chained, writeTextAtomic", pos="e,364.33,16845.59 285.09,16850.59 290.43,16850.59 295.76,16850.59 301.09,16850.59 301.09,16848.92 301.09,16847.26 301.09,16845.59 319.80,16845.59 338.50,16845.59 357.21,16845.59"];
+    "3. lib/server/core/changes.ts to file on disk (calls)" -> "3. file on disk" [pos="e,460.01,16812.59 428.01,16812.59 433.34,16812.59 438.68,16812.59 444.01,16812.59 446.88,16812.59 449.74,16812.59 452.61,16812.59"];
+    "3. lib/server/core/changes.ts" -> "3. lib/server/core/json.ts" [tooltip="chained, writeTextAtomic", pos="e,348.55,16845.59 285.09,16850.59 290.43,16850.59 295.76,16850.59 301.09,16850.59 301.09,16848.92 301.09,16847.26 301.09,16845.59 314.45,16845.59 327.81,16845.59 341.16,16845.59"];
     "3. lib/server/edit/writes.ts" -> "3. lib/server/core/changes.ts" [tooltip="changeAt, defaultChangesPath, logChanges", pos="e,224.73,16845.59 180.88,16845.59 190.16,16845.59 199.45,16845.59 208.73,16845.59 211.63,16845.59 214.54,16845.59 217.44,16845.59"];
     "3. routes/api/write/+server.ts" -> "3. lib/server/edit/writes.ts" [tooltip="carriedOf, handleWrite, target", pos="e,132.21,16845.59 75.77,16845.59 85.64,16845.59 95.50,16845.59 105.37,16845.59 111.87,16845.59 118.38,16845.59 124.88,16845.59"];
     subgraph "cluster_4. lib/server/edit" {
@@ -1124,37 +1124,37 @@ workspaceNames", pos="e,337.26,7466.00 132.77,7602.00 169.20,7602.00 205.64,7602
     }
     "34. lib/server/files/fs/file-changes.ts" -> "34. lib/server/files/fs/history.ts" [tooltip="keepCopy", pos="e,602.94,7954.00 570.94,7954.00 576.27,7954.00 581.60,7954.00 586.94,7954.00 589.84,7954.00 592.74,7954.00 595.64,7954.00"];
     subgraph "cluster_35. lib/server/core" {
-        bb="124.17,7311.00,215.53,7371.00"; lp="169.85,7359.80";
+        bb="124.02,7311.00,215.38,7371.00"; lp="169.70,7359.80";
         label="lib/server/core"; style=solid;
-        "35. lib/server/core/json.ts" [shape=box, style=dashed, margin=0.0139, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">json.ts</TD></TR></TABLE>>, pos="169.35,7330.00!"];
+        "35. lib/server/core/json.ts" [shape=box, style=dashed, margin=0.0139, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">json.ts</TD></TR></TABLE>>, pos="169.20,7330.00!"];
     }
     subgraph "cluster_35. lib/server/files/fs" {
         bb="0.00,7295.00,102.02,7355.00"; lp="51.01,7343.80";
         label="lib/server/files/fs"; style=solid;
         "35. lib/server/files/fs/history.ts" [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD CELLPADDING="4">history.ts</TD><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="o0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR><TR><TD PORT="o1" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD></TR></TABLE>>, pos="50.51,7314.00!"];
     }
-    "35. file on disk" [shape=cylinder, margin=0, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">file on disk</TD></TR></TABLE>>, pos="267.65,7297.00!"];
-    "35. lib/server/files/fs/history.ts to file on disk (calls)" [label="mkdirSync, rmSync", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="169.35,7297.00!"];
-    "35. lib/server/files/fs/history.ts" -> "35. lib/server/files/fs/history.ts to file on disk (calls)" [arrowhead=none, pos="76.02,7309.00 89.35,7309.00 102.69,7309.00 116.02,7309.00 116.02,7305.00 116.02,7301.00 116.02,7297.00 121.35,7297.00 126.69,7297.00 132.02,7297.00"];
-    "35. lib/server/files/fs/history.ts to file on disk (calls)" -> "35. file on disk" [pos="e,239.53,7297.00 206.68,7297.00 212.29,7297.00 217.91,7297.00 223.53,7297.00 226.45,7297.00 229.36,7297.00 232.28,7297.00"];
-    "35. lib/server/files/fs/history.ts" -> "35. lib/server/core/json.ts" [tooltip="writeBytesAtomic, writeTextAtomic", pos="e,142.35,7330.00 76.02,7319.00 87.35,7319.00 98.69,7319.00 110.02,7319.00 110.02,7322.67 110.02,7326.33 110.02,7330.00 118.30,7330.00 126.58,7330.00 134.86,7330.00"];
+    "35. file on disk" [shape=cylinder, margin=0, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">file on disk</TD></TR></TABLE>>, pos="267.50,7297.00!"];
+    "35. lib/server/files/fs/history.ts to file on disk (calls)" [label="mkdirSync", shape=box, color="transparent", fontsize=8, width=0, height=0, margin="0.04,0.02", pos="169.20,7297.00!"];
+    "35. lib/server/files/fs/history.ts" -> "35. lib/server/files/fs/history.ts to file on disk (calls)" [arrowhead=none, pos="76.02,7309.00 89.35,7309.00 102.69,7309.00 116.02,7309.00 116.02,7305.00 116.02,7301.00 116.02,7297.00 126.56,7297.00 137.11,7297.00 147.65,7297.00"];
+    "35. lib/server/files/fs/history.ts to file on disk (calls)" -> "35. file on disk" [pos="e,239.38,7297.00 190.75,7297.00 201.63,7297.00 212.50,7297.00 223.38,7297.00 226.33,7297.00 229.28,7297.00 232.23,7297.00"];
+    "35. lib/server/files/fs/history.ts" -> "35. lib/server/core/json.ts" [tooltip="writeBytesAtomic, writeTextAtomic", pos="e,142.20,7330.00 76.02,7319.00 87.35,7319.00 98.69,7319.00 110.02,7319.00 110.02,7322.67 110.02,7326.33 110.02,7330.00 118.28,7330.00 126.53,7330.00 134.79,7330.00"];
     subgraph "cluster_36. lib/data/shapes" {
-        bb="486.83,7311.00,583.55,7371.00"; lp="535.19,7359.80";
+        bb="486.68,7311.00,583.40,7371.00"; lp="535.04,7359.80";
         label="lib/data/shapes"; style=solid;
-        "36. lib/data/shapes/vocab-keys.ts" [shape=box, style=dashed, margin=0.0139, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">vocab-keys.ts</TD></TR></TABLE>>, pos="534.69,7330.00!"];
+        "36. lib/data/shapes/vocab-keys.ts" [shape=box, style=dashed, margin=0.0139, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">vocab-keys.ts</TD></TR></TABLE>>, pos="534.54,7330.00!"];
     }
     subgraph "cluster_36. lib/data/sources" {
-        bb="485.16,7243.00,585.21,7303.00"; lp="535.19,7291.80";
+        bb="485.01,7243.00,585.06,7303.00"; lp="535.04,7291.80";
         label="lib/data/sources"; style=solid;
-        "36. lib/data/sources/collections.ts" [shape=box, style=dashed, margin=0.0139, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">collections.ts</TD></TR></TABLE>>, pos="534.69,7262.00!"];
+        "36. lib/data/sources/collections.ts" [shape=box, style=dashed, margin=0.0139, label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="i0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD><TD CELLPADDING="4">collections.ts</TD></TR></TABLE>>, pos="534.54,7262.00!"];
     }
     subgraph "cluster_36. lib/data/sources/records" {
-        bb="319.77,7277.00,463.16,7337.00"; lp="391.47,7325.80";
+        bb="319.62,7277.00,463.01,7337.00"; lp="391.32,7325.80";
         label="lib/data/sources/records"; style=solid;
-        "36. lib/data/sources/records/hub.ts" [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD CELLPADDING="4">hub.ts</TD><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="o0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR><TR><TD PORT="o1" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD></TR></TABLE>>, pos="390.97,7296.00!"];
+        "36. lib/data/sources/records/hub.ts" [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD CELLPADDING="4">hub.ts</TD><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="o0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR><TR><TD PORT="o1" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD></TR></TABLE>>, pos="390.82,7296.00!"];
     }
-    "36. lib/data/sources/records/hub.ts" -> "36. lib/data/shapes/vocab-keys.ts" [tooltip="projectForm, shippedSchema", pos="e,498.62,7330.00 410.09,7301.00 430.45,7301.00 450.80,7301.00 471.16,7301.00 471.16,7310.67 471.16,7320.33 471.16,7330.00 477.91,7330.00 484.66,7330.00 491.40,7330.00"];
-    "36. lib/data/sources/records/hub.ts" -> "36. lib/data/sources/collections.ts" [tooltip="collectionKey, readCollections, unnamedCollection", pos="e,500.57,7262.00 410.09,7291.00 432.45,7291.00 454.80,7291.00 477.16,7291.00 477.16,7281.33 477.16,7271.67 477.16,7262.00 482.51,7262.00 487.86,7262.00 493.21,7262.00"];
+    "36. lib/data/sources/records/hub.ts" -> "36. lib/data/shapes/vocab-keys.ts" [tooltip="projectForm, shippedSchema", pos="e,498.47,7330.00 409.94,7301.00 430.30,7301.00 450.65,7301.00 471.01,7301.00 471.01,7310.67 471.01,7320.33 471.01,7330.00 477.76,7330.00 484.51,7330.00 491.25,7330.00"];
+    "36. lib/data/sources/records/hub.ts" -> "36. lib/data/sources/collections.ts" [tooltip="collectionKey, readCollections, unnamedCollection", pos="e,500.42,7262.00 409.94,7291.00 432.30,7291.00 454.65,7291.00 477.01,7291.00 477.01,7281.33 477.01,7271.67 477.01,7262.00 482.36,7262.00 487.71,7262.00 493.06,7262.00"];
     subgraph "cluster_37. lib/data/shapes" {
         bb="184.38,7107.00,281.11,7203.00"; lp="232.74,7191.80";
         label="lib/data/shapes"; style=solid;

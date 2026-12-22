@@ -175,7 +175,6 @@ const LITERAL = /^\s*(?:'([^'\\]*)'|"([^"\\]*)")\s*[,)]/;
 const NAME_REFUSALS: Record<NameRefusal['why'], NameRefusal> = {
     empty: { why: 'empty' },
     dot: { why: 'dot' },
-    long: { why: 'long' },
     char: { why: 'char', char: ':' },
     control: { why: 'control', char: '\u0001' },
     taken: { why: 'taken', name: 'Kickoff' }
@@ -186,7 +185,7 @@ function nameRefusalKeys(): string[] {
     return Object.values(NAME_REFUSALS).map((refusal) => nameRefusalMessage(refusal).key);
 }
 
-/** The catalog keys one field of the words of `ticker_categories` of oculus's vocab.yml names. */
+/** The catalog keys one field of the words of `ticker_categories` of Oculus's vocab.yml names. */
 function tickerWords(field: string): string[] {
     const held = loadConfig(engineDir()).config.ticker_categories as Record<
         string,
@@ -198,7 +197,7 @@ function tickerWords(field: string): string[] {
     });
 }
 
-/** The catalog keys one field of the entries of oculus's `collections:` list names. */
+/** The catalog keys one field of the entries of Oculus's `collections:` list names. */
 function collectionWords(field: 'label' | 'glyph' | 'about'): string[] {
     return collectionFiles(loadConfig(engineDir()).config.collections).flatMap((entry) => {
         const key = entry[field];
@@ -212,7 +211,7 @@ const COLLECTION_REGISTRATION = 'lib/views/boards/collection/registration.ts';
 /** The module that reads the label and glyph words of each board of `boards:`. */
 const BOARD_VIEWS = 'lib/state/boards/board/presets.ts';
 
-/** The catalog keys one field of the boards of oculus's `boards:` map names. */
+/** The catalog keys one field of the boards of Oculus's `boards:` map names. */
 function boardWords(field: 'label' | 'glyph'): string[] {
     const boards = loadConfig(engineDir()).config.boards as Record<string, Record<string, unknown>>;
     return Object.values(boards).flatMap((row) => {
@@ -221,7 +220,7 @@ function boardWords(field: 'label' | 'glyph'): string[] {
     });
 }
 
-/** The catalog keys one field of the rows of oculus's `focus_clusters` names. */
+/** The catalog keys one field of the rows of Oculus's `focus_clusters` names. */
 function clusterWords(field: 'label' | 'glyph'): string[] {
     const rows = loadConfig(engineDir()).config.focus_clusters as Record<string, unknown>[];
     return rows.flatMap((row) => {
@@ -437,13 +436,13 @@ const COMPUTED_PREFIXES = [
         // holds, so an entry added there without its words fails here: its name in the status bar
         // and in the title of its output tab, its Restart and Show Output actions, and the action
         // of each choice it asks for.
-        file: 'lib/shell/status/LanguageItems.svelte',
+        file: 'lib/shell/status/entries/language-entries.svelte.ts',
         start: 't(facts.words.name',
         keys: () => LSP_SERVER_LIST.map((server) => server.words.name)
     },
     {
         // The install command a server's not-found tooltip names, for each server that has one.
-        file: 'lib/shell/status/LanguageItems.svelte',
+        file: 'lib/shell/status/entries/language-entries.svelte.ts',
         start: 't(facts.words.install',
         keys: () => LSP_SERVER_LIST.flatMap((server) => server.words.install ?? [])
     },
@@ -499,7 +498,7 @@ const COMPUTED_PREFIXES = [
     {
         // A linter that was not found is told how to install it, in its own words. ESLint runs from
         // the repository and the writing rules run in the server, so neither has a program to find.
-        file: 'lib/shell/status/LanguageItems.svelte',
+        file: 'lib/shell/status/entries/language-entries.svelte.ts',
         start: 't(`statusbar.lint_tip_not_found_${',
         keys: () =>
             LINT_IDS.filter((id) => id !== 'eslint' && id !== 'writing').map(

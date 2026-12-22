@@ -34,27 +34,20 @@ export type SessionFile = {
     gone?: boolean;
 };
 
-/**
- * The most files a session record lists, the newest kept, and the most of a subagent's edited
- * files: the server's fold holds a session's files to it (server/sessions/record.ts) and the read
- * of a subagent's transcript an agent's, and a session's Changes section the files the session and
- * its agents edited together.
- */
-export const MAX_SESSION_FILES = 200;
-
 /** When a file was last touched, the empty text when no record said. */
 function recency(file: SessionFile): string {
     return file.last ?? '';
 }
 
 /**
- * The files the newest first, by when each was last touched, the first MAX_SESSION_FILES of them:
- * the cap a session's files and an agent's are held to.
+ * Every file, the newest first by when each was last touched: the order a session record lists
+ * its files in (server/sessions/record.ts), and a session's Changes section the files the session
+ * and its agents edited together.
  */
 export function newestFiles(files: readonly SessionFile[]): SessionFile[] {
-    return [...files]
-        .sort((a, b) => (recency(a) < recency(b) ? 1 : recency(a) > recency(b) ? -1 : 0))
-        .slice(0, MAX_SESSION_FILES);
+    return [...files].sort((a, b) =>
+        recency(a) < recency(b) ? 1 : recency(a) > recency(b) ? -1 : 0
+    );
 }
 
 /** One subagent the session dispatched. */
@@ -80,14 +73,11 @@ export type SessionAgent = {
     status: string;
     /**
      * On a Claude record, the files the agent's edit tools wrote, read from its own transcript, the
-     * newest first: those in the session's repository, each once, at most MAX_SESSION_FILES, one
-     * not on the disk when the record was read marked `gone`. Absent for an agent whose transcript
-     * was not read or wrote no such file, and on a Codex record, whose agent's files are those of
-     * its own session record.
+     * newest first: every one in the session's repository, each once, one not on the disk when
+     * the record was read marked `gone`. Absent for an agent whose transcript was not read or wrote
+     * no such file, and on a Codex record, whose agent's files are those of its own session record.
      */
     files?: SessionFile[];
-    /** How many of its files in the session's repository `files` leaves out past that cap. */
-    filesLeftOut?: number;
 };
 
 /**
@@ -124,10 +114,10 @@ export type SessionTurn = {
 };
 
 /**
- * What one tool call answered: its text (the text blocks of a list joined, an image left out), cut
- * at the cap a said turn is cut at with `cut` saying so, and the line count of the whole text.
+ * What one tool call answered: its whole text (the text blocks of a list joined, an image left
+ * out) and the lines it holds.
  */
-export type TurnResult = { text: string; lines: number; cut: boolean };
+export type TurnResult = { text: string; lines: number };
 
 /**
  * The call one `tool` turn is about. `id` is the transcript's own `tool_use_id`, which is what
@@ -146,7 +136,7 @@ export type TurnTool = {
 /**
  * One turn of a session's conversation, as a Terminal tab's transcript body draws it. `html` is the
  * rendered Markdown of an assistant turn the route answers, and the empty string on every other
- * role and in an export, which writes `text`; `text` is capped and `cut` says the cap applied. A
+ * role and in an export, which writes `text`; `text` is the whole of what was said. A
  * `tool` turn carries `tool` and nothing in `text`. A `message` turn is what someone other than the
  * person sent into the session: `from` is `brief` for an agent's brief, `coordinator`, or the name
  * of the session that sent it; `from` is null on every other role.
@@ -156,7 +146,6 @@ export type Turn = {
     role: 'user' | 'assistant' | 'tool' | 'message';
     text: string;
     html: string;
-    cut: boolean;
     tool: TurnTool | null;
     from: string | null;
 };
@@ -209,6 +198,12 @@ export type SessionRecord = {
      */
     slug: string;
     tool: SessionTool;
+    /**
+     * The label of the account the session ran under, as the `accounts` rows of the hubs'
+     * `.oculus/local.yml` files give it; null when no listed account is known to have run it, on a
+     * bare read of one file too (server/sessions/folders.ts `sessionNamer` names it in a scan).
+     */
+    account: string | null;
     cwd: string | null;
     /** The working folder the session's first record names, which `listedUnder` is found from. */
     firstCwd: string | null;
@@ -252,22 +247,23 @@ export type SessionRecord = {
     cache: SessionCache;
     /** Tool name to the number of times it was called. */
     tools: Record<string, number>;
+    /** Every file the session touched, the newest first. */
     files: SessionFile[];
-    /** How many edited files the cap of `files`, MAX_SESSION_FILES, left out as the oldest. */
-    filesLeftOut: number;
+    /** Every subagent the session dispatched, the newest first. */
     agents: SessionAgent[];
-    /** The newest turns for the Timeline, oldest first, each kept whole. */
+    /** Every turn of the Timeline, oldest first, each kept whole. */
     turns: SessionTurn[];
     /**
-     * True while the record stands in for a file still being folded: one too large for the scan,
-     * read from its first and last piece until the background pass has folded it whole.
+     * True while the record stands in for a file still being read: one outside the window, read
+     * from its cache entry or its first piece, and its last piece, until the background pass has
+     * folded it whole.
      */
     truncated: boolean;
     /**
      * The latest Notification or Stop hook the session posted, or null before one arrives or after
      * server/sessions/stores/hooks.ts's HookStore has let it expire. A bare fold (finish() in
-     * record.ts) always leaves this null; server/sessions/index.ts's sessions() is what merges the
-     * store in.
+     * record.ts) always leaves this null; server/sessions/index.ts's sessionBatches() is what
+     * merges the store in.
      */
     hook: HookEvent | null;
     /**
@@ -276,7 +272,7 @@ export type SessionRecord = {
      * read.
      */
     waiting?: boolean;
-    /** Whether it ran in an oculus terminal since its event (same store), kept after it closes. */
+    /** Whether it ran in an Oculus terminal since its event (same store), kept after it closes. */
     ranInTerminal?: boolean;
 };
 
@@ -344,12 +340,29 @@ export type SessionsPayload = {
     records: SessionRecord[];
     workspaces: Workspace[];
     /**
-     * Every tmux session oculus started and every agent in a pane of another, so a terminal appears
+     * Every tmux session Oculus started and every agent in a pane of another, so a terminal appears
      * on the page as soon as it exists. Absent while the server has not yet read tmux's list, which
      * a page reads as saying nothing about any terminal rather than as every terminal having ended.
      */
     terminals?: Terminal[];
+    /**
+     * The last write, in milliseconds, of the newest session file the payload leaves unread whose
+     * session is not archived, which the next batch reads; absent when none is left.
+     */
+    older?: number;
+    /**
+     * True when the payload holds every archived session, whatever its age; absent while the
+     * archived sessions older than what is read are not read.
+     */
+    archivedRead?: true;
 };
+
+/**
+ * What a page asks the server to read besides what it holds (POST /api/older-sessions): every
+ * session file written since `since`, in milliseconds, every archived session with `archived`, and
+ * with neither the next batch of older ones, no archived one among them.
+ */
+export type OlderAsk = { since?: number; archived?: true };
 
 /**
  * Where grouping filed one session: what a grouped session adds to its record, with the record's
@@ -381,6 +394,10 @@ export type SessionsDifference = {
     placed?: PlacedWorkspace[];
     /** The terminals, when they differ. */
     terminals?: Terminal[];
+    /** The payload's `older` when it differs, and null when the payload's has gone. */
+    older?: number | null;
+    /** Whether the payload holds every archived session, when that differs. */
+    archivedRead?: boolean;
 };
 
 /** The newest last activity among the items, or null when none has one. */
@@ -698,18 +715,6 @@ export type GitState = {
      * `AU`, `UA`, `DU`, `UD`) as its status. A path here is in neither list above.
      */
     conflicted: GitEntry[];
-    /**
-     * How many rows each list held before it was cut to its first 200: `changes` is `unstaged`,
-     * `merge` is `conflicted`. A list shorter than its count has rows that are not shown.
-     */
-    held: { staged: number; changes: number; untracked: number; merge: number };
-    /**
-     * The untracked paths as git lists them folder by folder (`--untracked-files=normal`: a folder
-     * holding only untracked files is one `dir/` entry), cut to the first 200. Read only when
-     * `untracked` was cut, and empty otherwise, so the Explorer marks the untracked files the cut
-     * list leaves out.
-     */
-    untrackedByFolder: GitEntry[];
     /** What the repository is in the middle of, which Abort and Commit act on. */
     sequence: GitSequence;
     /** The message git prepared for the merge or cherry-pick in progress, comments left out. */
@@ -738,7 +743,7 @@ export type GitState = {
     /** Every worktree of the repository, the checkout itself first. */
     worktrees: GitWorktree[];
     /**
-     * The folder, relative to the repository, that holds the worktrees oculus makes: the
+     * The folder, relative to the repository, that holds the worktrees Oculus makes: the
      * `git.worktrees_dir` the read was made under, and empty for a read that did not reach the
      * repository's worktrees.
      */
@@ -776,26 +781,6 @@ export type GitState = {
 
 /** The payload of the `git` channel: one state per workspace root. */
 export type GitPayload = Record<string, GitState>;
-
-/**
- * The payload of the `files` channel: what on the disk the file browser reads has just changed. A
- * message naming a root says a write landed somewhere under that root, so every file listing taken
- * under it may be stale. The portfolio snapshot does not say this: it is rebuilt only for a file
- * the config names, and a file written inside a project folder moves no version of it.
- *
- * `folders` names the folders of that root the writes landed in, each relative to the root and `''`
- * for the root's own top; a message without it concerns the whole root, and one whose list is empty
- * concerns nothing. A message with `bookmarks` is the reader's own bookmarks file, which lies under
- * no root and is watched on its own, and one with `workspaces` says the roots the file browser
- * serves may have changed (the open workspace file, the state file or the configuration moved);
- * both name no root, and the page reads the bookmarks or the workspaces again for them.
- */
-export type FilesPayload = {
-    root: string;
-    folders?: string[];
-    bookmarks?: boolean;
-    workspaces?: boolean;
-};
 
 /** Where a command was read from, in the order they are listed. */
 export type CommandSource = 'file' | 'found' | 'app';
@@ -875,11 +860,3 @@ export type CommandDiagnostic = {
     /** The problem matcher (`$name`) that read the line, absent for the default reading. */
     matcher?: string;
 };
-
-/**
- * What a `source:<root>/<path>` channel carries: the SHA-256 of the file's bytes as lower-case hex,
- * `stat:` and the SHA-256 of its stat signature for a file over the read limit, or null when
- * nothing readable is there (deleted, a folder, outside every root); and whether the name's root
- * key is among the served roots.
- */
-export type OpenFileMessage = { hash: string | null; served: boolean };

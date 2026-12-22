@@ -1,6 +1,6 @@
 // Layer 1, data. The debugger's keys, read from their table (page-keys.ts, `DEBUG_PRESSES`), which
 // the workbench resolves (resolve.ts), the terminal grid leaves to the workbench while a session
-// runs, and the audit of an app's keybindings reads as keys oculus takes.
+// runs, and the audit of an app's keybindings reads as keys Oculus takes.
 
 import { DEBUG_PRESSES, holdsPress } from './page-keys.ts';
 

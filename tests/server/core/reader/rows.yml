@@ -529,7 +529,6 @@ recover:
                     when: { type: org.sagebionetworks.repo.model.Folder }
                     id: id
                     folder: name
-                    max_depth: 8
                 then:
                     - address: 'https://repo-prod.prod.sagebase.org/repo/v1/entity/{id}/filehandles'
                       for_each: id

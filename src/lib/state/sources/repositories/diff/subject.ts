@@ -45,14 +45,13 @@ export type DiffSubject = {
     group?: 'staged' | 'changed';
     /**
      * The folder of the repository the Repositories tab lists, for a group's pane opened there
-     * (empty for the whole repository): the group's paths under the folder alone, read uncut where
-     * the channel cut them. A session's group pane names none and reads the paths the state lists.
+     * (empty for the whole repository): the group's paths under the folder alone. A session's group
+     * pane names none and reads the paths the state lists.
      */
     folder?: string;
     /**
      * For a group's pane a Session tab opens under the `session` scope, the paths of the session's
-     * changes: the pane reads the group's entries among them alone, read uncut where the channel
-     * cut the group.
+     * changes: the pane reads the group's entries among them alone.
      */
     listed?: string[];
     /**

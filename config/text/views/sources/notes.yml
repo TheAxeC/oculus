@@ -26,7 +26,6 @@ text:
         name_control: A note's name cannot hold the control character {0}.
         name_dot: A note's name cannot start with a dot.
         name_empty: A note needs a name.
-        name_long: A note's name is at most 200 characters long.
         name_taken: '{0} is taken: a note of this folder has that name, but for letter case or the way its accented letters are encoded.'
         new_folder: New Folder
         new_note: New Note

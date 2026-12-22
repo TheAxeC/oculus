@@ -57,6 +57,27 @@ describe('the Schedules section of the tray', () => {
     it('says nothing of the terminals while the list reads', () => {
         expect(linesOver(null)).toEqual([]);
     });
+
+    it('shows every run the record keeps of a schedule', () => {
+        const runs = Array.from({ length: 30 }, (_, at) => ({
+            trigger: 'schedule' as const,
+            due: null,
+            at: `2026-10-${String(at + 1).padStart(2, '0')}T05:00:00.000Z`,
+            outcome: 'started' as const,
+            terminal: null
+        }));
+        const payload = readOf(['weekly'], 1);
+        payload.schedules[0].runs = runs;
+        const entities = {
+            schedule: () => payload,
+            afterReceive: () => undefined
+        } as unknown as EntitiesStore;
+        const store = createSchedule(entities, {
+            terminalById: () => null,
+            writes: {} as WritesStore
+        });
+        expect(store.rows()[0].runs).toHaveLength(30);
+    });
 });
 
 /** The read of the schedules file numbered `read`, holding entries of the names given, in order. */

@@ -17,13 +17,11 @@
 // its ISSNs each in the `1234-567X` form, and a hit with none of the fields is no hit.
 
 import { json } from '@sveltejs/kit';
-import {
-    FIELD_MAX,
-    QUERY_MAX,
-    type BrowserAnswer,
-    type BrowserHit,
-    type BrowserInfo,
-    type BrowserRefusal
+import type {
+    BrowserAnswer,
+    BrowserHit,
+    BrowserInfo,
+    BrowserRefusal
 } from '../../../data/model/index.ts';
 import type { ReaderRow } from '../../../data/sources/config/settings/rows/grammar.ts';
 import { fillText } from '../../../data/sources/config/settings/rows/holes.ts';
@@ -57,9 +55,6 @@ export type BrowserOptions = {
 
 /** What every answer of this route carries besides its type: nothing of it is cached. */
 const NO_STORE = { 'cache-control': 'no-store' };
-
-/** The most bytes of one answer that are read. */
-const ANSWER_MAX = 5 * 1024 * 1024;
 
 /** An ISSN as the route takes it: four digits, a hyphen, three digits and a check digit or X. */
 const ISSN = /^\d{4}-\d{3}[\dX]$/;
@@ -109,7 +104,7 @@ function filterParams(
     if (at === 'wrong') return 'filter';
     if (at === undefined) return [];
     const value = (params.get('value') ?? '').trim();
-    if (value === '' || value.length > FIELD_MAX) return 'filter';
+    if (value === '') return 'filter';
     const out: [string, string][] = [];
     for (const [name, text] of Object.entries(filters[at].params)) {
         const filled = fillText(text, (hole) => (hole === 'value' ? value : undefined));
@@ -153,7 +148,6 @@ function queryOf(
     }
     const q = (params.get('q') ?? '').trim();
     if (q === '') return { refused: 'query_empty' };
-    if (q.length > QUERY_MAX) return { refused: 'query_long' };
     const filter = filterParams(row, params);
     if (typeof filter === 'string') return { refused: filter };
     const sort = sortParams(row, params);
@@ -228,7 +222,6 @@ async function askBrowser(
             fetcher: options.fetcher,
             agent: options.agent,
             timeoutMs: options.timeoutS * 1000,
-            maxBytes: ANSWER_MAX,
             signal
         },
         downloads: options.downloads,

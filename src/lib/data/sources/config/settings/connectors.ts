@@ -1,4 +1,4 @@
-// Layer 1, data. The typed readers of the settings of the services oculus polls or asks: the
+// Layer 1, data. The typed readers of the settings of the services Oculus polls or asks: the
 // clusters, their log folders and scratch folders and the keys Account setup makes for them, the
 // rows that tell a failed connection apart, the sign-in providers, Recover's Node.js download,
 // data folder and job partitions, the calendar, the mail, the Literature search's sources, and the

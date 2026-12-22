@@ -18,7 +18,6 @@
 
 import { relative } from 'node:path';
 import { scalar, str, strings } from '../../../../data/helpers/guards.ts';
-import { PROMPT_MAX } from '../../../../data/helpers/run/schedules.ts';
 import { entryTitleOf } from '../../../../data/model/index.ts';
 import type { PortfolioConfig, TaskRef } from '../../../../data/model/index.ts';
 import { collectionSchema } from '../../../../data/snapshot/normalise.ts';
@@ -28,12 +27,10 @@ import { manifestDir } from '../../../../data/sources/records/manifests.ts';
 import { hubManifests } from '../../../files/roots.ts';
 import { entryOf, identityOf, readCollection } from '../../../files/fs/collections.ts';
 import { words } from '../../../core/words.ts';
-import { NAME_MAX } from '../../pty/sessions.ts';
 
 /** What a task reference is answered with. */
 export type SeedAnswer =
-    | { ok: true; seed: string; cwd: string; name: string }
-    | { ok: false; word: 'task-unknown' | 'task-too-long' };
+    { ok: true; seed: string; cwd: string; name: string } | { ok: false; word: 'task-unknown' };
 
 /** One line of a checklist: its key, its text, its deadline and whether it is done. */
 type Line = { key: string; do: string; deadline: string; done: boolean };
@@ -148,19 +145,9 @@ function folderOf(ref: TaskRef, host: Host, hub: string, config: PortfolioConfig
     return only.size === 1 ? projects[[...only][0]] : hub;
 }
 
-/** The name of a terminal: the catalog's sentence, cut at NAME_MAX units but never mid-pair. */
-function nameOf(catalog: Record<string, string>, text: string): string {
-    const whole = words(catalog, 'server.task.name', text);
-    if (whole.length <= NAME_MAX) return whole;
-    const last = whole.charCodeAt(NAME_MAX - 1);
-    const splits = last >= 0xd800 && last <= 0xdbff;
-    return whole.slice(0, splits ? NAME_MAX - 1 : NAME_MAX);
-}
-
 /**
  * The seed, folder and name of the task a reference names, or `task-unknown` when the hub does not
- * hold it (or holds a different line at its key) and `task-too-long` when the seed passes the
- * longest prompt a start carries.
+ * hold it (or holds a different line at its key).
  */
 export function taskSeed(
     ref: TaskRef,
@@ -202,12 +189,10 @@ export function taskSeed(
         lines.push(words(catalog, 'server.task.seed_subtasks', listed));
     }
     lines.push(words(catalog, 'server.task.seed_file', relative(hub, host.file)));
-    const seed = lines.join('\n');
-    if (seed.length > PROMPT_MAX) return { ok: false, word: 'task-too-long' };
     return {
         ok: true,
-        seed,
+        seed: lines.join('\n'),
         cwd: folderOf(ref, host, hub, config),
-        name: nameOf(catalog, text)
+        name: words(catalog, 'server.task.name', text)
     };
 }

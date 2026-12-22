@@ -45,7 +45,7 @@ export type RegistryFiles = {
  * settings file names the workspace folder the file lies in (`root`) and its path inside that
  * folder; once the config is placed in the workspace (data/index.ts `portfolioConfigFrom` with the
  * hub's folder and the workspace's folders) `file` is the path against the hub's folder, which may
- * climb out of it with `..`, and `root` is gone. oculus's defaults name no root.
+ * climb out of it with `..`, and `root` is gone. Oculus's defaults name no root.
  */
 export type CollectionFile = {
     key: string;
@@ -56,7 +56,7 @@ export type CollectionFile = {
 /**
  * The three generated feed files the command center reads a count and a run date out of. They are
  * hub-relative like every other path in the config: the files of the `collections:` entries whose
- * `registry:` is `leads` and `radar`, whatever their key, oculus's entry of each when the list
+ * `registry:` is `leads` and `radar`, whatever their key, Oculus's entry of each when the list
  * names none, and `linkedin_dir`.
  */
 export type FeedFiles = {
@@ -247,7 +247,7 @@ export type PersonLink = NamedLink & { handle?: string };
 
 /**
  * A manifest's `publication:` record, the entry the website's publications list the project's paper
- * with. The three fields oculus itself works with are typed; any other key is held as the manifest
+ * with. The three fields Oculus itself works with are typed; any other key is held as the manifest
  * gives it, a null left out, and is written through as held by the rows of `website.paper_fields`
  * (server/content/audit/website/papers.ts).
  */
@@ -376,7 +376,7 @@ export type DocFlag = {
 };
 
 /**
- * One run of a document of oculus's own as api/docs answers it: HTML to draw as prose, or one
+ * One run of a document of Oculus's own as api/docs answers it: HTML to draw as prose, or one
  * diagram of `docs/diagrams/` by its file name without `.svg`, with the alternative text the
  * document gives it.
  */

@@ -1,7 +1,7 @@
 <script module lang="ts">
     // Layer 3, view registration. Help opens the Help page's group, and is the first tab of that
     // page's one pane, followed by the hub's documents (the `docs:` entries whose group is `help`),
-    // the Keyboard Shortcuts view (keys/Keys.svelte) and the documents of oculus's own folder: the
+    // the Keyboard Shortcuts view (keys/Keys.svelte) and the documents of Oculus's own folder: the
     // Apps guide, the Templates, the Data map, the Palette and the Decks guide.
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
 
@@ -24,7 +24,7 @@
     // resolved from there.
     //
     // The manual holds no diagram. The doc view draws a diagram of docs/diagrams/ over a document
-    // of oculus's own folder, which the Apps guide tab of this page is (`engine: true` in the tab's
+    // of Oculus's own folder, which the Apps guide tab of this page is (`engine: true` in the tab's
     // state, so it draws on any hub); the Apps guide holds none. A press on a relative link to
     // another Markdown file opens that document in a doc tab (shared/prose/jump.ts), and a press on
     // a link into the manual from another document opens this view with the heading the link names

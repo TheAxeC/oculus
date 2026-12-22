@@ -126,4 +126,35 @@ describe('the notes of a hub, read from the folder its notes_dir names', () => {
             name: 'a:b.md'
         });
     });
+
+    it('takes a name of 250 characters and reads the tags of a note over 1 MB', () => {
+        const hub = hubWithTwoFolders();
+        const long = `${'n'.repeat(250)}.md`;
+        expect(noteLanding([{ notes: join(hub, 'journal') }], join(hub, 'journal'), long)).toEqual({
+            name: long
+        });
+        writeFileSync(join(hub, 'journal', 'Big.md'), `${'w '.repeat(600 * 1024)}\n#late\n`);
+        const [read] = readAllNotes(
+            [{ name: 'hub', dir: hub }],
+            'hub',
+            () => join(hub, 'journal'),
+            [{ key: 'top', dir: hub }]
+        );
+        const big = read.entries.find((one) => one.path === 'Big.md');
+        expect(big?.tags?.map((one) => one.tag)).toEqual(['late']);
+    });
+
+    it('answers a link with its whole line, the link 600 characters into it', () => {
+        const hub = hubWithTwoFolders();
+        const line = `${'w '.repeat(300)}[[Kickoff]] ${'z '.repeat(300)}end`;
+        writeFileSync(join(hub, 'journal', 'Plan.md'), `# Plan\n\n  ${line}  \n`);
+        const [read] = readAllNotes(
+            [{ name: 'hub', dir: hub }],
+            'hub',
+            () => join(hub, 'journal'),
+            [{ key: 'top', dir: hub }]
+        );
+        const plan = read.entries.find((one) => one.path === 'Plan.md');
+        expect(plan?.links).toEqual([{ to: 'Kickoff.md', line: 2, text: line }]);
+    });
 });

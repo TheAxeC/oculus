@@ -20,12 +20,6 @@ export const LOCAL_TIMEOUT_MS = 10000;
 /** Milliseconds a command that reaches the network is given. */
 export const REMOTE_TIMEOUT_MS = 120000;
 
-/** How much output one command may produce. */
-const MAX_OUTPUT = 8 * 1024 * 1024;
-
-/** How many characters of a failed command's reason the page is given. */
-const REASON_WIDTH = 200;
-
 /** How git is run when the command reads a text from its standard input. */
 export type InputRunner = (
     args: string[],
@@ -49,7 +43,7 @@ function execute(
         const child = execFile(
             program,
             args,
-            { encoding: 'utf8', timeout, maxBuffer: MAX_OUTPUT },
+            { encoding: 'utf8', timeout, maxBuffer: Number.POSITIVE_INFINITY },
             (error, stdout, stderr) => {
                 if (error === null) {
                     settle({
@@ -63,8 +57,7 @@ function execute(
                     ended(error),
                     stdout,
                     stderr,
-                    { timeoutMs: timeout, maxBytes: MAX_OUTPUT },
-                    REASON_WIDTH,
+                    { timeoutMs: timeout },
                     program
                 );
                 settle({

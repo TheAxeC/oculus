@@ -30,14 +30,14 @@
     // events and a publish redraws them. The view an instance shows is kept in the instance's
     // state, so a reload or a second instance opens where the reader left it.
     //
-    // The library draws the grid and the list; the paging controls in the bar are oculus's own
+    // The library draws the grid and the list; the paging controls in the bar are Oculus's own
     // buttons, which drive the library through its `prev`, `next` and `gotoDate` calls and its
     // `view` option. Paging stops at the window's edges: the library greys the days outside
     // `validRange`, and the previous and next buttons are disabled once the period beyond lies
     // wholly outside it. The options come from state/life/calendar.ts; the view adds only the
     // callbacks, which set the period title, keep the view, open an event's page and put its
     // tooltip on it. The library's colours are its `--ec-*` properties, every one set below from
-    // oculus's tokens, so each theme draws the calendar in its own colours, and its surfaces are
+    // Oculus's tokens, so each theme draws the calendar in its own colours, and its surfaces are
     // the pane's own, so a wallpaper shows through them, except the header rows, which paint the
     // panel solid.
 

@@ -4,7 +4,7 @@
 // asked first and nothing is typed unless an agent holds its foreground: tmux names the pane's tty
 // and `ps` names what runs on it. tmux's own word for the pane cannot say, since a program is free
 // to name itself and a shell need not be the login shell. A saved by-hand id may name a pane of an
-// earlier tmux server, which the server pid in the id tells. A terminal oculus started as an agent
+// earlier tmux server, which the server pid in the id tells. A terminal Oculus started as an agent
 // holds that agent or has ended, and is typed into unasked.
 
 import { byHandPane } from '../../../../data/model/index.ts';

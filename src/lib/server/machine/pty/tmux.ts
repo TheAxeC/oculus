@@ -27,7 +27,10 @@ import { words } from '../../core/words.ts';
  */
 export const TMUX = 'tmux';
 
-/** How long a tmux command may take before it is killed, in milliseconds. */
+/**
+ * How long a tmux command may take before it is killed, in milliseconds; the read of a pane's
+ * history (`readsHistory`) takes as long as it needs.
+ */
 export const TIMEOUT_MS = 5000;
 
 /** How long the control client waits before it is restarted after an unexpected exit. */
@@ -107,12 +110,21 @@ export function noServer(said: string): boolean {
 }
 
 /**
- * One tmux command. The arguments are a list, so nothing here is ever parsed by a shell, and the
- * timeout is what stops a hung tmux from hanging a watcher. A non-zero exit rejects with tmux's own
- * stderr, whose first line the terminal endpoint quotes inside the catalogue's sentence for a
- * terminal that did not start (`tmuxFailureWords`); a call killed at its timeout, or one that
- * failed with nothing on stderr, rejects as a TmuxSilence, which the page is told in the
- * catalogue's words.
+ * Whether a tmux command reads the history of a pane: a capture from the first line tmux holds
+ * (`-S -`), whose answer is as long as what the pane's program wrote.
+ */
+function readsHistory(args: string[]): boolean {
+    return args[0] === 'capture-pane' && args[args.indexOf('-S') + 1] === '-';
+}
+
+/**
+ * One tmux command, answered whole however long its answer. The arguments are a list, so nothing
+ * here is ever parsed by a shell, and the timeout is what stops a hung tmux from hanging a watcher;
+ * the read of a pane's history has none, since a long history takes the time it takes. A non-zero
+ * exit rejects with tmux's own stderr, whose first line the terminal endpoint quotes inside the
+ * catalogue's sentence for a terminal that did not start (`tmuxFailureWords`); a call killed at its
+ * timeout, or one that failed with nothing on stderr, rejects as a TmuxSilence, which the page is
+ * told in the catalogue's words.
  */
 export function run(
     args: string[],
@@ -125,7 +137,12 @@ export function run(
         execFile(
             binary,
             argv,
-            { timeout, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 },
+            {
+                // Node reads 0 as no time limit.
+                timeout: readsHistory(args) ? 0 : timeout,
+                encoding: 'utf8',
+                maxBuffer: Number.POSITIVE_INFINITY
+            },
             (error, stdout, stderr) => {
                 if (error === null) {
                     resolve(stdout);
@@ -303,15 +320,20 @@ export function createParser(handlers: ParserHandlers): ControlParser {
     };
 
     return {
+        // The end of a line is looked for in the new chunk alone, so a line of many chunks, as a
+        // long line of a history is, costs what arrives.
         feed(chunk: Buffer): void {
-            held += chunk.toString('latin1');
-            let at = held.indexOf('\n');
+            const read = chunk.toString('latin1');
+            let from = 0;
+            let at = read.indexOf('\n');
             while (at !== -1) {
-                const text = held.slice(0, at).replace(/\r$/, '');
-                held = held.slice(at + 1);
+                const text = (held + read.slice(from, at)).replace(/\r$/, '');
+                held = '';
+                from = at + 1;
                 line(text);
-                at = held.indexOf('\n');
+                at = read.indexOf('\n', from);
             }
+            held += read.slice(from);
         }
     };
 }
@@ -347,7 +369,7 @@ export type ControlClient = {
 
 /**
  * A control client attached to one session of the user's own tmux server, which is why a session
- * oculus started is also reachable from any terminal with `tmux attach -t oculus-<id>`. tmux writes
+ * Oculus started is also reachable from any terminal with `tmux attach -t oculus-<id>`. tmux writes
  * the reply block of the attach itself first, before the reply of any command the client sent
  * (measured on tmux 3.7c, a command written before the attach answered included), and an
  * `%error` block when the session is not there. Replies come back in the order the commands went

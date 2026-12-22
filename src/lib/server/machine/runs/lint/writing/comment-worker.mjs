@@ -1,7 +1,7 @@
-// Layer 2, server. The thread oculus holds to find the comments of a code file. It is plain
+// Layer 2, server. The thread Oculus holds to find the comments of a code file. It is plain
 // JavaScript that node runs directly as a worker, since it must start the same way from `vite dev`,
 // from the built server and from the desktop app, and it imports the Shiki package that Node
-// resolves from oculus's own folder.
+// resolves from Oculus's own folder.
 //
 // A request on the thread's port is `{ id, language, text }`: the text of a file up to the end of
 // the last line that holds a character the writing rules mark, and the Shiki id of its grammar. The
@@ -20,16 +20,11 @@
 // template string, a regular expression and the text of an HTML or JSX element carry no such
 // scope.
 //
-// A line longer than `LONG_LINE` units is not tokenised and the rest of the file is answered as
-// holding no comment, since a minified line takes the grammar longer than any reader waits; the
-// answer is `{ id, ranges }` with the comments found before that line. Requests are answered
-// one at a time, in the order they arrive, and each grammar is loaded once.
+// Every line is tokenised, a long one included, so every comment of the text is in the answer.
+// Requests are answered one at a time, in the order they arrive, and each grammar is loaded once.
 
 import { parentPort } from 'node:worker_threads';
 import { createHighlighter } from 'shiki';
-
-/** The longest line, in UTF-16 units, the grammar is given. */
-const LONG_LINE = 2000;
 
 const BREAK = /\r\n|\r|\n/g;
 
@@ -64,14 +59,13 @@ function load(language) {
     return pending;
 }
 
-/** The ranges of the comments of one text, up to the first line that is too long. */
+/** The ranges of the comments of one text. */
 function rangesOf(grammar, language, text) {
     const ranges = [];
     let stack = null;
     let at = 0;
     for (const found of [...text.matchAll(BREAK), null]) {
         const end = found === null ? text.length : found.index;
-        if (end - at > LONG_LINE) return ranges;
         const result = grammar.tokenizeLine(text.slice(at, end), stack);
         stack = result.ruleStack;
         let open = null;

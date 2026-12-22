@@ -1,12 +1,12 @@
-// Layer 1, data tests. The schema a collection is read with, under G168: the fields oculus ships
+// Layer 1, data tests. The schema a collection is read with, under G168: the fields Oculus ships
 // for the registry word its collections entry carries, then the fields its hub file's `schema:`
-// adds; a collection oculus ships nothing for keeps its file's `schema:` alone; the project form is
+// adds; a collection Oculus ships nothing for keeps its file's `schema:` alone; the project form is
 // the shipped projects schema with the rows of the projects file. The projects file is read by the
 // same reader as every collection file: the same added row and the same unusable id give
 // projects.yml and funding.yml the same schema and the same finding, and a key holding a colon is
-// read in both with no finding. The `folder:` of a collection's schema, oculus's for the events or
+// read in both with no finding. The `folder:` of a collection's schema, Oculus's for the events or
 // a hub's own collection's, gives the finding of an entry it asks a folder of and has none, and a
-// hub file of a shipped collection does not override oculus's. Every file lies in a temporary
+// hub file of a shipped collection does not override Oculus's. Every file lies in a temporary
 // directory, and nothing outside it is read or written.
 
 import { describe, expect } from 'vitest';
@@ -23,7 +23,7 @@ const OWN = loadConfig(engineDir()).config;
 /** The catalog the findings are worded from. */
 const CATALOG = textCatalog(OWN);
 
-/** The rows oculus ships for a registry word. */
+/** The rows Oculus ships for a registry word. */
 const shipped = (word: string | undefined): readonly unknown[] | undefined =>
     shippedSchema(OWN, word)?.schema;
 
@@ -60,7 +60,7 @@ function readOne(
     };
 }
 
-/** The funding collection of a hub, at oculus's path. */
+/** The funding collection of a hub, at Oculus's path. */
 const FUNDING_ENTRY: CollectionEntry = {
     key: 'funding',
     file: '.oculus/data/academic/funding.yml',
@@ -96,7 +96,7 @@ const ROWS: Row[] = [
         }
     },
     {
-        name: "a hub's own collection oculus ships nothing for: its file's schema alone",
+        name: "a hub's own collection Oculus ships nothing for: its file's schema alone",
         check: () => {
             const own =
                 'schema:\n  - { field: key, type: text, primary_key: true }\n  - { field: note, type: textarea }\nentries: []\n';
@@ -166,7 +166,7 @@ describe("a collection schema is the shipped fields and the hub file's added fie
     });
 });
 
-/** The projects collection of a hub, at oculus's path. */
+/** The projects collection of a hub, at Oculus's path. */
 const PROJECTS_ENTRY: CollectionEntry = {
     key: 'projects',
     file: '.oculus/data/projects/projects.yml',
@@ -224,14 +224,14 @@ describe('the projects file is read as every collection file is', () => {
     });
 });
 
-/** The events collection of a hub, at oculus's path. */
+/** The events collection of a hub, at Oculus's path. */
 const EVENTS_ENTRY: CollectionEntry = {
     key: 'events',
     file: '.oculus/data/academic/events.yml',
     registry: 'events'
 };
 
-/** A hub's own collection oculus ships nothing for. */
+/** A hub's own collection Oculus ships nothing for. */
 const NOTEBOOK_ENTRY: CollectionEntry = { key: 'notebook', file: 'lists/notebook.yml' };
 
 /** The schema of the notebook file: its key and a kind. */
@@ -297,7 +297,7 @@ describe("an entry that its collection's folder: asks a folder of", () => {
         expect(said).toEqual([]);
     });
 
-    it("keeps oculus's folder: of the events against a hub file setting its own, with a finding naming the file", () => {
+    it("keeps Oculus's folder: of the events against a hub file setting its own, with a finding naming the file", () => {
         const text = [
             'folder: { when: { role: attend } }',
             'entries:',

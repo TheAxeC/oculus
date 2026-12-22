@@ -117,7 +117,7 @@ export function isApproved(file: string, text: string): boolean {
 /**
  * Make the folder of the approvals file mode 0700 when it is looser, so the file is private in it
  * as well as in itself. A folder another user owns is left as it is. It is called only for the
- * default file under `~/.oculus`, a folder that holds oculus's own state; a file the `approvals`
+ * default file under `~/.oculus`, a folder that holds Oculus's own state; a file the `approvals`
  * key puts elsewhere leaves the mode of its folder as it stands, which may be the home folder.
  */
 function privateFolder(folder: string): void {

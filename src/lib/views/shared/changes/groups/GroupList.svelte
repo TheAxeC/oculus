@@ -24,7 +24,7 @@
     // row FolderRow.svelte, both beside it.
     //
     // A group's paths have no cap, so each group draws them through
-    // ui/tree/list/VirtualRows.svelte, which draws only the rows in view of the pane and holds the
+    // ui/frame/list/VirtualRows.svelte, which draws only the rows in view of the pane and holds the
     // height of the rest; a key moving to a row not drawn has it scrolled in first, and the
     // type-ahead reads every row's name.
     //
@@ -37,9 +37,9 @@
     // in Explorer View on a file row; the merge group keeps its own controls and has none.
     //
     // Discarding in the untracked group moves the paths to the Trash: its row carries Discard All
-    // Untracked Changes beside Stage All, behind the question VS Code asks, naming the count. When
-    // the list was cut at 200 entries (GitState.held holds what git reported), the group that was
-    // shortened says so in one muted row under its own, one step in. A linked worktree's rows offer
+    // Untracked Changes beside Stage All, behind the question VS Code asks, naming the count. Each
+    // group lists every change git holds of its kind, drawing only the rows on screen
+    // (ui/frame/list/VirtualRows.svelte). A linked worktree's rows offer
     // Compare with Workspace. A session's rows open their diff as that session's (`session`), carry
     // the caller's mark beside the path (`mark`) and end their tooltip with the caller's note of
     // the file (`note`, the agents that changed it).
@@ -49,19 +49,17 @@
     // are rows of Changes, its count counting them, and there is no untracked group; under hidden
     // they are in no group. A row, a folder row and a kind or record row act on each path by what
     // git holds it as, and the heads' Stage All and Discard All send one write per kind, read from
-    // the split (change-menu.ts `stageHead`, `discardHead`); Discard All reads the lists uncut
-    // first when the channel cut the untracked one.
+    // the split (change-menu.ts `stageHead`, `discardHead`).
     //
     // The Repositories view hands `folder`, which a session's section leaves out: the folder of the
     // repository a tab limited to it lists the changes of (`git` then holds those alone). The group
     // heads' Stage All, Stage All Untracked, Unstage All and Discard All then write the paths the
-    // groups list, through the store's listed writes, Discard All Untracked trashes them, the
-    // questions count them, and a group the channel cut and the tab has not yet read uncut draws no
-    // count. Open Changes of the Repositories view names the folder to the pane, which reads the
-    // group uncut where the channel cut it; a session's opens the paths its group lists
+    // groups list, through the store's listed writes, Discard All Untracked trashes them, and the
+    // questions count them. Open Changes of the Repositories view names the folder to the pane,
+    // which reads the group under it; a session's opens the paths its group lists
     // (change-menu.ts `groupSubject`). A session's section under the `session` scope hands `listed`
     // (`git` then holds the session's changes alone): the group heads write the paths the groups
-    // list one by one, through the store's path writes, wait while a group is cut, and Open
+    // list one by one, through the store's path writes, and Open
     // Changes names those paths to the pane. `owners`, which both hand, is the repository's records
     // while Group by Owner is on: the staged, changed and untracked groups then draw their rows
     // under a row per kind of record and under it a row per project or entry, and directly under a
@@ -80,7 +78,7 @@
     import type { Snippet } from 'svelte';
     import type { Attachment } from 'svelte/attachments';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
-    import VirtualRows from '$lib/ui/tree/list/VirtualRows.svelte';
+    import VirtualRows from '$lib/ui/frame/list/VirtualRows.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import ContextMenu from '$lib/ui/menu/ContextMenu.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
@@ -89,16 +87,11 @@
     import { changeGroups, type GroupFolds } from '$lib/state/sources/repositories/change-tree';
     import { groupRows, rowsUnder } from '$lib/state/sources/repositories/changes/owner-rows';
     import type { OwnerIndex } from '$lib/state/sources/repositories/changes/owners';
-    import {
-        entryPaths,
-        readUncut,
-        type ChangeLists
-    } from '$lib/state/sources/repositories/changes/limited';
+    import { entryPaths } from '$lib/state/sources/repositories/changes/limited';
     import {
         shownChanges,
         untrackedChanges
     } from '$lib/state/sources/repositories/changes/untracked';
-    import { cutGroups } from '$lib/state/sources/repositories/repositories';
     import type { GitEntry, GitState } from '$lib/state/client/selectors.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
@@ -175,9 +168,6 @@
         owners = null
     }: Props = $props();
 
-    /** Whether the groups list a part of the repository: a folder's changes, or chosen paths. */
-    const part = $derived(folder !== '' || listed);
-
     const { repositories, selectors } = useState();
 
     /** Where the groups list the files git does not track, by `git.untracked_changes`. */
@@ -195,15 +185,6 @@
     function discardAllWords(group: 'changed' | 'untracked'): string {
         if (takes) return t('deposits.take_all');
         return group === 'changed' ? t('git.discard_all') : t('git.discard_all_untracked');
-    }
-    /** The groups whose list git cut at 200 entries. */
-    const cut = $derived(cutGroups(shownGit));
-    /**
-     * Whether a group's head writes wait: while a write runs on the repository, and in a limited
-     * tab while the group is cut, since the paths it lists are not yet all of the part's.
-     */
-    function stuck(group: string): boolean {
-        return busy || (part && cut.includes(group));
     }
     /** Whether the repository is a linked worktree, whose rows compare with the main one. */
     const linked = $derived(git.worktrees.some((one) => one.path === root && !one.main));
@@ -253,26 +234,6 @@
         });
     }
 
-    /** Whether the section was closed, after which a read in flight asks and says nothing. */
-    let closed = false;
-    $effect(() => () => {
-        closed = true;
-    });
-
-    /**
-     * The repository's change lists read uncut under `under` (limited.ts `readUncut`), with the
-     * repository marked busy while the read runs; the sentence of a failed read; or null when
-     * another action holds the repository, a Cancel ended the read, or the section closed during
-     * it.
-     */
-    async function uncutFor(at: string, under: string): Promise<ChangeLists | string | null> {
-        const read = await repositories.holding(at, (signal) =>
-            readUncut((url) => fetch(url, { signal }), at, under)
-        );
-        if (read === null || closed) return null;
-        return read.lists ?? read.failure;
-    }
-
     /**
      * Ask before throwing away what a group lists: Changes' changes, or its new files' Trash; on a
      * deposit's mirror, Take into Code Folder over the files the group draws.
@@ -284,16 +245,14 @@
             askTake(root, paths, entries, { ask, take: repositories.discardPaths });
             return;
         }
-        void discardHead(
+        discardHead(
             headOf(group),
             {
                 ask,
                 discardAll: repositories.discardAll,
                 discardListed: repositories.discardListed,
                 discardPaths: repositories.discardPaths,
-                trash: repositories.trashUntracked,
-                uncut: uncutFor,
-                fail: (sentence: string) => repositories.say(root, sentence)
+                trash: repositories.trashUntracked
             },
             t
         );
@@ -343,7 +302,7 @@
         {#if hasMenu(group.id)}
             <ContextMenu
                 label={labelOf(group.id)}
-                items={groupMenu(group.id, group.entries.length, stuck(group.id), t, takes)}
+                items={groupMenu(group.id, group.entries.length, busy, t, takes)}
                 onpick={groupPicked}
             >
                 <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
@@ -354,11 +313,6 @@
             {@render groupHead(group, open)}
         {/if}
     </li>
-    {#if open && cut.includes(group.id)}
-        <li role="none" data-cut={group.id}>
-            <TreeItem label={t('git.cut_warning')} tone="warn" depth={depth + 1} />
-        </li>
-    {/if}
     {#if open}
         <VirtualRows
             count={group.rows.length}
@@ -423,7 +377,7 @@
         {nav}
         {level}
         {depth}
-        count={part && cut.includes(group.id) ? undefined : group.entries.length}
+        count={group.entries.length}
         badge
         expanded={open}
         tone={group.id === 'merge' ? 'error' : undefined}
@@ -445,7 +399,7 @@
                     glyph="unstage"
                     compact
                     tabindex={reach}
-                    disabled={stuck(group.id)}
+                    disabled={busy}
                     onclick={unstageAll}
                 />
             {:else if group.id === 'changed' && group.entries.length > 0}
@@ -454,7 +408,7 @@
                     glyph={takes ? 'reply' : 'note_back'}
                     compact
                     tabindex={reach}
-                    disabled={stuck(group.id)}
+                    disabled={busy}
                     onclick={() => discardGroup('changed')}
                 />
                 <ToolButton
@@ -462,7 +416,7 @@
                     glyph="stage"
                     compact
                     tabindex={reach}
-                    disabled={stuck(group.id)}
+                    disabled={busy}
                     onclick={() => stageAll('changed')}
                 />
             {:else if group.id === 'untracked' && group.entries.length > 0}
@@ -471,7 +425,7 @@
                     glyph={takes ? 'reply' : 'note_back'}
                     compact
                     tabindex={reach}
-                    disabled={stuck(group.id)}
+                    disabled={busy}
                     onclick={() => discardGroup('untracked')}
                 />
                 <ToolButton
@@ -479,7 +433,7 @@
                     glyph="stage"
                     compact
                     tabindex={reach}
-                    disabled={stuck(group.id)}
+                    disabled={busy}
                     onclick={() => stageAll('untracked')}
                 />
             {/if}

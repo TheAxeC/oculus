@@ -13,9 +13,9 @@ text:
             key_read_twice: '{0} already read'
             registry_unknown: 'no registry {0}'
             registry_twice: 'registry {0} already named by {1}'
-            shipped_field: "{1} already in oculus's schema"
+            shipped_field: "{1} already in Oculus's schema"
             field_repeated: '{1} added twice'
-            shipped_folder: 'folder: already set by oculus'
+            shipped_folder: 'folder: already set by Oculus'
             entry_no_folder: '{0} has no folder'
             group_unknown: 'no group {0}'
             word_unknown: 'no word {0}'
@@ -23,7 +23,7 @@ text:
             ticker_unread: '{1}: ticker not a map of category and undated'
             skip_unread: '{1}: dissemination_skip not a map of values'
             sort_unread: '{1}: sort not a list of fields'
-            view_id: '{0} is the id of an oculus view'
+            view_id: '{0} is the id of an Oculus view'
             reserved_key: '{0} is a reserved key'
             ticker_word_unknown: '{0}: no word {1}'
         registries:
@@ -99,7 +99,6 @@ text:
             cloned_twice: 'repository cloned in more than one folder'
             both_files: 'folder holds two manifests; this one is not read'
             not_file: 'not a regular file'
-            too_large: 'larger than {0} bytes'
             new_entry_folders_not_a_map: 'new_entry_folders not a map'
             new_entry_folders_value: 'new_entry_folders.{0}: not a place'
             new_entry_folders_tier: 'new_entry_folders: no tier {0}'
@@ -153,7 +152,7 @@ text:
         config:
             directory_missing: 'config folder missing'
             hub_key_unknown: 'unknown key {0}'
-            git_helper_quote: "oculus's path holds a single quote: no git sign-in"
+            git_helper_quote: "Oculus's path holds a single quote: no git sign-in"
             hub_word_gone: '{0}: no word {1}'
             hub_key_not_map: '{0} not a map'
             hub_key_primary: '{0}: read from the primary hub only'
@@ -249,6 +248,15 @@ text:
             command_center_list: '{0} must be a list'
             command_center_unknown: '{0}: no line {1}'
             command_center_twice: '{0}: {1} twice'
+            status_groups_list: 'status_groups must be a list'
+            status_groups_entry: 'status_groups: entry {0} is no map of name, glyph and members'
+            status_groups_name: 'status_groups: entry {0} has no name'
+            status_groups_same: 'status_groups: two groups named {0}'
+            status_groups_empty: 'status_groups: {0} has no members'
+            status_groups_member: 'status_groups: {0}: no bar item {1}'
+            status_groups_twice: 'status_groups: {0}: {1} twice'
+            status_groups_taken: 'status_groups: {0}: {1} is a member of {2}'
+            status_groups_glyph: 'status_groups: {0}: no glyph {1}'
             boards_block: 'boards not a map'
             boards_row: '{0} not a map'
             boards_field: 'unknown field {0}'
@@ -403,9 +411,9 @@ text:
             is_number: a number
             is_flag: true or false
             or: or
-            snooze_help: A day, or true, until which the entry is kept off the ticker; oculus writes it when an entry is snoozed.
-            subtasks_help: A checklist of lines, each with what to do, a deadline, whether it is done, a snooze day and the people it names as lead, supervisors and collaborators, each a person key or a list of keys; oculus writes it from the card.
-            followup_help: Follow-up notes, each with what to do, the day before which it stays off the Focus board, whether it is done and the people it names as lead, supervisors and collaborators, each a person key or a list of keys; oculus writes them from the card.
+            snooze_help: A day, or true, until which the entry is kept off the ticker; Oculus writes it when an entry is snoozed.
+            subtasks_help: A checklist of lines, each with what to do, a deadline, whether it is done, a snooze day and the people it names as lead, supervisors and collaborators, each a person key or a list of keys; Oculus writes it from the card.
+            followup_help: Follow-up notes, each with what to do, the day before which it stays off the Focus board, whether it is done and the people it names as lead, supervisors and collaborators, each a person key or a list of keys; Oculus writes them from the card.
         validate:
             bad_cluster: 'paths.cluster not a cluster folder'
             related_itself: 'related names the project itself'
@@ -437,9 +445,9 @@ text:
             name_not_folder: 'name {0} is not the folder name {1}'
             key_missing: 'missing {0}'
             key_unknown: 'unknown key {0}'
-            title_shape: 'title must be 1 to 40 characters'
-            description_shape: 'description over 200 characters'
-            bridge_unknown: 'bridge {0} unknown; this oculus reads 1'
+            title_shape: 'title must hold a character and no control character'
+            description_shape: 'description is not text'
+            bridge_unknown: 'bridge {0} unknown; this Oculus reads 1'
             entry_shape: 'entry not a relative .html path'
             entry_missing: 'entry file not found'
             list_repeated: '{1}: {0} twice'
@@ -450,7 +458,6 @@ text:
             write_unknown: 'writes: no write {0}'
             write_closed: 'writes: {0} closed to every app'
             connect_shape: 'connects: {0} not an allowed origin'
-            too_large: 'over {0} files or {1} MB'
             glyph_unknown: 'unknown glyph {0}'
             folder_outside: 'apps folder outside the root'
             repeated: 'folder already read'
@@ -471,14 +478,14 @@ text:
             event_view: 'activation: {0} not a declared view'
             contributes_shape: '{0}: wrong kind of value'
             contributes_id: '{0} must start with {1}'
-            contributes_reserved: "{0}: in oculus's namespace"
+            contributes_reserved: "{0}: in Oculus's namespace"
             contributes_repeated: '{0}: {1} declared twice'
             contributes_when: '{0}: not a when clause'
             contributes_key: '{0}: {1} not a VS Code key'
             contributes_icon: '{0}: no such glyph or file'
             contributes_file: '{0}: no such file of the right kind'
             contributes_folder: '{0}: no such folder'
-            contributes_translation_other: '{0}: {1} not a translation for oculus'
+            contributes_translation_other: '{0}: {1} not a translation for Oculus'
             localization_key: '{2} {1}: no text key {0}'
             localization_unread: '{1} {0}: unreadable'
             localization_no_text: '{1} {0}: no text map'
@@ -493,14 +500,14 @@ text:
             contributes_regexp: '{0}: not a regular expression'
             contributes_extension: '{0}: {1} not an extension'
             contributes_filename: '{0}: {1} not a file name'
-            contributes_rite: "{0}: type {1} is oculus's debugger"
+            contributes_rite: "{0}: type {1} is Oculus's debugger"
             contributes_pattern_unknown: '{0}: undeclared problem pattern {1}'
             contributes_validation_dropped: 'jsonValidation: schema not a JSON file of the app'
             contributes_default_dropped: '{0}: unknown setting {1}'
             grammar_unreadable: 'grammar file unreadable'
-            grammar_shipped: 'grammar scope {1} ships with oculus'
+            grammar_shipped: 'grammar scope {1} ships with Oculus'
             grammar_taken: 'grammar scope {1} already registered'
-            language_configuration_shipped: 'language {0} ships with oculus'
+            language_configuration_shipped: 'language {0} ships with Oculus'
             language_configuration_taken: 'language {0} already configured'
             language_configuration_unreadable: 'language configuration unreadable'
             snippets_unreadable: 'snippet file unreadable'

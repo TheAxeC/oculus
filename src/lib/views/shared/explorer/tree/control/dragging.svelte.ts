@@ -4,7 +4,10 @@
 //
 // A file row is dragged under FILE_DRAG, which a drop target that takes a file (the composer's
 // prompt box) reads, and a folder row under FOLDER_DRAG, which only this tree takes. The folder a
-// drop would land in is tinted, with the rows open under it.
+// drop would land in is tinted, with the rows open under it. Files dragged in from Finder over the
+// tree's head row (the workspace's, in the Files view) or the empty space under the rows land in
+// the top of its last root, as a drop on no row does in VS Code's Explorer; the tint goes when the
+// pointer leaves the head row or the tree.
 //
 // A movable root row (one the caller lists in `order`) is dragged under ROOT_DRAG, which holds the
 // keys of the roots carried: the selected roots when the row is one of several, else the row's
@@ -201,9 +204,16 @@ export function createDragging(deps: DraggingDeps) {
         line = { row: rowKey(row), edge: place, target: row.root, place };
     }
 
-    /** A root drag over the empty space below the last row: the roots would go last. */
+    /**
+     * A drag over the empty space below the last row: roots would go last, and files from Finder
+     * would land in the last root, which is tinted.
+     */
     function overTail(event: DragEvent): void {
-        if (!carriesRoot(event) || event.target !== event.currentTarget) return;
+        if (event.target !== event.currentTarget) return;
+        if (!carriesRoot(event)) {
+            overHead(event);
+            return;
+        }
         const last = deps.drawn().at(-1);
         if (!ours(event) || last === undefined) {
             line = null;
@@ -312,6 +322,49 @@ export function createDragging(deps: DraggingDeps) {
         dragging = [];
     }
 
+    /**
+     * Where a drop of files from Finder on no row (the tree's head row, the space under the rows)
+     * lands: the top of the last root, as VS Code's Explorer takes a drop on no row
+     * (explorerViewer.ts `roots[roots.length - 1]`), or null for a drag that carries none or a tree
+     * with no root.
+     */
+    function headTarget(event: DragEvent): DropRow | null {
+        const last = deps.roots()?.at(-1);
+        if (!carriesOutside(event) || last === undefined) return null;
+        return { root: last.key, path: '', kind: 'dir' };
+    }
+
+    /** A drag of files from Finder over the head row: allowed, tinting the last root. */
+    function overHead(event: DragEvent): void {
+        const target = headTarget(event);
+        if (target === null) return;
+        event.preventDefault();
+        if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'copy';
+        landing = dropInto(target);
+    }
+
+    /** A drop of files from Finder on the head row: they upload into the last root's top. */
+    function droppedHead(event: DragEvent): void {
+        const target = headTarget(event);
+        landing = null;
+        if (target === null) return;
+        event.preventDefault();
+        void deps.dropper.outside(outsideThings(event), target, false);
+    }
+
+    /**
+     * A drop on the space under the rows: roots dropped there go last, and files from Finder
+     * upload into the last root's top. A drop on a row is the row's.
+     */
+    function droppedTail(event: DragEvent): void {
+        if (carriesRoot(event)) {
+            droppedRoot(event);
+            return;
+        }
+        if (event.target !== event.currentTarget) return;
+        droppedHead(event);
+    }
+
     /** The drag ended, wherever it ended, and every drop line goes. */
     function ended(): void {
         dragging = [];
@@ -336,8 +389,11 @@ export function createDragging(deps: DraggingDeps) {
         started,
         over,
         overTail,
+        overHead,
         dropped,
         droppedRoot,
+        droppedHead,
+        droppedTail,
         ended,
         left,
         dropEdge

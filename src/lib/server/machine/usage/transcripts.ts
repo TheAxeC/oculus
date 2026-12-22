@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { UsageAccountConfig, UsageDay, UsageTool } from '../../../data/model/index.ts';
 import { localDate } from '../../../data/helpers/dates.ts';
-import { foldYielding } from '../../sessions/stores/transcripts.ts';
+import { foldYielding } from '../../transcripts/pieces.ts';
 import { claudeTranscripts, codexRollouts, type TranscriptFile } from '../../transcripts/stores.ts';
 import {
     claudeUsage,

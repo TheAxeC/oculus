@@ -65,13 +65,10 @@
     // root/folder" and the control that lists every repository again. Of a repository that holds
     // the folder it lists only the changes under the folder (state/sources/repositories/changes/
     // limited.ts), in its Changes, its counts and its row's count, and the Changes section's
-    // writes and the commit box act on those alone. The Changes of the repository shown, and of
-    // each one limited to the folder, cover every changed path: where the channel cut a change
-    // list at 200, the tab reads the lists uncut (changes/uncut-reads.svelte.ts). The rail's badge
-    // stays the count of the whole workspace. Group by Owner, in the head of the Changes section,
-    // is the instance's state too (`owner`). A row's count and the folds the tab keeps are those of
-    // the changes as `git.untracked_changes` shows them
-    // (state/sources/repositories/changes/untracked.ts).
+    // writes and the commit box act on those alone. The rail's badge stays the count of the whole
+    // workspace. Group by Owner, in the head of the Changes section, is the instance's state too
+    // (`owner`). A row's count and the folds the tab keeps are those of the changes as
+    // `git.untracked_changes` shows them (state/sources/repositories/changes/untracked.ts).
     //
     // The source controls the apps' hosts created (`oculus.scm.createSourceControl`) are rows of
     // the same list, after the repositories, with the count their host gives as a badge; the one
@@ -107,13 +104,12 @@
         limitedRepositories,
         withLimit
     } from '$lib/state/sources/explorer/view/limit';
-    import { repositoryFolder } from '$lib/state/sources/repositories/changes/limited';
+    import { limitedGit, repositoryFolder } from '$lib/state/sources/repositories/changes/limited';
     import { ownerFoldIds } from '$lib/state/sources/repositories/changes/owner-rows';
     import {
         shownChanges,
         untrackedChanges
     } from '$lib/state/sources/repositories/changes/untracked';
-    import { UncutReads } from './changes/uncut-reads.svelte';
     import { useOwnerIndex } from '$lib/views/shared/changes/groups/owner-index.svelte';
     import { repoAsks } from '$lib/views/shared/changes/pane/repo-asks';
     import type { GitState } from '$lib/state/client/selectors.svelte';
@@ -174,18 +170,10 @@
         return repositoryFolder(gitFor(root)?.top ?? '', dir);
     }
 
-    /** The change lists as the tab lists them, uncut for the one shown and each one limited. */
-    const uncut = new UncutReads({
-        roots: () => roots,
-        shown: () => shown,
-        gitFor,
-        folderOf: listedFolder,
-        get: (url: string) => fetch(url)
-    });
-
-    /** A repository's git state as the tab lists it: its folder's changes, uncut once read. */
+    /** A repository's git state as the tab lists it: its folder's changes. */
     function stateOf(root: string): GitState | null {
-        return uncut.stateOf(root);
+        const git = gitFor(root);
+        return git === null ? null : limitedGit(git, listedFolder(root));
     }
 
     /** Where the change groups list the files git does not track. */
@@ -360,7 +348,6 @@
                 {labels}
                 {shown}
                 stateOf={shownOf}
-                folderOf={listedFolder}
                 collapsed={view.collapsed}
                 ontoggle={toggled}
                 onpick={(root: string) => patch({ root, commit: '', source: '' })}
@@ -418,7 +405,6 @@
                         owner={view.owner}
                         onowner={() => patch({ owner: !view.owner })}
                         records={records.index}
-                        failure={uncut.failure(shown)}
                     />
                 {/key}
             {/if}

@@ -7,9 +7,7 @@
     // nothing, and the lists and maps inside it fold.
     //
     // A search that draws entries of this list unfolds it. A list it draws nothing of has its kept
-    // fold: a press on the line of a list with no match draws the whole list, and on the line of a
-    // list whose matches all fall past the cap shows no entry, since that list is filtered, and the
-    // line under the row counts those matches.
+    // fold, and a press on its line draws the whole list.
     //
     // Cards.svelte hands itself in as the prop `Cards`, and this component imports only its type,
     // so the import between the two runs one way.

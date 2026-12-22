@@ -60,7 +60,7 @@ const COMMAND_ROWS: Row[] = [
         refused(words('contributes_id', 'contributes.commands[0].command', 'notes.'))
     ],
     [
-        'a command in the namespace of oculus',
+        'a command in the namespace of Oculus',
         () =>
             outcome({
                 machine: contributing(
@@ -79,7 +79,7 @@ const COMMAND_ROWS: Row[] = [
 
 const MENU_ROWS: Row[] = [
     [
-        'a menu oculus does not draw and a submenu entry are left out, each with a finding, and the app is offered',
+        'a menu Oculus does not draw and a submenu entry are left out, each with a finding, and the app is offered',
         () => {
             const layout: Layout = {
                 machine: contributing(
@@ -183,7 +183,7 @@ const ACTIVATION_ROWS: Row[] = [
 
 const KEY_ROWS: Row[] = [
     [
-        'a point of VS Code that oculus does not read',
+        'a point of VS Code that Oculus does not read',
         () => outcome({ machine: contributing('  unknownPoint: []\n') }),
         refused(words('key_unknown', 'contributes.unknownPoint'))
     ],
@@ -260,7 +260,7 @@ const speaking = (translations: string, extra = ''): Record<string, string> => (
 
 const LOCALIZATION_ROWS: Row[] = [
     [
-        "a display language whose translation for oculus names a folder of the app's files",
+        "a display language whose translation for Oculus names a folder of the app's files",
         () => {
             const machine = speaking('{ id: oculus, path: i18n/nl }');
             return {

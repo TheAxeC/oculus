@@ -10,27 +10,30 @@
 // starts before any page has loaded) and no Origin (curl never sends one), so its rules are not
 // api/write's. A foreign Origin is refused before this route, by the origin guard in
 // src/hooks.server.ts, whose HEADERLESS list lets this path's request naming neither header
-// through. The two refusals here are the rate limit and the size; everything else, including a body
-// this route cannot make sense of, is answered 200 so the hook's own `|| true` never has a real
-// failure to hide. The first payload of each hook_event_name is written to stderr once per
+// through. The one refusal here is the rate limit; everything else, a body of any size and one this
+// route cannot make sense of among them, is answered 200 so the hook's own `|| true` never has a
+// real failure to hide. The first payload of each hook_event_name is written to stderr once per
 // process, which is how the real shape gets recorded once a hook has actually fired. The body is
 // read through a zod schema, so a field of the wrong type is read as absent.
 //
 // A permission prompt or a Stop leaves its session waiting on the reader, which the browser tab's
 // heading counts, until a page says the reader showed its terminal with the page focused
 // (`handleShown`, POST /api/hook/shown, a page's own write behind the token and the origin guard).
-// A session the published payload links to one of its oculus terminals is marked as one that ran
-// in an oculus terminal (HookStore `markTerminals`), which the record carries as `ranInTerminal`.
+// A session the published payload links to one of its Oculus terminals is marked as one that ran
+// in an Oculus terminal (HookStore `markTerminals`), which the record carries as `ranInTerminal`.
+//
+// The other request a page makes of the sessions payload is here too: the sessions it asks to have
+// read besides what is read (`handleOlderSessions`, POST /api/older-sessions, behind the token and
+// the origin guard).
 
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
-import type { HookEvent, SessionsPayload } from '../../data/model/index.ts';
+import type { HookEvent, OlderAsk, SessionsPayload } from '../../data/model/index.ts';
 import { byKey } from '../../data/helpers/guards.ts';
 import { filledTextShape } from '../../data/shapes/shapes.ts';
 import { HookStore, patchPayload, patchShown, type HubLike } from '../sessions/stores/hooks.ts';
 import { tokenedBody } from '../core/auth.ts';
 
-export const MAX_BODY_BYTES = 64 * 1024;
 export const RATE_LIMIT_PER_SEC = 20;
 
 /**
@@ -118,27 +121,20 @@ export type HookTarget = {
 };
 
 /**
- * The whole endpoint. Order: the rate limit first, so an attacker cannot spend the size check's
- * parsing on every request; then the size; then the body is read and parsed, and from there almost
- * everything answers 200, per the module comment.
+ * The whole endpoint. The rate limit comes first, so a request past it costs no reading; then the
+ * body, of any size (a Stop carries the agent's last message), is read and parsed, and everything
+ * from there answers 200, per the module comment.
  */
 export async function handleHookRequest(request: Request, into: HookTarget): Promise<Response> {
     const now = (into.now ?? Date.now)();
     if (!into.limiter.allow(now)) {
         return json({ error: 'too many hook requests' }, { status: 429 });
     }
-    const contentLength = request.headers.get('content-length');
-    if (contentLength !== null && Number(contentLength) > MAX_BODY_BYTES) {
-        return json({ error: 'the hook body is too large' }, { status: 413 });
-    }
     let text: string;
     try {
         text = await request.text();
     } catch {
         return json({ ok: true });
-    }
-    if (Buffer.byteLength(text, 'utf8') > MAX_BODY_BYTES) {
-        return json({ error: 'the hook body is too large' }, { status: 413 });
     }
     let body: unknown;
     try {
@@ -183,6 +179,41 @@ export async function handleShown(
         for (const session of moved) payload = patchShown(payload, session);
         into.hub.publish('sessions', payload);
     }
+    return json({ ok: true });
+}
+
+/**
+ * What a page asks to have read (`OlderAsk`), each field of the wrong type read as absent, and a
+ * body that is no map read as asking for the next batch.
+ */
+const olderAskShape = z
+    .object({
+        since: z.number().optional().catch(undefined),
+        archived: z.literal(true).optional().catch(undefined)
+    })
+    .catch({});
+
+/**
+ * POST /api/older-sessions, from a page behind the write token: the sessions watcher reads what the
+ * body asks (root/watch/sessions.ts `older`), every session written since `since`, every archived
+ * session with `archived`, or with neither the next batch of older sessions, and the answer comes
+ * once the scan that read it has ended and its payload is published. It writes nothing on disk but
+ * the transcript cache the scan keeps, and it takes the token since every page's request that sets
+ * the server to work does.
+ */
+export async function handleOlderSessions(
+    request: Request,
+    token: string,
+    text: () => Record<string, string>,
+    older: (ask: OlderAsk) => Promise<void>
+): Promise<Response> {
+    const read = await tokenedBody(request, token, { text });
+    if (read instanceof Response) return read;
+    const { since, archived } = olderAskShape.parse(read.body);
+    await older({
+        ...(since === undefined ? {} : { since }),
+        ...(archived === undefined ? {} : { archived })
+    });
     return json({ ok: true });
 }
 

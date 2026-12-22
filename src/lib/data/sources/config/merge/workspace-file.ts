@@ -1,7 +1,7 @@
 // Layer 1, data. The keys of a workspace file, `.oculus/workspaces/<name>.yml` of a hub, as a zod
 // shape with a description on each key: `folders`, each a `name`, a `path` and an optional
 // repository scan depth, the `primary` naming one of them, and `settings`, the reader's values of
-// oculus's options, which the config's merge reads and words (merge/workspace-layer.ts).
+// Oculus's options, which the config's merge reads and words (merge/workspace-layer.ts).
 //
 // The server's reader of the file (server/files/workspace/open.ts and folders.ts) words its own
 // findings, and takes the file's keys from this shape. The editor's schema of the file is made from
@@ -52,6 +52,6 @@ export const workspaceFileShape = z.strictObject({
         .record(z.string(), z.unknown())
         .nullish()
         .describe(
-            "The reader's own values of oculus's options for this workspace, keyed as oculus's defaults files key them. A key of the hub list is set in a hub's .oculus/config.yml instead: the primary's, or the one of the hub the Settings view names for a key each hub's own file is read for."
+            "The reader's own values of Oculus's options for this workspace, keyed as Oculus's defaults files key them. A key of the hub list is set in a hub's .oculus/config.yml instead: the primary's, or the one of the hub the Settings view names for a key each hub's own file is read for."
         )
 });

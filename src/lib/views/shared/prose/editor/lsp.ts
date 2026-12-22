@@ -19,7 +19,7 @@
 // The services are made once per tab. The registration is made by the editor extension of a
 // language, a new function whenever the language, the root or the path changes, so the editor ends
 // the old registration and makes the new one (a language changed from the status bar, a file
-// renamed inside oculus). A language no server serves has no extension, and a model drawn in
+// renamed inside Oculus). A language no server serves has no extension, and a model drawn in
 // another language than the tab's (a file over `editor.paint_limit_kb` is drawn as plaintext) is
 // never registered, since the kit registers a model under the language it is drawn in.
 //
@@ -29,7 +29,7 @@
 // References, Find All Implementations, Show Call Hierarchy, Show Type Hierarchy, Show AST and
 // Show Memory Usage, each while it applies. Restart and Show Output apply while any server of the
 // language is asked for, one action of each for every server the root holds when an app's server
-// serves the language beside oculus's (named by the server); the rest apply while the server of
+// serves the language beside Oculus's (named by the server); the rest apply while the server of
 // the tab's root answers, the two hierarchies and Find All Implementations only when the server
 // declared them. The languages a server serves are the shipped ones joined with those the acting
 // apps' servers name, read from the client's app tools. A search of the
@@ -225,7 +225,7 @@ export function createLspTab(input: LspTabInput): LspTab {
                 return { text: 'text' in read ? read.text : '', language };
             }
             const read = await readText(target.root, target.path);
-            if (read.error !== '' || read.truncated) return null;
+            if (read.error !== '') return null;
             return {
                 text: read.text,
                 language: languageOf(target.path, client.selectors.languages())
@@ -510,10 +510,10 @@ export function createLspTab(input: LspTabInput): LspTab {
     }
 
     /**
-     * Restart and Show Output of each server that serves the language: oculus's own with its
+     * Restart and Show Output of each server that serves the language: Oculus's own with its
      * entry's words, an app's with its name. A language with several servers lists a pair for
      * each, so the reader picks the server by the action; ids are `oculus.lsp.restart` and
-     * `oculus.lsp.output` for oculus's own and carry `:<server id>` for an app's.
+     * `oculus.lsp.output` for Oculus's own and carry `:<server id>` for an app's.
      */
     function serverActions(
         language: string,

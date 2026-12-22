@@ -127,7 +127,6 @@ const KEYSTROKES = Array.from({ length: 6 }, (_, at): Step[] => [
 /** Fields of a tab's saved state that make an automatic save write nothing. */
 const NOT_SAVED: [string, Record<string, unknown>][] = [
     ['read-only', { readonly: true }],
-    ['truncated', { truncated: true }],
     ['not UTF-8 text', { notText: true }],
     ['at HEAD', { file: 'head:fixture/a.md' }],
     ['at the index', { file: 'index:fixture/a.md' }],

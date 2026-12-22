@@ -126,7 +126,6 @@
                                     remove={words.remove}
                                     removeGlyph={words.removeGlyph}
                                     none={words.none}
-                                    more={words.more}
                                 />
                             </div>
                         {:else}

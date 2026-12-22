@@ -161,7 +161,7 @@ export function createWindows(deps: WindowsDeps): Windows {
 
     /**
      * Whether a window may follow a navigation to `port`: it is the port this app's server last
-     * reported, or the server reports it, or an oculus answers on it, within the wait.
+     * reported, or the server reports it, or an Oculus answers on it, within the wait.
      */
     function admitsPort(port: number): Promise<boolean> {
         if (deps.ownPort(port)) return Promise.resolve(true);

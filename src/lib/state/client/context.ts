@@ -116,7 +116,6 @@ import { watchServedRoots } from '../shared/stores/served-roots.svelte.ts';
 import { createLspEdits } from '../system/machine/lsp/edits.ts';
 import { REFACTOR_VIEW, createRefactor } from '../system/machine/refactor/preview.svelte.ts';
 import { isPrivateFile, workspaceFilePlace } from '../system/config/config-files.ts';
-import { WRITE_MAX_BYTES } from '../../data/file-ops.ts';
 import { createWorkspaceSymbols } from '../system/machine/lsp/workspace-symbols.ts';
 import { createLinkRewrite } from '../system/machine/refactor/link-rewrite.ts';
 import { createLsp } from '../system/machine/lsp/lsp.svelte.ts';
@@ -127,8 +126,8 @@ import { createClone } from '../sources/clone/clone.svelte.ts';
 import { createCloneAfter } from '../sources/clone/clone-after.svelte.ts';
 import { createSocket } from './socket.svelte.ts';
 import { createAutosave } from '../sessions/source/autosave.svelte.ts';
-import { loadSource, type SourceDraft } from '../sessions/source/draft.ts';
-import { createSource, type SaveRules } from '../sessions/source/source.svelte.ts';
+import { loadForEdit, type SaveRules, type SourceDraft } from '../sessions/source/draft.ts';
+import { createSource } from '../sessions/source/source.svelte.ts';
 import { manifestOfProject } from '../sessions/source/write-files.ts';
 import { createTerminals, terminalLabel } from '../sessions/terminals.svelte.ts';
 import { createCommands } from '../sessions/terminal/commands/commands.svelte.ts';
@@ -149,6 +148,12 @@ import { createGraphviz } from '../boards/structure/layout.ts';
 import { createLatexReader } from '../sources/explorer/sections/outline.ts';
 
 export type { ClientState, TabScopeStore };
+
+/** Run something at the next drawn frame, or after a frame's time where nothing is drawn. */
+function atFrame(run: () => void): void {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => run());
+    else setTimeout(run, 16);
+}
 
 /**
  * One client's stores, built in dependency order: a store is made after everything it reads, and is
@@ -469,7 +474,6 @@ export function createClientState(
         () => notesHooks
     );
     const search = createSearch(
-        entities,
         writes,
         ui,
         explorer,
@@ -480,7 +484,8 @@ export function createClientState(
                     (tab) => tab.view === DIFF_VIEW && heldDiff(tab.state).replace !== undefined
                 )
         },
-        (tag, files) => taggedHits(fs.notes().hubs, tag, files)
+        (tag, files) => taggedHits(fs.notes().hubs, tag, files),
+        atFrame
     );
     const folders = createFolderPages({
         config: () => entities.config()?.config,
@@ -521,11 +526,13 @@ export function createClientState(
         settingsUnsaved(layout.instanceView(id), ui, id, entities.config()?.config)
     );
     const paletteSource = createPaletteSource(entities, feeds, {
-        writeConfigValue: writes.writeConfigValue,
+        writes,
         layout,
         ui,
         readFileKind,
-        opens
+        opens,
+        source,
+        addFolders: explorer.addDroppedFolders
     });
     const editorStatus = createEditorStatus(
         (id) => layout.instanceView(id) !== undefined,
@@ -537,13 +544,7 @@ export function createClientState(
         tabs: openTabs,
         draft: source.sourceDraft,
         edit: source.editSourceDraft,
-        read: async (root, path) => {
-            const answer = await loadSource(root, path, WRITE_MAX_BYTES);
-            if (!answer.ok) return null;
-            if (answer.truncated) return 'too_large';
-            if (answer.notText) return 'not_text';
-            return { text: answer.content, hash: answer.base };
-        },
+        read: loadForEdit,
         askHeld: lsp.askHeld,
         publishTabs: lsp.publishTabs,
         write: explorer.lspEdit,
@@ -731,10 +732,7 @@ export function createClientState(
         languageMap: selectors.languages,
         post: writes.postCommand,
         say: (message) => void notices.post(message, { tone: 'error' }),
-        frame: (run) => {
-            if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => run());
-            else setTimeout(run, 16);
-        },
+        frame: atFrame,
         activeTerminal: () => {
             const shown = terminals.terminalById(selection.selectedTerminal());
             return shown?.app === undefined ? null : { app: shown.app, id: shown.id };

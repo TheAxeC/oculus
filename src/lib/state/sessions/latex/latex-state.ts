@@ -55,7 +55,7 @@ export type LatexMain = {
     warnings: LatexIssue[];
     /**
      * How the server says the last build of it came to: running, ok, failed (a stopped build
-     * included), or none when no oculus terminal built it. Every page reads the same answer.
+     * included), or none when no Oculus terminal built it. Every page reads the same answer.
      */
     build: BuildOutcome;
     /** The words of the last count, and null before one or once the main is built again. */

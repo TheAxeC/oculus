@@ -1,6 +1,6 @@
 // Layer 2, server. The /api/app-theme route: a colour theme an approved, enabled app declares, with
 // its `include` chain resolved inside the app's recorded files (read/theme-files/themes.ts). The
-// answer is the file, which the page converts into oculus's theme tokens; this module may not
+// answer is the file, which the page converts into Oculus's theme tokens; this module may not
 // import the themes folder, so the request hook, which may, converts the file a page's first HTML
 // carries.
 //
@@ -17,7 +17,7 @@
 // on (`requestStart`, which hooks.server.ts calls), its body class and the file of an app's theme,
 // so the page's first paint is that theme's; and the desktop host fills a new window with such a
 // theme's background (desktop/windows/start-colours.ts). A desktop host that opens a window onto an
-// oculus it did not start asks this route for those themes instead.
+// Oculus it did not start asks this route for those themes instead.
 
 import { json } from '@sveltejs/kit';
 import type { AppThemeFile, AppThemeFiles } from '../../../../data/helpers/files/apps/choices.ts';

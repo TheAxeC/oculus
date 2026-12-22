@@ -13,7 +13,8 @@
 //
 // `Fix All Auto-fixable Problems` applies the linter's fixes that do not overlap as one undo step.
 // The palette lists it as the tab's action (`lintActions`), which asks the editor through the lint
-// store; this extension is what the editor registers there.
+// store; this extension is what the editor registers there. What the status bar draws of the
+// file's linters is `lintStatus`.
 
 import type * as Monaco from 'monaco-editor';
 import {
@@ -29,6 +30,7 @@ import { chktexFixTitle, lintName } from '$lib/state/system/machine/lint/lint-wo
 import { lintOwner } from '$lib/state/system/problem-sources';
 import { problemKey, type Problem } from '$lib/state/system/problems.svelte';
 import type { EditorExtension, EditorOwnAction } from '$lib/ui/controls/editor/types';
+import type { EditorStatus } from '$lib/state/workbench/navigation/editor-status.svelte';
 import { rowRange } from './problem-marks.svelte';
 
 /** The command the Show documentation action runs with the page's address. */
@@ -391,6 +393,22 @@ export function lintFixes(
             for (const one of owned) one.dispose();
         };
     };
+}
+
+/**
+ * What the status bar draws of the file's linters: the place the file is linted under and the
+ * state of each linter that answered for it, undefined for a file no linter takes.
+ */
+export function lintStatus(
+    client: ClientState,
+    file: { root: string; path: string }
+): EditorStatus['linters'] {
+    const at = client.lint.keyOf(file.root, file.path);
+    if (at === null) return undefined;
+    const items = client.lint
+        .statuses(file.root, file.path)
+        .map(({ linter, status }) => ({ id: linter, ...status }));
+    return { at, items };
 }
 
 /**

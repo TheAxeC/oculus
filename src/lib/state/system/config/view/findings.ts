@@ -3,11 +3,11 @@
 //
 // A finding is in the scope's file when its file is the file a row of the scope reads its value
 // from (the row's place: a hub's settings file, the workspace file, a hub's `local.yml`, a
-// repository's `.oculus/settings.yml`), or when it is oculus's own defaults file, catalog or
+// repository's `.oculus/settings.yml`), or when it is Oculus's own defaults file, catalog or
 // schema file the row's default is read from, which every scope draws a row's default from. Among
 // the rows of that file the finding goes under the one whose key is the longest that is the
 // finding's key or begins it up to a `.` or a `[`, so a finding about `latex.recipes[2].name` goes
-// under the row `latex.recipes`. A finding of oculus's own file that no row's key covers goes under
+// under the row `latex.recipes`. A finding of Oculus's own file that no row's key covers goes under
 // the first line, in the view's order, of the file whose defaults that file holds; any other
 // finding of a file the Catalogs, Schemas or Texts group lists goes under that file's row. A
 // finding of the user's file the scope's rows read their values from that no row's key covers (a
@@ -25,7 +25,7 @@ import type { ConfigRow } from '../rows.ts';
 export type SettingsPlaces = {
     /** Where the file a row reads its value from opens, as a finding's place names it. */
     target: (row: ConfigRow) => { root: string; path: string } | null;
-    /** The absolute path of oculus's own `config/` folder, the empty text while it is not known. */
+    /** The absolute path of Oculus's own `config/` folder, the empty text while it is not known. */
     config: string;
 };
 
@@ -48,7 +48,7 @@ function covers(rowKey: string, key: string): boolean {
     return key === rowKey || key.startsWith(`${rowKey}.`) || key.startsWith(`${rowKey}[`);
 }
 
-/** The finding's file under oculus's `config/` folder, null for a file outside it. */
+/** The finding's file under Oculus's `config/` folder, null for a file outside it. */
 function underConfig(finding: FindingRow, config: string): string | null {
     return config === '' || finding.file === '' ? null : pathUnder(config, finding.file);
 }
@@ -112,7 +112,7 @@ export function settingsFindings(
     return { rows, lines, file };
 }
 
-/** Whether a file line's defaults file is the file under oculus's `config/` folder. */
+/** Whether a file line's defaults file is the file under Oculus's `config/` folder. */
 function ownLine(file: string, own: string): boolean {
     return defaultsOf(file) === own;
 }

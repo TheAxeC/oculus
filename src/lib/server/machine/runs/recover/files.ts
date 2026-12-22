@@ -44,12 +44,9 @@ export type ListDeps = {
 /** How long one request of a listing is given, and one Zenodo call other than an upload. */
 export const REQUEST_MS = 30000;
 
-/** The most bytes of one answer of a listing that are read. */
-const ANSWER_MAX = 64 * 1024 * 1024;
-
 /** The sender of a listing's requests. */
 export function senderOf(deps: ListDeps): Sender {
-    return { fetcher: deps.fetch, agent: deps.agent, timeoutMs: REQUEST_MS, maxBytes: ANSWER_MAX };
+    return { fetcher: deps.fetch, agent: deps.agent, timeoutMs: REQUEST_MS };
 }
 
 /** The row of `recover.sources` a source's kind names, or undefined when none does. */

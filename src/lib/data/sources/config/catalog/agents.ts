@@ -4,7 +4,7 @@
 // The catalog is read two ways by one parser. Oculus's own file, config/catalogs/agents.yml, is
 // read from its text (parseAgents), so a refusal names the line it is on; the composer shows those.
 // The value the composer offers and a start builds from is the merged `agents` value of the config
-// (readAgents), oculus's file with the open workspace file's `settings: { agents: }` laid over it
+// (readAgents), Oculus's file with the open workspace file's `settings: { agents: }` laid over it
 // agent by agent; a value carries no lines, so its refusals name the agent they are under, and the
 // config's findings name the file that agent was read from. Every refusal is a finding and the rest
 // of the catalog is read: a value the rule refuses is left out of its picker, and a picker whose
@@ -14,9 +14,9 @@
 // catalog and nothing else: a pick is an id, and the words that reach the command line are the
 // catalog's.
 //
-// A workspace never takes away a question oculus asks before a start (confirmedAgents): a value
-// oculus marks `confirm: true` keeps it, and a value the workspace adds, or whose passed word or
-// picker flag it changes from oculus's, is marked `confirm: true`. A change of a label alone asks
+// A workspace never takes away a question Oculus asks before a start (confirmedAgents): a value
+// Oculus marks `confirm: true` keeps it, and a value the workspace adds, or whose passed word or
+// picker flag it changes from Oculus's, is marked `confirm: true`. A change of a label alone asks
 // nothing, since it changes no command line.
 //
 // The yaml library's own node test is imported as `isYamlMap`, so a parsed value is never mistaken
@@ -211,10 +211,10 @@ function mapIn(value: unknown, key: string): Record<string, unknown> {
 }
 
 /**
- * The merged `agents` value with every question oculus asks kept and the workspace's changes asked
- * about: a value whose oculus value holds `confirm: true` keeps it; a value oculus's picker lacks,
- * one whose `pass` differs from oculus's, and every value of a picker whose `flag` differs from
- * oculus's (a picker oculus lacks among them) are marked `confirm: true`. A value equal to oculus's
+ * The merged `agents` value with every question Oculus asks kept and the workspace's changes asked
+ * about: a value whose Oculus value holds `confirm: true` keeps it; a value Oculus's picker lacks,
+ * one whose `pass` differs from Oculus's, and every value of a picker whose `flag` differs from
+ * Oculus's (a picker Oculus lacks among them) are marked `confirm: true`. A value equal to Oculus's
  * but for its label is left as it is. Nothing of either value is changed in place.
  */
 export function confirmedAgents(oculus: unknown, merged: unknown): unknown {
@@ -237,7 +237,7 @@ export function confirmedAgents(oculus: unknown, merged: unknown): unknown {
     return out;
 }
 
-/** One picker of the merged value with confirmedAgents' marks, against oculus's picker. */
+/** One picker of the merged value with confirmedAgents' marks, against Oculus's picker. */
 function confirmedList(oculus: unknown, list: unknown): unknown {
     if (!isMap(list) || !Array.isArray(list.values)) return list;
     const shipped = isMap(oculus) ? oculus : null;

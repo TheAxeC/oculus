@@ -12,6 +12,9 @@
 // notice for the model whose rename it answers, and the page tells it under that model's tab, not
 // the tab that first registered the language (`noticeTab`).
 //
+// A code action's edit is kept under the token of the command that applies it until the transport
+// closes, however many actions came after it (`EditTokens`).
+//
 // What this does NOT cover: the sentences the relay gives a refusal
 // (tests/server/machine/lsp/adapters/hub-keys.test.ts) and the notice's look in the page.
 
@@ -22,6 +25,7 @@ import {
     type TransportHost
 } from '../../../../src/lib/ui/controls/editor/kit/lsp/transport';
 import type { LspEditOutcome } from '../../../../src/lib/ui/controls/editor/kit/lsp/services';
+import { EditTokens } from '../../../../src/lib/ui/controls/editor/kit/lsp/transport/edits';
 import { noticeTab } from '../../../../src/lib/ui/controls/editor/kit/lsp/transport/host';
 import { noticeWords } from '../../../../src/lib/state/system/machine/refactor/notice-words.ts';
 import { TEXT } from '../../../server/text.ts';
@@ -198,5 +202,17 @@ describe('an edit the page refuses', () => {
             noticeTab(tabs, 'inmemory://model/9', 'host'),
             noticeTab([], null, 'host')
         ]).toEqual(['use.ts tab', 'last tab', 'last tab', 'host']);
+    });
+});
+
+describe('the edits of code actions', () => {
+    it('keeps the edit of every code action until the transport closes, past two hundred', () => {
+        const tokens = new EditTokens('ts');
+        const kept = { edit: { changes: {} }, asked: null, asking: null, then: null };
+        const made = Array.from({ length: 250 }, () => tokens.command(kept, 'Fix'));
+        const first = made[0].arguments[0];
+        expect(tokens.get(first)).toBe(kept);
+        tokens.clear();
+        expect(tokens.get(first)).toBeUndefined();
     });
 });

@@ -103,7 +103,7 @@ type AppIconTheme = { id: string; label: string; path: string };
 
 /**
  * A display language of the app: VS Code's `languageId` and names, and `path`, the folder of the
- * app's files that holds the translation of oculus's words (the translation whose `id` is
+ * app's files that holds the translation of Oculus's words (the translation whose `id` is
  * `oculus`), YAML files nested as config/text/ is.
  */
 type AppLocalization = {
@@ -254,7 +254,7 @@ export type AppProgressRequest = {
 };
 
 /**
- * A command the host runs on the page that has the focus: one of oculus's own (`target` empty), or
+ * A command the host runs on the page that has the focus: one of Oculus's own (`target` empty), or
  * one that only an open tab of the app `target` registered.
  */
 type AppCommandRequest = {

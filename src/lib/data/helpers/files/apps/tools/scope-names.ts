@@ -1,4 +1,4 @@
-// Layer 1, data. The TextMate scope names of the grammars oculus ships: the thirty-odd languages
+// Layer 1, data. The TextMate scope names of the grammars Oculus ships: the thirty-odd languages
 // the editor colours and the grammars each one embeds. An app's grammar that names one of them is
 // dropped with a finding and the shipped one kept, since the highlighter holds one grammar per
 // scope name.

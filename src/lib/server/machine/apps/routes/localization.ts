@@ -1,7 +1,7 @@
 // Layer 2, server. The display languages the held apps contribute, as the source loadConfig reads
 // the language `locale` names from (data/sources/config/merge/language.ts). A language is the
 // `localizations` entry of an approved, enabled app whose `languageId` is the locale; its words are
-// the `.yml` files of the app's recorded files under the entry's folder for oculus, read as
+// the `.yml` files of the app's recorded files under the entry's folder for Oculus, read as
 // theme.ts reads a theme's file, inside the app's own files only. The first such app, in the Views
 // list's order, gives the language.
 //

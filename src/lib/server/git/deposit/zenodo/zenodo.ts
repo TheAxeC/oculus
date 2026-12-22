@@ -438,7 +438,7 @@ async function recorded(
 }
 
 /**
- * Write fields of the manifest as values oculus computed and record the write in History; whether
+ * Write fields of the manifest as values Oculus computed and record the write in History; whether
  * the project was found and took every field.
  */
 async function write(plan: Plan, given: Record<string, string>): Promise<boolean> {

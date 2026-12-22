@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, vi } from 'vitest';
 import type { ScheduleEntry } from '../../../../../src/lib/data/model/index.ts';
+import { readEntry } from '../../../../../src/lib/data/helpers/run/schedules.ts';
 import {
     planEdit,
     readSchedules,
@@ -37,6 +38,15 @@ const EDITS: Edit[] = [
 const TOKEN = 'the write token of this test';
 
 describe('the schedules file', () => {
+    it('takes an entry whose name and prompt are of any length', () => {
+        const name = 'n'.repeat(120);
+        const prompt = 'p'.repeat(150_000);
+        const read = readEntry({ name, runs: { prompt, folder: 'hub' }, when: '0 7 * * *' });
+        expect(read.problem).toBeNull();
+        expect(read.entry?.name).toBe(name);
+        expect(read.entry?.runs).toEqual({ prompt, folder: 'hub' });
+    });
+
     it('refuses a write over a schedules file it cannot read, leaving it', async () => {
         const dir = scratchDir('oculus-schedules-file-');
         const disk = { hub: dir, roots: [dir], hubs: [], tasks: () => null };

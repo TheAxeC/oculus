@@ -30,8 +30,11 @@ import {
     workspaceFileOf
 } from './write-fixture.ts';
 
-/** The workspace file's `settings:` block a case starts from, `changes.keep` under comments. */
-const KEEP_HELD = 'settings:\n  changes:\n    # how long the log is\n    keep: 200  # how many\n';
+/**
+ * The workspace file's `settings:` block a case starts from, `notes.autosave_ms` under comments.
+ */
+const WAIT_HELD =
+    'settings:\n  notes:\n    # how long the wait is\n    autosave_ms: 200  # in ms\n';
 
 /** One config-key write as the page sends it. */
 function send(into: WriteTarget, file: string, key: string, value: unknown): Promise<Response> {
@@ -67,11 +70,11 @@ const ROWS: {
 }[] = [
     {
         row: 'an option the workspace file holds',
-        key: 'changes.keep',
+        key: 'notes.autosave_ms',
         value: 300,
         file: workspaceFileOf,
         after: (before) => before,
-        back: { kind: 'config-key', field: 'changes.keep', before: 300, after: 200 }
+        back: { kind: 'config-key', field: 'notes.autosave_ms', before: 300, after: 200 }
     },
     {
         row: 'a key of the hub list, whose settings file the write made',
@@ -107,7 +110,7 @@ describe('taking a setting back', { tags: ['slow'] }, () => {
     it.each(ROWS)(
         'puts the file back byte for byte and logs the undo above the write: $row',
         async ({ key, value, settings, file, after, back: record }) => {
-            const into = configTarget(undefined, KEEP_HELD);
+            const into = configTarget(undefined, WAIT_HELD);
             if (settings !== undefined) plantHub(into.hub, settings);
             else rmSync(join(into.hub, HUB_FILE));
             const defaults = readFileSync(defaultsFile(into.engine, 'behavior.yml'), 'utf8');
@@ -134,7 +137,7 @@ describe('the rows of the wallpaper section of Settings', { tags: ['slow'] }, ()
         ['wallpaper.dim', 0.5],
         ['wallpaper.themes', 'rice']
     ])(
-        "writes %s into the workspace file and neither oculus's file nor the hub file",
+        "writes %s into the workspace file and neither Oculus's file nor the hub file",
         async (key, value) => {
             const into = configTarget();
             rmSync(join(into.hub, HUB_FILE));
@@ -150,7 +153,7 @@ describe('the rows of the wallpaper section of Settings', { tags: ['slow'] }, ()
         }
     );
 
-    it("writes wallpaper.image into the primary hub's .oculus/config.yml and not oculus's own", async () => {
+    it("writes wallpaper.image into the primary hub's .oculus/config.yml and not Oculus's own", async () => {
         const into = configTarget();
         const own = defaultsFile(into.engine, 'appearance.yml');
         const before = readFileSync(own, 'utf8');
@@ -164,7 +167,7 @@ describe('the rows of the wallpaper section of Settings', { tags: ['slow'] }, ()
 });
 
 describe('Reset of an option', { tags: ['slow'] }, () => {
-    it("takes code_theme out of the workspace file, so the value in force is oculus's again", async () => {
+    it("takes code_theme out of the workspace file, so the value in force is Oculus's again", async () => {
         const into = configTarget(undefined, 'settings:\n  # mine\n  code_theme: nord\n');
         const file = workspaceFileOf(into);
         const before = readFileSync(file, 'utf8');

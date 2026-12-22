@@ -19,17 +19,14 @@
     //
     // In a tab limited to a folder `git` holds the folder's changes alone and `folder` names the
     // folder, which the groups' writes take. The head carries Group by Owner, a toggle the view
-    // keeps in its instance state, drawn while the repository holds a record and the tab is limited
-    // to no folder (`ownable`); while it is on, the groups draw their rows under the kinds and
-    // records of `owners`. A failed read of the change lists (`failure`: the Repositories view's
-    // uncut read, views/sources/repositories/changes/uncut-reads.svelte.ts, or the read of a
-    // deposit's Changes) is said on one row under the head in the error hue, and the groups keep
-    // the last lists read, else the channel's. A folder whose files the groups list that is not on
-    // disk (`missing`, a deposit's code folder) is said on one such row in the muted hue. While a
-    // list of the folder is cut and not yet read uncut, the head and that group draw no count
-    // (state/sources/repositories/changes/limited.ts `listedCount`). The head's count is that of
-    // the changes as `git.untracked_changes` shows them (`shown`); the groups get git's split
-    // (`git`), which their writes read.
+    // keeps in its instance state, drawn while the repository holds a record and the tab is
+    // limited to no folder (`ownable`); while it is on, the groups draw their rows under the kinds
+    // and records of `owners`. A failed read of a deposit's Changes (`failure`) is said on one row
+    // under the head in the error hue, and the groups keep the last lists read. A folder whose
+    // files the groups list that is not on disk (`missing`, a deposit's code folder) is said on one
+    // such row in the muted hue. The head's count is that of the changes as
+    // `git.untracked_changes` shows them (`shown`, state/sources/repositories/changes/limited.ts
+    // `listedCount`); the groups get git's split (`git`), which their writes read.
 
     import type { Snippet } from 'svelte';
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
@@ -119,8 +116,8 @@
         listed = false
     }: Props = $props();
 
-    /** The count of the head: none while a list of the folder is cut and not yet read uncut. */
-    const total = $derived(listedCount(shown, folder) ?? undefined);
+    /** The count of the head: every change the shown lists hold. */
+    const total = $derived(listedCount(shown));
     const folds = $derived(collapsedFolds(collapsed, root));
 </script>
 
