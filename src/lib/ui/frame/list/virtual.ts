@@ -60,7 +60,8 @@ export function keptRange(range: Range, kept: readonly number[]): number[] {
  * the list's window keeps its value and the rows drawn from it are not run again. A row whose
  * effect makes the list read its window again (the open commit's files, whose rows the Graph's kept
  * items are counted from) would otherwise be run again by the window it caused, and again,
- * without end.
+ * without end. In a window that did move, each row whose height before it is unchanged is the
+ * object the held window has, so what is drawn from that row is not checked again either.
  */
 export function rowWindow<S extends Element | Window, I extends Element>(
     virtualizer: Virtualizer<S, I>,
@@ -69,11 +70,13 @@ export function rowWindow<S extends Element | Window, I extends Element>(
     const items = virtualizer.getVirtualItems();
     const total = virtualizer.getTotalSize();
     const margin = virtualizer.options.scrollMargin;
+    const before = new Map(held?.rows.map((row) => [row.index, row]));
     let end = margin;
     const rows = items.map((item) => {
         const gap = Math.max(0, item.start - end);
         end = item.end;
-        return { index: item.index, gap };
+        const row = before.get(item.index);
+        return row?.gap === gap ? row : { index: item.index, gap };
     });
     const next = { rows, after: Math.max(0, total - (end - margin)), total };
     return held !== undefined && sameWindow(held, next) ? held : next;

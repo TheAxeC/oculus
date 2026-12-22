@@ -5,14 +5,14 @@
     // whole, so a file is painted in the same hues wherever it is read. It sits under views/shared
     // beside the other pieces of the code window the source tab draws.
     //
-    // The two columns scroll as one box rather than two synchronised ones, so a long line moves the
-    // text under fixed numbers and nothing has to be kept in step by hand. The source tab hands its
-    // own gutter (Gutter.svelte) in place of the plain numbers, which draws them with the quick
-    // diff marks and the blame, and is told every scroll of the text so its lines follow. The
-    // highlighter's token classes are coloured by themes/code.css from the palette's own code hues,
-    // the one stylesheet a painted Markdown block is coloured by too, so the window follows the
-    // theme the reader picked. The text box carries `data-tab-focus`, which is where the keyboard
-    // goes when a double click keeps the tab (PaneBody.svelte), so the arrow keys scroll the text.
+    // The text scrolls both ways and the numbers follow it down alone, so a long line moves the
+    // text beside numbers that stay in view. The source tab hands its own gutter (Gutter.svelte) in
+    // place of the plain numbers, which draws them with the quick diff marks and the blame, and is
+    // told every scroll of the text so its lines follow. The highlighter's token classes are
+    // coloured by themes/code.css from the palette's own code hues, the one stylesheet a painted
+    // Markdown block is coloured by too, so the window follows the theme the reader picked. The
+    // text box carries `data-tab-focus`, which is where the keyboard goes when a double click keeps
+    // the tab (PaneBody.svelte), so the arrow keys scroll the text.
 
     import type { Snippet } from 'svelte';
     import { codeHtml, lineNumbers } from '$lib/state/shared/words/languages';
@@ -33,8 +33,13 @@
 
     let { text, language, path, gutter, onscrolled }: Props = $props();
 
+    /** How far the text is scrolled down, which the plain line numbers are moved up by. */
+    let top = $state(0);
+
     function scrolled(event: Event): void {
-        if (event.currentTarget instanceof HTMLElement) onscrolled?.(event.currentTarget.scrollTop);
+        if (!(event.currentTarget instanceof HTMLElement)) return;
+        top = event.currentTarget.scrollTop;
+        onscrolled?.(top);
     }
 
     const painted = $derived(codeHtml(text, language));
@@ -45,7 +50,9 @@
     {#if gutter}
         {@render gutter()}
     {:else}
-        <pre class="gutter" aria-hidden="true">{numbers.join('\n')}</pre>
+        <pre class="gutter" aria-hidden="true"><span class="numbers" style:translate="0 {-top}px"
+                >{numbers.join('\n')}</span
+            ></pre>
     {/if}
     <!-- Keep pre and code on one line: a line break inside pre would enter the drawn text. -->
     <!-- eslint-disable svelte/no-at-html-tags -- highlight.js escapes the file text before it emits its own span classes -->
@@ -100,6 +107,10 @@
         text-align: right;
         overflow: hidden;
         user-select: none;
+    }
+
+    .numbers {
+        display: block;
     }
 
     .text {

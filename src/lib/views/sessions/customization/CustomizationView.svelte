@@ -17,10 +17,17 @@
     // a skill, a subagent, a settings file. The file server serves the folders of the workspace and
     // nothing outside them, and an account's folder is outside every one, so this view reads the
     // file through GET /api/customizations, which answers only a path its own listing gives for the
-    // same agent, account and workspace. Nothing here writes.
+    // same agent, account and workspace. The text is drawn in the editor's read-only form, with the
+    // language, the word wrap and the rulers a source tab gives a file of that name
+    // (views/shared/prose/editor/source-options.ts). Nothing here writes.
 
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
+    import Editor from '$lib/ui/controls/editor/Editor.svelte';
+    import {
+        createSourceOptions,
+        diffOptions
+    } from '$lib/views/shared/prose/editor/source-options';
     import { t } from '$lib/state/shared/words/text';
     import { instanceText } from '$lib/state/workbench/layout';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
@@ -28,7 +35,10 @@
 
     const {
         agents: { customizationText },
-        layout: { instanceLayoutState }
+        fs: { workspaces },
+        layout: { instanceLayoutState },
+        selectors: { editorOptions, languages, paintLimit, repoSettings },
+        ui: { codeTheme, editorLook }
     } = useState();
 
     let { instance }: ViewProps = $props();
@@ -53,6 +63,26 @@
                   opened.path
               )
     );
+
+    /** The text and path in the editor, empty until the file is read. */
+    const text = $derived(read?.value?.text ?? '');
+    const path = $derived(read?.value?.path ?? opened.path);
+
+    /** What the editor takes for the file, which is under no folder of the workspace. */
+    const resolved = createSourceOptions({
+        path: () => path,
+        root: () => '',
+        draft: () => ({ text, saved: text, language: '', indent: null, wrap: null }),
+        languages,
+        options: editorOptions,
+        repoSettings,
+        paintLimit,
+        folders: () => workspaces().folders
+    });
+    const options = $derived({
+        ...diffOptions(resolved, editorOptions()),
+        ...(editorOptions() === null ? {} : { minimap: editorOptions()?.minimap })
+    });
 </script>
 
 <Pane title={t('customize.view')} tinted>
@@ -65,7 +95,18 @@
             <p class="line">{t('customize.loading')}</p>
         {:else}
             <p class="path" title={read.value.path}>{read.value.path}</p>
-            <pre class="text">{read.value.text}</pre>
+            <div class="text">
+                <Editor
+                    {text}
+                    {path}
+                    language={resolved.shown}
+                    writable={false}
+                    model={instance.id}
+                    look={editorLook()}
+                    codeTheme={codeTheme()}
+                    {options}
+                />
+            </div>
         {/if}
     </div>
 </Pane>
@@ -92,11 +133,5 @@
     .text {
         flex: 1 1 auto;
         min-height: 0;
-        margin: 0;
-        overflow: auto;
-        font-family: var(--font-mono);
-        font-size: var(--fs-sm);
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
     }
 </style>

@@ -96,6 +96,34 @@ const THEME_TYPES = ['vs', 'vs-dark', 'hc-black', 'hc-light'] as const;
  */
 const CLOSING = ['editor.action.hideHover', 'hideSuggestWidget', 'closeParameterHints'] as const;
 
+/** Monaco's hover over the text and its hover beside the line numbers, by contribution. */
+const HOVERS = ['editor.contrib.contentHover', 'editor.contrib.marginHover'] as const;
+
+/**
+ * The switch by which a hover stays open though the pointer has left the editor, and the call that
+ * drops the answer Monaco still owes the pointer's last place in the text.
+ */
+type Holdable = {
+    shouldKeepOpenOnEditorMouseMoveOrLeave: boolean;
+    _cancelScheduler: () => void;
+};
+
+/**
+ * Keep the hovers of an editor open while the pointer is on its widgets. The widgets stand outside
+ * the editor's box, so the pointer leaves the editor as it reaches a hover, and Monaco closes a
+ * hover the pointer has only the outermost pixels of at that moment. A held hover skips the step in
+ * which Monaco drops its owed answer, which would open a hover after the pointer has gone, so the
+ * answer is dropped here.
+ */
+function holdHovers(editor: Monaco.editor.ICodeEditor, held: boolean): void {
+    for (const id of HOVERS) {
+        const hover = editor.getContribution(id) as unknown as Holdable | null;
+        if (hover === null) continue;
+        hover.shouldKeepOpenOnEditorMouseMoveOrLeave = held;
+        if (held) hover._cancelScheduler();
+    }
+}
+
 /** The editors Monaco holds on the page, a peek's and a diff editor's sides included. */
 type Editors = () => readonly Monaco.editor.ICodeEditor[];
 
@@ -356,6 +384,8 @@ export function pageWidgets(listed: Editors, Base: typeof ContextViewService): P
         let last: Monaco.editor.ICodeEditor | null = null;
         let ties: Monaco.IDisposable[] = [];
         let frame = 0;
+        /** Whether the pointer is on the node. */
+        let held = false;
 
         /** The editors that stand in the box: its own, a peek's and a diff editor's two. */
         const group = (): Monaco.editor.ICodeEditor[] =>
@@ -411,7 +441,20 @@ export function pageWidgets(listed: Editors, Base: typeof ContextViewService): P
             });
         }
 
+        /**
+         * Hold the hovers from the pointer's arrival on the node to its arrival anywhere else, a
+         * hover that closed under it included. A pointer event comes before the mouse events of
+         * the same move, which are the ones Monaco closes a hover on.
+         */
+        function crossed(event: PointerEvent): void {
+            const on = event.target instanceof Node && node.contains(event.target);
+            if (on === held) return;
+            held = on;
+            for (const editor of group()) holdHovers(editor, on);
+        }
+
         node.addEventListener('keydown', (press) => forward(press, owner(), node));
+        document.addEventListener('pointerover', crossed, true);
         document.addEventListener('focusin', focused, true);
         document.addEventListener('scroll', scrolled, { capture: true, passive: true });
         return {
@@ -422,6 +465,7 @@ export function pageWidgets(listed: Editors, Base: typeof ContextViewService): P
             },
             dispose() {
                 for (const tie of ties) tie.dispose();
+                document.removeEventListener('pointerover', crossed, true);
                 document.removeEventListener('focusin', focused, true);
                 document.removeEventListener('scroll', scrolled, { capture: true });
                 if (frame !== 0) cancelAnimationFrame(frame);

@@ -336,11 +336,9 @@ text:
         settings_unwritable: 'Not written: {0} could not be written.'
         settings_where: 'Entry {0}, {1}:'
         workbenches_close: Close
-        workbenches_closed: Closed
-        workbenches_closed_none: No closed workbench keeps a layout.
-        workbenches_forget: Forget
-        workbenches_forget_detail: 'The layout kept for {0} is dropped, and the next workbench of that folder is made fresh.'
-        workbenches_forget_question: 'Forget the layout kept for {0}?'
+        workbenches_delete: Delete layout
+        workbenches_delete_detail: 'The layout saved for {0} is deleted, and the next workbench of that folder is made fresh.'
+        workbenches_delete_question: 'Delete the layout saved for {0}?'
         workbenches_new: New workbench
         workbenches_not_opened: 'The workbench of {0} could not be opened.'
         workbenches_not_served: 'The root {0} is not served in this workspace.'
@@ -349,5 +347,7 @@ text:
         workbenches_open_none: No workbench is open.
         workbenches_reopen: Reopen
         workbenches_reset: Reset layout
+        workbenches_saved: Saved layouts
+        workbenches_saved_none: No saved layouts.
         workbenches_toolbar: Workbenches actions
         workbenches_unserved: 'The folder {0} was added but this workspace does not serve it yet.'

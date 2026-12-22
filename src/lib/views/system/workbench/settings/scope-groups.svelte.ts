@@ -3,11 +3,13 @@
 // configuration, the user's files the scopes read, the listings of Oculus's own catalog, schema
 // and text folders, and the acting apps' settings, the machine's own file in the This machine
 // scope (`made`); the Hub scope's hub is laid over them, a Repository scope's folder stands in
-// the place of the workspace's, and the scope keeps the rows its file takes (`groups`). The open
+// the place of the workspace's, and the scope keeps the rows its file takes (`groups`), a row
+// that holds what it held staying the same object (state/system/config/view/held.ts). The open
 // findings of the scope are placed once (state/system/config/view/findings.ts): under a row, a
 // file's line or the scope bar's file (`placed`). Settings.svelte draws them; they are apart from
 // it as the part that reads the stores and the files.
 
+import { untrack } from 'svelte';
 import { OCULUS_CONFIG_ROOT } from '$lib/state/sources/fs';
 import { appSettingRows } from '$lib/state/system/config/other-rows/app-rows';
 import { CATALOGS, SCHEMAS, openTarget } from '$lib/state/system/config/config-files';
@@ -18,6 +20,7 @@ import { scopeGroups } from '$lib/state/system/config/scopes/rows';
 import type { Scope, ScopeGround } from '$lib/state/system/config/scopes/scope';
 import { withHubs, type HubReader } from '$lib/state/system/config/view/hub-settings.svelte';
 import { listedFiles } from '$lib/state/system/config/view/folders';
+import { heldGroups } from '$lib/state/system/config/view/held';
 import { useState } from '$lib/state/client/use';
 import type { ScopeFiles } from './scopes/files';
 
@@ -97,10 +100,13 @@ export function scopeGroupsOf(input: GroupsInput): {
         return repoRow(entries[REPO_OPTION.key], scope.root, files.repo(scope.root));
     });
 
+    /** The groups drawn last, whose unchanged rows the next ones keep. */
+    let drawn: Group[] = [];
+
     const groups = $derived.by(() => {
         const hub = input.scopeHub();
         const scope = input.scope();
-        return scopeGroups(
+        const next = scopeGroups(
             hub === null
                 ? made
                 : withHubs(made, {
@@ -114,6 +120,9 @@ export function scopeGroupsOf(input: GroupsInput): {
             files.read(scope),
             repo
         );
+        // The compare is no dependency: the rows above were made from every value it reads.
+        drawn = untrack(() => heldGroups(drawn, next));
+        return drawn;
     });
 
     /** The open findings of the scope: under a row, a file's line or the scope bar's file. */

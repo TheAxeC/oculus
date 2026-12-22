@@ -113,7 +113,7 @@
     let margin = $state(0);
     /** Counts the virtualizer's word that its window moved, so the window is read again. */
     let moved = $state(0);
-    /** The window read last, handed back to `rowWindow` so an unchanged window keeps its value. */
+    /** The window read last, handed back to `rowWindow` so what did not move keeps its value. */
     let held: RowWindow = firstWindow(0);
     /** A row a key moved to that is not drawn yet, focused once it is. */
     let pending = $state('');
@@ -161,7 +161,10 @@
      * never gets a window of a list that has since shrunk.
      */
     const drawn = $derived.by(() => {
-        if (box === null || size === 0) return firstWindow(count);
+        if (box === null || size === 0) {
+            held = firstWindow(count);
+            return held;
+        }
         // eslint-disable-next-line @typescript-eslint/no-unused-expressions -- the read is the dependency
         moved;
         configure(count, size, margin, key, kept);

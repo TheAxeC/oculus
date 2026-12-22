@@ -7,6 +7,8 @@ Owed looks: none.
 
 
 Landed, newest first:
+- Fixes after O235's landing (the System view's lag, the Customizations file tab's highlighting and line numbers, the text editor's hover that closed under the pointer, the Workbenches names Saved layouts and Delete layout), 2026-12-22, inline, no step.
+- `~/Applications/oculus.app` replaced by the build of main with O235 landed (18e73e734), 2026-12-22, no release; the build before it in the Trash as `oculus-with-O234.app`.
 - O235 (the status bar's groups Repository, Connections and File; the name Oculus; Collapse All and Folders and primary hub in Settings; sessions kept until archived with Last active and Show older; files dropped from Finder; the limits on what a reader sees or saves removed; each session's account; Focus's To fix group removed and its deposits in At a glance), 2026-12-22; `agents/reviews/O235-landing.md`. `~/Applications/oculus.app` not replaced.
 - `~/Applications/oculus.app` replaced by the build of main with O234 staged, 2026-12-20, no release; the builds before it moved to the Trash at each swap.
 - O234 (headings and narrow rows: Live HPC's sections with the explorer heading, Your jobs with Pending, Running, Finished and Log, a job as one row with its details where a table does not fit, a finished job's start and end, the Files section over ssh, the Login node's own programs and sessions with Stop, the GPU read; Usage drawn as Live HPC; Processes as rows where its table does not fit; Settings' strips and one box per file; collection views grouped by status; the Views catalogue as thin rows; the Apps state line; Debug's buttons and Recover's Log; Focus's command center groups; the deposits line), 2026-12-20; `agents/reviews/O234-landing.md`.

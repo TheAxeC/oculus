@@ -20,13 +20,13 @@
     // that folder; the one on screen is the row in force, a press shows a workbench, and the row's
     // controls (shown under the pointer and with the focus inside the row) reset its layout, which
     // makes it again from the `workbench:` arrangement after the page flows' question, and close it
-    // through the page flows, which ask about unsaved text and running terminals. Closed lists
-    // every layout kept of a closed workbench, the one closed last first, drawing only the rows in
-    // view (ui/frame/list/VirtualRows.svelte). A press, or Reopen, opens the workbench from its
-    // kept layout; Forget drops the layout after a question, so the folder's next workbench is made
-    // fresh. A kept layout whose root the current workspace does not serve is drawn dimmed with a
-    // warning mark at the row's end whose tooltip says so, and cannot be reopened, but can be
-    // forgotten; while the workspaces are being read none is drawn so.
+    // through the page flows, which ask about unsaved text and running terminals. Saved layouts
+    // lists every layout kept of a closed workbench, the one closed last first, drawing only the
+    // rows in view (ui/frame/list/VirtualRows.svelte). A press, or Reopen, opens the workbench from
+    // its kept layout; Delete layout drops it after a question, so the folder's next workbench is
+    // made fresh. A kept layout whose root the current workspace does not serve is drawn dimmed
+    // with a warning mark at the row's end whose tooltip says so, and cannot be reopened, but can
+    // be deleted; while the workspaces are being read none is drawn so.
     //
     // New workbench, an icon in the pane header, lists the roots of the Files view, each opening
     // the workbench of that root's top, and Open Folder..., which shows the folder panel Add Folder
@@ -135,7 +135,7 @@
     /** What the last action came to when it opened nothing, or the empty text. */
     let note = $state('');
 
-    /** The close that waits on its dialog, and the question a reset, a forget or a tab waits on. */
+    /** The close that waits on its dialog, and what a reset, a deletion or a tab asks first. */
     let confirming: HeldClose | null = $state(null);
     let question: Question | null = $state(null);
     const ask = questionFor((held) => (question = held));
@@ -161,11 +161,11 @@
     }
 
     /** Ask before the layout kept for a folder is dropped. */
-    async function forget(folder: FolderRef): Promise<void> {
+    async function deleteLayout(folder: FolderRef): Promise<void> {
         note = '';
         const given = await ask(
-            t('workbench.workbenches_forget_question', folderName(folder)),
-            t('workbench.workbenches_forget_detail', folderPlace(folder))
+            t('workbench.workbenches_delete_question', folderName(folder)),
+            t('workbench.workbenches_delete_detail', folderPlace(folder))
         );
         if (given === 'yes') forgetKept(folder);
     }
@@ -268,7 +268,7 @@
                     {/each}
                 </TreeSection>
                 <TreeSection
-                    label={t('workbench.workbenches_closed')}
+                    label={t('workbench.workbenches_saved')}
                     id={CLOSED}
                     {nav}
                     count={closed.length}
@@ -277,7 +277,7 @@
                 >
                     {#if closed.length === 0}
                         <li role="none">
-                            <TreeItem label={t('workbench.workbenches_closed_none')} tone="muted" />
+                            <TreeItem label={t('workbench.workbenches_saved_none')} tone="muted" />
                         </li>
                     {/if}
                     <VirtualRows
@@ -337,12 +337,12 @@
                                                 onclick={() => show(one.folder)}
                                             />
                                             <ToolButton
-                                                label={t('workbench.workbenches_forget')}
+                                                label={t('workbench.workbenches_delete')}
                                                 title={one.name}
                                                 glyph="dismiss"
                                                 compact
                                                 tabindex={reach}
-                                                onclick={() => void forget(one.folder)}
+                                                onclick={() => void deleteLayout(one.folder)}
                                             />
                                         </span>
                                     {/snippet}

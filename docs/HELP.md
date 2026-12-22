@@ -59,6 +59,7 @@ A page is a working surface: a tree of splits and panes, each pane a strip of ta
 - The unsaved text of a source tab or a form survives a tab switch and a reload.
 - Shift+F10 or the menu key opens the right-click menu of the focused control.
 - A hover text taller than the window has room for scrolls: move the pointer onto it and turn the wheel, or press Page Up and Page Down while its control has the focus.
+- A long hover in the text editor scrolls too: move the pointer onto it and turn the wheel. It stays open while the pointer is on it.
 
 ### Workbenches
 
@@ -68,7 +69,7 @@ A workbench is a page for one folder, laid out as the rail's Explorer page, with
 - Open in New Files, on a folder in Files, opens a workbench for that folder.
 - A folder has one workbench at most.
 - On a workbench Problems is limited to the folder and Terminal starts in it.
-- Closing a workbench keeps its layout for the Workbenches view to reopen, until Forget drops it. Reset layout rebuilds it from `workbench:` in `config/defaults/layout.yml`.
+- Closing a workbench keeps its layout under Saved layouts in the Workbenches view, which reopens it, until Delete layout drops it. Reset layout rebuilds it from `workbench:` in `config/defaults/layout.yml`.
 
 ### The palette
 
@@ -370,7 +371,7 @@ A language server's edit before anything is written, one check per file and edit
 
 ### Customization
 
-One file the Sessions view's Customizations section lists, read-only: an account's `CLAUDE.md`, a skill, a subagent or a settings file.
+One file the Sessions view's Customizations section lists, read-only and with its syntax highlighted: an account's `CLAUDE.md`, a skill, a subagent or a settings file.
 
 ### Language server output
 
@@ -576,7 +577,7 @@ What each agent account of the `accounts` rows has spent, refreshed every `usage
 
 ### Workbenches view
 
-The open workbenches and the closed ones whose layout is kept.
+The open workbenches, and under Saved layouts the closed ones, each reopened with the layout it had.
 
 ## The keys
 

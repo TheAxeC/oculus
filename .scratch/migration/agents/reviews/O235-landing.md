@@ -6,13 +6,15 @@ Roadmap entry O (the cockpit-to-oculus migration). Plan step O235, the status ba
 
 - 1004 (2026-12-22, at O235's landing): 32 test files that came with O235 are named by no entry of `agents/guarded.md`, and a new entry needs Axel's yes. What they watch: a session keeps every turn, agent and file, and its list and account read whole (`scan-thread`, `whole-record`, `session-edits`, `session-accounts`, `session-account`); a terminal's and a command's output kept whole (`output`, `output-whole`, `terminal-whole`, `grid-history`); a failure's reason, a mail and a calendar entry read whole (`reason-whole`, `mail/whole`, `calendar/whole`, `row-words`); files dropped from Finder and uploads landing whole (`dropped`, `dropped-copy`, `folder-drop`, `head-drop`, `files-drop`, `upload-pieces`, `locate`); search and long lists showing every row (`search-stream`, `results`, `long-lists`, `choices`, `kept-lists`, `present-kept`); LaTeX structure and build messages (`latex-reads`, `latex-structure`); a review comment's thread (`comment-thread`), an app's write question (`write-question`), the deposit lines on Focus (`deposit-lines`) and the scrolling hover (`tooltip`). (a) Each group gets an entry. Pro: a later step that cuts or loses one of these goes red. Con: the list grows by about ten entries, and those tests run at every landing whose change reaches them. (b) Entries only for what loses the reader's work or data (sessions, output, drops and uploads), and the other tests deleted. Pro: fewer tests to keep. Con: a cut list, a cut reason or a wrong deposit line can come back unseen. (b) is the lazy option. Recommended: (a), since each of them watches that nothing of the reader's is cut or hidden, which is the rule O235 carried out.
 
+Ruled 2026-12-22: 1004 (a), written as G173 to G182 and in G71 of `agents/guarded.md` (the user). No open item is left.
+
 ## The check of Steps 1
 
 The runner's agent listing shows no agent of O235: the builders and the seven reviewers are finished or stopped.
 
 ## Not done
 
-- `~/Applications/oculus.app` is not replaced by this build; that is Axel's word.
+- Done after the landing, 2026-12-22: `~/Applications/oculus.app` replaced by this build at Axel's word.
 - Not seen in the look, resting on their tests: a finding or a slide deck of a project outside the hub (none exists today), an app's write question (no installed app declares a write), and a drop made by hand from Finder itself (the drops were sent by script).
 
 ## What landed

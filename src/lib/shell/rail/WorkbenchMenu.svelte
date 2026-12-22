@@ -4,8 +4,8 @@
     // A row shows its workbench, and the button at the row's end closes it, asking first about
     // unsaved text and running terminals as closing a page asks (state/workbench/navigation/
     // pages.ts, `createPageFlows`). Under the list, Manage Workbenches opens the Workbenches view,
-    // which holds what the menu leaves out: the closed workbenches whose layout is kept, Reset
-    // layout, Forget and New workbench. With no workbench open the menu says so and holds Manage
+    // which holds what the menu leaves out: the saved layouts of closed workbenches, Reset layout,
+    // Delete layout and New workbench. With no workbench open the menu says so and holds Manage
     // Workbenches alone.
     //
     // The keyboard ring is the rail's, so the button is handed its place in the focus order and its

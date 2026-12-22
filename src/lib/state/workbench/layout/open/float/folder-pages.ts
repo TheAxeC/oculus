@@ -7,7 +7,7 @@
 // unique view: the page made from it leaves out each unique view another page or a float holds, as
 // a page made from the default does (`withoutHeld`), and makes no copy of it. A kept layout whose
 // tab ids a page or a float holds is given ids of its own (`withFreshIds`) and then makes its page,
-// so a kept layout leaves only by a reader's Forget or by a reset of its folder.
+// so a kept layout leaves only by a reader's Delete layout or by a reset of its folder.
 
 import { emptyTab, TERMINAL_VIEW } from '../../../../sessions/terminal/terminal-tabs.ts';
 import { tabsOf } from '../../instance.ts';
