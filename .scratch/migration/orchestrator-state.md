@@ -23,7 +23,10 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```
 
 ```yaml
-dispatch: []        # steps in flight, up to six (Z632)
+dispatch:           # steps in flight, up to six (Z632)
+- step: O236
+  landing: preparing
+  brief_check: "running: ad9e6dac8a042080a"
 ```
 
 ## The standing demands (from Axel, in force)
@@ -1212,6 +1215,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-22 (O236 prepared). Roadmap entry O (the cockpit-to-oculus migration). Plan step O236: session names shared with Claude, and the Processes view's ended processes and long lines (rulings "O236 session names" and "O236 process lines"). The brief is checked (`agents/reviews/O236-brief-check.md`), every finding closed in it. At its landing the orchestrator adds the `UserPromptSubmit` hook to `~/.claude/settings.json`, copies the names already given over once as waiting names with the name each replaces, and gives `guarded.md` the new path of `overrides.ts`. Next: its builder on Opus 5.6. O237 (float layouts, ruling "O237 float layouts") is a new step, can run beside O236, and waits for Axel's go. In flight (1 of 6): O236. Open items: none.
 - 2026-12-22 (fixes after O235; paused). Roadmap entry O (the cockpit-to-oculus migration). The fixes Axel reported after O235's landing are on main, inline and no step (`plan.md` Rulings, "Fixes after O235's landing" and "Workbenches names"). Next: PAUSED, O236 is not started, not even `/spec`, until Axel says so. In flight: none. Open items: none.
 - 2026-12-22 (O235 landed; paused). Roadmap entry O (the cockpit-to-oculus migration). O235, the status bar's groups and the software's name written Oculus, landed on main from base 30d76d9d8 with the fixes at landing its booking lists (booking in `plan.md` under the O235 line, landing report `agents/reviews/O235-landing.md`). `~/Applications/oculus.app` is the build of main with O235, swapped in 2026-12-22 at Axel's word (the build before it in the Trash as `oculus-with-O234.app`). Next: PAUSED, O236 (session names shared with Claude, ruling "O236 session names") is not started, not even `/spec`, until Axel says so. In flight: none. Open items: none.
 - 2026-12-22 (O235 reviewed over round 6). Roadmap entry O (the cockpit-to-oculus migration). Plan step O235, the last open step. The builder reported items 1 to 13 of round 6 built, none handed back; its report is saved to `agents/reviews/O235-report.md` with its characters written by name, its usage under builder_usage. The review over round 6 (a6cd4b400e619495b, claude-opus-5-6) is appended to `agents/reviews/O235-refuter.md` with the disposition of each finding: item 4 violated (Spec 1, open item 1003, ruled (a), made at the landing), the other twelve hold, every case met; Behaviour 1 to 3 and Standards 1 are fixed at the landing. The orchestrator read the round's whole delta and found nothing beyond the review. O236 (session names shared with Claude, ruling "O236 session names") is a new step, prepared after O235 lands. Left to the landing: the brief's list, with the two `.tmp` files deleted, and the fixed wait of `tests/server/machine/lsp/servers.test.ts:76`. Axel gave the word for the landing (2026-12-22). Next: /land with the look on 8790, then PAUSED: O236 is not started until Axel says so. In flight (1 of 6): O235 (reviewed over round 6). Open items: none.
