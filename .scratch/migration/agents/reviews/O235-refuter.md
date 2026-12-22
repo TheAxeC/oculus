@@ -901,3 +901,157 @@ Cases:
 - That `docs/HELP.md` lines 79, 137 and 247 were edited at the orchestrator's request: not verifiable from the tree.
 
 Reviewer usage: a23225e12cbe39379, claude-opus-5-5, 143417 tokens, 123 tool uses, 1121 s.
+
+## Repair round 5, refuted
+
+No finding needs another round. Nothing below is "not small". Item 10 is partly unmet. The rest are small standards, proof and behaviour points. The one red test is the known landing item.
+
+```
+env -u TMPDIR nice -n 10 npx prettier --check --ignore-unknown <the changed files, 1123 with local.yml and the two .tmp files left out>
+All matched files use Prettier code style!   (two calls: the paths with brackets apart)
+
+nice -n 10 npx eslint --no-warn-ignored <the changed .ts/.svelte/.js/.mjs/.cjs files>
+no output, exit 0
+
+LC_ALL=C perl ASCII check <the changed files, .svg and local.yml left out>
+config/defaults/appearance.yml lines 32, 39, 40, 53, 143, 173, 174, 197 (accented theme names, allowed); otherwise only ledger files (spec.md, O235-report.md)
+
+env -u TMPDIR nice -n 10 npm run check
+COMPLETED 4954 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+
+env -u TMPDIR nice -n 10 npx vitest run tests/state tests/server/sessions tests/data/sources/config tests/views tests/ui tests/server/desktop <121 other changed test files> --maxWorkers=4 --reporter=dot
+FAIL |unit| tests/state/sources/settings-readers.test.ts > the readers of a folder settings file > name each reason a folder's settings text is null
+Test Files  1 failed | 311 passed (312)
+Tests  1 failed | 4232 passed (4233)
+
+env -u TMPDIR nice -n 10 npx vitest run tests/checks --testTimeout 0 --hookTimeout 0 --maxWorkers=4 --reporter=dot
+Test Files  23 passed (23)
+Tests  345 passed | 9 skipped (354)
+
+npx vitest run <file> --maxWorkers=1 --reporter=verbose, one file at a time, all green; cases over 100 ms:
+manage.test.ts "adds a folder of 501 files ..." 478ms
+cards.client.test.ts "the card cursor steps down ..." 603ms
+sessions-pass.test.ts 421ms (tagged slow), "publishes every session the ask reaches ..." 344ms (not tagged)
+older-batches.test.ts four cases of this round 104 to 118ms
+choices.client.test.ts 135ms; results.client.test.ts 109ms; long-lists.client.test.ts "a flat menu of 200 items" 165ms
+
+grep -rnw over src tests config docs utils (--exclude=local.yml) for TYPED_BYTES max_files add_too_large more_choices typedBytes editor_more jsdomGlobals WalkLimits
+no line. maxFiles: src/lib/server/machine/usage/accounts.ts:500 and :503 alone
+
+diff -rq against ../O235-base over config, src, tests, utils: 67 + 756 + 256 + 6 = 1085 (the report says 1086; nothing rests on it)
+find ... -newer O235-round5.md ... | wc -l: 69, as the report says
+sh utils/unused-exports.sh: Unused exports (216). The lines that differ from the base name nothing this round added.
+sizes: no changed src .ts over 880, no .svelte over 520; Cards.svelte 516, transcripts.ts 880, context.ts 877
+ps aux | grep -E "vitest|svelte-check": 0
+```
+
+The long vitest run was moved to the background by the harness after 180 s, and it ended before this report. Not rerun: `npm run diagrams` (it writes into the tree) and the first runs on the old code.
+
+### Verdicts
+
+Items of the round 5 brief:
+
+- 1: holds.
+  - `PAGE`, `shown` and Show more are gone. `drawnEntries` (`matches.ts:100`) returns every entry, or every entry picked.
+  - `keptDrawn` keeps the first card, the last card, the focused card, the cursor's card and the added card, each held one with its neighbours. By reading, Tab, the card cursor and Move therefore always land on a mounted card, also from a nested list to the card around it (`cardPlace`).
+  - A hidden list keeps its measured heights and falls back to its first rows.
+  - Two visible changes go unreported: Behaviour 2.
+- 2: holds. The run goes to the stream as one message, so `HELD_MESSAGES` (4096 messages) cannot end the terminal for a large paste.
+- 3: holds. Every place the brief names is gone. The `too_large` of the store and the state stays.
+- 4: holds for the limit. See Spec 2 and Behaviour 1 on the Tab key.
+- 5: holds.
+  - `asked` is sent only by a scan of the kind `older` and is emptied as that request starts. A waiting rescan that an ask joins becomes `older`.
+  - If that scan fails, `asked` is lost but `reach` stands. The next scan hands the files to the background pass, so they arrive late and none is lost.
+- 6: holds. Only the test changed, and it reads the first row and the top of the scroll.
+- 7: holds. The file is in the `client` project with `@vitest-environment jsdom` and mounts both components.
+- 8: holds. Each file is read once.
+  - Read through dismiss, replace, a replacing run, a second press, a tag filter, a closed tab and a failed run: I found no file lost and none doubled. A Replace that answers after the run ended writes into the record.
+- 9: holds. The order over parts is rank, then score, then list order, which equals the order over one list. `file-match.ts` is the only caller of `fuzzyIndex`.
+- 10: violated in part, Spec 1.
+
+Cases of the brief:
+
+- 300 entries, and a search picking 300: met (`fold.test.ts`, `cards.client.test.ts`).
+- A card outside the drawn rows reached by the cursor: met.
+- Add focuses the new entry: met. That it scrolls into view is for the look.
+- More than 8 MiB typed arrives in order, terminal running: met.
+- 501 files added, scanned and approved: met.
+- 200 choices, ArrowUp to the last: met.
+- Archived ask answers 121; Older ask answers 300; restart reads the first batch alone; re-check reads none: met, all four.
+- First of 3000 rows kept: met.
+- Reads in proportion to the hits: met.
+- Names prepared once; same rows over parts: met.
+
+Earlier rounds: I found no item that this delta undoes. Round 4's item 8 now holds.
+
+### Findings
+
+#### Spec
+
+1. **"Limits still in the code" is incomplete, and the changed files were not read for it.** (small)
+   - Place: `O235-report.md`, "Limits still in the code": "The changed files were not each read from their first line to their last."
+   - What is wrong: the brief asks "Read each changed file for it" and a list complete for the changed files. My own grep found these, in changed files and absent from the list:
+     - `src/lib/server/content/latex/root.ts:70`: `whole.slice(0, HEAD_BYTES)`, 65536 (`latex.ts:39`). A main file whose `\documentclass` stands past the first 64 KiB is not found as a main file.
+     - `src/lib/server/machine/runs/recover/local.ts:60`: `PS_MS = 5000`. A `ps` that takes longer answers null, so `liveFetch` (`:215`) says a running fetch is not running.
+     - `src/lib/server/machine/runs/recover/files.ts:61`: `{0,127}`, a word of at most 128 characters.
+     - `src/desktop/app.ts:211`: the window's zoom, held to 0.25 to 5 (`decide/window-file.ts:25`).
+   - Failure scenario: Axel rules on the list as if it were whole, and these stay without a ruling.
+   - Verdict: item 10 is partial.
+
+2. **The choices of a multiple pick were taken out of the Tab order, which no item asks for.** (small)
+   - Place: `src/lib/ui/forms/choice/MultiSelect.svelte:227` and `:236`: `tabindex={-1}`.
+   - What is wrong: item 4 asks for every match drawn, a scrolling box and the cursor scrolled into view. The report states the change under "Visible changes" but not as a decision to reverse.
+   - Failure scenario: a reader who tabbed to a choice and pressed Space can no longer do so.
+   - It has a reason, since 200 choices would be 200 Tab stops. It should be kept or reversed knowingly.
+
+#### Proof
+
+1. **The final test run is narrower than the brief's command.** (small)
+   - Place: report, "Verify", 1: `npx vitest run tests/state tests/data/sources/config tests/views/system tests/ui tests/server/desktop <every other test file ...>`.
+   - What is wrong: the brief's command names `tests/server/sessions` and `tests/views` whole. The report ran 294 files, the full command runs 312, and the report does not say it left any out.
+   - Failure scenario: a break in an unchanged sessions or view test would have gone unseen, in a round that changed `transcripts.ts` and `VirtualRows.svelte`.
+   - My run of the full command shows no such break, so nothing is left to fix in the code.
+
+2. **One new case has no failing first run.** (small)
+   - Place: `tests/state/workbench/search-stream.test.ts:143`, "leaves a file dismissed while it runs out of the files that follow and the end". The report says so itself.
+   - By reading, the case is sound: the snapshot's `draw` wrote `[...kept]` over the answer, so the dismissed file came back and the case would have failed. It cannot be repaired without breakage testing.
+
+#### Standards
+
+1. **New cases that meet the slow rule are not tagged.** (small)
+   - Rule: `vite.config.ts:485-487`: "A test tagged slow starts a process, waits on a real timer, opens a socket or takes 100 ms or more in a run of its own."
+   - What is wrong: run alone, the card cursor case takes 603 ms, the 501-file case 478 ms and the new `sessions-pass.test.ts` case 344 ms. The other cases of this round over 100 ms are in the block above. The older case in `sessions-pass.test.ts:68` is tagged and the new one beside it is not. The report names the gap but measured only under a shared run.
+   - Failure scenario: `npm test` carries over a second of cases its own rule leaves out, one of them over a real worker thread.
+
+2. **A comment no longer gives the right reason for every box it covers.** (small)
+   - Place: `src/lib/shell/keys/key-dom.ts:111-113`: "A box that draws only what is in view (`data-windowed`) scrolls at once, since it writes its own `scrollTop` as rows measure".
+   - What is wrong: Settings now carries `data-windowed`, and its lists are `anchored`, so the virtualizer writes no `scrollTop` there (`VirtualRows.svelte`, the `anchored` paragraph). `selectCard` gives the other reason.
+   - Failure scenario: a reader looks for a scroll write in Settings that does not exist.
+
+#### Behaviour
+
+1. **The box of choices becomes a Tab stop of its own once it scrolls.** (small)
+   - Place: `src/lib/ui/forms/choice/MultiSelect.svelte:218`, `<div class="choices" bind:this={list}>` with `overflow: auto` (`:284-287`), all its choices at `tabindex={-1}`.
+   - What is wrong: Chrome puts a scrolling box in the Tab order when nothing inside it can be reached by Tab. The tree knows this: `SessionList.svelte:491` says its scroll box has "no Tab stop of its own" and gives it `tabindex="-1"` (`:428`). This box has none. So the head comment's "Tab goes from the filter box past all of them" and the report's after line "past the choices to the next field" do not hold for a list taller than 240 pixels.
+   - This is from reading and from Chrome's documented behaviour. I did not run it in a page.
+   - Failure scenario: in a people field with 200 choices, Tab from the filter box lands on an unnamed box, and a second Tab is needed.
+   - Fix: `tabindex="-1"` on the box. The look should press Tab there.
+
+2. **Two changes to the keys in Settings are not among the visible changes.** (small)
+   - Place: `src/lib/views/system/workbench/Settings.svelte:431`, `<div class="list" data-scroll data-windowed ...>`, and `workbench-keys.svelte.ts:408`.
+   - What is wrong, by reading:
+     - The scroll keys (`scroll`, top and bottom) took the pane's body before, which has nothing to scroll in Settings, since the view fills it. `scrollContainer` now takes the inner marked box, so the keys move the Settings list to its top or end, at once.
+     - The card cursor in Settings now jumps to the next card. It scrolled smoothly before. Item 1's text mentions this, but "Visible changes, before and after" does not.
+   - Failure scenario: the look ticks the report's lines and neither change is looked at.
+
+### Declined to judge
+
+- The first failing runs of the new cases: they need the old code. I judged them by the quoted failures and by reading.
+- `npm run diagrams`: it writes into the tree. I skimmed the diagram changes only.
+- How the lists look and move in a page: the measured card heights, the browser's scroll anchoring with nested lists, the height of the scroll bar while heights are learned, focus rings clipped by the choices' box. These are for the look.
+- A long nested list inside a folded Settings group: whether the browser reports real heights there needs a page.
+- Whether the builder started an agent: the transcript would settle it. The report says none.
+- Docs: no `docs/adr` folder exists in the worktree and I found no ADR file in it, so no ADR was checked. `HELP.md`, `data-map.md` and `decks.md` were not judged line by line, as the spec says.
+- The five things left to the landing and the two `.tmp` files: known. I found none of them described wrongly.
+
+Reviewer usage: a178f82cfff2c3713, claude-opus-5-6, 350312 tokens, 67 tool uses, 888 s.
