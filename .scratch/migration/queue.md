@@ -1,5 +1,5 @@
 In flight (1 of 6 slots in use):
-- O236 (session names shared with Claude both ways, the names already given copied over once, a third Oculus hook for running sessions, the Status page's hooks part naming it; in Processes, an ended process saying what it waits for, and each long command one line that opens whole on a press) (rulings "O236 session names", "O236 process lines"). Prepared, its brief checked; its builder next.
+- O236 (session names shared with Claude both ways, the names already given copied over once, a third Oculus hook for running sessions, the Status page's hooks part naming it; in Processes, an ended process saying what it waits for, and each long command one line that opens whole on a press) (rulings "O236 session names", "O236 process lines"). Prepared, its brief checked; its builder runs.
 
 Queued, in order:
 - O237 (floats with a page's kind of layout, Float this page and Make this a page) (ruling "O237 float layouts"). Can run beside O236. Not started: Axel is asked for the go.
