@@ -1,12 +1,13 @@
-In flight (1 of 6 slots in use):
-- O236 (session names shared with Claude both ways, the names already given copied over once, a third Oculus hook for running sessions, the Status page's hooks part naming it; in Processes, an ended process saying what it waits for, and each long command one line that opens whole on a press) (rulings "O236 session names", "O236 process lines"). Prepared, its brief checked; its builder runs.
+In flight (2 of 6 slots in use):
+- O236 (session names shared with Claude both ways, the names already given copied over once, a third Oculus hook for running sessions, the Status page's hooks part naming it; in Processes, an ended process saying what it waits for, and each long command one line that opens whole on a press) (rulings "O236 session names", "O236 process lines"). Built, its report saved; its reviewer runs.
+- O237 (floats with a page's kind of layout, Float this page and Make this a page, the default float with Live HPC on top and Usage below, the hovers of the row buttons) (rulings "O237 float layouts", "O237 default float", "O237 floated workbench", "O237 float settings", "O237 action places", "O237 row hovers"). Prepared, its brief checked; its builder starts next.
 
-Queued, in order:
-- O237 (floats with a page's kind of layout, Float this page and Make this a page, the default float with Live HPC on top and Usage below) (rulings "O237 float layouts", "O237 default float"). Runs beside O236; Axel gave the go 2026-12-22; open item 1005 is ruled, and its brief is next.
+Queued, in order: nothing.
 
 Owed looks: none.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of main with the folder search on a thread of its own, the scan of changed sessions alone, two findings removed and Workbenches on the System page (87eebe9a4), 2026-12-22, no release; the build before it in the Trash as `oculus-with-fixes-after-O235.app`.
 - Fixes on Axel's reports of 2026-12-22, inline, no step: a session scan opens only the changed transcripts; the search for folders and hubs runs on a worker thread, and again only when a top-level folder comes or goes or a settings file changes; the findings "deposit behind" and "reproduction commits behind" removed, both being lines of At a glance; the Workbenches view a tab of the System page between Pages and Processes.
 - `~/Applications/oculus.app` replaced by the build of main with the fixes after O235 (8af44dfb8), 2026-12-22, no release; the build before it in the Trash as `oculus-with-O235.app`.
 - Fixes after O235's landing (the System view's lag, the Customizations file tab's highlighting and line numbers, the text editor's hover that closed under the pointer, the Workbenches names Saved layouts and Delete layout), 2026-12-22, inline, no step.

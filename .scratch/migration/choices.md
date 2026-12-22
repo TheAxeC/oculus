@@ -6113,3 +6113,5 @@ Builds on it: O221
 Builds on it: O221
 - 2026-12-15, O221's landing (open item 890): `docs/HELP.md:153` rewritten: Fetch All on the DEPOSITS header in place of a Check Deposits control nothing draws, and the check a few seconds after the writes in a code folder pause. Not chosen: the line left as it is, the lazy option.
 Builds on it: O221
+- 2026-12-22, O237's /spec (brief check 1.8, 2.1, 2.4, 6.12, 8.3): the palette's commands are `:float-page` and `:make-page`; the float's own menu items act on the whole float; a floated page's menu has Make this a page in place of Return to Page; a workbench whose layout joins a docked float is kept under Saved layouts; the icon of Float this page is a small window over a larger one. Not chosen: Return to Page beside Make this a page for a floated page, which would leave the page nowhere; the joined workbench's layout let go without a word, the lazy option. Named in the next report.
+Builds on it: O237
