@@ -1,12 +1,15 @@
 // Layer 2, server. One read of the Processes view: the process table, Oculus's own processes (the
 // trees under the pane of every terminal session), the processes the pattern list matches, the
 // agents of the whole table, the working folder of each listed process, whether each listed process
-// is a shell, and the count of projects in flight. The table, the tmux panes, `lsof`, the project
-// folders and the machine's shells are reached through ReadDeps, so a test passes fixed tables and
-// nothing reads or signals the machine's processes.
+// is a shell, the program of the parent an ended process waits for, found in the whole table since
+// the parent may be no row of the view, and the count of projects in flight. The table, the path of
+// each process's program, the tmux panes, `lsof`, the project folders and the machine's shells are
+// reached through ReadDeps, so a test passes fixed tables and nothing reads or signals the
+// machine's processes.
 
 import type { ProcessRow } from '../../../data/model/index.ts';
 import { deepestHolding } from '../../../data/helpers/files/paths.ts';
+import { programOf } from '../../../data/helpers/run/program.ts';
 import { realPath } from '../../core/paths.ts';
 import type { Pane } from '../pty/panes/listing.ts';
 import { agentOf, matches } from './match.ts';
@@ -16,6 +19,11 @@ import { isShell, type Entry } from './table.ts';
 export type ReadDeps = {
     /** The process table of the machine; aborting the signal ends the run that reads it. */
     table: (signal?: AbortSignal) => Promise<Entry[]>;
+    /**
+     * The path of each process's program by its pid. It is asked once the table is read, so one
+     * `ps` runs at a time.
+     */
+    programs: (signal?: AbortSignal) => Promise<Map<number, string>>;
     /** Every pane of every terminal and usage session of Oculus; null when the list fails. */
     panes: () => Promise<Pane[] | null>;
     /** The working folder of each pid `lsof` answered for. */
@@ -59,6 +67,8 @@ export async function readProcesses(
     const [table, listed] = await Promise.all([deps.table(signal), deps.panes()]);
     const panes = listed ?? [];
     if (table.length === 0) throw new ReadFailure('empty');
+    const programs = await deps.programs(signal);
+    const programPath = (pid: number): string => programs.get(pid) ?? '';
 
     const byPid = new Map(table.map((entry) => [entry.pid, entry]));
     const children = new Map<number, Entry[]>();
@@ -109,11 +119,18 @@ export async function readProcesses(
         asked.length === 0 ? new Map<number, string>() : await deps.folders(asked, signal);
     const folderOf = (pid: number): string => folders.get(pid) ?? '';
     const shells = deps.shells();
-    const rowOf = (entry: Entry): ProcessRow => ({
-        ...entry,
-        folder: folderOf(entry.pid),
-        shell: isShell(entry.command, shells)
-    });
+    const rowOf = (entry: Entry): ProcessRow => {
+        const parent = entry.ended ? byPid.get(entry.ppid) : undefined;
+        return {
+            ...entry,
+            program: programPath(entry.pid),
+            ...(parent === undefined
+                ? {}
+                : { parent: programOf(parent.command, programPath(parent.pid)).name }),
+            folder: folderOf(entry.pid),
+            shell: isShell(entry.command, shells)
+        };
+    };
 
     const rows: ProcessRow[] = [
         ...own.map(({ entry, terminal }) => ({ ...rowOf(entry), terminal })),

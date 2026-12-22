@@ -48,7 +48,7 @@ import { LiteratureDesk } from '../content/literature/desk.ts';
 import { target, type Carried } from '../edit/writes.ts';
 import { registerFilesChannel } from '../files/files-channel.ts';
 import { registerStateChannel } from '../files/workspace/page-state/routes.ts';
-import { RateLimiter, type HookTarget } from './hooks.ts';
+import { hookTarget } from './hooks.ts';
 import { defaultApprovalsPath } from '../machine/approvals/approvals.ts';
 import { ignoredCache } from '../files/fs.ts';
 import { closePicker, pickerState } from '../files/fs/picker.ts';
@@ -87,7 +87,7 @@ import { claudeRenderer } from '../machine/pty/start/renderer.ts';
 import { taskHubs } from '../machine/runs/schedules/task.ts';
 import type { SchedulesWatcher } from '../machine/runs/schedules/watch.ts';
 import { projectFolders } from '../sessions/index.ts';
-import { HookStore, recoverPlaces } from '../sessions/stores/hooks.ts';
+import { recoverPlaces } from '../sessions/stores/hooks.ts';
 import type { ProjectFolder } from '../sessions/group.ts';
 import { sessionFolders } from '../sessions/folders.ts';
 import type { OpenWorkspace } from '../files/workspace/open.ts';
@@ -262,13 +262,7 @@ export function createServerContext(
     );
     const token = make.mintToken();
     const appsSecret = make.mintToken();
-    const store = new HookStore();
-    const hooks: HookTarget = {
-        store,
-        hub,
-        limiter: new RateLimiter(),
-        logged: new Set<string>()
-    };
+    const hooks = hookTarget(hub, local);
     // The icon map is read once here and by the watcher on every config push; a page load takes
     // what is held. The drift between the map and the glyph vocabulary is a fact about this
     // install, so it is said once at startup rather than once per request.
@@ -355,7 +349,8 @@ export function createServerContext(
             roots: local.sessionsRoots,
             projectFolders: folders,
             terminals,
-            hooks: store
+            hooks: hooks.store,
+            names: hooks.scanned
         });
     const gitFetchFailures = fetchFailures();
     const startGitWatcher = (): GitWatcher =>

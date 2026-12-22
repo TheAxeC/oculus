@@ -137,8 +137,9 @@ export type RowMarks = { top: boolean; archived: boolean };
  * The actions in a session row's menu: pin to the top of its group, rename, fork, export, the
  * pinned pane and the transcript every row has, and archive and resume for a session that has
  * ended. A running session is never archived, since the server shows it whatever the overrides file
- * says. There is no delete: the transcript is the agent's own file, and Oculus only reads it.
- * Resume in a terminal resumes on its pick and always says the same words.
+ * says. There is no delete: the transcript is the agent's own file, to which Oculus adds the name
+ * a rename gives and nothing else. Resume in a terminal resumes on its pick and always says the
+ * same words.
  */
 export function sessionRowItems(row: SessionRow, marks: RowMarks): MenuItem[] {
     const items: MenuItem[] = [

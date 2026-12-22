@@ -51,12 +51,15 @@
 // sliding-window count of the app limits, which the page applies to a frame's calls and the
 // server to a host's, so the two count by one rule; `data/helpers/run/slurm-time`, the seconds a
 // Slurm time says, which the server reads a finished job's CPU time by and Live HPC a running job's
-// used fraction of its limit by, so the two read a time one way; `data/helpers/editor`, the order
-// that resolves a tab's editor options (`resolveEditor`) and their types, which the source tab and
-// the diff view resolve a tab's options through; and `data/helpers/search/**`, the Search view
-// refusing a query before it sends it and the search route refusing the same query when it arrives,
-// from one rule and one argument list (`query`), and the Search view drawing the replacement of
-// each hit with the rules the server writes it by (`replace`);
+// used fraction of its limit by, so the two read a time one way; `data/helpers/run/program`, the
+// program a command line of `ps` runs, which the server names the parent of an ended process by and
+// the Processes view draws a command without its folder by, so a program has one name on both
+// sides; `data/helpers/editor`, the order that resolves a tab's editor options (`resolveEditor`)
+// and their types, which the source tab and the diff view resolve a tab's options through; and
+// `data/helpers/search/**`, the Search view refusing a query before it sends it and the search
+// route refusing the same query when it arrives, from one rule and one argument list (`query`),
+// and the Search view drawing the replacement of each hit with the rules the server writes it by
+// (`replace`);
 // `data/helpers/findings/finding-text`, whose placeholder rule is the one the client's t() fills
 // a catalog string with and the one the server words every finding with before the snapshot
 // carries it; and
@@ -357,6 +360,7 @@ export const ALLOWED: Record<string, string[]> = {
         'data/helpers/run/chain',
         'data/helpers/run/limiter',
         'data/helpers/run/slurm-time',
+        'data/helpers/run/program',
         'data/helpers/editor/editor',
         'data/helpers/search/**',
         'data/file-ops',

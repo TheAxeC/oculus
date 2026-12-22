@@ -14,6 +14,8 @@ text:
         col_user: User
         line_pid: 'PID {0}'
         empty: No process matches the patterns.
+        ended: 'Ended, waiting for {0} (PID {1}) to collect its result'
+        ended_alone: Ended, its result not collected yet
         failed: 'The last read failed: {0}'
         failed_cancelled: the read was stopped
         failed_empty: the process table is empty

@@ -68,6 +68,7 @@ function run(pid: number, ppid: number, command: string): Entry {
         pid,
         ppid,
         user: 'a',
+        ended: false,
         started: '2026-11-01T00:00:00.000Z',
         cpu: 0,
         memory: 0,

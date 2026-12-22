@@ -250,7 +250,7 @@
         padding: 4px 0 0 calc(var(--icon-box) * var(--text-scale, 1) + 12px);
     }
 
-    /* In a narrow pane the rows wrap their words and scroll nowhere. */
+    /* In a narrow pane a process's lines wrap or are cut at their end, and scroll nowhere. */
     .scroll.narrow {
         overflow-x: visible;
     }

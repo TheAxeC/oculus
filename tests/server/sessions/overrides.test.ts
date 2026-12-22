@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve, sep } from 'node:path';
 import { describe, expect } from 'vitest';
-import { setHidden, setOverride } from '../../../src/lib/server/sessions/overrides.ts';
+import { setHidden, setOverride } from '../../../src/lib/server/sessions/names/overrides.ts';
 import { it, scratchDir } from '../../fixtures/scratch.ts';
 
 const ID = 'sess-1';

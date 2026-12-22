@@ -29,7 +29,7 @@ import {
     type Workspace
 } from '../../data/model/index.ts';
 import { isMap } from '../core/json.ts';
-import { overrides as readOverrides, type Override } from './overrides.ts';
+import { overrides as readOverrides, type Override } from './names/overrides.ts';
 import { inside, realPath } from '../core/paths.ts';
 
 export const GENERAL = '(general)';
@@ -136,7 +136,6 @@ function place(
         pinned: Boolean(forced),
         top: override.top === true
     };
-    if (typeof override.title === 'string' && override.title) session.title = override.title;
 
     if (bucket === undefined) {
         bucket = {

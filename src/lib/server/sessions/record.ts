@@ -64,7 +64,12 @@ export type Acc = {
     model: string | null;
     effort: string | null;
     aiTitle: string | null;
-    /** The name the session was started under (`claude --name`), from its `agent-name` record. */
+    /**
+     * The name a person gave the session in Claude, from its last `custom-title` record: null for
+     * no such record, '' for one whose name is empty, which takes the name away.
+     */
+    customTitle: string | null;
+    /** The name of its last `agent-name` record that has one, by which a usage run is known. */
     agentName: string | null;
     /** The account id its last `session-owner` record names, which no record of a page carries. */
     owner: string | null;
@@ -123,6 +128,7 @@ export function newAcc(id: string, path: string, slug: string, tool: SessionTool
         model: null,
         effort: null,
         aiTitle: null,
+        customTitle: null,
         agentName: null,
         owner: null,
         firstPrompt: null,
@@ -183,6 +189,7 @@ export const accShape = z.object({
     model: nullableTextShape.optional(),
     effort: nullableTextShape.optional(),
     aiTitle: nullableTextShape.optional(),
+    customTitle: nullableTextShape.optional(),
     agentName: nullableTextShape.optional(),
     owner: nullableTextShape.optional(),
     firstPrompt: nullableTextShape.optional(),
@@ -470,8 +477,9 @@ function slashCommand(prompt: string): string | null {
 }
 
 /**
- * The AI title, else the opening of the first prompt, else the session id. The opening of a prompt
- * that runs a slash command is the command and its arguments, cut to the same length.
+ * The session's own title: the AI title, else the opening of the first prompt, else the session id.
+ * The opening of a prompt that runs a slash command is the command and its arguments, cut to the
+ * same length. The scan lays a name given in Claude or in Oculus over it (names/name-rule.ts).
  */
 export function title(acc: Acc): string {
     if (acc.aiTitle) return acc.aiTitle;
@@ -485,6 +493,7 @@ export function title(acc: Acc): string {
  * not-live defaults; registry.ts fills them in when the session's process is running.
  */
 export function finish(acc: Acc, state: string): SessionRecord {
+    const ownTitle = title(acc);
     const files = newestFiles(Object.values(acc.files));
     const agents = Object.values(acc.agents).reverse();
     return {
@@ -496,7 +505,8 @@ export function finish(acc: Acc, state: string): SessionRecord {
         cwd: acc.cwd,
         firstCwd: acc.firstCwd,
         branch: acc.branch,
-        title: title(acc),
+        title: ownTitle,
+        ownTitle,
         lastPrompt: acc.lastPrompt,
         firstPrompt:
             acc.firstPrompt !== null && acc.firstPrompt.length <= FIRST_PROMPT_CHARS

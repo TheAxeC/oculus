@@ -9,15 +9,23 @@
 // line, because a trailing line without a newline is a record still being written and waits for the
 // next pass.
 //
-// No file holds up a scan's answer. One of the batches the page draws (the window's, and the ones a
-// page asks for in this scan) whose part the cache has not folded yet is longer than one read
-// (`PIECE_BYTES`) is answered by a stand-in record, from its cache entry, or with none from the
-// first piece of the file, and from the last piece. One reached only by how far back the scans
-// stand is not read at all: it is answered from its cache entry, or has no record yet. Each of
-// those is handed to the background pass (`createFolds`), which folds it whole after the scan's
-// answer, the files of the window first, newest first, then the others, newest first, and puts the
-// cache entry a scan would have written in the cache the thread holds, writing the cache file once
-// when the pass ends; the next scan reads that entry and answers the whole record.
+// A long file does not hold up a scan's answer with its fold. One of the batches the page draws
+// (the window's, and the ones a page asks for in this scan) whose part the cache has not folded yet
+// is longer than one read (`PIECE_BYTES`) is answered by a stand-in record, from its cache entry,
+// or with none from the first piece of the file, and from the last piece. One reached only by how
+// far back the scans stand is not folded at all: it is answered from its cache entry, or has no
+// record yet. Each of those is handed to the background pass (`createFolds`), which folds it whole
+// after the scan's answer, the files of the window first, newest first, then the others, newest
+// first, and puts the cache entry a scan would have written in the cache the thread holds, writing
+// the cache file once when the pass ends; the next scan reads that entry and answers the whole
+// record.
+//
+// A record's title is the name in force of the one given in Claude and the one given in Oculus
+// (names/name-rule.ts), else the transcript's own, which the record keeps as `ownTitle`. The one
+// given in Claude is that of the last `custom-title` line of the whole file, also while the file
+// waits for the pass: the part not folded is searched back from its end for that line, once, and
+// what the search found is kept with the file for as long as it waits, so a later scan searches
+// only what was added. The first answer over such a file waits for that search.
 //
 // Nothing here throws. A file that cannot be read is left out and the rest come back.
 
@@ -25,6 +33,7 @@ import { statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { setImmediate as nextMacrotask } from 'node:timers/promises';
+import { byKey } from '../../../data/helpers/guards.ts';
 import type { LiveEntry, SessionRecord, SessionTool } from '../../../data/model/index.ts';
 import {
     NO_REACH,
@@ -63,7 +72,9 @@ import { settleAgentFiles, settleBackground } from './background.ts';
 import { createAgentUsages, settleAgentUsage, type AgentUsages } from './agent-usage.ts';
 import { createStamps, type Stamps } from './stamps.ts';
 import { distinctFolders, sessionNamer, type SessionAccount } from '../folders.ts';
-import { defaultOverridesPath, hiddenIds } from '../overrides.ts';
+import { claudeName, heldName, nameInForce } from '../names/name-rule.ts';
+import { hiddenIds, overrides } from '../names/overrides.ts';
+import { readGivenName, type NameRead } from '../names/transcript-name.ts';
 import { liveFrom, mergeLive, registryCandidates, systemProbe, type Probe } from '../registry.ts';
 import { finish, newAcc, type Acc } from '../record.ts';
 import { USAGE_PREFIX } from '../../transcripts/names.ts';
@@ -142,6 +153,11 @@ export type ScanBatch = {
      * archived; null when none is left.
      */
     older: number | null;
+    /**
+     * What the scan read of the given name of each Claude session it answered
+     * (names/transcript-name.ts), by its transcript's path: where the next read of it goes on.
+     */
+    names: ReadonlyMap<string, NameRead>;
 };
 
 /**
@@ -231,12 +247,14 @@ export function readSession(path: string, store: string | null = null): SessionR
 }
 
 /**
- * One file folded: its record, the account id its last owner line names, its cache entry, whether a
- * usage refresh started it, and whether the record stands in for a file left to the background
- * pass.
+ * One file folded: its record, the last given name of the part folded with the byte the fold came
+ * to (`given`), the account id its last owner line names, its cache entry, whether a usage refresh
+ * started it, and whether the record stands in for a file left to the background pass (`left`),
+ * whose part after that byte is not folded.
  */
 type Folded = {
     record: SessionRecord;
+    given: NameRead;
     owner: string | null;
     entry: CacheEntry | null;
     usage: boolean;
@@ -311,7 +329,8 @@ function takeNow(head: Acc, tail: Acc): void {
  * the start, the first prompt, the title and the agent name, and the counts over the file (prompts,
  * messages, tokens, cache, tools, files, agents and the turns) stay the head's until the pass has
  * folded the whole file. So the list files the session by the head's first folder and the tree
- * places it by the tail's folder. Nothing is cached: the background pass writes the entry once it
+ * places it by the tail's folder. The given name is the head's, and the scan searches the part
+ * after the head for a later one. Nothing is cached: the background pass writes the entry once it
  * has folded the whole file.
  */
 function standIn(
@@ -321,7 +340,7 @@ function standIn(
     now: number,
     reads: AgentReads
 ): Folded {
-    if (!cached) foldRange(found.path, 0, PIECE_BYTES, foldOf(head), false);
+    const end = cached ? offset : foldRange(found.path, 0, PIECE_BYTES, foldOf(head), false);
     const tail = accFor(found.path, store, head.tool);
     const start = Math.max(offset, found.size - PIECE_BYTES);
     foldRange(found.path, start, found.size, foldOf(tail), start > offset);
@@ -329,7 +348,14 @@ function standIn(
     const record = finish(head, stateOf(head, found.mtimeMs, now));
     record.truncated = true;
     settleAgents(head, record, now, reads);
-    return { record, owner: head.owner, entry: null, usage: startedByUsage(head), left: true };
+    return {
+        record,
+        given: { inode: found.ino, end, name: head.customTitle },
+        owner: head.owner,
+        entry: null,
+        usage: startedByUsage(head),
+        left: true
+    };
 }
 
 /**
@@ -368,7 +394,14 @@ function session(
     };
     const record = finish(acc, stateOf(acc, found.mtimeMs, now));
     settleAgents(acc, record, now, reads);
-    return { record, owner: acc.owner, entry, usage: startedByUsage(acc), left: false };
+    return {
+        record,
+        given: { inode: entry.inode, end: entry.offset, name: acc.customTitle },
+        owner: acc.owner,
+        entry,
+        usage: startedByUsage(acc),
+        left: false
+    };
 }
 
 /**
@@ -409,11 +442,13 @@ function gather(folders: string[], list: (store: string) => Found[], tool: Sessi
  * an entry, a subagent transcript's read or the reach changed, holding both kinds keyed by path. A
  * file of the window's batch, of the `more` or of the reach `asked` in this scan whose part not yet
  * folded is longer than one piece is answered by its stand-in record and handed to `options.folds`,
- * which folds the window's first. A file reached by the standing reach alone is not read: it is
+ * which folds the window's first. A file reached by the standing reach alone is not folded: it is
  * answered from its cache entry (`fromEntry`), and with no usable entry it has no record until the
- * pass has read it. So the answer reads the window's files and those a page asks for now, however
- * many transcripts the cache does not cover yet. With no folders given nothing is read, since the
- * folders come from the accounts alone.
+ * pass has read it. So the answer folds the window's files and those a page asks for now, however
+ * many transcripts the cache does not cover yet. Each record is given the name in force
+ * (names/name-rule.ts), over the overrides file as it stands at the scan's start, and what was read
+ * of each Claude session's given name is answered beside the records (`names`). With no folders
+ * given nothing is read, since the folders come from the accounts alone.
  */
 export function scanBatches(options: ScanOptions = {}): ScanBatch {
     const stores = distinctFolders(options.stores ?? []);
@@ -432,17 +467,21 @@ export function scanBatches(options: ScanOptions = {}): ScanBatch {
     const starts = probe.starts(candidates.map((entry) => entry.pid));
     const live = liveFrom(candidates, starts);
     const accountOf = sessionNamer(options.accounts ?? []);
-    const dismissed = hiddenIds(options.overridesPath ?? defaultOverridesPath());
+    const entries = overrides(options.overridesPath);
+    const dismissed = hiddenIds(entries);
     const fresh: Record<string, CacheEntry> = {};
     const found: { record: SessionRecord; mtimeMs: number }[] = [];
+    const names = new Map<string, NameRead>();
     let running: boolean | null = null;
 
     /**
-     * Fold one file, merge its liveness, and keep it, handing it to the background pass as a file
-     * of the window or not (`window`) when its stand-in answers; false for a file that could not be
-     * read and for a session a usage refresh started, which the cache still remembers. A `lazy`
-     * file is not read: it is answered from its cache entry (`fromEntry`), or with no usable entry
-     * handed to the pass with no record, and false.
+     * Fold one file, merge its liveness and its name, and keep it, handing it to the background
+     * pass as a file of the window or not (`window`) when its stand-in answers; false for a file
+     * that could not be read and for a session a usage refresh started, which the cache still
+     * remembers. A `lazy` file is not folded: it is answered from its cache entry (`fromEntry`), or
+     * with no usable entry handed to the pass with no record, and false. The given name of a file
+     * left to the pass is searched for in the part not folded, from where the search of an earlier
+     * scan came to when the pass holds one; a rollout has no given name.
      */
     const take = (
         file: Found,
@@ -452,12 +491,13 @@ export function scanBatches(options: ScanOptions = {}): ScanBatch {
     ): boolean => {
         const own = tool === 'codex' ? store : null;
         const cached = previous.entries[file.path];
-        const hand = (): void => {
+        const hand = (given: NameRead | null): void => {
             options.folds?.add({
                 path: file.path,
                 store: own,
                 mtimeMs: file.mtimeMs,
                 window,
+                given,
                 cache
             });
         };
@@ -465,13 +505,17 @@ export function scanBatches(options: ScanOptions = {}): ScanBatch {
             ? fromEntry(file, own, cached, now, reads)
             : fold(file, own, cached, now, reads);
         if (folded === null) {
-            if (lazy) hand();
+            if (lazy) hand(null);
             return false;
         }
         if (folded.entry !== null) fresh[file.path] = folded.entry;
+        let { given } = folded;
+        if (folded.left && tool === 'claude') {
+            given = readGivenName(file.path, options.folds?.given(file.path) ?? given) ?? given;
+        }
         // A session a usage refresh started is folded too, so its entry spares the next scans the
-        // two reads of a stand-in.
-        if (folded.left) hand();
+        // reads of a stand-in.
+        if (folded.left) hand(given);
         if (folded.usage) return false;
         let entry: LiveEntry | undefined;
         if (tool === 'codex') {
@@ -481,6 +525,10 @@ export function scanBatches(options: ScanOptions = {}): ScanBatch {
             entry = live.get(folded.record.id)?.entry;
         }
         mergeLive(folded.record, entry, dismissed);
+        const name = heldName(byKey(entries, folded.record.id));
+        if (tool === 'claude') names.set(file.path, given);
+        const { shown } = nameInForce(claudeName(entry ?? null, given.name), name);
+        folded.record.title = shown ?? folded.record.ownTitle;
         // A rollout holds no owner line, so a part of one left unread hides none.
         folded.record.account = accountOf({
             owner: folded.owner,
@@ -565,13 +613,14 @@ export function scanBatches(options: ScanOptions = {}): ScanBatch {
 
     saveCache(cache, fresh, reached);
     found.sort((a, b) => b.mtimeMs - a.mtimeMs);
-    return { records: found.map((item) => item.record), reach: reached, older };
+    return { records: found.map((item) => item.record), reach: reached, older, names };
 }
 
 /**
- * The record of a file from its cache entry with no read of the file: whole when the entry covers
+ * The record of a file from its cache entry, with no fold of the file: whole when the entry covers
  * it, else as the entry left it, marked as being read and left to the background pass, which folds
- * what it grew by. Null when the cache holds no usable entry, and the pass reads the file whole.
+ * the part it grew by. Null when the cache holds no usable entry, and the pass reads the file
+ * whole.
  */
 function fromEntry(
     found: Found,
@@ -581,12 +630,19 @@ function fromEntry(
     reads: AgentReads
 ): Folded | null {
     if (cached === undefined || !usable(cached, found)) return null;
-    const { acc } = resumed(found, store, cached);
+    const { acc, offset } = resumed(found, store, cached);
     const grew = !covers(cached, found);
     const record = finish(acc, stateOf(acc, found.mtimeMs, now));
     if (grew) record.truncated = true;
     settleAgents(acc, record, now, reads);
-    return { record, owner: acc.owner, entry: null, usage: startedByUsage(acc), left: grew };
+    return {
+        record,
+        given: { inode: found.ino, end: offset, name: acc.customTitle },
+        owner: acc.owner,
+        entry: null,
+        usage: startedByUsage(acc),
+        left: grew
+    };
 }
 
 /** One file folded, or null when it could not be read at all. */
@@ -613,6 +669,8 @@ type LeftFile = {
     mtimeMs: number;
     /** Whether the file is of the window's batch, which the pass folds before the others. */
     window: boolean;
+    /** What the scans' search for its given name found; null for a file with no record yet. */
+    given: NameRead | null;
     /** The cache the scan's thread holds, which the file's entry goes into. */
     cache: HeldCache;
 };
@@ -621,9 +679,12 @@ type LeftFile = {
 type BackgroundFolds = {
     /**
      * Hand a file to the pass; a file handed already takes the place the newer scan gives it, by
-     * its last write and whether it is of the window.
+     * its last write and whether it is of the window, and keeps the given name found for it when
+     * the newer scan looked for none.
      */
     add(file: LeftFile): void;
+    /** What was found of the given name of a file that waits, or null for none. */
+    given(path: string): NameRead | null;
     /**
      * Fold the files handed, one at a time, those of the window first, newest first, then the
      * others, newest first, from the next macrotask on, so the answer of the scan that handed them
@@ -681,10 +742,13 @@ export function createFolds(): BackgroundFolds {
         }
     };
 
+    const given = (path: string): NameRead | null => waiting.get(path)?.given ?? null;
+
     return {
         add(file) {
-            waiting.set(file.path, file);
+            waiting.set(file.path, { ...file, given: file.given ?? given(file.path) });
         },
+        given,
         start(ended) {
             if (!running && waiting.size > 0 && !ended.aborted) void run(ended);
         },

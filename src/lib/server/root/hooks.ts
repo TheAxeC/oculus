@@ -1,7 +1,13 @@
-// Layer 2, server. The Notification and Stop hooks of Claude Code, posting to the server
-// (the hook is the one request that carries neither header). An event updates
-// the state of its session in the sessions payload at once, which the Sessions view draws as a
-// chip; the server shows no notification of its own.
+// Layer 2, server. The Notification, Stop and UserPromptSubmit hooks of Claude Code, posting to the
+// server (the hook is the one request that carries neither header). A Notification or a Stop
+// updates the state of its session in the sessions payload at once, which the Sessions view draws
+// as a chip; the server shows no notification of its own.
+//
+// A UserPromptSubmit is a question: Claude Code runs the hook at each message its user sends and
+// reads its answer, so the answer carries the name given to the session in Oculus while Claude has
+// not taken it (sessions/names/session-names.ts, `nameToPass`), and is an empty map otherwise. It
+// is no event of the session: nothing is kept, marked or published. Its body holds the user's
+// message, which goes nowhere: the schema below does not read it and the log line leaves it out.
 //
 // routes/api/(sessions)/hook/+server.ts holds nothing but its POST, since a route module may export
 // only its verbs (docs.ts's own comment names the pattern); everything the request does is here.
@@ -31,19 +37,25 @@ import { z } from 'zod';
 import type { HookEvent, OlderAsk, SessionsPayload } from '../../data/model/index.ts';
 import { byKey } from '../../data/helpers/guards.ts';
 import { filledTextShape } from '../../data/shapes/shapes.ts';
+import type { LocalConfig } from '../../data/sources/config.ts';
+import { namePlaces, nameToPass, type NamePlaces } from '../sessions/names/session-names.ts';
+import { ScannedNames } from '../sessions/names/transcript-name.ts';
 import { HookStore, patchPayload, patchShown, type HubLike } from '../sessions/stores/hooks.ts';
 import { tokenedBody } from '../core/auth.ts';
 
 export const RATE_LIMIT_PER_SEC = 20;
 
 /**
- * The two hook_event_name values this route understands; anything else answers 200 and records
- * nothing.
+ * The two hook_event_name values this route records. The third it understands is `PROMPT_EVENT`;
+ * anything else answers 200 and records nothing.
  */
 const EVENT_NAMES: Record<string, HookEvent['event']> = {
     Notification: 'notification',
     Stop: 'stop'
 };
+
+/** The hook_event_name of a message sent to a session, which is answered with the waiting name. */
+const PROMPT_EVENT = 'UserPromptSubmit';
 
 /**
  * The fields of a hook body this route reads. A field of the wrong type is read as absent, and a
@@ -103,11 +115,17 @@ export class RateLimiter {
     }
 }
 
-/** The first body of each hook_event_name, once, so the real shape is on record after it fires. */
+/**
+ * The first body of each hook_event_name, once, so the real shape is on record after it fires. A
+ * field named `prompt` is the message the user sent, and is left out.
+ */
 function logFirstPayload(logged: Set<string>, name: string, body: unknown): void {
     if (logged.has(name)) return;
     logged.add(name);
-    console.error(`hooks: first ${name} payload: ${JSON.stringify(body)}`);
+    const shown = JSON.stringify(body, (key, value: unknown) =>
+        key === 'prompt' ? undefined : value
+    );
+    console.error(`hooks: first ${name} payload: ${shown}`);
 }
 
 /** What the server context holds for the hook endpoint: where events are kept and the real Hub. */
@@ -117,13 +135,46 @@ export type HookTarget = {
     limiter: RateLimiter;
     /** Hook names already logged by this server context. */
     logged: Set<string>;
+    /**
+     * Where the names of the sessions are kept, which the write of a title reads too
+     * (edit/writes.ts `target`); without it no message is answered with one.
+     */
+    names?: () => NamePlaces;
     now?: () => number;
 };
 
 /**
+ * The target of a server's hook endpoint, with what the sessions watcher keeps for it: what the
+ * last scan read of the given names (`scanned`). The machine's settings are read at each
+ * request, since a change to `local.yml` replaces their values in the one object the server holds.
+ */
+export function hookTarget(
+    hub: HubLike,
+    local: LocalConfig
+): HookTarget & { hub: HubLike; scanned: ScannedNames } {
+    const scanned = new ScannedNames();
+    return {
+        store: new HookStore(),
+        hub,
+        limiter: new RateLimiter(),
+        logged: new Set<string>(),
+        scanned,
+        names: () => namePlaces(local, scanned, hub)
+    };
+}
+
+/** The answer to a message sent to a session: the name that waits for it, or an empty map. */
+function promptAnswer(session: string | undefined, into: HookTarget): Record<string, unknown> {
+    if (session === undefined || into.names === undefined) return {};
+    const name = nameToPass(session, into.names());
+    if (name === null) return {};
+    return { hookSpecificOutput: { hookEventName: PROMPT_EVENT, sessionTitle: name } };
+}
+
+/**
  * The whole endpoint. The rate limit comes first, so a request past it costs no reading; then the
- * body, of any size (a Stop carries the agent's last message), is read and parsed, and everything
- * from there answers 200, per the module comment.
+ * body, of any size (a Stop carries the agent's last message, a UserPromptSubmit the user's), is
+ * read and parsed, and everything from there answers 200, per the module comment.
  */
 export async function handleHookRequest(request: Request, into: HookTarget): Promise<Response> {
     const now = (into.now ?? Date.now)();
@@ -145,6 +196,9 @@ export async function handleHookRequest(request: Request, into: HookTarget): Pro
     const named = hookBodyShape.safeParse(body);
     if (named.success && named.data.hook_event_name !== '') {
         logFirstPayload(into.logged, named.data.hook_event_name, body);
+        if (named.data.hook_event_name === PROMPT_EVENT) {
+            return json(promptAnswer(named.data.session_id, into));
+        }
     }
     const event = handleHook(body, now);
     if (event === null) return json({ ok: true });

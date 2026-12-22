@@ -473,6 +473,7 @@ export function codexLive(
         pid: null,
         status: state === 'working' ? 'busy' : 'idle',
         name: '',
+        nameSource: '',
         kind: 'codex',
         entrypoint: '',
         cwd: '',

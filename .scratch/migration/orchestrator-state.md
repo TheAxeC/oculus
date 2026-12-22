@@ -24,19 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O236
-  base: 99ba1c047
-  worktree: .agents/worktrees/migration-O236
-  executor: agent
-  worker: claude:opus
-  launched: 2026-12-22
-  session_id: "accd01968bafbe21d (claude-opus-5-6)"
-  report: .scratch/migration/agents/reviews/O236-report.md
-  builder_usage: "333427 tokens, 417 tool uses, 81.2 minutes"
-  reviewer_report: "agents/reviews/O236-refuter.md (a344762e0c4cf892f, claude-opus-5-6, 286827 tokens, 37 tool uses, 8.9 minutes)"
-  round: 1
-  brief_check: "agents/reviews/O236-brief-check.md (ad9e6dac8a042080a, claude-opus-5-6, 310076 tokens, 58 tool uses, 7.1 minutes)"
-  landing: not-started
 - step: O237
   base: dd8fc72d0
   worktree: .agents/worktrees/migration-O237
@@ -57,8 +44,10 @@ dispatch:           # steps in flight, up to six (Z632)
   launched: 2026-12-22
   session_id: "afa33d0301a8a3c41 (claude-opus-5-6)"
   report: .scratch/migration/agents/reviews/O238-report.md
+  builder_usage: "321587 tokens, 208 tool uses, 27.2 minutes"
   round: 0
   shared_paths: "src/lib/shell/status/entries/bar-entries.svelte.ts with migration O237: that step changes only openUnsaved there, a hand merge of one named function; src/lib/data/model/index.ts with migration O237: this step changes one comment, of HostInfo; docs/diagrams/ with migration O236 and O237: generated, so the later landing runs npm run diagrams again"
+  reviewer_report: "agents/reviews/O238-refuter.md (a734aeecd290054bd, claude-opus-5-6, 296226 tokens, 40 tool uses, 9.5 minutes)"
   brief_check: "agents/reviews/O238-brief-check.md (a269423ddf5eda3a1, claude-opus-5-6, 321434 tokens, 59 tool uses, 7.9 minutes)"
   landing: not-started
 ```
@@ -1233,7 +1222,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - Ledger: `.scratch/migration/plan.md`, with a "Rulings" section for Axel's decisions. Agent material: `agents/spec.md` (the standing spec every oculus package runs under), `agents/briefs/<package>.md` (one per package, written by the orchestrator before dispatch, premises checked on the tree), `agents/reviews/` (a second agent's read of a diff, when one is used).
 - The cockpit: `tools/cockpit`, frozen at 2026-09-10 plus bug fixes; its own roadmap `tools/cockpit/ROADMAP.md` maps every item onto this ledger. It is running on port 8787 from the hub as the dashboard in daily use; an oculus dev server must use another port, and nothing in an oculus package may disturb it.
 - The hub data the migration reads: `projects/**/project.yml` (91 manifests on 2026-09-10: 50 in the flat tiers ideas 31, active 4, manuscripts 15; 16 under `coauthor/<category>/`; 25 under `archive/<category>/`; counted with `find projects -name project.yml`), `registries/*.yml`, the collections named in `tools/cockpit/data/config/layout.yml`, and the feeds in hub-root `feeds/` since C12. Never written by an agent.
-- Claude Code's own stores, read-only: transcripts `~/.claude/projects/<slug>/<id>.jsonl`; the live registry `~/.claude/sessions/<pid>.json`. No signal to any registry pid other than the liveness probe.
+- Claude Code's own stores, read-only but for one write, the two name lines Oculus adds at the end of a session's transcript when the session is renamed (O236): transcripts `~/.claude/projects/<slug>/<id>.jsonl`; the live registry `~/.claude/sessions/<pid>.json`. No signal to any registry pid other than the liveness probe.
 - tmux 3.7c is installed (`/opt/homebrew/bin/tmux`). The hub's `.claude/settings.local.json` allows `git add`, `commit`, `checkout`, `stash`, `branch`, `cherry-pick`, `worktree` and `reset --soft` without a prompt.
 - Axel runs Oculus as the installed app `~/Applications/oculus.app`. A look runs the step's build from its checkout with the real hub open, on a port of its own (ruling 827), never an empty scratch hub; the app is not swapped or restarted for a look. The orchestrator never starts, stops or moves a server on 8790 or 8787. After a landing the app is replaced only at Axel's word.
 
@@ -1248,6 +1237,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-23 (O236 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O236, session names shared with Claude and the Processes view's rows. Next: step O238, the usage and HPC items of the status bar. O236 landed on main from base 99ba1c047 with the fixes at landing its booking lists (`plan.md` under the O236 line, `agents/reviews/O236-landing.md`). Owed at the app's replacement, which waits for Axel's word: the `UserPromptSubmit` hook added to `~/.claude/settings.json` right after it. O238 is built and reviewed, its findings closed for landing in `agents/reviews/O238-refuter.md`; its landing rewords G170 in `guarded.md` and makes the comment of `src/lib/shell/Workbench.svelte:134` true. O237's builder a95df8e20ba00e7c8 runs; its `~/.oculus/layouts.json` change is made once at the app's replacement. In flight (2 of 6): O237 (building), O238 (reviewed). Open items: none.
 - 2026-12-22 (O236 prepared). Roadmap entry O (the cockpit-to-oculus migration). Plan step O236: session names shared with Claude, and the Processes view's ended processes and long lines (rulings "O236 session names" and "O236 process lines"). The brief is checked (`agents/reviews/O236-brief-check.md`), every finding closed in it. At its landing the orchestrator adds the `UserPromptSubmit` hook to `~/.claude/settings.json`, copies the names already given over once as waiting names with the name each replaces, and gives `guarded.md` the new path of `overrides.ts`. Its builder runs on Opus 5.6. Next: its report, read with the whole diff, then /refute. O237 (float layouts, ruling "O237 float layouts") is a new step, can run beside O236, and waits for Axel's go. In flight (1 of 6): O236. Open items: none.
 - 2026-12-22 (fixes after O235; paused). Roadmap entry O (the cockpit-to-oculus migration). The fixes Axel reported after O235's landing are on main, inline and no step (`plan.md` Rulings, "Fixes after O235's landing" and "Workbenches names"). Next: PAUSED, O236 is not started, not even `/spec`, until Axel says so. In flight: none. Open items: none.
 - 2026-12-22 (O235 landed; paused). Roadmap entry O (the cockpit-to-oculus migration). O235, the status bar's groups and the software's name written Oculus, landed on main from base 30d76d9d8 with the fixes at landing its booking lists (booking in `plan.md` under the O235 line, landing report `agents/reviews/O235-landing.md`). `~/Applications/oculus.app` is the build of main with O235, swapped in 2026-12-22 at Axel's word (the build before it in the Trash as `oculus-with-O234.app`). Next: PAUSED, O236 (session names shared with Claude, ruling "O236 session names") is not started, not even `/spec`, until Axel says so. In flight: none. Open items: none.

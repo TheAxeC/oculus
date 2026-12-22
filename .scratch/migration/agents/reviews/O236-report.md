@@ -2,9 +2,9 @@
 
 ## 1. What is NOT done
 
-Items 1 to 13 are built; none is handed back. Two things are not done:
+Items 1 to 13 and the five items of round 1 are built; none is handed back. Two things are not done:
 
-- **Check 2 of "Verify before you report" is red at vitest's default limit of 5 seconds a test, by timeouts alone.** The machine's load average was 15 to 21 through the evening (`uptime`), from other programs. In the last full run 10 of 547 tests timed out and none failed an assertion. The nine files they lie in, run again with `--testTimeout=60000`, give `Tests  65 passed (65)`. Section 4 has every run. The landing's own run settles it.
+- **Check 2 of "Verify before you report" is red at vitest's default limit of 5 seconds a test, by timeouts alone.** The machine's load average was 15 to 24 while it ran (`uptime`), other programs and the other builder's included. In the last run of the brief's list 4 of 547 tests timed out and none failed an assertion; in the run of the guarded files 46 of 1722 failed, every error printed a timeout. The twelve files those lie in, run again alone with `--testTimeout 180000 --hookTimeout 180000`, give `Tests  181 passed (181)`. Section 4 has every run.
 - **No look was taken.** I may start no page, so nothing of the Processes view was seen in a browser. What a look has to settle: the opened row across every column widens nothing (`narrow.svelte.ts` measures `[data-fit]`), the ellipsis of the command inside its button, the muted ended row in both forms, and the press by pointer and by keyboard.
 
 ## 2. Open items
@@ -72,21 +72,21 @@ No case showed one of the brief's rules wrong.
 
 ## 4. DONE / NOT DONE
 
-Paths are under `src/lib/` unless they start with another top folder. "names" is the last run of `names-cases.ts`, `140 ok, 0 not`; "processes" that of `process-cases.ts`, `46 ok, 0 not`.
+Paths are under `src/lib/` unless they start with another top folder. "names" is the last run of `names-cases.ts`, `175 ok, 0 not`; "processes" that of `process-cases.ts`, `66 ok, 0 not`. The items of the round are in section "Round 1".
 
 | Item | State | Where, and what proves it |
 |---|---|---|
 | 1 What Claude calls a session | DONE | `claudeName` (`server/sessions/names/name-rule.ts:27`), `nameSource` in `server/sessions/registry.ts`, `customTitle` in `fold.ts:230` and `record.ts:71`. names 03, 04, 08a, 13, 14a, 22 |
-| 2 A name reaches Claude | DONE | `nameSession` (`names/session-names.ts:166`), `setOverride` with `replaces` (`names/overrides.ts:197`), called by `server/edit/writes.ts` and `writes/undo.ts`. names 01, 03, 06, 08c, 08d, 11 |
-| 3 Which name is shown | DONE | `nameInForce` (`name-rule.ts:67`), laid on the record at `stores/transcripts.ts:516`; `waits.settle` in `answered` (`server/root/watch/sessions.ts:302`), ahead of the early return. names 03 to 07, 13, 21 |
-| 4 A session that ends while its name waits | DONE | `NameWaits.settle` (`session-names.ts:236`). names 07, 14b, 14d, 14g |
-| 5 A cleared name | DONE | `ownName` (`session-names.ts:139`), `ownTitle` on the record. names 08a, 08b, 10, 23 |
-| 6 The append | DONE | `writeName` (`names/transcript-name.ts:86`). names 01, 02, 14c to 14g, 16, 17, 19, 23 |
-| 7 The hook | DONE | `promptAnswer` (`server/root/hooks.ts:157`), `logFirstPayload` (`:121`). names 03, 05, 12, 15, 18 (`stderr holds the prompt: false`, `published: 0`) |
+| 2 A name reaches Claude | DONE | `nameSession` (`names/session-names.ts:186`), `setOverride` with `replaces` (`names/overrides.ts:197`), called by `server/edit/writes.ts` and `writes/undo.ts`. names 01, 03, 06, 08c, 08d, 11 |
+| 3 Which name is shown | DONE | `nameInForce` (`name-rule.ts:67`), laid on the record at `stores/transcripts.ts:529`; `waits.settle` in `answered` (`server/root/watch/sessions.ts:311`), ahead of the early return. names 03 to 07, 13, 21 |
+| 4 A session that ends while its name waits | DONE | `NameWaits.settle` (`session-names.ts:260`). names 07, 14b, 14d, 14g, 25, 26 |
+| 5 A cleared name | DONE | `ownName` (`session-names.ts:159`), `ownTitle` on the record. names 08a, 08b, 10, 23, 24, 24b, 24c |
+| 6 The append | DONE | `writeName` (`names/transcript-name.ts:135`). names 01, 02, 14c to 14g, 16, 17, 19, 23 |
+| 7 The hook | DONE | `promptAnswer` (`server/root/hooks.ts:167`), `logFirstPayload` (`:122`). names 03, 05, 12, 15, 27, 18 (`stderr holds the prompt: false`, `published: 0`) |
 | 8 The hooks block | DONE | `hooksSnippet` (`state/sessions/hooks.ts`), `status.hooks_help` word for word. Command: `curl -s -f -m 1 -X POST <origin>/api/hook -H 'Content-Type: application/json' -d @- 2>/dev/null \|\| true` |
 | 9 What says otherwise | DONE | section 8 |
 | 10 A process that has ended | DONE | `ps.ts:19`, `entryOf` (`table.ts:98`), `rowOf` in `read.ts`, `commandWords` (`state/system/machine/processes/processes.ts:61`), two lines in `processes.yml`. processes: the seven states, "the rows of an ended process" |
-| 11 The command shown | DONE | `shortCommand` (`state/system/machine/processes/command.ts:104`), `programOf` (`data/helpers/run/program.ts:44`). processes: every line |
+| 11 The command shown | DONE | `shortCommand` (`state/system/machine/processes/command.ts:104`), `programOf` (`data/helpers/run/program.ts:88`). processes: every line |
 | 12 One line per process | DONE, not looked at | `ProcessTable.svelte:141`, `:170`, `sorted` (`:115`). By reading, and `npm run check` |
 | 13 A press opens the full command | DONE, not looked at | `ProcessTable.svelte:76`, `:140`, `:154`, `:169` and the narrow detail under it. By reading, and `npm run check` |
 
@@ -110,7 +110,108 @@ The runs of check 2:
 5. The other 73 files those entries name, with `--testTimeout=60000`: `Test Files  73 passed (73)`, `Tests  988 passed (988)`.
 6. After the last edit, a comment of `ProcessTable.svelte`: `tests/checks/source tests/checks/tree` with `--testTimeout=60000`: `Tests  79 passed (79)`; prettier, eslint and `npm run check` again as above.
 
-So the brief's list ran twice, the second time after the two real failures were settled. No test was added; no entry of `guarded.md` was added. No code was broken to see a test fail. `scan-thread.test.ts`, whose 5 s case reads a 257 MB transcript at each scan, is in runs 1 and 2 and passed in both.
+Those six are the first build's. The runs of round 1, with `nice -n 10` and `--maxWorkers=4`:
+
+7. The brief's list as in run 2: `Tests  11 failed | 536 passed (547)`: ten timeouts and `comment-width.test.ts`, one comment line of `program.ts` past column 100, which is wrapped now.
+8. The session tests of run 4 without `write.test.ts`, which is in the brief's list, together with the 90 other test files the entries at `guarded.md:92`, `:95`, `:129`, `:141`, `:266`, `:271`, `:275`, `:349`, `:364`, `:378`, `:509` and `:515` and the lines around them name: `Tests  46 failed | 1667 passed | 9 skipped (1722)`, in eight files, every error printed `Test timed out in 5000ms`. The skipped cases read a real hub and run only where `OCULUS_TEST_HUB` names one. This run was ahead of the wrapped comment, the one edit after it.
+9. The brief's list again, after that edit: `Tests  4 failed | 543 passed (547)`, all four timeouts: `catalog-file-keys`, `history`, `boundaries` and `config-save`.
+10. The twelve files of runs 8 and 9 that held a failure, alone, with `--testTimeout 180000 --hookTimeout 180000`: `Test Files  12 passed (12)`, `Tests  181 passed (181)`.
+
+`npm run diagrams`, prettier, eslint, the ASCII gate, the unused exports and `npm run check` ran after that edit too; the table has their lines. The brief's list ran as a last round twice in the first build and three times in round 1: ahead of run 7 it gave `Tests  19 failed | 528 passed (547)`, all timeouts, whose eleven files passed alone (`Tests  78 passed (78)`), and `program.ts` changed after it, for a bundle whose name holds two spaces. No test was added; no entry of `guarded.md` was added. No code was broken to see a test fail. `scan-thread.test.ts`, whose 5 s case reads a 257 MB transcript at each scan, is in runs 1, 2, 7 and 9 and passed in each.
+
+## Round 1
+
+The brief is `.scratch/migration/agents/briefs/O236-round1.md`, the review `O236-refuter.md`. All five items are DONE; none is handed back. "Before" is the tree as the round found it, "after" the tree now; every program is quoted in section 11 and ran over fixtures alone.
+
+### 1. Clearing a name where there is none: DONE
+
+`nameSession` (`names/session-names.ts:186`) hands a clear with no name in force to the overrides file alone, ahead of the choice of a running session's own title. There the entry has no title, so nothing changes, and no line and no record is written. `names-cases.ts`:
+
+| Case | Before | After |
+|---|---|---|
+| 24, running, registry name `derived`, no Oculus name, cleared | `200 ["title"] []`; the entry `{"title":"Auto title","replaces":[]}`, a log record, two lines in the transcript; the hook gave `Auto title`; a later automatic title was not shown | `200 [] []`; no entry, the transcript as it was, no log record; hook `200 {}`; `Newer title` shown |
+| 24, the same with `auto` | `200 ["title"] []`; the entry `{"title":"Auto title"}`; a later automatic title was not shown | the same as `derived` |
+| 24b, running, its Oculus name still waits, cleared | as item 5 of the brief | the same: the entry `{"title":"Auto title","replaces":["N"]}`, the two lines, the record with `before` `N` |
+| 24c, a cleared name that waits, cleared again | `200 ["title"] []`; the entry took `Auto title` as a title | `200 [] []`; the entry stays `{"replaces":["K"]}` |
+
+### 2. What a scan has read is not read again on the server's thread: DONE
+
+A read of a given name is `NameRead {inode, end, name}` (`names/transcript-name.ts`): the name found and the byte, a line's start, the read came to. The scan answers one for each Claude session whose name waits, by the transcript's path, in `names` beside the payload (`ScanBatch`, `sessionBatches`, `ScanAnswer`), so no page receives it. `answered` in `root/watch/sessions.ts` puts them in the server's `ScannedNames` right before `waits.settle`. `readGivenName` and `writeName` search the bytes after `end` in the file as it stands and take `name` when they hold none; a file of another inode, or shorter than `end`, is searched whole. The settle, the write of a title, the hook's answer and an undo's comparison all go through that one function.
+
+`TMPDIR=$S/tmp GIT_CEILING_DIRECTORIES=$S node $S/time-names.ts`: the bytes the server's thread read of the transcript, and the longest time it answered nothing. Each act's answer, equal in both runs, is left out.
+
+```
+                                                before                      after
+no name line, 278553791 bytes
+  a hook ahead of the first scan       278557236 bytes, 128.8 ms   278622772 bytes, 95.9 ms
+  20 scans, 4 kB between each two     5571991020 bytes, 154.6 ms           0 bytes,  2.6 ms
+  a hook                               278637836 bytes, 106.7 ms           0 bytes,  0.9 ms
+  a rename to P                        557275673 bytes, 252.9 ms           1 bytes, 10.5 ms
+  an undo of it                          3343800 bytes,  53.0 ms         981 bytes, 23.2 ms
+the name line at the start, 278553903 bytes
+  a hook ahead of the first scan       278623140 bytes, 100.4 ms   278688676 bytes, 88.3 ms
+  20 scans, 4 kB between each two     5573309100 bytes, 127.0 ms           0 bytes,  3.0 ms
+  a hook                               278703740 bytes,  89.3 ms           0 bytes,  0.9 ms
+  a rename to P                        557407481 bytes, 185.3 ms           1 bytes, 11.8 ms
+  an undo of it                          3343800 bytes,  49.8 ms         981 bytes, 15.8 ms
+```
+
+A scan reads 0 bytes here since the 4 kB came ahead of it, so the scan's worker had read them. The load average was about 12 in the first run and 8 in the second, so the times compare loosely and the bytes exactly.
+
+The other cases, in `names-cases.ts`: 25, a name given in Claude between the scan and the settle, to an ended and to a running session: each wait ends and `M` is shown; 26, a file cut to a shorter one, and one replaced by another file: each is searched whole and `M` is found; 27, a server just started whose first scan has not answered: the hook gives `N`, and a rename and its undo hold the right names. These three passed before too, which is what they are for: the decision is the same, and the bytes read are fewer.
+
+### 3. The given name of a file still being read: DONE
+
+For a record that stands in for a long file, `take` (`stores/transcripts.ts:513`) searches back from the end to the part already folded and takes that part's name when it finds none. What it found and the byte it came to stay on the file's place in the background pass (`LeftFile.given`), so a later scan searches only what was added. `earlier` and its rule are gone from `Folded` and `take`.
+
+- `names-cases.ts` 14c2, the first answer: `J` first and `K` in the middle gives `[true,"K"]`, where it gave `[true,"J"]`; `K` in the middle alone gives `[true,"K"]`, where it gave `[true,"Auto title"]`. 28: a name line cut in the middle is found once it is whole, at a later scan.
+- `tests/server/sessions/scan-thread.test.ts` is unchanged and passes at its own limit of 5 seconds, in each run of the brief's list in section 4.
+- `time-scan.ts`, the scan's own reads with the background pass held back:
+
+```
+278553903 bytes, the name line at the start
+  the first scan                            287013263 bytes, 112.6 ms [[true,"K"]]
+  a scan while the file waits                16785276 bytes, 13.9 ms []
+  a scan while the file waits                16785276 bytes, 12.1 ms []
+  a scan while the file waits                16785276 bytes, 12.6 ms []
+  a rename to N, no name waiting so far: 278700767 bytes, 200 ["title"] []
+  a scan after it                            16777609 bytes, 12.3 ms [[true,"N"]]
+  a scan after a name given in Claude        16789699 bytes, 12.3 ms [[true,"L"]]
+```
+
+The first scan searches the file once. The 16.8 MB of each later one are the two pieces of 8 MB every scan folds of a file with no cache entry, for the stand-in; the search adds the 4 kB that were added.
+
+### 4. Where a program's path ends: DONE
+
+`bundled` (`src/lib/data/helpers/run/program.ts`) reads the path folder by folder by the ruled rules, and the comments say what it does. `node $S/process-cases.ts` prints `66 ok, 0 not`, with every case the round names and every case of the brief; none had to be handed back. Judgment call 11 names the two choices in it that are mine.
+
+The whole of `ps -axww -o command=` on this machine, 572 lines, 466 different, saved once and run through `ps-words.ts` before and after. Five lines show other words:
+
+```
+/System/Library/CoreServices/Software Update.app/Contents/Resources/suhelperd
+    before  suhelperd
+    after   the line as it is
+/System/Library/CoreServices/Setup Assistant.app/Contents/Resources/mbuseragent
+    before  mbuseragent
+    after   the line as it is
+/System/Library/CoreServices/Software Update.app/Contents/Resources/softwareupdated
+    before  softwareupdated
+    after   the line as it is
+/Applications/Claude.app/Contents/Helpers/chrome-native-host chrome-extension://fcoeoabgfenejglbffodgkkbkcdhcgfn/
+    before  chrome-native-host chrome-extension://fcoeoabgfenejglbffodgkkbkcdhcgfn/
+    after   the line as it is
+/System/Library/Input Methods/PressAndHold.app/Contents/PlugIns/PAH_Extension.appex/Contents/MacOS/PAH_Extension -AppleLanguages ("en-US")
+    before  PAH_Extension -AppleLanguages ("en-US")
+    after   the line as it is
+```
+
+The first three stand in a bundle outside its `Contents/MacOS`, with a space in the bundle's name; the fourth stands in `Contents/Helpers` with a word holding `/` after it; the last has a space in a folder ahead of its first bundle. By the ruled rules none of them reads as a bundle's program, so each goes by the rule for a path outside a bundle, which shows it whole. On these five the words are longer than they were, never wrong; whoever wants them short has to widen the rules.
+
+Two more lines keep their words and change the name a parent would be given, from the last folder's file to the path as it is: `/Library/Application Support/JAMF/Remote Assist/jamfRemoteAssistConnector /console` and `/System/Library/Image Capture/Support/icdd`.
+
+### 5. The report: DONE
+
+Judgment calls 1 and 11, the clear in section 6 and the rows of section 7 the round changes are rewritten, and section 11 quotes every program a claim rests on, `ps-words.ts`, `time-names.ts` and `time-scan.ts` included.
 
 ## 5. Files
 
@@ -121,33 +222,35 @@ Line counts before and after, over `diff -rq` against the base copy.
 | `README.md` | 127 | 127 |
 | `config/text/views/system/machine/processes.yml` | 66 | 68 |
 | `config/text/views/system/status.yml` | 12 | 12 |
-| `src/lib/data/helpers/run/program.ts` | new | 64 |
+| `src/lib/data/helpers/run/program.ts` | new | 106 |
 | `src/lib/data/model/machine/model-machine.ts` | 860 | 864 |
 | `src/lib/data/model/model-sessions.ts` | 862 | 869 |
-| `src/lib/server/core/files/lines-back.ts` | 69 | 131 |
+| `src/lib/server/core/files/lines-back.ts` | 69 | 128 |
 | `src/lib/server/core/json.ts` | 446 | 446 |
-| `src/lib/server/edit/writes.ts` | 826 | 835 |
+| `src/lib/server/edit/writes.ts` | 826 | 836 |
 | `src/lib/server/edit/writes/undo.ts` | 654 | 657 |
 | `src/lib/server/git/deposit/deposit-git.ts` | 724 | 725 |
 | `src/lib/server/machine/processes/ps.ts` | 159 | 159 |
 | `src/lib/server/machine/processes/read.ts` | 134 | 140 |
 | `src/lib/server/machine/processes/table.ts` | 119 | 124 |
 | `src/lib/server/machine/pty/start/chat.ts` | 175 | 175 |
-| `src/lib/server/root/context.ts` | 880 | 874 |
-| `src/lib/server/root/hooks.ts` | 234 | 278 |
+| `src/lib/server/root/context.ts` | 880 | 875 |
+| `src/lib/server/root/hooks.ts` | 234 | 288 |
 | `src/lib/server/root/process/context/machine-defaults.ts` | 55 | 55 |
-| `src/lib/server/root/watch/sessions.ts` | 439 | 452 |
+| `src/lib/server/root/watch/sessions.ts` | 439 | 461 |
 | `src/lib/server/sessions/fold.ts` | 429 | 436 |
 | `src/lib/server/sessions/group.ts` | 439 | 438 |
-| `src/lib/server/sessions/index.ts` | 97 | 97 |
+| `src/lib/server/sessions/index.ts` | 97 | 98 |
 | `src/lib/server/sessions/names/name-rule.ts` | new | 74 |
 | `src/lib/server/sessions/names/overrides.ts` | 217, as `sessions/overrides.ts` | 259 |
-| `src/lib/server/sessions/names/session-names.ts` | new | 273 |
-| `src/lib/server/sessions/names/transcript-name.ts` | new | 112 |
+| `src/lib/server/sessions/names/session-names.ts` | new | 298 |
+| `src/lib/server/sessions/names/transcript-name.ts` | new | 161 |
 | `src/lib/server/sessions/record.ts` | 534 | 544 |
 | `src/lib/server/sessions/registry.ts` | 239 | 275 |
+| `src/lib/server/sessions/stores/changes.ts` | 248 | 256 |
 | `src/lib/server/sessions/stores/codex.ts` | 481 | 482 |
-| `src/lib/server/sessions/stores/transcripts.ts` | 729 | 774 |
+| `src/lib/server/sessions/stores/transcripts.ts` | 729 | 792 |
+| `src/lib/server/transcripts/pieces.ts` | 193 | 194 |
 | `src/lib/state/sessions/hooks.ts` | 49 | 59 |
 | `src/lib/state/system/machine/processes/command.ts` | new | 111 |
 | `src/lib/state/system/machine/processes/processes.ts` | 285 | 300 |
@@ -167,9 +270,11 @@ Line counts before and after, over `diff -rq` against the base copy.
 
 - `src/lib/data/helpers/run/program.ts`: the server names a parent by it (item 10) and the page takes a program's folder off by it (item 11). The state layer may not import the server and the server may not import state, so the one rule lies in the data layer.
 - `tests/checks/tree/layer-rows.ts`: the row that lets the state layer import that module, with its reason, as for `run/slurm-time` beside it.
-- `src/lib/server/core/files/lines-back.ts`: `linesHolding`, the search for the last `custom-title` line from a file's end.
+- `src/lib/server/core/files/lines-back.ts`: `linesHolding`, the search for the last `custom-title` line from a file's end down to a byte, and `lineStart`, which gives the byte after the last whole line.
 - `src/lib/server/core/json.ts`: a comment that names `overrides.ts`.
-- `src/lib/server/sessions/stores/changes.ts`, `server-context.ts`, `transcript-routes.ts` and `src/hooks.server.ts` of the brief's list needed no change: the first three read `record.title`, which now holds the name in force, and the fourth's comment on the hook is true.
+- `src/lib/server/transcripts/pieces.ts` (round 1): `foldRange` returns the bytes it consumed, so the stand-in knows where the part it folded ends.
+- `src/lib/server/machine/threads/scan-worker.ts` needed no change: it posts what the scanner answers, `names` in it.
+- `server-context.ts`, `transcript-routes.ts` and `src/hooks.server.ts` of the brief's list needed no change: the first two read `record.title`, which now holds the name in force, and the third's comment on the hook is true.
 
 **Edits to existing tests and allow lists:**
 
@@ -189,12 +294,12 @@ Each can be reversed.
 
 Session names:
 
-1. **A file still being read shows the name of the part that was read.** The scan answers a long transcript by a stand-in, folded from its first and last piece. Its given name is that of the last piece, else that of the first, until the background pass has folded the file, which the next scan answers. A search of the whole file at each scan took 114 to 120 ms for a file of 269,502,279 bytes and made the 5 s case of `scan-thread.test.ts` time out, and that case is guarded. While a name waits, the first piece's name is not taken for Claude's, so no wait ends on it. The write, the hook and the end of a wait search the whole file.
+1. **A file still being read shows the last given name of the whole file from the first answer.** The scan's worker searches back from the file's end to the part already folded, once for a file, and a later scan searches only what was added. What the search found is kept with the file for as long as it waits for the background pass (`LeftFile.given`, `stores/transcripts.ts`), and is gone with the server, so a restart searches a file that still waits once more. The write, the hook, an undo and the end of a wait decide on the file as it stands at that moment, and read only the bytes after the last scan's when the scan carried the session.
 2. **A session counts as ended only when nothing says it runs**: no registry entry, no unread registry file of a running process, and the pid it was last seen with is gone. A pid the system gave to another program keeps the wait standing; the name shown stays right, and the next change of that pid settles it.
 3. **A cleared name waits too**, as an entry with `replaces` and no `title`, when the transcript did not take the two lines.
 4. **Clearing the name of an ended session appends the two empty lines only when the last `custom-title` is not empty already**; a transcript with no such line gets them.
 5. **A name with the usage prefix waits and is shown, and is never passed on**, so the entry stays as it is until it is renamed.
-6. **`names` is optional on `WriteTarget` and `HookTarget`**: a target built without a server writes `sessions.json` alone, which the tests' own targets do.
+6. **`names` is optional on `WriteTarget` and `HookTarget`**: a target built without a server writes `sessions.json` alone, which the tests' own targets do. The watcher's option `names` is optional for the same reason.
 7. **The log line drops every field named `prompt`**, of any hook event and at any depth.
 8. **A write of area and title together** names its refusals in that order, as today.
 
@@ -202,7 +307,7 @@ Processes:
 
 9. **A git command is a word of lower-case letters and hyphens.** The brief's rule says "letters and hyphens", and its case `git -c user.name=A B commit` stays; `B` is no git command, so capitals are out.
 10. **A value of several words whose second word reads as a command or an option leaves the line as it is**, since the first may be the whole value.
-11. **The bundle rule knows the folders `.app`, `.framework`, `.xpc`, `.appex`, `.bundle` and `.plugin`.** The path is cut at the last one ahead of the first argument that starts with `-` or `/`. An argument that is a path into a second bundle is left alone.
+11. **The bundle rule knows the folders `.app`, `.framework`, `.xpc`, `.appex`, `.bundle` and `.plugin`**, and reads the path folder by folder as round 1 rules it. Two choices of mine in it. A program inside a bundle but outside its `Contents/MacOS` goes by the rule for a path outside a bundle, as ruled, and a bundle whose own name holds a space counts there as a folder that holds a space, so `/Applications/Visual Studio Code.app/Contents/Resources/app/tool start` is shown as it is, never from `Visual` on. And a path whose end cannot be told is left whole in the name of a parent too: the row of an ended process then says "waiting for /usr/libexec/PlistBuddy build/My.app/Contents/Info.plist (PID ...)" and never "waiting for Info.plist".
 12. **A parent's name has no `-` of a login shell and no `:` of a process that wrote its own title**; in a bundle it is the bundle's name when the program is called that, with its spaces.
 13. **The whole row of an ended process is muted**, its numbers too, as the fold's row is.
 14. **The whole row takes the pointer's press, and the command cell's `RowButton` the keyboard's.** A press that ends a selection of text in the row opens nothing.
@@ -210,7 +315,14 @@ Processes:
 16. **The question of Stop names the head's whole command**, as today: it says what is ended, and the brief changes the rows alone.
 17. **A line with a folder that holds a space, outside a bundle, stays whole**, as the brief says. On this machine one such line is `/System/Library/Image Capture/Support/icdd`.
 
+Clearing, round 1:
+
+18. **A name cleared twice is cleared once.** A running session whose cleared name still waits has no name in force, so clearing it again writes nothing and its wait stands (`names-cases.ts`, 24c).
+
 Limits I know of:
+
+- The scan carries what it read for the sessions whose name waits, as ruled. So the first rename of a session with no name waiting, an undo that makes a name wait anew, and a hook or a write ahead of the first scan's answer search the transcript whole on the server's thread: 278,700,767 bytes for the rename in `time-scan.ts`, and 88 to 96 ms without an answer for a hook ahead of the first scan in `time-names.ts`. Each happens once, at the act; the next scan carries the session.
+- A bundle's program outside `Contents/MacOS` is shown with its whole path when a space stands in a folder of it or a `/` in the word after it, and so is one under a folder with a space ahead of the bundle. Five lines of this machine show it; section "Round 1", item 4, quotes them.
 
 - A running session takes its Oculus name only through the third hook. Until the user has merged it, the name waits and is given to the transcript once the session ends.
 - A shell line Claude started is read only when its fixed text reads to the end, so one of another form is shown as it is, less its program's folder.
@@ -225,11 +337,15 @@ Limits I know of:
 | Notifications and a transcript's sender and export name: a session renamed in Oculus | its automatic title | its Oculus name |
 | Claude's prompt box and resume list: a session renamed in Oculus | Claude's old name | the Oculus name; a running one from its next message, with the third hook in place |
 | Claude's resume list: a closed session renamed in Oculus | its place by its last message | it may move up, since its file is the newest written |
-| Sessions, a running session whose name is cleared | its automatic title; Claude keeps the old name | its automatic title, which Claude takes as its name |
+| Sessions, a running session with a name in force, that name cleared | its automatic title; Claude keeps the old name | its automatic title, which Claude takes as its name |
+| Sessions, a running or ended session with no name of a person, its name cleared | its automatic title; nothing in History | the same; nothing in History, and a later automatic title of Claude's is shown |
+| Sessions, a long transcript named in Claude, right after the server starts | its automatic title | the name given in Claude, from the first list on, wherever in the file its line stands |
 | History, Undo of a rename after another name in Claude | undone | refused as moved |
 | Status, Claude Code hooks | a block of two hooks; words that say "the file both accounts read" | a block of three hooks; the words of item 8 |
-| Processes, an ended process (three here, each under a `claude`) | `<defunct>` | "Ended, waiting for claude (PID 97800) to collect its result", muted; with no such parent "Ended, its result not collected yet" |
+| Processes, an ended process (three here, each under a `claude`) | `<defunct>` | "Ended, waiting for claude (PID 97800) to collect its result", muted; with no such parent "Ended, its result not collected yet"; a parent whose path's end cannot be told is named by its whole path |
 | Processes, a command, wide pane | the whole line, cut | the command that runs, cut; the whole line on hover |
+| Processes, a program in an application's bundle, in its `Contents/MacOS` | its whole path | the program's name and its arguments: `Google Chrome --type=x` |
+| Processes, a program elsewhere in a bundle whose path holds a space, or with a path or address after it | its whole path | its whole path |
 | Processes, a command, narrow pane | the whole line over many lines | the command that runs on one line, cut; the whole line on hover |
 | Processes, wide pane, a press on a row by pointer, or by Enter or Space on its command | nothing; no keyboard stop | the whole command in a row under it, one step in; a second press closes it |
 | Processes, narrow pane, a press on a row | Parent, User, Folder | Command, whole, then Parent, User, Folder |
@@ -243,11 +359,12 @@ The neighbours: the opened row stands one step in as the fold's rows do (`calc(8
 Rewritten, each false or short of the change:
 
 - `fold.ts` head (eight kinds, now nine) and three shape comments; `record.ts`; `registry.ts` head; `stores/transcripts.ts` head, `Folded`, `standIn`, `scanBatches`, `take`, `fromEntry`; `names/overrides.ts` head; `root/hooks.ts` head, `EVENT_NAMES`, `logFirstPayload`, `handleHookRequest`; `root/watch/sessions.ts` head and `answered`; `edit/writes.ts` head; `undo.ts` `valueNow`; `state/sessions/hooks.ts` head; the hook route's comment; `session-list.ts:140`; `model-sessions.ts` `title`, `PlacedSession`; `lines-back.ts` head; `table.ts` head and `LINE`; `processes/read.ts` head; `processes.ts` head; `ProcessTable.svelte` head and two style comments; `Processes.svelte`, the comment of `.scroll.narrow`; `README.md:99`; `status.hooks_help`.
+- In round 1, so that each says what the code does: the head and every comment of `data/helpers/run/program.ts`; the heads of `names/transcript-name.ts`, `names/session-names.ts`, `stores/transcripts.ts`, `stores/changes.ts`, `root/watch/sessions.ts` and `core/files/lines-back.ts`; `Folded`, `standIn`, `scanBatches`, `take`, `fromEntry`, `LeftFile` and `add` in `stores/transcripts.ts`; `sessionBatches`; `foldRange`; `hookTarget` and the `names` of `HookTarget`.
 - Paths alone: `core/json.ts`, `git/deposit/deposit-git.ts`.
 
 Read and true as they stand: `src/hooks.server.ts` on the hook's missing headers; `ps.ts` on its arguments; the head of `Processes.svelte`; `narrow.svelte.ts`.
 
-`grep -rn --exclude=local.yml "both accounts\|sessions/overrides\|Eight kinds\|two hook" src config README.md tests` prints two lines, both true: `ui/html/html.ts:199` (its purifier's two hooks) and `root/hooks.ts:48` ("The two hook_event_name values this route records").
+`grep -rn --exclude=local.yml "both accounts\|sessions/overrides\|Eight kinds\|two hook" src config README.md tests` prints two lines, both true: `ui/html/html.ts:199` (its purifier's two hooks) and `root/hooks.ts:49` ("The two hook_event_name values this route records").
 
 `grep -rn --exclude=local.yml "UserPromptSubmit\|custom-title" src config README.md` prints lines of `fold.ts`, `record.ts`, `names/`, `stores/transcripts.ts`, `root/hooks.ts`, `state/sessions/hooks.ts` and the hook route, and no others.
 
@@ -300,6 +417,7 @@ import { readChanges } from '../../src/lib/server/core/changes.ts';
 import { handleWrite, type WriteTarget } from '../../src/lib/server/edit/writes.ts';
 import { handleHookRequest, RateLimiter, type HookTarget } from '../../src/lib/server/root/hooks.ts';
 import { watchSessions, type SessionsWatcher } from '../../src/lib/server/root/watch/sessions.ts';
+import { ScannedNames } from '../../src/lib/server/sessions/names/transcript-name.ts';
 import { HookStore, sessionRecord } from '../../src/lib/server/sessions/stores/hooks.ts';
 
 const TOKEN = 'token';
@@ -320,13 +438,23 @@ export class World {
     readonly changes: string;
     readonly hub = new Hub();
     readonly store = new HookStore();
+    readonly scanned = new ScannedNames();
     readonly published: SessionsPayload[] = [];
     readonly children: ChildProcess[] = [];
     readonly target: WriteTarget;
     readonly hooks: HookTarget;
     watcher: SessionsWatcher | null = null;
+    /** What runs once in the next scan, after its answer came and before the waits are settled. */
+    between: (() => void) | null = null;
 
     constructor() {
+        const mark = this.store.markTerminals.bind(this.store);
+        this.store.markTerminals = (...args: Parameters<typeof mark>): void => {
+            const run = this.between;
+            this.between = null;
+            run?.();
+            mark(...args);
+        };
         this.dir = realpathSync(mkdtempSync(join(tmpdir(), 'names-')));
         this.projects = join(this.dir, 'claude', 'projects');
         this.registry = join(this.dir, 'claude', 'sessions');
@@ -341,6 +469,7 @@ export class World {
             stores: [this.projects],
             registries: [this.registry],
             overrides: this.overrides,
+            scanned: this.scanned,
             record: (id: string) => sessionRecord(this.hub, id)
         });
         this.target = {
@@ -423,6 +552,7 @@ export class World {
             overrides: this.overrides,
             cache: join(this.dir, 'state', 'cache.json'),
             hooks: this.store,
+            names: this.scanned,
             liveness: 0,
             rescanEvery: 0,
             debounce: 60000
@@ -512,15 +642,16 @@ export const answers = (name: string): string =>
 
 ### `names-cases.ts`
 
-The second check of 14c2 came after the first run on the unchanged tree; every other check is the first run's.
+The checks of 14c2 on the files `m` and `n`, and the scenes 24 to 28, are not in the first run on the unchanged tree; every other check is. For round 1 the same program ran twice: on the tree as the round found it, where `world.ts` had no `scanned`, and after the round's last change to the session code.
 
 ```ts
 // Every session-name case of the brief, run over a fixture world through the write route, the
 // watcher's worker and the hook endpoint. Prints one line per check.
 
-import { chmodSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RateLimiter } from '../../src/lib/server/root/hooks.ts';
+import { createScanner } from '../../src/lib/server/sessions/stores/changes.ts';
 import { answers, both, custom, OWN, World } from './world.ts';
 
 const only = process.argv[2];
@@ -856,18 +987,21 @@ await scene('14c2 a truncated record with nothing waiting', async (w) => {
     const filler = `${JSON.stringify({ type: 'progress', data: 'x'.repeat(1024 * 1024) })}\n`;
     w.plant('s', both('J', 's') + filler.repeat(9) + both('K', 's') + filler.repeat(3));
     w.plant('m', both('J', 'm') + filler.repeat(9) + both('K', 'm') + filler.repeat(9));
+    w.plant('n', filler.repeat(9) + both('K', 'n') + filler.repeat(9));
     await w.scan();
     const first = (id: string): unknown[] => {
         const found = w.published[0].records.find((one) => one.id === id);
         return [found?.truncated, found?.title];
     };
     check('shown while truncated', first('s'), [true, 'K']);
-    check('shown while truncated, the name in neither piece read', first('m'), [true, 'J']);
-    for (let at = 0; at < 40 && w.record('m')?.truncated !== false; at += 1) {
+    check('shown while truncated, the name in the middle, J first', first('m'), [true, 'K']);
+    check('shown while truncated, the name in the middle alone', first('n'), [true, 'K']);
+    const reading = (): boolean => ['s', 'm', 'n'].some((id) => w.record(id)?.truncated !== false);
+    for (let at = 0; at < 80 && reading(); at += 1) {
         await new Promise((done) => setTimeout(done, 100));
         await w.scan();
     }
-    check('shown once whole', [w.shown('s'), w.shown('m')], ['K', 'K']);
+    check('shown once whole', [reading(), w.shown('s'), w.shown('m'), w.shown('n')], [false, 'K', 'K', 'K']);
 });
 
 await scene('14d a running session whose file ends mid-line', async (w) => {
@@ -1076,6 +1210,134 @@ await scene('23 a transcript that takes no write', async (w) => {
     check('passed on once it can be', [w.text('s').slice(was.length), w.held('s')], [both('', 's'), undefined]);
 });
 
+for (const [source, name] of [
+    ['derived', 'names2-52'],
+    ['auto', OWN]
+]) {
+    await scene(`24 running, no name on either side, registry name ${source}, cleared`, async (w) => {
+        const was = w.plant('s');
+        const pid = w.process();
+        w.register('s', pid, name, source);
+        await w.scan();
+        check('answer', await w.rename('s', ''), '200 [] []');
+        check('nothing written', [w.held('s'), w.text('s') === was, w.log().length], [undefined, true, 0]);
+        check('hook', await w.hook('s'), '200 {}');
+        w.append(w.path('s'), `${JSON.stringify({ type: 'ai-title', aiTitle: 'Newer title', sessionId: 's' })}\n`);
+        w.register('s', pid, 'Newer title', 'auto');
+        await w.scan();
+        check('a later automatic title', w.shown('s'), 'Newer title');
+    });
+}
+
+await scene('24b running, its Oculus name still waits, cleared', async (w) => {
+    const was = w.plant('s');
+    const pid = w.process();
+    w.register('s', pid, 'auto one', 'auto');
+    await w.scan();
+    await w.rename('s', 'N');
+    check('answer', await w.rename('s', ''), '200 ["title"] []');
+    check('held', w.held('s'), { title: OWN, replaces: ['N'] });
+    check('file', w.text('s'), was + both('N', 's') + both(OWN, 's'));
+    check('recorded', w.log()[0]?.before, 'N');
+    check('hook', await w.hook('s'), answers(OWN));
+});
+
+await scene('24c a cleared name that waits, the session running, cleared again', async (w) => {
+    const was = w.plant('s', both('K', 's'));
+    w.write(w.overrides, JSON.stringify({ sessions: { s: { replaces: ['K'] } } }));
+    w.register('s', w.process(), 'K', 'user');
+    await w.scan();
+    check('shown', w.shown('s'), OWN);
+    check('answer', await w.rename('s', ''), '200 [] []');
+    check('nothing written', [w.held('s'), w.text('s') === was, w.log().length], [{ replaces: ['K'] }, true, 0]);
+    check('hook', await w.hook('s'), answers(OWN));
+});
+
+await scene('25 a name given in Claude between the scan and the settle', async (w) => {
+    w.plant('ended', both('K', 'ended'));
+    w.plant('running', both('K', 'running'));
+    const pid = w.process();
+    w.register('running', pid, 'K', 'user');
+    chmodSync(w.guard(w.path('ended')), 0o444);
+    await w.scan();
+    await w.rename('ended', 'N');
+    await w.rename('running', 'N');
+    await w.scan();
+    check('both wait', [w.held('ended'), w.held('running')], [{ title: 'N', replaces: ['K'] }, { title: 'N', replaces: ['K'] }]);
+    chmodSync(w.guard(w.path('ended')), 0o644);
+    w.between = () => {
+        w.append(w.path('ended'), both('M', 'ended'));
+        w.append(w.path('running'), both('M', 'running'));
+        w.register('running', pid, 'M', 'user');
+    };
+    await w.scan();
+    check('each wait ended', [w.held('ended')?.replaces, w.held('running')?.replaces], [undefined, undefined]);
+    check('nothing appended', [w.text('ended').endsWith(both('M', 'ended')), w.text('running').endsWith(both('M', 'running'))], [true, true]);
+    await w.scan();
+    check('shown', [w.shown('ended'), w.shown('running')], ['M', 'M']);
+});
+
+await scene('26 a file replaced by a shorter one between the scan and the settle', async (w) => {
+    const long = `${JSON.stringify({ type: 'progress', data: 'x'.repeat(5000) })}\n`;
+    for (const id of ['cut', 'other']) {
+        w.plant(id, long + both('K', id));
+        chmodSync(w.guard(w.path(id)), 0o444);
+    }
+    await w.scan();
+    for (const id of ['cut', 'other']) await w.rename(id, 'N');
+    await w.scan();
+    const inodes = (): number[] => ['cut', 'other'].map((id) => statSync(w.path(id)).ino);
+    const was = inodes();
+    w.between = () => {
+        chmodSync(w.guard(w.path('cut')), 0o644);
+        w.plant('cut', both('M', 'cut'));
+        rmSync(w.guard(w.path('other')));
+        w.write(join(w.projects, '-w', 'other.new'), w.plant('cut2', both('M', 'other')));
+        rmSync(w.guard(w.path('cut2')));
+        renameSync(w.guard(join(w.projects, '-w', 'other.new')), w.guard(w.path('other')));
+    };
+    await w.scan();
+    check('the same file cut, and another file', inodes().map((one, at) => one === was[at]), [true, false]);
+    check('each wait ended', [w.held('cut')?.replaces, w.held('other')?.replaces], [undefined, undefined]);
+    await w.scan();
+    check('shown', [w.shown('cut'), w.shown('other')], ['M', 'M']);
+});
+
+await scene('27 a server just started, its first scan not answered', async (w) => {
+    const was = w.plant('s', both('K', 's'));
+    w.register('s', w.process(), 'K', 'user');
+    w.write(w.overrides, JSON.stringify({ sessions: { s: { title: 'N', replaces: ['K'] } } }));
+    check('no payload', w.payload(), undefined);
+    check('hook', await w.hook('s'), answers('N'));
+    check('answer', await w.rename('s', 'P'), '200 ["title"] []');
+    check('file', w.text('s'), was + both('P', 's'));
+    check('held', w.held('s'), { title: 'P', replaces: ['K', 'N'] });
+    check('undone', await w.undo(), '200 ["title"]');
+    check('held after the undo', w.held('s'), { title: 'N', replaces: ['K', 'P'] });
+});
+
+await scene('28 a name line of a file still being read, whole only at a later scan', async (w) => {
+    const filler = `${JSON.stringify({ type: 'progress', data: 'x'.repeat(1024 * 1024) })}\n`;
+    const line = both('K', 's');
+    w.plant('s', both('J', 's') + filler.repeat(20) + line.slice(0, 20));
+    const scan = createScanner();
+    const ended = new AbortController();
+    const ask = {
+        stores: [w.projects],
+        registries: [w.registry],
+        overridesPath: w.overrides,
+        cachePath: join(w.dir, 'state', 'other-cache.json'),
+        projectFolders: []
+    };
+    const shown = (): unknown[] => scan(ask, ended.signal).records.map((one) => [one.truncated, one.title]);
+    check('first answer', shown(), [[true, 'J']]);
+    w.append(w.path('s'), line.slice(20));
+    check('the line whole', shown(), [[true, 'K']]);
+    w.append(w.path('s'), filler + both('L', 's') + filler);
+    check('another after it', shown(), [[true, 'L']]);
+    ended.abort();
+});
+
 console.log(`${good} ok, ${bad} not`);
 if (said.length > 0) console.log(`stderr lines: ${said.map((one) => one.slice(0, 200)).join('\n')}`);
 void real;
@@ -1191,8 +1453,9 @@ Its last output. Each `file` check compares the whole text of a transcript and p
   ok shown: P
 14c2 a truncated record with nothing waiting
   ok shown while truncated: [true,"K"]
-  ok shown while truncated, the name in neither piece read: [true,"J"]
-  ok shown once whole: ["K","K"]
+  ok shown while truncated, the name in the middle, J first: [true,"K"]
+  ok shown while truncated, the name in the middle alone: [true,"K"]
+  ok shown once whole: [false,"K","K","K"]
 14d a running session whose file ends mid-line
   ok answer: 200 ["title"] []
   ok nothing appended (file)
@@ -1259,11 +1522,54 @@ Its last output. Each `file` check compares the whole text of a transcript and p
   ok cleared: 200 ["title"] []
   ok shown cleared: Auto title
   ok passed on once it can be: ["{\"type\":\"custom-title\",\"customTitle\":\"\",\"sessionId\":\"s\"}\n{\"type\":\"agent-name\",\"agentName\":\"\",\"sessionId\":\"s\"}\n",null]
-140 ok, 0 not
+24 running, no name on either side, registry name derived, cleared
+  ok answer: 200 [] []
+  ok nothing written: [null,true,0]
+  ok hook: 200 {}
+  ok a later automatic title: Newer title
+24 running, no name on either side, registry name auto, cleared
+  ok answer: 200 [] []
+  ok nothing written: [null,true,0]
+  ok hook: 200 {}
+  ok a later automatic title: Newer title
+24b running, its Oculus name still waits, cleared
+  ok answer: 200 ["title"] []
+  ok held: {"title":"Auto title","replaces":["N"]}
+  ok file
+  ok recorded: N
+  ok hook: 200 {"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","sessionTitle":"Auto title"}}
+24c a cleared name that waits, the session running, cleared again
+  ok shown: Auto title
+  ok answer: 200 [] []
+  ok nothing written: [{"replaces":["K"]},true,0]
+  ok hook: 200 {"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","sessionTitle":"Auto title"}}
+25 a name given in Claude between the scan and the settle
+  ok both wait: [{"title":"N","replaces":["K"]},{"title":"N","replaces":["K"]}]
+  ok each wait ended: [null,null]
+  ok nothing appended: [true,true]
+  ok shown: ["M","M"]
+26 a file replaced by a shorter one between the scan and the settle
+  ok the same file cut, and another file: [true,false]
+  ok each wait ended: [null,null]
+  ok shown: ["M","M"]
+27 a server just started, its first scan not answered
+  ok no payload: undefined
+  ok hook: 200 {"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","sessionTitle":"N"}}
+  ok answer: 200 ["title"] []
+  ok file
+  ok held: {"title":"P","replaces":["K","N"]}
+  ok undone: 200 ["title"]
+  ok held after the undo: {"title":"N","replaces":["K","P"]}
+28 a name line of a file still being read, whole only at a later scan
+  ok first answer: [[true,"J"]]
+  ok the line whole: [[true,"K"]]
+  ok another after it: [[true,"L"]]
+175 ok, 0 not
 stderr lines: hooks: first UserPromptSubmit payload: {"hook_event_name":"UserPromptSubmit","session_id":"nobody"}
 hooks: first Stop payload: {"hook_event_name":"Stop","session_id":"s"}
-hooks: first UserPromptSubmit payload: {"hook_event_name":"UserPromptSubmit","session_id":"s"}
 ```
+
+After those two, stderr held seven more lines of the first form, each with `"session_id":"s"`, and no other.
 
 ### `first-ps.ts`
 
@@ -1347,7 +1653,64 @@ const lines: [string, string, string][] = [
     ['git value ahead of another option', 'git -c x.y=z --git-dir=/q --no-pager log', 'git -c x.y=z --git-dir=/q --no-pager log'],
     ['git only set up', 'git -c a.b=c', 'git -c a.b=c'],
     ['git value that cannot be told', 'git -c a.b=c commit -m x -c d.e=f', 'git -c a.b=c commit -m x -c d.e=f'],
-    ['git version', 'git -c a.b=c --version', 'git --version']
+    ['git version', 'git -c a.b=c --version', 'git --version'],
+    ['a relative path into a bundle', '/usr/libexec/PlistBuddy build/My.app/Contents/Info.plist', '/usr/libexec/PlistBuddy build/My.app/Contents/Info.plist'],
+    ['a relative bundle', '/usr/libexec/PlistBuddy My.app/Contents/Info.plist', '/usr/libexec/PlistBuddy My.app/Contents/Info.plist'],
+    ['a relative path after an option', '/usr/libexec/PlistBuddy -c Print build/My.app/Contents/Info.plist', 'PlistBuddy -c Print build/My.app/Contents/Info.plist'],
+    [
+        'a bundle, a relative path into another',
+        '/Applications/Visual Studio Code.app/Contents/MacOS/Electron dist/My.app/Contents/Resources/app',
+        'Electron dist/My.app/Contents/Resources/app'
+    ],
+    ['a bundle, a relative bundle without a program', '/Applications/A.app/Contents/MacOS/A C.app/Contents/Info.plist', 'A C.app/Contents/Info.plist'],
+    ['a bundle, a setting with a path', '/Applications/A.app/Contents/MacOS/A file=/b/C.app/Contents/x', 'A file=/b/C.app/Contents/x'],
+    [
+        'JamfDaemon',
+        '/Library/Application Support/JAMF/Jamf.app/Contents/MacOS/JamfDaemon.app/Contents/MacOS/JamfDaemon',
+        'JamfDaemon'
+    ],
+    [
+        'a helper nested in Chrome',
+        '/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/143.0.7499.170/Helpers/Google Chrome Helper (Renderer).app/Contents/MacOS/Google Chrome Helper (Renderer) --type=renderer --lang=en-GB',
+        'Google Chrome Helper (Renderer) --type=renderer --lang=en-GB'
+    ],
+    [
+        "a program of Chrome's framework",
+        '/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/143.0.7499.170/Helpers/chrome_crashpad_handler --monitor-self',
+        'chrome_crashpad_handler --monitor-self'
+    ],
+    [
+        'a helper nested in Visual Studio Code',
+        '/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper (Plugin).app/Contents/MacOS/Code Helper (Plugin) --type=utility',
+        'Code Helper (Plugin) --type=utility'
+    ],
+    ['a framework', '/System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer -daemon', 'WindowServer -daemon'],
+    [
+        'a service in a framework',
+        '/System/Library/Frameworks/Metal.framework/Versions/A/XPCServices/MTLCompilerService.xpc/Contents/MacOS/MTLCompilerService',
+        'MTLCompilerService'
+    ],
+    [
+        'a program outside the MacOS folder of its bundle',
+        '/System/Library/CoreServices/Siri.app/Contents/Resources/siriknowledged start',
+        'siriknowledged start'
+    ],
+    [
+        'the same in a bundle in a framework',
+        '/System/Library/Frameworks/A.framework/Versions/A/Resources/B.app/Contents/Resources/c start',
+        'c start'
+    ],
+    [
+        'the same in a bundle whose name holds one space',
+        '/System/Library/CoreServices/Software Update.app/Contents/Resources/suhelperd',
+        '/System/Library/CoreServices/Software Update.app/Contents/Resources/suhelperd'
+    ],
+    [
+        'the same in one whose name holds two',
+        '/Applications/Visual Studio Code.app/Contents/Resources/app/tool start',
+        '/Applications/Visual Studio Code.app/Contents/Resources/app/tool start'
+    ],
+    ['a path outside a bundle and one word ahead of a relative path', '/usr/libexec/tool set build/x', 'tool set build/x']
 ];
 for (const [what, line, wanted] of lines) check(what, shortCommand(line), wanted);
 
@@ -1358,7 +1721,10 @@ const names: [string, string][] = [
     ['-zsh', 'zsh'],
     ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --type=x', 'Google Chrome'],
     ['/sbin/launchd', 'launchd'],
-    ['/Library/Application Support/JAMF/Remote Assist/x /console', 'x'],
+    ['/Library/Application Support/JAMF/Remote Assist/x /console', '/Library/Application Support/JAMF/Remote Assist/x'],
+    ['/usr/libexec/PlistBuddy build/My.app/Contents/Info.plist', '/usr/libexec/PlistBuddy build/My.app/Contents/Info.plist'],
+    ['/Applications/A.app/Contents/MacOS/A file=/b/C.app/Contents/x', 'A'],
+    ['/System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer -daemon', 'WindowServer'],
     ['ssh: /Users/x/.ssh/cm-host:22 [mux]', 'ssh']
 ];
 for (const [line, wanted] of names) check(`name of ${line.slice(0, 40)}`, programOf(line).name, wanted);
@@ -1476,6 +1842,40 @@ ok git value that cannot be told
      "git -c a.b=c commit -m x -c d.e=f"
 ok git version
      "git --version"
+ok a relative path into a bundle
+     "/usr/libexec/PlistBuddy build/My.app/Contents/Info.plist"
+ok a relative bundle
+     "/usr/libexec/PlistBuddy My.app/Contents/Info.plist"
+ok a relative path after an option
+     "PlistBuddy -c Print build/My.app/Contents/Info.plist"
+ok a bundle, a relative path into another
+     "Electron dist/My.app/Contents/Resources/app"
+ok a bundle, a relative bundle without a program
+     "A C.app/Contents/Info.plist"
+ok a bundle, a setting with a path
+     "A file=/b/C.app/Contents/x"
+ok JamfDaemon
+     "JamfDaemon"
+ok a helper nested in Chrome
+     "Google Chrome Helper (Renderer) --type=renderer --lang=en-GB"
+ok a program of Chrome's framework
+     "chrome_crashpad_handler --monitor-self"
+ok a helper nested in Visual Studio Code
+     "Code Helper (Plugin) --type=utility"
+ok a framework
+     "WindowServer -daemon"
+ok a service in a framework
+     "MTLCompilerService"
+ok a program outside the MacOS folder of its bundle
+     "siriknowledged start"
+ok the same in a bundle in a framework
+     "c start"
+ok the same in a bundle whose name holds one space
+     "/System/Library/CoreServices/Software Update.app/Contents/Resources/suhelperd"
+ok the same in one whose name holds two
+     "/Applications/Visual Studio Code.app/Contents/Resources/app/tool start"
+ok a path outside a bundle and one word ahead of a relative path
+     "tool set build/x"
 ok name of /Users/x/.local/bin/claude --resume y
      "claude"
 ok name of /bin/zsh -c source /Users/x/.claude/shel
@@ -1489,7 +1889,13 @@ ok name of /Applications/Google Chrome.app/Contents
 ok name of /sbin/launchd
      "launchd"
 ok name of /Library/Application Support/JAMF/Remote
-     "x"
+     "/Library/Application Support/JAMF/Remote Assist/x"
+ok name of /usr/libexec/PlistBuddy build/My.app/Con
+     "/usr/libexec/PlistBuddy build/My.app/Contents/Info.plist"
+ok name of /Applications/A.app/Contents/MacOS/A fil
+     "A"
+ok name of /System/Library/PrivateFrameworks/SkyLig
+     "WindowServer"
 ok name of ssh: /Users/x/.ssh/cm-host:22 [mux]
      "ssh"
 ok ps line Ss, S+, R, U
@@ -1498,7 +1904,7 @@ ok ps line Z, Z+, ZN
      {"pid":12,"ppid":1,"user":"axel","ended":true,"started":"2026-12-21T08:00:00.000Z","cpu":0.5,"memory":1048576,"command":"<defunct>"}
 ok the rows of an ended process
      [[32079,"Ended, waiting for claude (PID 97800) to collect its result"],[32080,"Ended, its result not collected yet"],[97800,"claude --resume y"]]
-46 ok, 0 not
+66 ok, 0 not
 ```
 
 The seven `ps line` answers are given in two lines here, since four and three of them are equal.
@@ -1527,4 +1933,177 @@ for (const { command } of table) {
 }
 ```
 
-Two more programs in the same folder, `time-back.ts` and `time-huge.ts`, only timed the search of judgment call 1 over a file they made there; they changed nothing outside it.
+### `ps-words.ts`
+
+Run over one saved list, `ps -axww -o command= > $S/ps.txt`, on the tree as the round found it and after the round's last change; the lines that differ are in section "Round 1", item 4. Its first line of output was `572 lines, 466 different` both times.
+
+```ts
+// Every line of a saved process list (`ps -axww -o command= > ps.txt`), each once, with the name of
+// its program and the words it is drawn with. Run over one saved list before and after a change.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { shortCommand } from '../../src/lib/state/system/machine/processes/command.ts';
+import { programOf } from '../../src/lib/data/helpers/run/program.ts';
+
+const lines = readFileSync(join(import.meta.dirname, 'ps.txt'), 'utf8').split('\n');
+const seen = new Set(lines.filter((line) => line !== ''));
+console.log(`${lines.length - 1} lines, ${seen.size} different`);
+for (const line of seen) {
+    console.log(`${line}\n    => [${programOf(line).name}] ${shortCommand(line)}`);
+}
+```
+
+### `time-names.ts`
+
+What a waiting name costs the server's thread. Its output on the tree as the round found it and on the tree now is in section "Round 1", item 2.
+
+```ts
+// What a waiting name costs the server's one thread, through the real watcher and the real hook
+// endpoint: the bytes this thread reads of the transcript and the longest time it answers nothing,
+// over scans of a file that grows. The bytes are those of `readSync` on this thread; the scan's
+// worker is another thread, whose reads are not among them. Argument: the megabytes of a file.
+import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+
+let read = 0;
+const readSync = fs.readSync;
+fs.readSync = ((...args: Parameters<typeof readSync>) => {
+    const got = readSync(...args);
+    read += got;
+    return got;
+}) as typeof readSync;
+syncBuiltinESMExports();
+const { both, World } = await import('./world.ts');
+
+console.error = () => undefined;
+const size = Number(process.argv[2] ?? '270') * 1e6;
+const line = `${JSON.stringify({ type: 'progress', data: 'x'.repeat(4000) })}\n`;
+const block = line.repeat(2560);
+const scans = 20;
+
+for (const [what, front] of [
+    ['no name line', ''],
+    ['the name line at the start', both('K', 's')]
+]) {
+    const w = new World();
+    try {
+        w.plant('s', front);
+        for (let at = 0; at < size; at += block.length) w.append(w.path('s'), block);
+        const pid = w.process();
+        w.register('s', pid, front === '' ? 'auto one' : 'K', front === '' ? 'auto' : 'user');
+        w.write(
+            w.overrides,
+            JSON.stringify({ sessions: { s: { title: 'N', replaces: front === '' ? [] : ['K'] } } })
+        );
+        console.log(`${what}, ${fs.statSync(w.path('s')).size} bytes`);
+
+        /** Run `act` and say what this thread read and the longest it stood still. */
+        const cost = async (label: string, act: () => Promise<unknown>): Promise<void> => {
+            const from = read;
+            let last = performance.now();
+            let worst = 0;
+            const beat = (): void => {
+                const now = performance.now();
+                worst = Math.max(worst, now - last);
+                last = now;
+            };
+            const clock = setInterval(beat, 1);
+            const said = await act();
+            beat();
+            clearInterval(clock);
+            const bytes = String(read - from).padStart(12);
+            console.log(`  ${label.padEnd(44)} ${bytes} bytes, ${worst.toFixed(1)} ms ${String(said ?? '')}`);
+        };
+
+        await cost('a hook ahead of the first scan', () => w.hook('s'));
+        const started = performance.now();
+        await w.scan();
+        const first = performance.now() - started;
+        console.log(`  the first scan answered after ${first.toFixed(0)} ms, truncated ${String(w.record('s')?.truncated)}`);
+        for (let at = 0; at < 200 && w.record('s')?.truncated !== false; at += 1) {
+            await new Promise((done) => setTimeout(done, 100));
+            await w.scan();
+        }
+        await cost(`${scans} scans, a line of 4 kB between each two`, async () => {
+            for (let at = 0; at < scans; at += 1) {
+                w.append(w.path('s'), line);
+                await w.scan();
+            }
+        });
+        await cost('a hook', () => w.hook('s'));
+        await cost('a rename to P', () => w.rename('s', 'P'));
+        await w.scan();
+        await cost('an undo of it', () => w.undo());
+        console.log(`  held ${JSON.stringify(w.held('s'))}, shown ${w.shown('s')}`);
+    } finally {
+        w.close();
+    }
+}
+```
+
+### `time-scan.ts`
+
+What the search for a given name costs the scan of a file that waits for the background pass. Its output is in section "Round 1", item 3.
+
+```ts
+// What the search for a given name costs the scan while a long transcript waits for the background
+// pass, and what a rename costs when no name waits. The scanner of the worker is run in this thread
+// so its reads are counted; nothing is awaited between its answers, so the pass has not run yet.
+import fs from 'node:fs';
+import { join } from 'node:path';
+import { syncBuiltinESMExports } from 'node:module';
+
+let read = 0;
+const readSync = fs.readSync;
+fs.readSync = ((...args: Parameters<typeof readSync>) => {
+    const got = readSync(...args);
+    read += got;
+    return got;
+}) as typeof readSync;
+syncBuiltinESMExports();
+const { both, World } = await import('./world.ts');
+const { createScanner } = await import('../../src/lib/server/sessions/stores/changes.ts');
+
+console.error = () => undefined;
+const line = `${JSON.stringify({ type: 'progress', data: 'x'.repeat(4000) })}\n`;
+const block = line.repeat(2560);
+
+function timed(label: string, act: () => unknown): void {
+    const from = read;
+    const at = performance.now();
+    const said = act();
+    const ms = (performance.now() - at).toFixed(1);
+    console.log(`  ${label.padEnd(40)} ${String(read - from).padStart(10)} bytes, ${ms} ms ${JSON.stringify(said)}`);
+}
+
+const w = new World();
+try {
+    w.plant('s', both('K', 's'));
+    for (let at = 0; at < 270e6; at += block.length) w.append(w.path('s'), block);
+    console.log(`${fs.statSync(w.path('s')).size} bytes, the name line at the start`);
+    const scan = createScanner();
+    const ended = new AbortController();
+    const ask = {
+        stores: [w.projects],
+        registries: [w.registry],
+        overridesPath: w.overrides,
+        cachePath: join(w.dir, 'state', 'cache.json'),
+        projectFolders: []
+    };
+    const answer = (): unknown => scan(ask, ended.signal).records.map((one) => [one.truncated, one.title]);
+    timed('the first scan', answer);
+    for (let at = 0; at < 3; at += 1) {
+        w.append(w.path('s'), line);
+        timed('a scan while the file waits', answer);
+    }
+    const from = read;
+    const said = await w.rename('s', 'N');
+    console.log(`  a rename to N, no name waiting so far: ${read - from} bytes, ${said}`);
+    timed('a scan after it', answer);
+    w.append(w.path('s'), both('L', 's') + line);
+    timed('a scan after a name given in Claude', answer);
+    ended.abort();
+} finally {
+    w.close();
+}
+```

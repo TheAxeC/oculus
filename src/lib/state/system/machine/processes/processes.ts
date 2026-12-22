@@ -1,8 +1,8 @@
 // Layer 2, client state. The Processes view's pure parts: the rows read out of a kept payload, the
-// arrangement of those rows into one group per Oculus terminal and the matched processes, the head
-// line, the sort a column head sets in each table, the key each group keeps its sort and its fold
-// under, how many processes a group holds, and the groups whose shells a pane shows. No runes and
-// no store here, so each is tested directly.
+// words a row draws for its command, the arrangement of those rows into one group per Oculus
+// terminal and the matched processes, the head line, the sort a column head sets in each table, the
+// key each group keeps its sort and its fold under, how many processes a group holds, and the
+// groups whose shells a pane shows. No runes and no store here, so each is tested directly.
 //
 // A group is named as the Sessions view names its terminal: the title of the session that runs in
 // it, else the terminal's label, else its id. Its head is the program it runs: the pane process
@@ -18,6 +18,7 @@ import { isMap, text } from '../../../../data/helpers/guards.ts';
 import { isOwnTerminal, type ProcessRow, type Terminal } from '../../../../data/model/index.ts';
 import { readOr } from '../../../../data/shapes/shapes.ts';
 import { plural, t } from '../../../shared/words/text.ts';
+import { shortCommand } from './command.ts';
 
 export type { ProcessRow } from '../../../../data/model/index.ts';
 
@@ -39,9 +40,12 @@ function readRow(raw: unknown): ProcessRow | null {
         cpu: figure(raw.cpu),
         memory: figure(raw.memory),
         command: raw.command,
+        program: text(raw.program),
+        ended: raw.ended === true,
         folder: text(raw.folder),
         shell: raw.shell === true
     };
+    if (typeof raw.parent === 'string' && raw.parent !== '') row.parent = raw.parent;
     if (typeof raw.terminal === 'string' && raw.terminal !== '') row.terminal = raw.terminal;
     return row;
 }
@@ -49,6 +53,17 @@ function readRow(raw: unknown): ProcessRow | null {
 /** The rows of a payload's list that read, in their order; none for anything but a list. */
 export function readRows(raw: unknown): ProcessRow[] {
     return Array.isArray(raw) ? raw.flatMap((one) => readRow(one) ?? []) : [];
+}
+
+/**
+ * The words a row draws for its command: the command that runs (command.ts), or for a process that
+ * has ended the sentence that says whose collection of its result it waits for.
+ */
+export function commandWords(row: ProcessRow): string {
+    if (!row.ended) return shortCommand(row.command, row.program);
+    return row.parent === undefined
+        ? t('processes.ended_alone')
+        : t('processes.ended', row.parent, row.ppid);
 }
 
 /** One Oculus terminal with the processes under it. */
@@ -91,6 +106,8 @@ function drawnHead(terminal: string, record: Terminal | null): ProcessRow {
         cpu: 0,
         memory: 0,
         command: record?.command ?? '',
+        program: '',
+        ended: false,
         folder: '',
         shell: false,
         terminal

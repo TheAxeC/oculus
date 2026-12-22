@@ -208,7 +208,13 @@ export type SessionRecord = {
     /** The working folder the session's first record names, which `listedUnder` is found from. */
     firstCwd: string | null;
     branch: string | null;
+    /**
+     * The name every view draws: the one given in Claude or in Oculus that is in force
+     * (server/sessions/names/name-rule.ts), else `ownTitle`, which is all a bare read has.
+     */
     title: string;
+    /** The title the transcript gives it: Claude's automatic one, else its first prompt or id. */
+    ownTitle: string;
     lastPrompt: string;
     /**
      * The first prompt a person wrote, whole, or null when there is none or it is longer than
@@ -282,6 +288,8 @@ export type LiveEntry = {
     pid: number | null;
     status: string;
     name: string;
+    /** Where the name came from, in the registry's word (`user`, `auto`, `derived`), else ''. */
+    nameSource: string;
     kind: string;
     entrypoint: string;
     cwd: string;
@@ -366,10 +374,10 @@ export type OlderAsk = { since?: number; archived?: true };
 
 /**
  * Where grouping filed one session: what a grouped session adds to its record, with the record's
- * path and title.
+ * path.
  */
 type PlacedSession = Omit<GroupedSession, keyof SessionRecord> &
-    Pick<SessionRecord, 'path' | 'title'> & { top: boolean };
+    Pick<SessionRecord, 'path'> & { top: boolean };
 
 /**
  * One workspace of the tree with its sessions as their placements alone. An area and a workspace
@@ -427,8 +435,7 @@ export function placedOf(workspaces: Workspace[]): PlacedWorkspace[] {
                 area: session.area,
                 secondaryAreas: session.secondaryAreas,
                 pinned: session.pinned,
-                top: session.top === true,
-                title: session.title
+                top: session.top === true
             }))
         }))
     }));

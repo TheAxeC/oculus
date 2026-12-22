@@ -31,8 +31,10 @@
 // config-key.ts for one option of Oculus's defaults files, config-value.ts for one list or family
 // of one and config-reset.ts for taking one out again, each written in the open workspace file or a
 // hub's settings file, the primary's or the one of the hub the write names (config-place.ts,
-// config-write.ts). What an importer of this module needs of them is re-exported here, so an
-// importer may name this module or the one that holds the function.
+// config-write.ts). A session's title goes through sessions/names/session-names.ts, which writes
+// it to the overrides file and passes it on to Claude, and its flags through
+// sessions/names/overrides.ts. What an importer of this module needs of them is re-exported here,
+// so an importer may name this module or the one that holds the function.
 
 import { json } from '@sveltejs/kit';
 import { join, resolve } from 'node:path';
@@ -52,7 +54,8 @@ import type { AppsHeld, HeldApp } from '../machine/apps/read/held.ts';
 import { entities as entitiesOf, projects as projectsOf } from '../sessions/stores/hooks.ts';
 import type { Hub } from '../core/channels.ts';
 import type { HubLike } from '../sessions/stores/hooks.ts';
-import { setFlag, setOverride } from '../sessions/overrides.ts';
+import { setFlag } from '../sessions/names/overrides.ts';
+import { nameSession, type NamePlaces } from '../sessions/names/session-names.ts';
 import { glyphNames } from '../../data/sources/config/rail.ts';
 import { writeManifest } from './writes/manifest.ts';
 import { folderMove, writeNewEntry } from './records/records.ts';
@@ -142,6 +145,11 @@ export type WriteTarget = {
     /** The career file, out of the request's configuration. */
     career: CareerRules;
     overrides?: string;
+    /**
+     * Where Claude keeps the names of the machine's sessions, which a write of a session's title is
+     * passed on to. A target built without it writes the title in the overrides file alone.
+     */
+    names?: () => NamePlaces;
     /**
      * The version the next portfolio build will have, which a removal's answer names so the page
      * knows where its change will be; absent for a caller with no server in hand.
@@ -330,6 +338,7 @@ export function target(
         fsWrites: FsWrites;
         deckGlobs: FolderGlobs;
         opsWrites?: FsWrites;
+        hooks?: { names?: () => NamePlaces };
         apps?: {
             held: () => AppsHeld;
             rereadStores?: () => void;
@@ -347,6 +356,7 @@ export function target(
         engineConfig: () => defaults().config,
         career: careerRules(merged, workspaceFoldersOf(open)),
         overrides: local.sessionsOverrides,
+        names: server?.hooks?.names,
         nextBuild: server === undefined ? undefined : () => server.hub.nextVersion('portfolio'),
         projects: () => (server === undefined ? [] : projectsOf(server.hub)),
         entities: server === undefined ? undefined : (kind) => entitiesOf(server.hub, kind),
@@ -429,10 +439,10 @@ export async function handleWrite(
                 records.push(...outcome.records);
             }
             if (session.area !== undefined || session.title !== undefined) {
-                const outcome = setOverride(
+                const outcome = nameSession(
                     session.id,
                     { area: session.area, title: session.title },
-                    into.overrides
+                    into
                 );
                 changed.push(...outcome.changed);
                 refused.push(...outcome.refused);

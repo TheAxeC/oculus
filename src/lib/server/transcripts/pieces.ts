@@ -126,8 +126,9 @@ export function foldFrom(
 }
 
 /**
- * Fold the complete lines of one byte range, `from` to `until`, in one go. With `insideLine` the
- * first line is dropped, since a read that starts inside a line holds only its end.
+ * Fold the complete lines of one byte range, `from` to `until`, in one go and return the bytes
+ * consumed. With `insideLine` the first line is dropped, since a read that starts inside a line
+ * holds only its end.
  */
 export function foldRange(
     path: string,
@@ -135,9 +136,9 @@ export function foldRange(
     until: number,
     apply: Apply,
     insideLine: boolean
-): void {
+): number {
     const limit = constants.MAX_STRING_LENGTH;
-    drain(foldPieces(path, from, apply, PIECE_BYTES, limit, insideLine, until));
+    return drain(foldPieces(path, from, apply, PIECE_BYTES, limit, insideLine, until));
 }
 
 /** How a yielding read goes: from inside a line, and until what. */

@@ -7,12 +7,15 @@
 // The block is a settings fragment, so it is built here as data: the shape is what Claude Code
 // reads, and its one variable is the origin the hook posts to. `-m 1` caps the transfer at a second
 // and `timeout: 1` caps the hook the runner waits for, so a session whose Oculus is down costs a
-// second at most; `|| true` keeps a refused post from failing the session.
+// second at most; `|| true` keeps a refused post from failing the session. What a UserPromptSubmit
+// hook prints is read by Claude Code, which takes the session's new name from it
+// (server/root/hooks.ts), so its command prints the server's answer, and with `-f` nothing when the
+// server refuses the post or fails; the other two print nothing.
 
 /** One command hook as Claude Code's settings file holds it. */
 type CommandHook = { type: string; timeout: number; command: string };
 
-/** The two events Oculus listens for, each a matcher carrying one command hook. */
+/** The three events Oculus listens for, each a matcher carrying one command hook. */
 type Block = { hooks: Record<string, { hooks: CommandHook[] }[]> };
 
 /** How long the runner waits for the hook, in seconds, and how long curl waits for the transfer. */
@@ -24,12 +27,19 @@ const SECONDS = 1;
  * server that printed it whatever port or scheme it was served on.
  */
 export function hooksSnippet(origin: string): string {
-    const command = `curl -s -m ${SECONDS} -X POST ${origin}/api/hook -H 'Content-Type: application/json' -d @- >/dev/null 2>&1 || true`;
-    const hook: CommandHook = { type: 'command', timeout: SECONDS, command };
+    const post = `-m ${SECONDS} -X POST ${origin}/api/hook -H 'Content-Type: application/json' -d @-`;
+    const hook = (command: string): CommandHook => ({
+        type: 'command',
+        timeout: SECONDS,
+        command
+    });
+    const told = hook(`curl -s ${post} >/dev/null 2>&1 || true`);
+    const asks = hook(`curl -s -f ${post} 2>/dev/null || true`);
     const block: Block = {
         hooks: {
-            Notification: [{ hooks: [hook] }],
-            Stop: [{ hooks: [hook] }]
+            Notification: [{ hooks: [told] }],
+            Stop: [{ hooks: [told] }],
+            UserPromptSubmit: [{ hooks: [asks] }]
         }
     };
     return JSON.stringify(block, null, 2);

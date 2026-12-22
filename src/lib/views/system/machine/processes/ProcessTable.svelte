@@ -9,13 +9,21 @@
     // width the others leave, the folder is last. The table primitive draws one sorted body, so
     // this draws its own body and takes its ordering from the primitive's `order`.
     //
+    // A command is drawn on one line, cut at its end, as the words that say what runs
+    // (state/system/machine/processes/command.ts), its whole line its hover words, and a sort by
+    // Command goes by the words drawn. A process that has ended says in place of its command whose
+    // collection of its result it waits for, its row in the muted text colour. A press on a process
+    // opens its whole command line under it, over as many lines as it takes, and a second press
+    // closes it: in the table a row across every column, one step in. The command is the row's one
+    // stop for the keyboard, and the whole row takes the pointer's press.
+    //
     // Where Processes.svelte finds the table does not fit its pane (`narrow`), each process is
-    // drawn as the Login node of Live HPC draws a program (../hpc/login/Own.svelte): its command
-    // whole on the first line, breaking where it is longer than the line, and under it, small and
-    // muted, its PID, when it started, its CPU and its memory. A press on the process opens its
-    // Parent, User and Folder under it as label and value rows, as a finished job of Live HPC opens
-    // its details (../hpc/jobs/JobLine.svelte); a second press closes them. The rows keep the order
-    // of the sort last chosen, the program first and bold, and the fold of shells as in the table.
+    // drawn as the Login node of Live HPC draws a program (../hpc/login/Own.svelte): its command on
+    // the first line and under it, small and muted, its PID, when it started, its CPU and its
+    // memory. A press on the process opens its Command, whole, and its Parent, User and Folder
+    // under it as label and value rows, as a finished job of Live HPC opens its details
+    // (../hpc/jobs/JobLine.svelte). The rows keep the order of the sort last chosen, the program
+    // first and bold, and the fold of shells as in the table.
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import RowButton from '$lib/ui/controls/RowButton.svelte';
     import FoldControl from '$lib/ui/controls/heads/FoldControl.svelte';
@@ -23,10 +31,11 @@
     import { humanSize } from '$lib/state/boards/board';
     import { stamp } from '$lib/state/shared/words/format';
     import { plural, t } from '$lib/state/shared/words/text';
-    import type {
-        ProcessGroup,
-        ProcessRow,
-        ProcessesSort
+    import {
+        commandWords,
+        type ProcessGroup,
+        type ProcessRow,
+        type ProcessesSort
     } from '$lib/state/system/machine/processes/processes';
 
     type Props = {
@@ -52,15 +61,25 @@
         ontoggle
     }: Props = $props();
 
-    /** The processes whose details are open in a narrow pane, by PID; they close with the view. */
+    /** The processes whose whole command is open, by PID; they close with the view. */
     let opened: number[] = $state([]);
 
-    /** Open or close a process's details in a narrow pane. */
+    /** Open or close a process's whole command, and in a narrow pane its details with it. */
     function toggleDetails(pid: number): void {
         opened = opened.includes(pid) ? opened.filter((one) => one !== pid) : [...opened, pid];
     }
 
-    /** A process's facts in a narrow pane's details, those it has. */
+    /**
+     * A pointer's press on a row of the table outside its command, whose own press is the button's.
+     * A press that ends a selection of the row's text is none.
+     */
+    function pressedRow(event: MouseEvent, pid: number): void {
+        if (event.target instanceof Element && event.target.closest('button') !== null) return;
+        if (window.getSelection()?.isCollapsed === false) return;
+        toggleDetails(pid);
+    }
+
+    /** A process's facts in a narrow pane's details besides its command, those it has. */
     function details(row: ProcessRow, listed: boolean): { label: string; value: string }[] {
         return [
             ...(listed && row.ppid > 0
@@ -92,9 +111,11 @@
         { key: 'folder', label: t('processes.col_folder') }
     ];
 
-    /** The rows ordered by the sort in force. */
+    /** The rows ordered by the sort in force, by the words drawn for a sort by Command. */
     function sorted(rows: ProcessRow[]): ProcessRow[] {
-        return order(rows, sort) as ProcessRow[];
+        if (sort.key !== 'command') return order(rows, sort) as ProcessRow[];
+        const drawn = rows.map((row) => ({ row, command: commandWords(row) }));
+        return order(drawn, sort).map(({ row }) => row as ProcessRow);
     }
 
     function ariaSort(key: string): 'ascending' | 'descending' | 'none' {
@@ -104,9 +125,22 @@
 </script>
 
 {#snippet line(row: ProcessRow, listed: boolean, head: boolean, inFold: boolean)}
-    <tr class:head data-pid={row.pid}>
+    {@const shown = opened.includes(row.pid)}
+    <!-- The command's button is what the keyboard and a screen reader press. -->
+    <tr
+        class="line"
+        class:head
+        class:ended={row.ended}
+        class:shown
+        data-pid={row.pid}
+        onclick={(event) => pressedRow(event, row.pid)}
+    >
         <td class="command-cell" class:folded={inFold}>
-            <span class="command" title={row.command}>{row.command}</span>
+            <span class="press">
+                <RowButton expanded={shown} onclick={() => toggleDetails(row.pid)}>
+                    <span class="command" title={row.command}>{commandWords(row)}</span>
+                </RowButton>
+            </span>
         </td>
         <td class="numeric">{row.pid}</td>
         <td class="numeric">{listed && row.ppid > 0 ? row.ppid : ''}</td>
@@ -116,13 +150,24 @@
         <td class="numeric">{listed && row.memory > 0 ? humanSize(row.memory) : ''}</td>
         <td class="folder"><span class="command" title={row.folder}>{row.folder}</span></td>
     </tr>
+    {#if shown}
+        <tr data-whole={row.pid}>
+            <td class="whole" class:folded={inFold} colspan="8">{row.command}</td>
+        </tr>
+    {/if}
 {/snippet}
 
 {#snippet lines(row: ProcessRow, listed: boolean, head: boolean, inFold: boolean)}
     {@const shown = opened.includes(row.pid)}
-    <div class="process" class:head class:folded={inFold} data-pid={row.pid}>
+    <div
+        class="process"
+        class:head
+        class:ended={row.ended}
+        class:folded={inFold}
+        data-pid={row.pid}
+    >
         <RowButton expanded={shown} onclick={() => toggleDetails(row.pid)}>
-            <span class="name">{row.command}</span>
+            <span class="command" title={row.command}>{commandWords(row)}</span>
             <span class="second">
                 {#each facts(row, listed) as word, at (at)}
                     <span>{word}</span>
@@ -130,6 +175,10 @@
             </span>
         </RowButton>
         {#if shown}
+            <span class="fact">
+                <span class="label">{t('processes.col_command')}</span>
+                <span class="value broken">{row.command}</span>
+            </span>
             {#each details(row, listed) as one (one.label)}
                 <span class="fact" title={one.value}>
                     <span class="label">{one.label}</span>
@@ -287,6 +336,37 @@
         font-weight: 700;
     }
 
+    .line {
+        cursor: pointer;
+    }
+
+    /* A process that has ended, in the muted text colour of the fold's row. */
+    .ended td,
+    .ended .command {
+        color: var(--muted-txt, var(--muted));
+    }
+
+    .line:hover .command-cell .command {
+        color: var(--accent-txt, var(--accent));
+    }
+
+    /* The whole command of the row above it: one step in, as the fold's rows stand, over as many
+       lines as it takes. It asks for no width, so it never widens the table. */
+    .shown td {
+        border-bottom: 0;
+    }
+
+    .whole {
+        max-width: 0;
+        padding-left: calc(8px + 1.25em);
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    .whole.folded {
+        padding-left: calc(8px + 2.5em);
+    }
+
     /* The fold's row: its control and its count, in the muted text colour. */
     .fold td {
         color: var(--muted-txt, var(--muted));
@@ -313,8 +393,20 @@
         max-width: 0;
     }
 
-    .command-cell.folded {
-        padding-left: calc(8px + 1.25em);
+    /* The command's button has 6px of its own at each side, so its words stand under the head's. */
+    td.command-cell {
+        padding-left: 2px;
+        padding-right: 2px;
+    }
+
+    td.command-cell.folded {
+        padding-left: calc(2px + 1.25em);
+    }
+
+    /* The button takes the cell's width, and its command is cut there. */
+    .press {
+        display: flex;
+        min-width: 0;
     }
 
     /* A long folder is cut with an ellipsis at a width of its own; its title holds it whole. */
@@ -322,9 +414,9 @@
         max-width: 28em;
     }
 
-    /* A narrow pane's process: the table row's padding, line height and hairline, its command
-       whole on the first line and its facts small and muted on the second, as a program of the
-       Login node of Live HPC is drawn. */
+    /* A narrow pane's process: the table row's padding, line height and hairline, its command on
+       the first line and its facts small and muted on the second, as a program of the Login node
+       of Live HPC is drawn. */
     .process {
         display: flex;
         flex-direction: column;
@@ -346,15 +438,11 @@
         color: var(--muted-txt, var(--muted));
     }
 
-    .process:hover .name {
+    .process:hover .command {
         color: var(--accent-txt, var(--accent));
     }
 
-    .name {
-        overflow-wrap: anywhere;
-    }
-
-    .head .name {
+    .head .command {
         font-weight: 700;
     }
 
@@ -389,6 +477,13 @@
         text-overflow: ellipsis;
         white-space: nowrap;
         text-align: right;
+    }
+
+    /* The whole command, over as many lines as it takes. */
+    .fact .value.broken {
+        overflow-wrap: anywhere;
+        white-space: normal;
+        text-align: left;
     }
 
     /* A long command line or folder is cut with an ellipsis; its title holds it whole. */

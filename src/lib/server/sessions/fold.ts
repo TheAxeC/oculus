@@ -1,10 +1,11 @@
 // Layer 2, server. The Claude Code transcript fold: one JSON record in, the accumulator updated.
 //
-// A transcript is a line of JSON per record. Eight kinds carry anything: `ai-title` names the
-// session, `agent-name` holds the name it was started under, `session-owner` the id of the account
-// it runs under, `last-prompt` repeats what was last asked, a `system` record of subtype
-// `turn_duration` closes a turn, an `attachment` can hold a queued completion notice, and the
-// `user` and `assistant` records are the conversation itself, with the tool calls, the touched
+// A transcript is a line of JSON per record. Nine kinds carry anything: `ai-title` holds the title
+// Claude makes for the session, `custom-title` the name a person gave it, an empty one taking the
+// name away, `agent-name` that name again or the one it was started under, `session-owner` the id
+// of the account it runs under, `last-prompt` repeats what was last asked, a `system` record of
+// subtype `turn_duration` closes a turn, an `attachment` can hold a queued completion notice, and
+// the `user` and `assistant` records are the conversation itself, with the tool calls, the touched
 // files, the subagents and the token usage inside their content blocks.
 //
 // A subagent is a `tool_use` block named `Agent`, paired to its `tool_result` by id; `isSidechain`
@@ -36,7 +37,8 @@ import {
     workIn,
     type Acc
 } from './record.ts';
-import { filledTextShape } from '../../data/shapes/shapes.ts';
+import { filledTextShape, optionalTextShape } from '../../data/shapes/shapes.ts';
+import { CUSTOM_TITLE } from './names/transcript-name.ts';
 import {
     contentTextShape,
     isLaunch,
@@ -51,10 +53,13 @@ export const EDIT_TOOLS = ['Edit', 'Write', 'NotebookEdit', 'MultiEdit'];
 /** The tools whose call names a file at all. */
 export const FILE_TOOLS = [...EDIT_TOOLS, 'Read'];
 
-/** A record of the `ai-title` kind: the title the session was given, when it has one. */
+/** A record of the `ai-title` kind: the title Claude made for the session, when it has one. */
 const aiTitleShape = z.object({ aiTitle: filledTextShape });
 
-/** A record of the `agent-name` kind: the name the session was started under. */
+/** A record of the `custom-title` kind: the given name, '' for a name taken away. */
+const customTitleShape = z.object({ customTitle: optionalTextShape });
+
+/** A record of the `agent-name` kind: the given name, or the one the session was started under. */
 const agentNameShape = z.object({ agentName: filledTextShape });
 
 /** A record of the `session-owner` kind: the id of the account the session runs under. */
@@ -221,6 +226,8 @@ export function foldClaude(acc: Acc, record: Record<string, unknown>): void {
     if (kind === 'ai-title') {
         const title = aiTitleShape.parse(record).aiTitle;
         if (title) acc.aiTitle = title;
+    } else if (kind === CUSTOM_TITLE) {
+        acc.customTitle = customTitleShape.parse(record).customTitle ?? acc.customTitle;
     } else if (kind === 'agent-name') {
         const name = agentNameShape.parse(record).agentName;
         if (name) acc.agentName = name;

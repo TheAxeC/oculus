@@ -61,6 +61,14 @@
 // that lands while a watch is being opened is announced to nobody, and a re-check that sees the
 // same live ids in the same states publishes nothing for it, so without the clock those bytes wait
 // for the next write.
+//
+// A name given in Oculus waits until Claude has it (sessions/names/session-names.ts). Each scan's
+// answer is where a wait ends, and where a session that has ended with its old name standing last
+// is given the waiting name in its transcript. That happens on this thread, which also answers the
+// writes and the hooks, so a rename and the end of a wait are never at the files together. The
+// answer carries what the scan read of each transcript's given name, which is kept until the next
+// one (sessions/names/transcript-name.ts `ScannedNames`), so this thread reads of them only what
+// was added since.
 
 import { watch } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -77,7 +85,9 @@ import type { Hub } from '../../core/channels.ts';
 import { ownFolder } from '../../machine/lsp/servers.ts';
 import { HeldWorker } from '../../machine/threads/held.ts';
 import { distinctFolders, type SessionAccount } from '../../sessions/folders.ts';
-import { defaultOverridesPath } from '../../sessions/overrides.ts';
+import { defaultOverridesPath } from '../../sessions/names/overrides.ts';
+import { NameWaits } from '../../sessions/names/session-names.ts';
+import { ScannedNames } from '../../sessions/names/transcript-name.ts';
 import type { ProjectFolder } from '../../sessions/group.ts';
 import {
     samePayload,
@@ -175,6 +185,8 @@ export type SessionsWatchOptions = {
     terminals?: TerminalSource;
     /** The request hook store owned by ServerContext. */
     hooks?: HookStore;
+    /** Where each answer's reads of the given names are kept, owned by ServerContext. */
+    names?: ScannedNames;
 };
 
 export type SessionsWatcher = Watcher & {
@@ -247,6 +259,13 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
     const standing = (): SessionsPayload | undefined =>
         hub.latest('sessions')?.payload as SessionsPayload | undefined;
     const scanned = new Scanned(standing());
+    const names = options.names ?? new ScannedNames();
+    const waits = new NameWaits({
+        stores: options.stores ?? [],
+        registries: options.registries ?? [],
+        overrides: options.overrides,
+        scanned: names
+    });
 
     const maxSessions = options.maxSessions ?? MAX_SESSIONS;
     const request = (kind: ScanKind): ScanAsk => {
@@ -279,7 +298,8 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
      * changed state and tells nobody. So a quiet machine sees no traffic. A re-check while the
      * background pass reads, or the first after it ended, publishes as a rescan does, so a record
      * the pass read since the last answer, which no event announces, reaches the page at the next
-     * re-check.
+     * re-check. Every scan also ends the wait of each name Claude has taken since, and gives a
+     * session that has ended the name that waits for it.
      */
     const answered = (answer: ScanAnswer, kind: ScanKind): void => {
         scanned.take(answer);
@@ -287,6 +307,8 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
         const before = standing();
         const terminals = options.terminals === undefined ? null : options.terminals.list();
         const payload = scanned.payload(before, hooks, Date.now(), terminals);
+        names.take(answer.names);
+        waits.settle(payload.records, before?.records ?? []);
         const live = liveSignature(payload.records);
         const passRead = folding;
         folding = answer.folding;

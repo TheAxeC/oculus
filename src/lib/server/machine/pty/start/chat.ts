@@ -11,7 +11,7 @@ import { manuscriptFolder } from '../../../../data/prose/latex.ts';
 import { textCatalog, type LocalConfig } from '../../../../data/sources/config.ts';
 import { hubPlaces } from '../../../../data/sources/documents/places.ts';
 import type { Project, ProjectPlaces } from '../../../../data/model/index.ts';
-import { defaultOverridesPath } from '../../../sessions/overrides.ts';
+import { defaultOverridesPath } from '../../../sessions/names/overrides.ts';
 import { writeTextAtomic } from '../../../core/json.ts';
 import { words } from '../../../core/words.ts';
 import { projectDirectory } from '../../../files/files.ts';

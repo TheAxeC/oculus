@@ -11,7 +11,7 @@ import { defaultLspPath } from '../../../machine/lsp/choices.ts';
 import { defaultRecordPath } from '../../../machine/runs/schedules/record.ts';
 import { defaultHistoryDir } from '../../../files/fs/history.ts';
 import { openProgram } from '../../../../data/places/platform.ts';
-import { defaultOverridesPath } from '../../../sessions/overrides.ts';
+import { defaultOverridesPath } from '../../../sessions/names/overrides.ts';
 import { defaultCachePath } from '../../../sessions/stores/transcripts.ts';
 
 /** The word the Settings view shows for a secret that holds a value, in place of the value. */

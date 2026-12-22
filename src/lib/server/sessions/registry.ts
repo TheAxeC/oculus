@@ -5,13 +5,14 @@
 // hubs' `.oculus/local.yml` files (sessions/folders.ts), holds one <pid>.json per session with the
 // pid and a status of `busy` or `idle`, so liveness is that file plus the kernel: the process must
 // exist, and its start time must match the one the registry wrote, because a pid is reused by
-// unrelated processes.
+// unrelated processes. The file also holds the name Claude has for the session and where that name
+// came from (`nameSource`), which says whether a person gave it (names/name-rule.ts).
 //
 // The only thing sent to any pid here is signal 0, which asks the kernel whether the process
 // exists and delivers nothing. No pid found in the registry is ever signalled for real.
 
 import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import type { LiveEntry, SessionRecord } from '../../data/model/index.ts';
 import { distinctFolders } from './folders.ts';
@@ -131,6 +132,7 @@ const candidateShape = z.object({
     pid: z.number().refine(Number.isInteger),
     status: z.string().catch(''),
     name: z.string().catch(''),
+    nameSource: z.string().catch(''),
     kind: z.string().catch(''),
     entrypoint: z.string().catch(''),
     cwd: z.string().catch(''),
@@ -153,14 +155,23 @@ function sameProcess(claimed: string, actual: number | undefined): boolean {
     );
 }
 
+/** One read of the registries: the entries of the running processes, and whether one is missing. */
+type Registries = {
+    candidates: Candidate[];
+    /** Whether the file of a running process did not read, so its session is not known. */
+    unread: boolean;
+};
+
 /**
  * Every usable registry entry whose pid answers signal 0, read from every registry folder given;
  * two folders that resolve to one real path are read once. Never throws: a missing folder reads as
- * empty, and a malformed, vanished or unreadable file drops that one entry. The `.key` files beside
- * the registry entries hold credentials and are never opened.
+ * empty, and a malformed, vanished or unreadable file drops that one entry, said as `unread` when
+ * the process its name gives runs. The `.key` files beside the registry entries hold credentials
+ * and are never opened.
  */
-export function registryCandidates(registries: readonly string[], probe: Probe): Candidate[] {
+function readRegistries(registries: readonly string[], probe: Probe): Registries {
     const candidates: Candidate[] = [];
+    let unread = false;
     for (const folder of distinctFolders(registries)) {
         let names: string[];
         try {
@@ -171,11 +182,35 @@ export function registryCandidates(registries: readonly string[], probe: Probe):
         for (const name of names) {
             if (!name.endsWith('.json')) continue;
             const entry = readAs(candidateShape, readJson(join(folder, name)));
-            if (entry === null || !probe.running(entry.pid)) continue;
-            candidates.push({ ...entry, registry: folder });
+            if (entry === null) {
+                const pid = Number(basename(name, '.json'));
+                unread ||= Number.isInteger(pid) && probe.running(pid);
+            } else if (probe.running(entry.pid)) {
+                candidates.push({ ...entry, registry: folder });
+            }
         }
     }
-    return candidates;
+    return { candidates, unread };
+}
+
+/** The registry entries of the running processes, the files that do not read left out. */
+export function registryCandidates(registries: readonly string[], probe: Probe): Candidate[] {
+    return readRegistries(registries, probe).candidates;
+}
+
+/**
+ * What the registries say of one session at this moment: its live entry, or null for none, and
+ * whether the file of a running process did not read, which may be the session's.
+ */
+export function registeredNow(
+    registries: readonly string[],
+    session: string,
+    probe: Probe
+): { entry: LiveEntry | null; unread: boolean } {
+    const { candidates, unread } = readRegistries(registries, probe);
+    const own = candidates.filter((one) => one.sessionId === session);
+    const live = liveFrom(own, probe.starts(own.map((one) => one.pid)));
+    return { entry: live.get(session)?.entry ?? null, unread };
 }
 
 /** A live session: its entry, and every registry folder that holds an entry of it. */
@@ -198,6 +233,7 @@ export function liveFrom(
             pid: one.pid,
             status: one.status,
             name: one.name,
+            nameSource: one.nameSource,
             kind: one.kind,
             entrypoint: one.entrypoint,
             cwd: one.cwd,

@@ -20,7 +20,7 @@ describe('a terminal and a process', () => {
     });
 
     it('keeps a command line of 1500 characters whole', () => {
-        const row = `  12   1 axel  0.0  1024 Mon Dec 21 09:00:00 2026 ${LONG}`;
+        const row = `  12   1 axel Ss  0.0  1024 Mon Dec 21 09:00:00 2026 ${LONG}`;
         expect(entryOf(row)?.command).toBe(LONG);
         expect(ttyProcessOf(`  12  12 ${LONG}`)?.command).toBe(LONG);
     });

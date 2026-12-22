@@ -1,10 +1,15 @@
 // Layer 2, server. The per-session overrides file: what the user archived, pinned or renamed.
 //
-// `{"sessions": {"<id>": {"hidden": true, "top": true, "area": "/path", "title": "my name"}}}` at
-// ~/.oculus/sessions.json by default. `hidden` is an archived session and `top` one pinned to the
-// top of its group in the sessions list. The scoring in group.ts is a heuristic and is wrong
-// sometimes, which is why a session can be pinned to an area by hand; a dismissal hides a session
-// that has ended and nothing else.
+// `{"sessions": {"<id>": {"hidden": true, "top": true, "area": "/path", "title": "my name",
+// "replaces": ["its name in Claude"]}}}` at ~/.oculus/sessions.json by default. `hidden` is an
+// archived session and `top` one pinned to the top of its group in the sessions list. The scoring
+// in group.ts is a heuristic and is wrong sometimes, which is why a session can be pinned to an
+// area by hand; a dismissal hides a session that has ended and nothing else.
+//
+// `title` is the name the user gave in Oculus. `replaces` is there exactly while Claude has not
+// taken that name: it lists the given names Claude may have until then, and is empty when Claude
+// had none. An entry with `replaces` and no `title` is a cleared name Claude has not dropped.
+// name-rule.ts reads the two, and session-names.ts writes them.
 //
 // A write keeps every other key of the file and every other key of the session's own entry, and
 // goes through one atomic replace, because the file holds work the user did by hand. A file that is
@@ -13,11 +18,11 @@
 
 import { homedir } from 'node:os';
 import { basename, isAbsolute, join } from 'node:path';
-import { plain } from '../core/changes.ts';
+import { plain } from '../../core/changes.ts';
 import { z } from 'zod';
-import { isMap, readJson, readJsonChecked, writeJsonAtomic } from '../core/json.ts';
-import { mapShape, readAs } from '../../data/shapes/shapes.ts';
-import type { ChangeRecord } from '../core/changes.ts';
+import { isMap, readJson, readJsonChecked, writeJsonAtomic } from '../../core/json.ts';
+import { mapShape, readAs } from '../../../data/shapes/shapes.ts';
+import type { ChangeRecord } from '../../core/changes.ts';
 
 /** What one session's entry may hold. Any other key the file carries is kept but not read. */
 export type Override = {
@@ -25,7 +30,10 @@ export type Override = {
     /** Pinned to the top of its group in the sessions list. */
     top?: boolean;
     area?: string;
+    /** The name the user gave the session in Oculus. */
     title?: string;
+    /** The given names the title replaces, while Claude has not taken it. */
+    replaces?: string[];
     [key: string]: unknown;
 };
 
@@ -49,10 +57,10 @@ export function overrides(path?: string): Record<string, Override> {
     return found;
 }
 
-/** The session ids the user dismissed. A missing or corrupt file hides nothing. */
-export function hiddenIds(path?: string): Set<string> {
+/** The session ids the user dismissed, of the entries of the file. */
+export function hiddenIds(entries: Record<string, Override>): Set<string> {
     const ids = new Set<string>();
-    for (const [key, value] of Object.entries(overrides(path))) {
+    for (const [key, value] of Object.entries(entries)) {
         if (value.hidden === true) ids.add(key);
     }
     return ids;
@@ -150,16 +158,47 @@ export function setFlag(
 }
 
 /**
+ * End the wait of a session's name, which Claude has taken or been given another in place of: its
+ * `replaces` goes, and the entry with it when nothing else is in it. A file that does not read is
+ * left as it is; a file that takes no write throws.
+ */
+export function endWait(sessionId: string, path?: string): void {
+    const file = path ?? defaultOverridesPath();
+    const loaded = load(file);
+    if (!loaded.ok || !isMap(loaded.data.sessions)) return;
+    const { sessions } = loaded.data;
+    const entry = sessions[sessionId];
+    if (!isMap(entry) || entry.replaces === undefined) return;
+    const next = without(entry, 'replaces');
+    loaded.data.sessions =
+        Object.keys(next).length > 0
+            ? { ...sessions, [sessionId]: next }
+            : without(sessions, sessionId);
+    writeJsonAtomic(file, loaded.data);
+}
+
+/** What a title written for a Claude session is recorded and passed on with (session-names.ts). */
+export type Passing = {
+    /** The name in force at the write, which the change log records as the value replaced. */
+    before: string | null;
+    /** The names Claude may have until it takes the title; null when it has the title already. */
+    replaces: string[] | null;
+};
+
+/**
  * Pin one session to an area, rename it, or clear either. Only the fields named are touched: every
  * other key of the file, and every other key of that session's own entry, is kept, and an entry
  * left with nothing in it is removed rather than left as a shell. An area that is not an absolute
  * path is refused rather than written, because group.ts matches a pin against absolute workspace
- * paths and a relative one would silently never match. Nothing is written when nothing changed.
+ * paths and a relative one would silently never match. Nothing is written when nothing changed. A
+ * title given with `passing` is a change whatever the entry holds, since Claude calls the session
+ * something else, and `replaces` is written or removed beside it.
  */
 export function setOverride(
     sessionId: unknown,
     fields: OverrideFields,
-    path?: string
+    path?: string,
+    passing?: Passing
 ): OverrideResult {
     if (typeof sessionId !== 'string' || sessionId.trim() === '') {
         throw new Error('a session id is required');
@@ -183,21 +222,24 @@ export function setOverride(
             refused.push({ field: key, reason: 'the area must be an absolute path' });
             continue;
         }
-        const before = entry[key];
-        if (wanted === '') {
-            if (before === undefined) continue;
-            // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- a Map here would change the shape every reader of this record depends on
-            delete entry[key];
-        } else {
-            if (before === wanted) continue;
-            entry[key] = wanted;
+        const passed = key === 'title' ? passing : undefined;
+        const held = entry[key];
+        if (passed === undefined && (wanted === '' ? held === undefined : held === wanted)) {
+            continue;
+        }
+        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- a Map here would change the shape every reader of this record depends on
+        if (wanted === '') delete entry[key];
+        else entry[key] = wanted;
+        if (passed !== undefined) {
+            if (passed.replaces === null) delete entry.replaces;
+            else entry.replaces = passed.replaces;
         }
         changed.push(key);
         records.push({
             file,
             key: ident,
             field: key,
-            before: plain(before),
+            before: passed === undefined ? plain(held) : passed.before,
             after: wanted === '' ? null : wanted,
             undo: 'field'
         });

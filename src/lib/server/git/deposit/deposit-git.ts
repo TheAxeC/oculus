@@ -181,7 +181,8 @@ function failed(error: string): Outcome {
 }
 
 /**
- * ~/.oculus/deposits, resolved at the call rather than at import, as sessions/overrides.ts does.
+ * ~/.oculus/deposits, resolved at the call rather than at import, as sessions/names/overrides.ts
+ * does.
  */
 export function defaultMirrorsDir(): string {
     return join(homedir(), '.oculus', 'deposits');

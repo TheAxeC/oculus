@@ -174,3 +174,190 @@ Processes:
 - `agents/guarded.md:129` still names `src/lib/server/sessions/overrides.ts`. The ledger is the orchestrator's, and the report says so.
 
 Reviewer usage: a344762e0c4cf892f, claude-opus-5-6, 286827 tokens, 37 tool uses, 8.9 minutes.
+
+## Repair round 1, refuted
+
+Every case the round names passes. The five rulings are built as written. Eight findings follow, none of them a failed case. Two matter most:
+- Spec 1: the new path rule cuts `/Applications/Adobe Creative Cloud/...` in the middle of a folder. The tree before the round showed those lines right.
+- Spec 2: the parent of an ended process can now be named by its folder and arguments.
+
+### Verification
+
+Run from the worktree root. `git status --short | wc -l` printed 54 in every count I took, the last one after all my runs.
+
+1. `npm run diagrams`: not run, it writes into the worktree. By reading: `diff -rq` against the base copy gives the ten files the report names, and `writes.dot` holds `names/session-names.ts` and `names/overrides.ts`.
+2. vitest, the brief's list plus `changes.test.ts` and `changes-long.test.ts`, `--maxWorkers=4`:
+   - ` Test Files  6 failed | 41 passed (47)`
+   - `      Tests  9 failed | 538 passed (547)`
+   - All nine errors are `Error: Test timed out in 5000ms.`, in `catalog-file-keys`, `history`, `boundaries`, `config-save`, `deck-folders` and `website-watch`.
+   - Those six files alone with `--testTimeout 180000 --hookTimeout 180000`: ` Test Files  6 passed (6)`, `      Tests  49 passed (49)`.
+   - `scan-thread.test.ts` alone at its own 5 s limit: `      Tests  13 passed (13)`. It is unchanged.
+3. prettier over 44 changed files: `All matched files use Prettier code style!`
+4. eslint: no output, exit 0.
+5. `svelte-check --tsconfig ./tsconfig.json`, without the `svelte-kit sync` of `npm run check`, which writes: `COMPLETED 4979 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`
+6. ASCII gate over the changed files and the report: nothing printed.
+7. `sh utils/unused-exports.sh | wc -l`: `323`
+8. The two greps of the report's section 8: the same files and the same two lines as it says.
+
+The report's programs, rebuilt from its section 11 with HOME and TMPDIR in my scratch folder. `first-ps.ts`, which is for the unchanged tree, was not rerun.
+- `names-cases.ts`: `175 ok, 0 not`
+- `process-cases.ts`: `66 ok, 0 not`
+- `live-ps.ts`: `526 rows read, 527 listed, 3 ended`
+- `ps-words.ts`, before and after: `528 lines, 415 different`. The same five lines show other words, and the same two more change the program's name alone.
+- `time-names.ts`: 20 scans read `0 bytes` on the server's thread, a hook `0 bytes`, a rename `1 bytes`, on both 278 MB files. A hook ahead of the first scan read 278,622,772 bytes in 133.2 ms, and 278,688,676 bytes in 123.1 ms.
+- `time-scan.ts`: the byte counts equal the report's in every row.
+
+My own programs are `mine.ts`, `mine2.ts`, `paths.ts` and `paths2.ts` in `/private/tmp/claude-502/s/403018600655/scratchpad/O236-review-1/`.
+
+### Rulings of the round
+
+| Ruling | Verdict |
+|---|---|
+| 1 Clearing a name where there is none | Closed. Cases 24, 24b and 24c rerun. One state where a shown name is taken for none: Behaviour 1 |
+| 2 What a scan has read is not read again | Closed for every scan asked after the rename. One gap, a scan already under way: Behaviour 2 |
+| 3 The given name of a file still being read | Closed. `earlier` is gone. In my run C the name was right at each answer (`K`, cleared, `L`, `Q`), including a line cut in two and a file that grew past a piece. It did not flip when the pass ended |
+| 4 Where a program's path ends | Every case the round names holds, and `Info.plist` is gone for `.app`. The rule brings one new wrong result (Spec 1) and leaves one old one (Spec 3) |
+| 5 The report | Judgment calls 1 and 11 and section 11 are done. Two sentences are false: Proof 1 |
+
+**The five lines that now show their whole path.** The rules do ask for that result:
+- `suhelperd`, `softwareupdated`, `mbuseragent` and `chrome-native-host` stand outside `Contents/MacOS`, so they go by the brief's rule. Their next word holds a `/`, so they are shown as they are.
+- `PAH_Extension` has `Input Methods`, a folder with a space, ahead of its first bundle.
+
+**Whole-file reads left on the server's thread.** The ruling allows these: the first rename of a session with no name waiting, and a hook or a write ahead of the first scan's answer. The largest transcript on this machine is 5,484 MB (`find ... -exec stat -f %z`, sizes only). If it holds no name line near its end, such a read would hold the server for about 2 s. That is my estimate from the 278 MB timings, not a measurement.
+
+### Verdicts
+
+| Item | Verdict |
+|---|---|
+| 1 What Claude calls a session | holds |
+| 2 A name reaches Claude | violated in one state: Behaviour 1 |
+| 3 Which name is shown | holds |
+| 4 A session that ends while its name waits | holds; see Behaviour 3 for a file rewritten in place |
+| 5 A cleared name | holds; see Behaviour 1 |
+| 6 The append | holds, its `truncated` sentence included |
+| 7 The hook | holds |
+| 8 The hooks block | holds |
+| 9 What says otherwise | holds for the places it names; two head comments are false, Standards 1 |
+| 10 A process that has ended | violated for a parent whose path does not read: Spec 2 |
+| 11 The command shown | violated: Spec 1 |
+| 12 One line per process | holds by reading; the look settles it |
+| 13 A press opens the full command | holds by reading; the look settles it |
+
+Cases of the brief:
+- **Session names:** all met, but for one. The group from no `nameSource` to another writer is partial: a registry file that does not read in one scan, Behaviour 1. Its `truncated` record is now met. That `curl -f` prints nothing at a 429 is by reading.
+- **Processes:** all met.
+
+Cases of the round:
+- **Item 1:** `derived`, `auto`, and a waiting name cleared: met.
+- **Item 2:** many scans on both 270 MB files, the hook on them, a name given between scan and settle, a shorter file, a server just started: met.
+- **Item 3:** both review cases, 14c2, and `scan-thread.test.ts` unchanged: met.
+- **Item 4:** every line named, and the before and after of `ps`: met.
+
+### Findings
+
+**Spec**
+
+1. **A folder with two or more spaces ahead of a bundle is cut in its middle.** `src/lib/data/helpers/run/program.ts:24`, `:101`
+   ```ts
+   const SPACED = new RegExp(String.raw`^/(?:[^ /]*/)*[^ /]* [^/]*\.(?:${KINDS})/`);
+   ...
+   if (word.endsWith('/') || next.slice(1).includes('/') || SPACED.test(path)) {
+   ```
+   - What is wrong: `bundled` gives up at a spaced folder ahead of the first bundle. `SPACED` then protects the path only when that spaced folder is itself the bundle. With two spaces the next word holds no `/`, so the folder is cut at the first space. The brief says a path whose folder holds a space "is shown as it is", and the ruling says "shown as it is where that rule says so".
+   - Results (`paths.ts`, `paths2.ts`), each right before the round:
+
+     | Line | Before | After | Parent's name after |
+     |---|---|---|---|
+     | `/Applications/Utilities/Adobe Creative Cloud/ACC/Creative Cloud.app/Contents/MacOS/Creative Cloud --showwindow=false` | `Creative Cloud --showwindow=false` | `Adobe Creative Cloud/ACC/Creative Cloud.app/Contents/MacOS/Creative Cloud --showwindow=false` | `Adobe` |
+     | `/Applications/Adobe Acrobat DC/Adobe Acrobat.app/Contents/MacOS/AdobeAcrobat` | `AdobeAcrobat` | `Adobe Acrobat DC/Adobe Acrobat.app/Contents/MacOS/AdobeAcrobat` | `Adobe` |
+     | `/Applications/Adobe Photoshop 2025/Adobe Photoshop 2025.app/Contents/MacOS/Adobe Photoshop 2025 --x` | `Adobe Photoshop 2025 --x` | `Adobe Photoshop 2025/Adobe Photoshop 2025.app/...` | `Adobe` |
+
+   - Outside a bundle the same cut stood before the round: `/Library/My Big Folder/x --y` gives `My Big Folder/x --y`, name `My`.
+
+2. **The parent of an ended process is named by its folder and its arguments.** `src/lib/data/helpers/run/program.ts:102`, used at `src/lib/server/machine/processes/read.ts:118`
+   ```ts
+   return found(0, path);
+   ```
+   - What is wrong: item 10 asks for "the parent's program name alone, without folder or arguments". The round's ruling 4 speaks of the words shown and does not change that. Before the round this place gave the last segment.
+   - Scenario, the parent `/Library/Application Support/JAMF/Remote Assist/jamfRemoteAssistConnector /console`, a line of this machine. Its name was `jamfRemoteAssistConnector`. The row would now read "Ended, waiting for /Library/Application Support/JAMF/Remote Assist/jamfRemoteAssistConnector (PID ...) to collect its result".
+   - Under Claude's `chrome-native-host` the name also holds the argument `chrome-extension://fcoeoabgfenejglbffodgkkbkcdhcgfn/`.
+   - The report states this as its own choice (judgment call 11).
+
+3. **A relative argument that is itself a bundle can still replace the program.** `src/lib/data/helpers/run/program.ts`, `bundled`
+   ```ts
+   if (kind === 'framework') bundle = { start: at, name };
+   else if (path.startsWith(PROGRAMS, at)) bundle = { start: at + PROGRAMS.length, name };
+   ```
+   - What is wrong: the folder `PlistBuddy My.framework` is read as a bundle's own folder with a space in it. A framework needs no `Contents/MacOS`, so it always counts.
+   - Results (`paths.ts`), the same before the round:
+     - `/usr/libexec/PlistBuddy My.framework/Resources/Info.plist` gives `Info.plist`, name `Info.plist`.
+     - `/Applications/A.app/Contents/MacOS/A My.framework/Resources/Info.plist` gives `Info.plist`.
+     - `/Applications/A.app/Contents/MacOS/A My.app/Contents/MacOS/D` gives `D`.
+   - The ruled rules give this result by their letter, so the gap is in the rules. It is the fault of the first review's Spec 3, closed for `.app` arguments without a program in them and open for these.
+
+**Proof**
+
+1. **Two sentences of the report do not hold.**
+   - Section 6, limits: "Each happens once, at the act; the next scan carries the session." With a scan under way at the rename there are three whole reads: the rename, that scan's settle, and a hook after it (Behaviour 2).
+   - Judgment call 17: "A line with a folder that holds a space, outside a bundle, stays whole". `/Library/My Big Folder/x --y` does not.
+
+**Standards**
+
+1. **Two head comments and one sentence of a third are false.**
+   - `src/lib/server/sessions/stores/transcripts.ts:12`: "No file holds up a scan's answer." The first answer over a file with no cache entry now waits for a search of all of it. `time-scan.ts` counts 287,013,263 bytes for the first scan and 16,785,276 for the next. The search is ruled; the comment, and the report's visible-changes row "from the first list on", do not say that the first list waits for it. This machine holds 33 transcripts over 8 MB, 8.6 GB together, and the landing discards the cache.
+   - `src/lib/server/sessions/names/session-names.ts:15`: "what the last scan read of it is not read again". That is true only of a session whose name already waits. A first rename reads again all that the scan had folded: 278,700,767 bytes in `time-scan.ts`.
+   - `src/lib/data/helpers/run/program.ts:7`: "A path whose end cannot be told is left whole". False for the lines of Spec 1.
+
+**Behaviour**
+
+1. **A rename is lost, and a clear does nothing, while the session's registry file does not read, when the name stands in the registry alone.** `src/lib/server/sessions/names/session-names.ts:133`, `:200`
+   ```ts
+   const live = entry ?? (running ? { name: seen?.registryName ?? '', nameSource: 'auto' } : null);
+   ...
+   if (asked === '' && shown === null) return setOverride(id, fields, into.overrides);
+   ```
+   - What is wrong: the stand-in entry says `auto`, so a name the last scan read as given (`user`) counts as none. It is then missing from `replaces`.
+   - Scenario (`mine2.ts` E2): a running session shown as `K`, `nameSource: user`, with no `custom-title` line. Its registry file is unreadable at the write and reads again after it.
+     - Renamed to `N`: `200 ["title"]`, entry `{"title":"N","replaces":[]}`, hook `200 {}`. After the next scan `K` is shown and the wait is over, so `N` never reaches Claude.
+     - Cleared: `200 [] []`, and `K` stays shown. This refusal is the round's new line.
+   - With `K` in the transcript as well, both work. The lost rename stands in the round's snapshot too, by reading. How often Claude holds a `user` name with no `custom-title` line is not verified.
+
+2. **A scan under way at a rename makes the settle after it search the whole transcript on the server's thread.** `src/lib/server/root/watch/sessions.ts:310-311`, `src/lib/server/sessions/stores/transcripts.ts:528`
+   ```ts
+   names.take(answer.names);
+   waits.settle(payload.records, before?.records ?? []);
+   ```
+   - What is wrong: the scan read the overrides file before the rename, so its answer carries nothing for that session. `NameWaits.settle` and any hook until the next answer then start from byte 0.
+   - Scenario (`mine.ts` A): a running session, a 206 MB transcript with no name line that ends mid-line, so the rename appends nothing. The rename read 206,404,307 bytes, the scan under way 206,404,306, a hook then 206,404,306, the next scan 62.
+   - When the file ends in a newline, the appended lines are found at once: 1,179,809 bytes (`mine2.ts` A2). So the gap is limited to a file that took no lines.
+
+3. **A transcript rewritten in place under the same inode, no shorter, has the Oculus name written over a name given in Claude.** `src/lib/server/sessions/names/transcript-name.ts:78`
+   ```ts
+   const held = known?.inode === ino && known.end <= size ? known : { end: 0, name: null };
+   ```
+   - What is wrong: the ruling names another inode or a shorter file as the only signs of another content, and the code follows it. Before the round each decision searched the whole file, so this result is new.
+   - Scenario (`mine.ts` B): `N` waits over `K`. The session ends, and its file is overwritten in place (as `cp` over it does) with a longer one in which every name line says `M`. The next scan takes `K` from the kept read, and appends `N`: the lines read `M, M, M, N`.
+   - The transcript cache trusts the same two facts (`cache.ts:465`, `usable`), so the scan's own fold is wrong in the same case. No case shows that Claude Code rewrites a transcript this way.
+
+No finding on:
+- A name line cut in two by the byte a read came to: a read's end is always a line's start.
+- The write's own read: it goes on from the read that decided it, on the opened file.
+- Two renames, or a rename and a settle, together: nothing is awaited between their read and their write.
+
+### Declined to judge
+
+- Whether the diagrams match the source: regenerating them writes into the worktree.
+- The look of the Processes rows: the ellipsis inside the button, the opened row's width, the muted row, focus and pointer. No page was started.
+- What Claude Code itself does with the lines or the hook's answer, and whether it ever rewrites a transcript in place.
+- The copy of the names already given, the third hook in `~/.claude/settings.json`, and `agents/guarded.md:129`: all the orchestrator's.
+
+Reviewer usage: afaa0472ecee786f3, claude-opus-5-6, 275575 tokens, 43 tool uses, 11.4 minutes
+
+## Closed after round 1
+
+- Spec 1, 2 and 3 (where a program's path ends): fixed at landing. `ps` gives each process's program path in its own column (`comm`), which agrees with the start of the command line of each of the 529 processes compared on this machine. The table carries it, and `program.ts` cuts the line after it, for the words drawn and for the parent's name; the reading of bundles by their folders goes. A line whose program the column does not give, as one behind Claude's own `sh`, goes by the brief's rule for a path outside a bundle.
+- Proof 1: the two sentences are in the builder's report, which stays as delivered; this list holds what is true instead. The whole read of Behaviour 2 is gone, and judgment call 17's line is cut by the program's own path.
+- Standards 1: fixed at landing, the three comments.
+- Behaviour 1 (the registry file does not read at the write): fixed at landing in `claudeNow`: a name the last scan showed as given stands as given.
+- Behaviour 2 (a scan under way at a rename): fixed at landing. A scan's answer carries its read of each Claude transcript it took, not only of those whose name waits, so the settle and a first rename go on from there too.
+- Behaviour 3 (a transcript overwritten in place, no shorter): no change. The round's ruling names another inode and a shorter file as the signs of another content, the same two the transcript cache reads every session by (`cache.ts`, `usable`), and Claude Code only appends to a transcript.

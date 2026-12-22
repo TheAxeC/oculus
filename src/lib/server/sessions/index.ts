@@ -7,8 +7,8 @@ import type { SessionsPayload, Snapshot, Terminal } from '../../data/model/index
 import type { Reach } from './cache.ts';
 import { group, type ProjectFolder } from './group.ts';
 import { HookStore, mergeHooks } from './stores/hooks.ts';
-import { defaultOverridesPath } from './overrides.ts';
-import { scanBatches, type ScanOptions } from './stores/transcripts.ts';
+import { defaultOverridesPath } from './names/overrides.ts';
+import { scanBatches, type ScanBatch, type ScanOptions } from './stores/transcripts.ts';
 
 export type SessionsOptions = ScanOptions & {
     /**
@@ -60,12 +60,13 @@ export function projectFolders(
 /**
  * The payload of the batches a scan reads (stores/transcripts.ts `scanBatches`): the records,
  * newest first, and the tree they group into, carrying the last write of the newest file left
- * unread as `older` and, once every archived session is read, `archivedRead`; and how far back the
- * scan read, which the next scan reads to.
+ * unread as `older` and, once every archived session is read, `archivedRead`; how far back the scan
+ * read, which the next scan reads to; and what it read of the given names.
  */
 export function sessionBatches(options: SessionsOptions = {}): {
     payload: SessionsPayload;
     reach: Reach;
+    names: ScanBatch['names'];
 } {
     const batch = scanBatches(options);
     const records = mergeHooks(
@@ -93,5 +94,5 @@ export function sessionBatches(options: SessionsOptions = {}): {
         options.terminals === null
             ? { records, workspaces, ...unread }
             : { records, workspaces, terminals: options.terminals ?? [], ...unread };
-    return { payload, reach: batch.reach };
+    return { payload, reach: batch.reach, names: batch.names };
 }

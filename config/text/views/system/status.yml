@@ -8,5 +8,5 @@ text:
         hooks_copy: Copy the block
         hooks_copy_blocked: this browser offers no clipboard
         hooks_copy_failed: the clipboard refused the block
-        hooks_help: Claude Code posts to Oculus when a session wants you or finishes. Merge this block into the top level of ~/.claude/settings.json, the file both accounts read, and every session notifies Oculus; a session whose Oculus is down waits one second.
+        hooks_help: Claude Code posts to Oculus when a session wants you or finishes, and asks it at each message you send whether you renamed the session here. Merge this block into the top level of ~/.claude/settings.json, and every session that reads that file does so; while Oculus is down, each of these waits one second at most.
         hooks_title: Claude Code hooks

@@ -7,10 +7,11 @@
 // (cache.ts `holdCache`) and the thread's background pass (transcripts.ts, `createFolds`), started
 // after each scan's answer, and each answer says whether the pass has a file still to fold, so the
 // watcher publishes at each re-check what the pass read meanwhile, how far back it read
-// (transcripts.ts `scanBatches`), so the watcher reads the next scan as far, and where the files it
-// left start, so the page knows whether older ones wait. `Scanned` is the server's half:
-// it keeps the records as scanned, apart from the records as published, since a hook changes a
-// published record and a scan's state replaces what the hook put there. A record that did not
+// (transcripts.ts `scanBatches`), so the watcher reads the next scan as far, where the files it
+// left start, so the page knows whether older ones wait, and what it read of the given names in
+// the transcripts, so the server's thread does not search them again. `Scanned` is the server's
+// half: it keeps the records as scanned, apart from the records as published, since a hook changes
+// a published record and a scan's state replaces what the hook put there. A record that did not
 // change keeps its object from one payload to the next, so what a message of the channel must hold
 // is found by identity (`sessionsDifference`), with no comparison by text.
 
@@ -27,6 +28,7 @@ import {
 import { agentsHeld, holdCache, readerDigest, type HeldCache, type Reach } from '../cache.ts';
 import type { ProjectFolder } from '../group.ts';
 import { sessionBatches } from '../index.ts';
+import type { NameRead } from '../names/transcript-name.ts';
 import { hookFields, type HookStore } from './hooks.ts';
 import { createAgentUsages } from './agent-usage.ts';
 import { createStamps } from './stamps.ts';
@@ -61,6 +63,11 @@ export type ScanAnswer = {
     reach: Reach;
     /** The last write of the newest file left unread, no archived one's, the payload's `older`. */
     older: number | null;
+    /**
+     * What the scan read of the given names of the Claude sessions, by transcript path
+     * (transcripts.ts `ScanBatch`). It is the server's alone: no payload carries it.
+     */
+    names: ReadonlyMap<string, NameRead>;
 };
 
 /**
@@ -85,7 +92,7 @@ export function createScanner(): (ask: ScanAsk, ended: AbortSignal) => ScanAnswe
             const kept = agentsHeld(cache);
             reads = { stamps: createStamps(kept), usages: createAgentUsages(kept) };
         }
-        const { payload, reach } = sessionBatches({
+        const { payload, reach, names } = sessionBatches({
             ...ask,
             cachePath,
             ...reads,
@@ -109,7 +116,8 @@ export function createScanner(): (ask: ScanAsk, ended: AbortSignal) => ScanAnswe
             ...(moved ? { placed } : {}),
             folding: folds.busy(),
             reach,
-            older: payload.older ?? null
+            older: payload.older ?? null,
+            names
         };
     };
 }

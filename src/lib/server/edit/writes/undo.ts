@@ -36,7 +36,8 @@ import {
 } from '../feeds/feeds.ts';
 import { removeRadarEntry } from '../feeds/radar.ts';
 import { literatureEntry, removeLiterature } from '../feeds/literature.ts';
-import { overrides, setFlag, setOverride } from '../../sessions/overrides.ts';
+import { overrides, setFlag } from '../../sessions/names/overrides.ts';
+import { nameSession, sessionName } from '../../sessions/names/session-names.ts';
 import { deckSlidesNow, undoDeckSlides } from './config/lists/deck/deck.ts';
 import { appSettingNow, undoAppSetting } from './apps/app-setting.ts';
 import { configKeyNow, writeConfigKey } from './config/config-key.ts';
@@ -273,7 +274,8 @@ const ABSENT = { found: false, value: null } as const;
  * What the file holds now at the address the change names, and whether that address is still there
  * at all. A `found: false` means the project, the entry or the file has gone, or that a collection
  * record names its entry by a value that is not the entry's identity, which is as good a reason to
- * refuse an undo as a value that has moved.
+ * refuse an undo as a value that has moved. A session's title is the name in force, so a name given
+ * in Claude since the change is a value that has moved.
  */
 export function valueNow(into: WriteTarget, change: Change): { found: boolean; value: unknown } {
     const own = primaryOf(into);
@@ -281,6 +283,7 @@ export function valueNow(into: WriteTarget, change: Change): { found: boolean; v
         return own === null ? ABSENT : manifestValue(own.hub, own.config, change.key, change.field);
     }
     if (change.kind === 'session') {
+        if (change.field === 'title') return { found: true, value: sessionName(change.key, into) };
         const held = overrides(into.overrides);
         const entry = change.key in held ? held[change.key] : {};
         return { found: true, value: entry[change.field] ?? null };
@@ -517,7 +520,7 @@ function apply(into: WriteTarget, change: Change): WriteOutcome | { error: 'unwr
             return outcomeOf(setFlag(change.key, change.field, on, into.overrides));
         }
         const value = textBeforeShape.parse(change.before);
-        return outcomeOf(setOverride(change.key, { [change.field]: value }, into.overrides));
+        return outcomeOf(nameSession(change.key, { [change.field]: value }, into));
     }
     if (change.kind === 'career') {
         if (own === null) return null;

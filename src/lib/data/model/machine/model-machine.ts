@@ -27,6 +27,12 @@ export type ProcessRow = {
     memory: number;
     /** The program path and its arguments, whole. */
     command: string;
+    /** The program path alone, as `command` starts with it; empty when `ps` gave none. */
+    program: string;
+    /** Whether the process has ended and its parent has not collected its result. */
+    ended: boolean;
+    /** The program of an ended process's parent, its name alone; absent with no such parent. */
+    parent?: string;
     /** The process's working folder; empty when `lsof` did not answer for it. */
     folder: string;
     /** Whether the process runs a shell the machine's `/etc/shells` lists. */

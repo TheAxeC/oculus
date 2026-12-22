@@ -41,6 +41,7 @@ export function record(id: string, over: Partial<GroupedSession> = {}): GroupedS
         firstCwd: '/ws',
         branch: 'main',
         title: id,
+        ownTitle: id,
         lastPrompt: '',
         firstPrompt: null,
         model: 'claude-opus-5',

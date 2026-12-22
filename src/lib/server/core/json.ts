@@ -161,7 +161,7 @@ function writeAtomic(path: string, content: string | Uint8Array, newMode?: numbe
 }
 
 // The one map guard, from data/helpers/guards.ts, re-exported here for the modules of
-// server/sessions that import it from here: cache.ts, group.ts and overrides.ts.
+// server/sessions that import it from here: cache.ts, group.ts and names/overrides.ts.
 export { isMap } from '../../data/helpers/guards.ts';
 
 /**

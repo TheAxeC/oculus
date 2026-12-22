@@ -1,5 +1,5 @@
-// Layer 2, server. The process table of the machine, and the processes of one terminal, from one
-// run of `ps` that Oculus starts itself.
+// Layer 2, server. The process table of the machine, the path of each process's program, and the
+// processes of one terminal, each from one run of `ps` that Oculus starts itself.
 //
 // This module has one subprocess call site for `ps`, as server/files/search/search.ts has for
 // ripgrep: one list argument vector and no shell, an environment whose `LC_ALL` is `C` so `lstart`
@@ -10,13 +10,16 @@
 
 import { spawn } from 'node:child_process';
 import { ReadFailure } from './failure.ts';
-import { entryOf, ttyProcessOf, type Entry, type TtyProcess } from './table.ts';
+import { entryOf, programLine, ttyProcessOf, type Entry, type TtyProcess } from './table.ts';
 
 /** How long `ps` is given before it is killed and the read fails. */
 const PS_TIMEOUT_MS = 10000;
 
 /** Every process (`-ax`), whole command lines (`-ww`), and no header (each column named `=`). */
-const PS_ARGS = ['-axww', '-o', 'pid=,ppid=,user=,pcpu=,rss=,lstart=,command='];
+const PS_ARGS = ['-axww', '-o', 'pid=,ppid=,user=,stat=,pcpu=,rss=,lstart=,command='];
+
+/** Every process's program, the last column, since `ps` cuts it to 16 characters elsewhere. */
+const PROGRAM_ARGS = ['-axww', '-o', 'pid=,comm='];
 
 /** The arguments of one terminal's processes, by its device path, read as PS_ARGS is. */
 function ttyArgs(tty: string): string[] {
@@ -60,6 +63,11 @@ type PsOptions = {
 /** The table of one `ps` run, or a ReadFailure saying why there is none. */
 export function readTable(options: PsOptions = {}): Promise<Entry[]> {
     return readRows(PS_ARGS, entryOf, options);
+}
+
+/** The path of every process's program by its pid, as the process was started with it. */
+export async function readPrograms(options: PsOptions = {}): Promise<Map<number, string>> {
+    return new Map(await readRows(PROGRAM_ARGS, programLine, options));
 }
 
 /**

@@ -96,7 +96,7 @@ Save the workspace with Save Workspace As... in the Files view's `...` menu. It 
 
 To see the views filled before you have a hub of your own, add the demo hub `tests/fixtures/hubs/demo/` of a checkout to the workspace. It is a synthetic hub with projects, registries, feeds and decks.
 
-To have Claude Code sessions tell Oculus when they want you, merge the hooks block the Status view prints into the top level of `~/.claude/settings.json`.
+To have Claude Code sessions tell Oculus when they want you, and take the name you give a running one in Oculus at your next message, merge the hooks block the Status view prints into the top level of `~/.claude/settings.json`.
 
 ## Documentation
 

@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { listPanes } from '../pty/panes/listing.ts';
 import { lsofFolders } from './folders.ts';
-import { readTable } from './ps.ts';
+import { readPrograms, readTable } from './ps.ts';
 import type { ReadDeps } from './read.ts';
 import { shellNames } from './table.ts';
 
@@ -27,6 +27,7 @@ export function liveDeps(projects: () => string[]): ReadDeps {
     let shells: ReadonlySet<string> | null = null;
     return {
         table: (signal) => readTable(signal === undefined ? {} : { signal }),
+        programs: (signal) => readPrograms(signal === undefined ? {} : { signal }),
         panes: () => listPanes(),
         folders: (pids, signal) => lsofFolders(pids, signal === undefined ? {} : { signal }),
         projects,
