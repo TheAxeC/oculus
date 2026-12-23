@@ -1,4 +1,4 @@
-In flight (1 of 6 slots in use): O239, in preparation.
+In flight (1 of 6 slots in use): O239 (usage sessions out of Claude's list, two guards of the reader's work, connecting an account remotely from the Usage view), its builder running.
 
 Queued, in order: nothing.
 
