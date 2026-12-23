@@ -1,10 +1,11 @@
-In flight (0 of 6 slots in use): nothing.
+In flight (1 of 6 slots in use): O240 (usage figures in a workspace without a hub, open item 1008 (a)), its brief at its check.
 
 Queued, in order: nothing.
 
 Owed looks: none.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of main with O239 landed (a5b03affb), 2026-12-23, no release; the build before it in the Trash as `oculus-before-O239.app`; research-hub connected through the Usage view for gmail and backup.
 - O239 (usage sessions out of Claude's list, the guards G183 and G184 with their tests, a Remote Control section per Claude account in the Usage view), 2026-12-23; `agents/reviews/O239-landing.md`. `~/Applications/oculus.app` not replaced.
 - `~/Applications/oculus.app` replaced by the build of main with O236, O238 and O237 landed (6a5d32171), 2026-12-23, no release; the build before it in the Trash as `oculus-before-O236.app`; the `UserPromptSubmit` hook added to `~/.claude/settings.json`, `~/.oculus/layouts.json` changed once to version 8.
 - O237 (floats with a page's layout, Float this page and Make this a page, the shipped float with Live HPC above Usage, the hovers of the row buttons), 2026-12-23; `agents/reviews/O237-landing.md`. `~/Applications/oculus.app` not replaced; `~/.oculus/layouts.json` is changed once when it is.
