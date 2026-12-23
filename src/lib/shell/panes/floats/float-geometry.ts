@@ -1,8 +1,9 @@
 // Layer 3, shell. The arithmetic of the float layer, apart from the component so a test can read
 // it: the style a float is drawn with, the grid tracks the docked floats leave the body, how a move
 // and a resize change a free float's fractions of the window, the size a dock gets from a drag of
-// its sash, the edge a release docks on, and the depths the floats and the drag layer are drawn at.
-// Everything here is a fraction of the window except the pixel inputs a gesture gives.
+// its sash, the edge a release docks on, the space a drop takes of a pane, and the depths the
+// floats and the drag layer are drawn at. Everything here is a fraction of the window except the
+// pixel inputs a gesture gives and the rectangles of a drop.
 
 import {
     DOCK_MAX,
@@ -11,8 +12,10 @@ import {
     START_W,
     type DockEdge,
     type Float,
-    type FloatPlace
+    type FloatPlace,
+    type Side
 } from '$lib/state/workbench/layout';
+import type { Rect } from '$lib/state/workbench/drag.svelte';
 
 /** How near a free float's pointer must come to an edge of the area, in pixels, to dock there. */
 export const SNAP_PX = 24;
@@ -189,28 +192,20 @@ export function outlineAt(
     };
 }
 
+/** The space a drop takes of a pane's body: the half on that side, or the whole for the middle. */
+export function takenRect(body: Rect, side: Side): Rect {
+    const { x, y, width, height } = body;
+    if (side === 'middle') return { x, y, width, height };
+    if (side === 'left' || side === 'right') {
+        const half = width / 2;
+        return { x: side === 'right' ? x + half : x, y, width: half, height };
+    }
+    const half = height / 2;
+    return { x, y: side === 'bottom' ? y + half : y, width, height: half };
+}
+
 /** The z-index of the rearmost free float. */
 export const BASE_DEPTH = 5;
-
-/**
- * The free floats from the rearmost to the front: the ids `order` holds that are still free
- * floats, in that order, and in front of them the floats the order has not met, in the order the
- * floats are listed, so a float just made is drawn on top. An id of a float that no longer exists
- * is dropped.
- */
-export function stackOf(order: string[], free: string[]): string[] {
-    const live = new Set(free);
-    const kept = order.filter((id) => live.has(id));
-    const known = new Set(kept);
-    return [...kept, ...free.filter((id) => !known.has(id))];
-}
-
-/** The stack after a press on `id`: that float last, or the stack as it was for an id not free. */
-export function raised(order: string[], free: string[], id: string): string[] {
-    const stack = stackOf(order, free);
-    if (!free.includes(id)) return stack;
-    return [...stack.filter((one) => one !== id), id];
-}
 
 /**
  * The z-index of a float by its rank in the stack: each float two above the one behind it, so the

@@ -80,13 +80,14 @@ options:
     floats:
         heading: rail
         section: Floats
-        help: "The floats a workspace with no saved layout starts with, and what Reset all pages gives back. A float is a pane over every page, docked on an edge of the window or free. After the first load the floats are the reader's own, kept in the saved layout. An entry that does not add up is left out and the rest kept, and of two entries docked on one edge the first stays. A workspace file's settings: overrides a float by its view, adds a float for a new view, and takes one of Oculus's out with { view: <view>, removed: true }; the floats it names come first, in its order."
-        key: view
+        help: "The floats a workspace with no saved layout starts with, and what Reset all pages gives back. A float is a layout of panes over every page, docked on an edge of the window or free. After the first load the floats are the reader's own, kept in the saved layout. An entry with no name, with a layout that does not add up or holds no tab, or with a place outside the window is left out and the rest kept, and of two entries docked on one edge the first stays. A workspace file's settings: overrides a float by its name, with every field written since the entry replaces Oculus's whole, adds a float with a new name, and takes one of Oculus's out with { name: <float>, removed: true }; the floats it names come first, in its order."
+        key: name
         fields:
-            view:
-                help: one view id or a list of tabs, as an arrangement's pane takes it
-                control: multi
-                from: views
+            name: the name a workspace file's settings call the float by, drawn nowhere in the window
+            root:
+                help: the float's one layout tree, a split of panes and splits or a pane of tabs, as a page layout's
+                described_by: layout_nodes
+                holds: record
             dock:
                 help: left, right or bottom, for a float docked on that edge of the window
                 control: choice

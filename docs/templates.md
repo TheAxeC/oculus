@@ -1032,7 +1032,7 @@ primary: my-hub
 # them, with no file names. The Settings view writes them. A key of a hub's config.yml (the
 # wallpaper image, the places of new entries and the other hub settings) is set there and not here.
 # A scalar or a list without a key field replaces Oculus's value whole. A keyed list (rail by
-# `page`, floats by `view`, themes, latex.recipes and latex.tools by `name`,
+# `page`, floats, themes, latex.recipes and latex.tools by `name`,
 # code_themes.vscode by `class`, code_themes.shiki by `id`) overrides Oculus's entry with the
 # same key, and `removed: true` takes Oculus's entry out. A map (counts, boards, nav_groups and the others)
 # overrides by its keys, and a key set to null takes Oculus's key out. A rail entry's

@@ -4,8 +4,8 @@
 // the right-click menu of a pane's strip and of an empty pane's body, VS Code's editor group menu,
 // with what each of its picks runs, but for the Open View item, which it is handed and places, and
 // whose submenu and picks are strip/open-view.svelte.ts's; and the path, drop and tab helpers a
-// pane reads (`isPaneDrop`, `stripHovered`, `shownTabPath`, `openLabels`), and the attachment that
-// tells the layout store the pane's width on screen (`paneWidth`).
+// pane reads (`isPaneDrop`, `stripHovered`, `shownTabPath`, `openLabels`, `leadingTab`), and the
+// attachment that tells the layout store the pane's width on screen (`paneWidth`).
 
 import type { Attachment } from 'svelte/attachments';
 import { grouped, type MenuItem as Item } from '$lib/ui/menu/menu-items';
@@ -18,10 +18,11 @@ import {
     carriedIndex,
     fold,
     instanceLabel,
+    mayDock,
     panes,
-    showable,
     type DockEdge,
     type Edge,
+    type Float,
     type FloatPlace,
     type Instance,
     type Layout,
@@ -66,15 +67,14 @@ export function pageMoveItems(
 }
 
 /**
- * Every page that may be shown beside a pane of `host` while `screen` is the page on screen,
- * as the item that shows it there: not the page the pane is in, not a page that would then draw
- * itself, and not one already drawn somewhere on the screen. A page with no name of its own is
- * numbered by its place in the page list, as the move items number it.
+ * Every page that may be shown beside a pane, as the item that shows it there. `mayShow` is the
+ * store's rule: not the page the pane is in, not a page that would then draw itself, and not one
+ * already drawn somewhere in the window. A page with no name of its own is numbered by its place
+ * in the page list, as the move items number it.
  */
-export function embedPageItems(
+function embedPageItems(
     pages: readonly Page[],
-    screen: string,
-    host: string,
+    mayShow: (page: string) => boolean,
     t: (key: string, ...args: (string | number)[]) => string
 ): Item[] {
     return pages
@@ -83,7 +83,7 @@ export function embedPageItems(
             page: page.id,
             label: t('ui.embed_page', page.label === '' ? t('ui.page_default', at + 1) : page.label)
         }))
-        .filter((item) => showable(pages, screen, host, item.page))
+        .filter((item) => mayShow(item.page))
         .map(({ id, label }) => ({ id, label }));
 }
 
@@ -138,15 +138,15 @@ function moveChoice(
  * lists the pages that can be shown beside the pane, each present only when it has a page to offer.
  * The menu shows a choice's pages in place of its own list, so the menu is its fixed items and at
  * most these two however many pages the layout holds. `host` is the page the pane is in and
- * `screen` the page on screen.
+ * `mayShow` says which pages may be shown beside the pane.
  */
 export function pageListItems(
     pages: readonly Page[],
-    screen: string,
     host: string,
+    mayShow: (page: string) => boolean,
     t: (key: string, ...args: (string | number)[]) => string
 ): Item[] {
-    const shows = embedPageItems(pages, screen, host, t);
+    const shows = embedPageItems(pages, mayShow, t);
     return [
         ...moveChoice(pages, host, t),
         ...(shows.length > 0
@@ -162,19 +162,41 @@ export function foldable(layout: Layout, path: number[]): boolean {
     return path.length > 0 && fold(layout, path) !== layout;
 }
 
+/** What the menus of a float's panes read of the float. */
+type FloatFacts = {
+    place: FloatPlace;
+    /** Whether it is a page in a float. */
+    floated: boolean;
+    /** Whether docking it on an edge changes anything, by the layout's rule. */
+    mayDock: (edge: DockEdge) => boolean;
+};
+
+/** Those facts of the float a pane is in, among every float held, or none for a page's pane. */
+export function floatFacts(float: Float | undefined, floats: Float[]): FloatFacts | undefined {
+    if (float === undefined) return undefined;
+    return {
+        place: float.place,
+        floated: float.page !== undefined,
+        mayDock: (edge) => mayDock(floats, float, edge)
+    };
+}
+
 /**
  * The pane menu of a pane: Close, Maximise or Restore, Fold where it would change the tree, the
- * two page choices, the splits right and down, Float and in the desktop app Move into New Window
- * while the pane holds a tab, and last Hide Tab Row or Show Tab Row (`row`) where the pane draws a
- * row or a path bar, which changes how the pane is drawn rather than what it holds or where it is.
- * A float's pane has the float's menu instead.
+ * two page choices, the splits right and down, Float while the pane holds a tab, Float this page,
+ * in the desktop app Move into New Window while the pane holds a tab, and last Hide Tab Row or Show
+ * Tab Row (`row`) where the pane draws a row or a path bar, which changes how the pane is drawn
+ * rather than what it holds or where it is. The pane of a float has the float's own items after the
+ * splits (`floatItems`), which act on the whole float, and then the choice that lists the pages its
+ * active tab can move to; a float takes no page beside its panes.
  */
 export function paneMenu(
     facts: {
-        float?: FloatPlace;
+        float?: FloatFacts;
         pages: readonly Page[];
-        screen: string;
         host: string;
+        /** Whether a page may be shown beside the pane, by the store's rule. */
+        mayShow: (page: string) => boolean;
         maximised: boolean;
         foldable: boolean;
         holdsTab: boolean;
@@ -185,9 +207,8 @@ export function paneMenu(
     },
     t: (key: string, ...args: (string | number)[]) => string
 ): Item[] {
-    if (facts.float !== undefined) {
-        return floatMenu(facts.float, facts.pages, t, facts.windows === true, facts.row);
-    }
+    const { float, holdsTab } = facts;
+    const windows = facts.windows === true;
     return [
         { id: 'close', label: t('ui.pane_close') },
         facts.maximised
@@ -196,13 +217,12 @@ export function paneMenu(
         // The root pane is in no split, and the last open child of a split stays open, so the item
         // is offered only where a fold would change the tree.
         ...(facts.foldable ? [{ id: 'fold', label: t('ui.pane_fold') }] : []),
-        ...pageListItems(facts.pages, facts.screen, facts.host, t),
+        ...(float === undefined ? pageListItems(facts.pages, facts.host, facts.mayShow, t) : []),
         { id: 'split_right', label: t('ui.split_right') },
         { id: 'split_down', label: t('ui.split_down') },
-        ...(facts.holdsTab ? [{ id: FLOAT_PANE, label: t('ui.float') }] : []),
-        ...(facts.holdsTab && facts.windows === true
-            ? [{ id: WINDOW_PANE, label: t('ui.window_move') }]
-            : []),
+        ...(float === undefined
+            ? pageFloatItems(holdsTab, windows, t)
+            : [...floatItems(float, windows, t), ...moveChoice(facts.pages, '', t)]),
         ...rowItems(facts.row, t)
     ];
 }
@@ -244,7 +264,11 @@ export const ACTIONS_AT = 'actions-at:';
 export const FLOAT_PANE = 'float';
 export const FLOAT_FREE = 'float-free';
 
-/** The item that puts a float's tabs back into the page on screen. */
+/** The item that puts a page in a float, and the one that makes a float a page. */
+const FLOAT_PAGE = 'float-page';
+const MAKE_PAGE = 'make-page';
+
+/** The item that puts a float's layout back into a page. */
 export const FLOAT_RETURN = 'float-return';
 
 /**
@@ -281,25 +305,47 @@ const STRIP_SPLITS: readonly { id: string; edge: Edge }[] = [
 ];
 
 /**
- * What a float's menus offer in place of the splits: a dock for every edge the float is not docked
- * on, Float on a docked float, which floats it again, and Return to Page, which puts its tabs back
- * into the page on screen. A float is a pane alone, so it has no split, no fold and no maximise.
- * In the desktop app (`windows`) a float also offers Move into New Window; a float already in a
- * window of its own offers Restore into Main Window, Return to Page, the three docks and Switch to
- * Main Window.
+ * What the menus of a page's pane offer to put in a float: the pane, while it holds a tab, and the
+ * whole page, whatever the pane holds; in the desktop app (`windows`) the pane also moves into a
+ * window of its own.
  */
-export function floatItems(
-    place: FloatPlace,
-    t: (key: string, ...args: (string | number)[]) => string,
-    windows = false
+function pageFloatItems(
+    holdsTab: boolean,
+    windows: boolean,
+    t: (key: string, ...args: (string | number)[]) => string
+): Item[] {
+    return [
+        ...(holdsTab ? [{ id: FLOAT_PANE, label: t('ui.float') }] : []),
+        { id: FLOAT_PAGE, label: t('ui.float_page') },
+        ...(holdsTab && windows ? [{ id: WINDOW_PANE, label: t('ui.window_move') }] : [])
+    ];
+}
+
+/**
+ * What the menus of every pane of a float offer for the whole float: a dock for every edge it is
+ * not docked on and docking it on changes anything (`mayDock`), Float on a docked float, which
+ * floats it again, Return to Page, which puts its layout back into a page, and Make this a page,
+ * which makes a page of it. A page in a float (`floated`) is a page itself, so it has no Return to
+ * Page. In the desktop app (`windows`) a float also offers Move into New Window; a float already in
+ * a window of its own offers Restore into Main Window, then the way back to a page, the docks and
+ * Switch to Main Window.
+ */
+function floatItems(
+    { place, floated, mayDock }: FloatFacts,
+    windows: boolean,
+    t: (key: string, ...args: (string | number)[]) => string
 ): Item[] {
     const docks = FLOAT_DOCKS.filter(
-        (dock) => place.kind !== 'dock' || place.edge !== dock.edge
+        ({ edge }) => (place.kind !== 'dock' || place.edge !== edge) && mayDock(edge)
     ).map((dock) => ({ id: dock.id, label: dockWords(dock.edge, t) }));
+    const back = [
+        ...(floated ? [] : [{ id: FLOAT_RETURN, label: t('ui.float_return') }]),
+        { id: MAKE_PAGE, label: t('ui.float_make_page') }
+    ];
     if (place.kind === 'window') {
         return [
             { id: FLOAT_RESTORE, label: t('ui.window_restore') },
-            { id: FLOAT_RETURN, label: t('ui.float_return') },
+            ...back,
             ...docks,
             { id: SWITCH_MAIN, label: t('ui.window_switch_main') }
         ];
@@ -308,7 +354,7 @@ export function floatItems(
         ...docks,
         ...(place.kind === 'dock' ? [{ id: FLOAT_FREE, label: t('ui.float') }] : []),
         ...(windows ? [{ id: WINDOW_FLOAT, label: t('ui.window_move') }] : []),
-        { id: FLOAT_RETURN, label: t('ui.float_return') }
+        ...back
     ];
 }
 
@@ -316,6 +362,8 @@ export function floatItems(
 export function isFloatItem(id: string): boolean {
     return (
         id === FLOAT_PANE ||
+        id === FLOAT_PAGE ||
+        id === MAKE_PAGE ||
         id === FLOAT_FREE ||
         id === FLOAT_RETURN ||
         id === WINDOW_PANE ||
@@ -324,26 +372,6 @@ export function isFloatItem(id: string): boolean {
         id === SWITCH_MAIN ||
         FLOAT_DOCKS.some((dock) => dock.id === id)
     );
-}
-
-/**
- * The pane menu of a float's pane: Close, the float's items, the choice that lists the pages its
- * active tab can move to, and last Hide Tab Row or Show Tab Row (`row`), as the pane menu of a
- * page has them. A float has no maximise, fold, split or page to show beside it.
- */
-export function floatMenu(
-    place: FloatPlace,
-    pages: readonly Page[],
-    t: (key: string, ...args: (string | number)[]) => string,
-    windows: boolean,
-    row: TopRow
-): Item[] {
-    return [
-        { id: 'close', label: t('ui.pane_close') },
-        ...floatItems(place, t, windows),
-        ...moveChoice(pages, '', t),
-        ...rowItems(row, t)
-    ];
 }
 
 /** The store operations a pick from the pane menu runs. */
@@ -388,22 +416,22 @@ export function panePicked(
 /**
  * The strip's menu, in VS Code's groups: Open File... (the palette, as Cmd+K opens it), New Text
  * File and Open View (`openView`, the item strip/open-view.svelte.ts builds, whose submenu lists
- * the views by rail page), on every pane; the four splits of the active tab and Float, while the
- * pane of a page holds a tab; Lock Group or Unlock Group, on the pane of a page or of a float; the
- * Tab Bar and Editor Actions Position submenus, each marking the setting in force with a check, the
- * first place named Tab Bar, or Title Bar while the tab bar is not drawn, when the window's title
- * bar strip draws the actions (shell/titlebar/); Close, while the page holds more than one pane;
- * and New Terminal. The pane of a float (`float`, its place) has the float's items in place of the
- * splits and always offers Close, which closes the float. With the editor actions hidden the pane
- * menu's `...` button is not drawn, so the menu also holds the pane menu's items that it has none
- * of its own for (`paneItems`, the pane menu as the pane draws it), and Close is always offered, as
- * the pane menu offers it.
+ * the views by rail page), on every pane; the four splits of the active tab, while the pane holds
+ * one, then the pane menu's float items, of a page's pane or of a float; Lock Group or Unlock
+ * Group; the Tab Bar and Editor Actions Position submenus, each marking the setting in force with a
+ * check, the first place named Tab Bar, or Title Bar while the tab bar is not drawn, when the
+ * window's title bar strip draws the actions (shell/titlebar/); Close, while the page holds more
+ * than one pane; and New Terminal. The pane of a float (`float`) always offers Close, since closing
+ * the float's last pane closes the float. With the editor actions hidden the pane menu's `...`
+ * button is not drawn, so the menu also holds the pane menu's items that it has none of its own for
+ * (`paneItems`, the pane menu as the pane draws it), and Close is always offered, as the pane menu
+ * offers it.
  */
 export function stripMenu(
     facts: {
         holdsTab: boolean;
         panes: number;
-        float?: FloatPlace;
+        float?: FloatFacts;
         locked?: boolean;
         /** The two settings, each null before the page has its settings, with no item checked. */
         tabBar: TabBar | null;
@@ -416,7 +444,7 @@ export function stripMenu(
     },
     t: (key: string, ...args: (string | number)[]) => string
 ): Item[] {
-    const floated = facts.float !== undefined;
+    const windows = facts.windows === true;
     const bar = facts.tabBar;
     const place = facts.actions;
     const hidden = place === 'hidden';
@@ -441,20 +469,19 @@ export function stripMenu(
             { id: STRIP_NEW_TEXT_FILE, label: t('ui.strip_new_text_file') },
             facts.openView
         ],
-        facts.float !== undefined
-            ? floatItems(facts.float, t, facts.windows === true)
-            : facts.holdsTab
-              ? [
-                    { id: 'split-up', label: t('ui.strip_split_up') },
-                    { id: 'split-down', label: t('ui.strip_split_down') },
-                    { id: 'split-left', label: t('ui.strip_split_left') },
-                    { id: 'split-right', label: t('ui.strip_split_right') },
-                    { id: FLOAT_PANE, label: t('ui.float') },
-                    ...(facts.windows === true
-                        ? [{ id: WINDOW_PANE, label: t('ui.window_move') }]
-                        : [])
-                ]
-              : [],
+        [
+            ...(facts.holdsTab
+                ? [
+                      { id: 'split-up', label: t('ui.strip_split_up') },
+                      { id: 'split-down', label: t('ui.strip_split_down') },
+                      { id: 'split-left', label: t('ui.strip_split_left') },
+                      { id: 'split-right', label: t('ui.strip_split_right') }
+                  ]
+                : []),
+            ...(facts.float === undefined
+                ? pageFloatItems(facts.holdsTab, windows, t)
+                : floatItems(facts.float, windows, t))
+        ],
         [...paneOnly],
         facts.locked === true
             ? [{ id: STRIP_UNLOCK, label: t('ui.strip_unlock') }]
@@ -483,7 +510,7 @@ export function stripMenu(
                 ]
             }
         ],
-        floated || hidden || facts.panes > 1
+        facts.float !== undefined || hidden || facts.panes > 1
             ? [{ id: STRIP_CLOSE, label: t('ui.strip_close') }]
             : [],
         [{ id: STRIP_NEW_TERMINAL, label: t('ui.strip_new_terminal') }]
@@ -512,8 +539,12 @@ export type StripDeps = {
     dockFloat: (id: string, edge: DockEdge) => void;
     /** Float of a docked float. */
     freeFloat: (id: string) => void;
-    /** Return to Page: the float's tabs go back into the page on screen. */
+    /** Return to Page: the float's layout goes back into a page. */
     returnFloat: (id: string) => void;
+    /** Float this page: the whole page of the pane becomes a free float. */
+    floatPage: (page: string) => void;
+    /** Make this a page: the float becomes a page of the list, which is shown. */
+    makePage: (id: string) => void;
     /** Move into New Window: the pane of a page becomes a float in a window of its own. */
     windowPane: (path: number[], page: string) => void;
     /** Move into New Window on a float. */
@@ -539,6 +570,8 @@ export function stripPicked(
     if (edge !== null) {
         if (pane.active !== '') deps.splitInstance(pane.active, pane.path, edge, pane.page);
     } else if (id === FLOAT_PANE) deps.floatPane(pane.path, pane.page);
+    else if (id === FLOAT_PAGE) deps.floatPage(pane.page);
+    else if (id === MAKE_PAGE) deps.makePage(pane.page);
     else if (id === WINDOW_PANE) deps.windowPane(pane.path, pane.page);
     else if (id === WINDOW_FLOAT) deps.windowFloat(pane.page);
     else if (id === SWITCH_MAIN) deps.switchMain();
@@ -641,6 +674,22 @@ export function stripHovered(
         const at = carriedIndex(pane.tabs, withoutOwn(index, pane.own), pane.own, true);
         hover({ kind: 'strip', path: pane.path, index: at, page: pane.page });
     }
+}
+
+/**
+ * The tab whose pane leads the window, whose actions the window's strip draws: the one the next
+ * view opened joins, while the window draws its page, and in a float's window (`own`) otherwise the
+ * tab that float was left on, since a view opened from a float that is no page lands elsewhere.
+ */
+export function leadingTab(
+    layout: Pick<LayoutStore, 'activeInstance' | 'drawnPages' | 'holding' | 'openingInstance'>,
+    own: string | null
+): string | null {
+    const opening = layout.openingInstance()?.id ?? null;
+    if (own === null || opening === null) return opening;
+    const holder = layout.holding(opening)?.id;
+    if (holder !== undefined && layout.drawnPages().has(holder)) return opening;
+    return layout.activeInstance(own)?.id ?? null;
 }
 
 /** The labels of the tabs open on every page, which an untitled text file is named past. */

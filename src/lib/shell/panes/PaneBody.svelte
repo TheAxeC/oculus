@@ -35,8 +35,7 @@
     // The body turns the pointer's place inside its own rect into an edge or a centre. It performs
     // nothing: the drag store holds what is hovered and the pointer coming up is what performs it.
     // Every drop it reports has an item in the pane menu, which is the keyboard path. The pane of a
-    // float takes a drop on its strip and on its centre and no drop on an edge, since a float holds
-    // one pane and is never split.
+    // float takes the drops of a page's pane, on its strip, its centre and its edges.
     //
     // Files dragged in from Finder are reported by the same edges and middle, through the browser's
     // drag events, and the body opens them where they were dropped (state/workbench/
@@ -52,27 +51,12 @@
     import { edgeAt, type Drop, type Rect } from '$lib/state/workbench/drag.svelte';
     import { t } from '$lib/state/shared/words/text';
     import TabView from './TabView.svelte';
-    import {
-        outsideTaker,
-        showable,
-        stillPreview,
-        type Instance
-    } from '$lib/state/workbench/layout';
+    import { outsideTaker, stillPreview, type Instance } from '$lib/state/workbench/layout';
     import { useState } from '$lib/state/client/use';
     import { useTabFrames } from '$lib/ui/tabs/tab-frames.svelte';
 
     const {
-        layout: {
-            armedKeep,
-            askFocus,
-            currentPage,
-            disarmKeep,
-            floats,
-            focusAsked,
-            focusGiven,
-            keepPreview,
-            pages
-        },
+        layout: { armedKeep, askFocus, disarmKeep, focusAsked, focusGiven, keepPreview, mayShow },
         drag: { dragging, hover, filesOver },
         paletteSource: { openDropped },
         registry: { viewFor },
@@ -316,13 +300,12 @@
         if (carried === null || body === undefined) return;
         // A page already drawn on this screen, or one that would draw the page this pane is in, is
         // no drop at all: nothing is drawn over the body and the ghost says why.
-        if (carried.kind === 'page' && !showable(pages(), currentPage().id, page, carried.id)) {
+        if (carried.kind === 'page' && !mayShow(page, carried.id)) {
             hover(null, null, true);
             return;
         }
         const rect = body.getBoundingClientRect();
-        const point = { x: event.clientX, y: event.clientY };
-        const edge = floats().some((one) => one.id === page) ? null : edgeAt(rect, point);
+        const edge = edgeAt(rect, { x: event.clientX, y: event.clientY });
         hover(
             edge === null ? { kind: 'centre', path, page } : { kind: 'edge', path, edge, page },
             rect
@@ -346,8 +329,7 @@
     function outsideDrop(event: DragEvent): { drop: Drop; rect: Rect } | null {
         if (body === undefined) return null;
         const rect = body.getBoundingClientRect();
-        const point = { x: event.clientX, y: event.clientY };
-        const edge = floats().some((one) => one.id === page) ? null : edgeAt(rect, point);
+        const edge = edgeAt(rect, { x: event.clientX, y: event.clientY });
         const drop: Drop =
             edge === null ? { kind: 'centre', path, page } : { kind: 'edge', path, edge, page };
         return { drop, rect };

@@ -1,39 +1,31 @@
 <script lang="ts">
-    // Layer 3, shell. Another page drawn at one spot of a page's tree: a header naming it and the
-    // one control that stops showing it there, over that page's own tree. It is the same page and
-    // never a copy, so it is read out of the store by id and every pane inside it addresses it,
-    // which is what makes a tab opened there open on the page itself.
+    // Layer 3, shell. Another page drawn at one spot of a page's or a float's tree: a header naming
+    // it and the one control that stops showing it there, over that page's own layout
+    // (WorkbenchView), its maximised pane alone while it has one. It is the same page and never a
+    // copy, so it is read out of the store by id and every pane inside it addresses it, which is
+    // what makes a tab opened there open on the page itself.
     //
-    // A page shown here draws its own maximised pane when it has one, exactly as it does when the
-    // strip is on it: the leaf draws that page's whole workbench and not only its tree.
+    // A window draws one page once. Where the page is drawn elsewhere in the window, on the page on
+    // screen or in a float (the store's `drawnPages`), the leaf draws its header and under it one
+    // line that says where, and a press on that line goes there. When the other place stops drawing
+    // the page, the leaf draws it again.
     //
     // The header is also the leaf's own drop target. Everything below it belongs to the page shown,
     // whose panes report their own drops, so the one line at the top is where a tab or a page is
     // dropped to land beside the whole leaf in the host's tree. The edge is measured against the
     // header's own box, so its four sides are the leaf's four sides and its middle is the top.
 
+    import RowButton from '$lib/ui/controls/RowButton.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
-    import FoldedPane from './FoldedPane.svelte';
-    import PaneView from '../PaneView.svelte';
-    import SplitView from '../SplitView.svelte';
+    import WorkbenchView from './WorkbenchView.svelte';
     import PageLeaf from './PageLeaf.svelte';
     import { pageNameOf } from '$lib/state/workbench/navigation/pages';
     import { edgeAt } from '$lib/state/workbench/drag.svelte';
-    import { paneAt, showable, type Layout } from '$lib/state/workbench/layout';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
 
     const {
-        layout: {
-            currentPage,
-            expandChild,
-            focused,
-            layout,
-            pageOf,
-            pages,
-            resizeSplit,
-            unembedPage
-        },
+        layout: { currentPage, drawnPages, everyPage, mayShow, pageOf, toPage, unembedPage },
         drag: { dragging, hover }
     } = useState();
 
@@ -42,7 +34,7 @@
         nested: string;
         /** Where the leaf sits in the host's tree, which is what taking it out again names. */
         path: number[];
-        /** The page whose tree holds the leaf. */
+        /** The page or float whose tree holds the leaf. */
         host: string;
         /** The palette's opener, handed to every pane of the page shown here. */
         onpalette?: (prefill: string) => void;
@@ -53,9 +45,14 @@
     let head: HTMLDivElement | undefined = $state();
 
     const page = $derived(pageOf(nested));
-    const label = $derived(pageNameOf(pages(), nested));
-    const focus = $derived(focused(nested));
-    const zoomed = $derived(focus === null ? null : paneAt(layout(nested), focus.path));
+    const label = $derived(pageNameOf(everyPage(), nested));
+
+    /** Where the window draws the page when it is not here, in words; empty when it is here. */
+    const elsewhere = $derived.by((): string => {
+        const at = drawnPages().get(nested);
+        if (at === undefined || at.host === host) return '';
+        return at.root === currentPage().id ? t('ui.page_leaf_screen') : t('ui.page_leaf_float');
+    });
 
     /**
      * The pointer over the header: which edge of the leaf a drop there would take, measured on the
@@ -65,7 +62,7 @@
         const carried = dragging();
         if (carried === null || head === undefined) return;
         const rect = head.getBoundingClientRect();
-        if (carried.kind === 'page' && !showable(pages(), currentPage().id, host, carried.id)) {
+        if (carried.kind === 'page' && !mayShow(host, carried.id)) {
             hover(null, null, true);
             return;
         }
@@ -77,14 +74,6 @@
         if (dragging() !== null) hover(null);
     }
 </script>
-
-{#snippet paneOf(node: Layout, at: number[], of: string)}
-    <PaneView {node} path={at} page={of} {onpalette} />
-{/snippet}
-
-{#snippet foldOf(node: Layout, dir: 'row' | 'col', onexpand: () => void)}
-    <FoldedPane {node} {dir} {onexpand} />
-{/snippet}
 
 {#snippet leafOf(inner: string, at: number[], of: string)}
     <PageLeaf nested={inner} path={at} host={of} {onpalette} />
@@ -103,21 +92,15 @@
                 onclick={() => unembedPage(path, host)}
             />
         </div>
-        <div class="tree">
-            {#if zoomed !== null && focus !== null}
-                <PaneView node={zoomed} path={focus.path} page={nested} {onpalette} />
-            {:else}
-                <SplitView
-                    layout={layout(nested)}
-                    page={nested}
-                    pane={paneOf}
-                    fold={foldOf}
-                    leaf={leafOf}
-                    onresize={(at: number[], sizes: number[]) => resizeSplit(at, sizes, nested)}
-                    onexpand={(at: number[], index: number) => expandChild(at, index, nested)}
-                />
-            {/if}
-        </div>
+        {#if elsewhere === ''}
+            <WorkbenchView host={nested} leaf={leafOf} {onpalette} />
+        {:else}
+            <div class="elsewhere" data-page-leaf-elsewhere>
+                <RowButton onclick={() => toPage(nested)}>
+                    <span class="where">{elsewhere}</span>
+                </RowButton>
+            </div>
+        {/if}
     </div>
 {/if}
 
@@ -163,17 +146,32 @@
         text-overflow: ellipsis;
     }
 
-    .tree {
+    /* Where the page is drawn, one line starting where the header's name starts, over the room the
+       page would take. */
+    .elsewhere {
         display: flex;
+        align-items: flex-start;
         flex: 1 1 auto;
+        padding: 4px 6px;
         min-width: 0;
-        min-height: 0;
-        overflow: hidden;
     }
 
-    .tree > :global(*) {
-        flex: 1 1 auto;
-        min-width: 0;
-        min-height: 0;
+    .where {
+        color: var(--muted-txt, var(--muted));
+        font-size: var(--fs-sm);
+    }
+
+    /* Over a wallpaper the header and the line are read off a surface, as a folded pane's name is;
+       inside a box that is that surface they paint none. */
+    :global(body.wall) .head,
+    :global(body.wall) .elsewhere {
+        background: var(--panel-on-wall);
+        backdrop-filter: blur(var(--wall-blur));
+    }
+
+    :global(body.wall [data-surface]) .head,
+    :global(body.wall [data-surface]) .elsewhere {
+        background: transparent;
+        backdrop-filter: none;
     }
 </style>

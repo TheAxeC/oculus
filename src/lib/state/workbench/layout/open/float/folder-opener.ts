@@ -53,7 +53,7 @@ export type FolderPagesDeps = {
     roots: () => FsRoot[];
     /** The project of an id in the open portfolio, or nothing. */
     project: (id: string) => Project | undefined;
-    layout: Pick<LayoutStore, 'openFolderPage' | 'resetFolderPage' | 'pages' | 'openView'>;
+    layout: Pick<LayoutStore, 'openFolderPage' | 'resetFolderPage' | 'pageOf' | 'openView'>;
 };
 
 /** The workbench operations of a client. */
@@ -171,7 +171,7 @@ export function createFolderPages(deps: FolderPagesDeps): FolderPages {
     }
 
     function reset(id: string): boolean {
-        const page = deps.layout.pages().find((one) => one.id === id);
+        const page = deps.layout.pageOf(id);
         if (page?.folder === undefined) return false;
         const layout = make(page.folder, page.item);
         if (layout === null || !deps.layout.resetFolderPage(id, layout)) return false;

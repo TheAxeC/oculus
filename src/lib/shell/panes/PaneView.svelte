@@ -53,20 +53,23 @@
     // A right-click on the strip's empty area or in an empty pane's body opens VS Code's editor
     // group menu (pane-view.ts's stripMenu): Open File..., New Text File, Open View (the views by
     // rail page, strip/open-view.svelte.ts: a view a page or float holds is shown where it is held,
-    // and any other view opens in this pane), the four splits of the active tab, Lock Group, the
-    // Tab Bar and Editor Actions Position submenus (which write the two settings), Close through
-    // the pane menu's own close and its question, and New Terminal. With editor_actions hidden it
-    // also holds the pane menu's other items (Maximise or Restore, Fold, the page choices, Hide Tab
-    // Row or Show Tab Row), and Close is always offered, so nothing needs the `...` button.
+    // and any other view opens in this pane), the four splits of the active tab, the float items of
+    // the pane menu, Lock Group, the Tab Bar and Editor Actions Position submenus (which write the
+    // two settings), Close through the pane menu's own close and its question, and New Terminal.
+    // With editor_actions hidden it also holds the pane menu's other items (Maximise or Restore,
+    // Fold, the page choices, Hide Tab Row or Show Tab Row), and Close is always offered, so
+    // nothing needs the `...` button.
     //
     // The pane measures its own width into the layout store (pane-view.ts `paneWidth`).
 
     import {
+        floatFacts,
         foldable,
         openLabels,
         isFloatItem,
         isPaneDrop,
         isPaneItem,
+        leadingTab,
         paneMenu,
         panePicked,
         paneWidth,
@@ -116,22 +119,19 @@
             activateInstance,
             closePane,
             currentPage,
-            dockFloat,
-            floatPane,
+            everyPage,
             floats,
             focused,
-            freeFloat,
             keepPreview,
             layout,
             lockPane,
+            mayShow,
             measurePane,
             openingInstance,
             openInPane,
             pages,
-            returnFloat,
             showFolderInFiles,
             showInFiles,
-            splitInstance,
             touchPane,
             unpinTab,
             windowFloat,
@@ -163,6 +163,7 @@
          * The page whose tree holds this pane, which is the page shown at a leaf when the pane is
          * inside one and the page on screen otherwise. Every store call the pane makes names it, so
          * a pane of a page shown inside another acts on its own page and not on the one around it.
+         * The pane of a float names the float by its id here.
          */
         page?: string;
         /**
@@ -184,13 +185,14 @@
     );
     const shown = $derived(instances.find((instance) => instance.id === active));
     const maximised = $derived(focused(page) !== null);
-    /** The float this pane is, when its page is the id of one: a float's pane has its own menus. */
+    /** The float this pane is in, when its page is the id of one, whose items its menus offer. */
     const float = $derived(floats().find((one) => one.id === page));
     /**
      * Whether this is the pane the next view opened lands in: the one holding the instance it
      * joins.
      */
     const activePane = $derived(active !== '' && openingInstance()?.id === active);
+    const lead = $derived(active !== '' && leadingTab(client.layout, client.float) === active);
 
     /**
      * A press or the focus inside the pane makes it the active one, as a click in an editor group
@@ -272,10 +274,10 @@
     const items = $derived<MenuItem[]>(
         paneMenu(
             {
-                float: float?.place,
+                float: floatFacts(float, floats()),
                 pages: pages(),
-                screen: currentPage().id,
                 host: page,
+                mayShow: (nested) => mayShow(page, nested),
                 maximised,
                 foldable: foldable(layout(page), path),
                 holdsTab: active !== '',
@@ -294,7 +296,7 @@
             {
                 holdsTab: active !== '',
                 panes: panes(layout(page)).length,
-                float: float?.place,
+                float: floatFacts(float, floats()),
                 locked,
                 tabBar: showTabs(),
                 actions: editorActions(),
@@ -306,7 +308,7 @@
         )
     );
 
-    const openText = newTextFileOpener(openInPane, () => openLabels(pages(), layout));
+    const openText = newTextFileOpener(openInPane, () => openLabels(everyPage(), layout));
 
     function stripPick(id: string): void {
         if (viewOpener.picked(id)) return;
@@ -318,14 +320,11 @@
             id,
             { active, path, page },
             {
-                splitInstance,
+                ...client.layout,
                 openPalette: onpalette,
                 close: () => pick('close'),
                 newTerminalIn,
-                floatPane,
-                dockFloat,
-                freeFloat,
-                returnFloat,
+                makePage: client.windows.makePage,
                 windowPane: (at, host) => windowPane(at, windowBounds(), host),
                 windowFloat: (id) => windowFloat(id, windowBounds()),
                 switchMain: () => client.desktop?.bridge.focusMain(),
@@ -353,7 +352,7 @@
         else if (command === 'new-text-file') openText(page, path);
     }
 
-    /** Where a new window made from this pane, or from the float it is, opens on the screen. */
+    /** Where a new window made from this pane, or from the float it is in, opens on the screen. */
     const windowBounds = (): WindowBounds => windowBoundsOfPane(element, float?.place);
 
     const tabMenu = createTabMenu({
@@ -411,7 +410,7 @@
     bind:this={element}
     {@attach answersCommands(paneCommand)}
     {@attach paneWidth(measurePane, page, path)}
-    class:floated={float !== undefined}
+    class:floated={float !== undefined && (maximised || path.length === 0)}
     class:row-hidden={row === 'hidden'}
     data-pane
     data-pane-path={path.join('.')}
@@ -429,7 +428,7 @@
         menuRead={tabMenu.read}
         onmenupick={tabMenu.pick}
         carrying={own >= 0}
-        canSplit={active !== '' && float === undefined}
+        canSplit={active !== ''}
         {items}
         {crumbs}
         barActions={tabActions.of(active)}
@@ -443,7 +442,7 @@
         onunpin={unpinTab}
         {dropIndex}
         focused={activePane}
-        lead={activePane || client.float === page}
+        {lead}
         onselect={(id: string) => activateInstance(id, page)}
         onclose={closeTab}
         ondblclick={(id: string) => keepPreview(id)}
@@ -494,7 +493,7 @@
         overflow: hidden;
     }
 
-    /* The float draws the border around its pane, so the pane inside it draws none. */
+    /* A float draws a border around its layout, so a pane that fills it draws none. */
     .pane.floated {
         border: 0;
         border-radius: 0;

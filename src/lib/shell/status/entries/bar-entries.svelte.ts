@@ -95,7 +95,10 @@ export function barEntries(input: () => BarInput): { readonly entries: StatusEnt
         void debug.start();
     }
 
-    /** Show the first tab holding unsaved text, on its own page; a float needs no page switch. */
+    /**
+     * Show the first tab holding unsaved text: `switchPage` goes to the page, or brings forward the
+     * float, that holds it.
+     */
     function openUnsaved(): void {
         const found = firstUnsaved(held, ui.unsaved);
         if (found === null) return;
@@ -149,7 +152,7 @@ export function barEntries(input: () => BarInput): { readonly entries: StatusEnt
                 title: problems,
                 attention: null,
                 row: problems,
-                act: () => toggleView(layout, ui, 'problems', layout.currentPage().id)
+                act: () => toggleView(layout, ui, 'problems', layout.readerPage().id)
             },
             {
                 id: 'findings',

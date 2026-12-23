@@ -11,8 +11,9 @@ import type { Host, Layout, Page, Pages, Workbench } from './model.ts';
 
 /**
  * The store's own core, handed to every part built beside the factory. An id names a page or a
- * float wherever one is taken: a float is a workbench of one pane, so a part reads and writes it
- * as it reads and writes a page, and narrows with `isPage` where it needs a page's label.
+ * float wherever one is taken: a float holds a workbench as a page does, so a part reads and writes
+ * it as it reads and writes a page, and narrows with `isPage` where it needs a page's label, which
+ * a page in a float has.
  */
 export type LayoutAccess = {
     /** Every page, the floats beside them, and which page is on screen. */
@@ -35,8 +36,8 @@ export type LayoutAccess = {
     /** The tree of a page. */
     layout: (page?: string) => Layout;
     /**
-     * Make an arrangement a page's or float's and save every page. A float takes only one pane of
-     * at least one tab: a split is refused, and a pane left with no tab removes the float.
+     * Make an arrangement a page's or float's and save every page. A float that is no page goes
+     * without the panes that hold no tab, and goes itself with its last tab.
      */
     apply: (next: Workbench, page?: string) => void;
     /** Apply an operation to a page's tree, which is how every tree edit reaches the store. */

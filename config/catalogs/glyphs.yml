@@ -187,6 +187,8 @@ glyphs:
   catalogue: "[V]"
   sliders: "[S]"
   pages: "[G]"
+  # the rows of the Pages and Workbenches views: Float this page
+  float_page: "[^]"
   # the Deposits view's section header: Show
   show_statuses: "=v"
   # the status bar's items and its notifications

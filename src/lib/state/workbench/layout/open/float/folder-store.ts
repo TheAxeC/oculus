@@ -18,6 +18,7 @@ import { tabsOf } from '../../instance.ts';
 import type { LayoutAccess } from '../../access.ts';
 import {
     emptyPane,
+    everyPage,
     newPage,
     type FolderItem,
     type FolderRef,
@@ -84,10 +85,18 @@ export type FolderOps = {
     forgetKept: (folder: FolderRef) => boolean;
     /** The pages with the layout of a folder page that is about to close kept for its folder. */
     keepClosed: (held: Pages, closing: Page) => Pages;
+    /**
+     * The pages with the layout of a folder page in a float that joined another float kept for its
+     * folder, as `keepClosed` keeps it but with tab ids of its own, since the tabs themselves went
+     * on into the float it joined.
+     */
+    keepJoined: (held: Pages, joined: Page) => Pages;
 };
 
 /** What the folder operations need of the factory beside the access object. */
 export type FolderHooks = {
+    /** Show a page, a page in a float by going to its float. */
+    switchPage: (id: string) => void;
     /** Forget which pane the reader last touched. */
     forgetTouched: () => void;
     /** Forget what closed tabs held. */
@@ -128,11 +137,11 @@ export function createFolderOps(
     function openFolderPage(spec: FolderSpec): FolderOpened | null {
         const held = access.held();
         const open = folderPageOf(held, spec.folder);
-        hooks.forgetTouched();
         if (open !== null) {
-            if (held.current !== open.id) access.save({ ...held, current: open.id });
+            hooks.switchPage(open.id);
             return { id: open.id, how: 'open' };
         }
+        hooks.forgetTouched();
         const item = spec.item === undefined ? {} : { item: spec.item };
         const page: Page = {
             ...newPage(spec.label, { root: emptyPane() }),
@@ -167,7 +176,7 @@ export function createFolderOps(
 
     function resetFolderPage(id: string, layout: FolderLayout): boolean {
         const held = access.held();
-        const found = held.pages.find((one) => one.id === id);
+        const found = everyPage(held).find((one) => one.id === id);
         if (found?.folder === undefined) return false;
         hooks.forgetPage(id);
         hooks.forgetTouched();
@@ -175,7 +184,7 @@ export function createFolderOps(
             rebuiltPage(held, id, found.label, layout.workbench, builds),
             found.folder
         );
-        const placed = next.pages.find((one) => one.id === id);
+        const placed = everyPage(next).find((one) => one.id === id);
         if (placed === undefined) return false;
         hooks.forgetTabs(tabsOf(found.workbench.root));
         write(placed.workbench.root, layout.states);
@@ -194,6 +203,17 @@ export function createFolderOps(
         if (next === held) return false;
         access.save(next);
         return true;
+    }
+
+    function keepJoined(held: Pages, joined: Page): Pages {
+        const { folder } = joined;
+        const entry = folder === undefined ? null : keptFor(keepClosed(held, joined), folder);
+        return entry === null
+            ? held
+            : withKept(
+                  held,
+                  withFreshIds(entry, () => crypto.randomUUID())
+              );
     }
 
     function keepClosed(held: Pages, closing: Page): Pages {
@@ -222,6 +242,7 @@ export function createFolderOps(
         folderPage: (folder) => folderPageOf(access.held(), folder),
         keptWorkbenches: () => access.held().kept ?? [],
         forgetKept,
-        keepClosed
+        keepClosed,
+        keepJoined
     };
 }

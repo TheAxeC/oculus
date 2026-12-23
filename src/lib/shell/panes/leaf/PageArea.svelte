@@ -1,7 +1,6 @@
 <script lang="ts">
-    // Layer 3, shell. The area of the window the page on screen fills: the page's tree, drawn with
-    // its panes (PaneView), its folded children (FoldedPane) and the pages shown at its leaves
-    // (PageLeaf), or the page's maximised pane alone while one is. The area is keyed by the page,
+    // Layer 3, shell. The area of the window the page on screen fills: the page's layout, drawn by
+    // WorkbenchView with the pages shown at its leaves (PageLeaf). The area is keyed by the page,
     // so a switch unmounts the hidden page's views and mounts the shown page's: nothing is drawn
     // twice, and every view rebuilds from the stores. Until the rail's list chose the first page of
     // a browser with no saved layout, the area draws no page, so no view mounts twice.
@@ -16,18 +15,14 @@
     // element, whose edges a float let go beside them docks on.
 
     import Failed from './Failed.svelte';
-    import FoldedPane from './FoldedPane.svelte';
     import PageLeaf from './PageLeaf.svelte';
-    import PaneView from '../PaneView.svelte';
-    import SplitView from '../SplitView.svelte';
-    import { paneAt, type Layout } from '$lib/state/workbench/layout';
+    import WorkbenchView from './WorkbenchView.svelte';
     import { useState } from '$lib/state/client/use';
     import { t } from '$lib/state/shared/words/text';
 
-    const client = useState();
     const {
-        layout: { currentPage, expandChild, focused, layout, resizeSplit }
-    } = client;
+        layout: { currentPage, startingFresh }
+    } = useState();
 
     type Props = {
         /** The area's element, which the workbench reads a float's docking edges from. */
@@ -38,23 +33,9 @@
 
     let { area = $bindable(), onpalette }: Props = $props();
 
-    /**
-     * The maximised pane, when one is: it is drawn alone and the rest of the page is not drawn.
-     */
-    const focus = $derived(focused());
-    const zoomed = $derived(focus === null ? null : paneAt(layout(), focus.path));
-
-    /** The page on screen: its trees are the ones drawn, and its id is what remounts them. */
+    /** The page on screen, whose id is what remounts the panes. */
     const page = $derived(currentPage());
 </script>
-
-{#snippet paneOf(node: Layout, path: number[], of: string)}
-    <PaneView {node} {path} page={of} {onpalette} />
-{/snippet}
-
-{#snippet foldOf(node: Layout, dir: 'row' | 'col', onexpand: () => void)}
-    <FoldedPane {node} {dir} {onexpand} />
-{/snippet}
 
 {#snippet leafOf(nested: string, path: number[], of: string)}
     <PageLeaf {nested} {path} host={of} {onpalette} />
@@ -63,24 +44,10 @@
 <div class="area" bind:this={area}>
     {#key page.id}
         <svelte:boundary onerror={(error: unknown) => console.error(error)}>
-            {#if client.layout.startingFresh()}
+            {#if startingFresh()}
                 <!-- No page until the rail list chose the first. -->
-            {:else if zoomed !== null && focus !== null}
-                <div class="tree" style="flex: 1 1 0">
-                    <PaneView node={zoomed} path={focus.path} page={page.id} {onpalette} />
-                </div>
             {:else}
-                <div class="tree" style="flex: 1 1 0">
-                    <SplitView
-                        layout={layout()}
-                        page={page.id}
-                        pane={paneOf}
-                        fold={foldOf}
-                        leaf={leafOf}
-                        onresize={(path: number[], sizes: number[]) => resizeSplit(path, sizes)}
-                        onexpand={(path: number[], index: number) => expandChild(path, index)}
-                    />
-                </div>
+                <WorkbenchView host={page.id} leaf={leafOf} {onpalette} />
             {/if}
             {#snippet failed(error: unknown, reset: () => void)}
                 <Failed {error} {reset} wording={(words: string) => t('app.page_failed', words)} />
@@ -99,18 +66,5 @@
         gap: 0;
         box-sizing: border-box;
         isolation: isolate;
-    }
-
-    .tree {
-        display: flex;
-        min-width: 0;
-        min-height: 0;
-        overflow: hidden;
-    }
-
-    .tree > :global(*) {
-        flex: 1 1 auto;
-        min-width: 0;
-        min-height: 0;
     }
 </style>

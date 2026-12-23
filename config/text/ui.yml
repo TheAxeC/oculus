@@ -28,7 +28,10 @@ text:
         float_dock_bottom: Dock Bottom
         float_dock_left: Dock Left
         float_dock_right: Dock Right
-        float_label: Floating pane
+        float_elsewhere: This is open in a window or browser tab of its own
+        float_label: Float
+        float_make_page: Make this a page
+        float_page: Float this page
         float_return: Return to Page
         marked_name: '{0}, {1}'
         move_to_page: 'Move tab to {0}'
@@ -39,6 +42,8 @@ text:
         page_default: Page {0}
         page_leaf_close: Stop showing this page here
         page_leaf_close_glyph: dismiss
+        page_leaf_float: In a float
+        page_leaf_screen: Shown on the page on screen
         page_new: New page
         page_shortcut: '{0}, key {1}'
         pane_close: Close pane

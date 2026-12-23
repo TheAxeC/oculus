@@ -184,6 +184,11 @@ export function server(
         if (url.startsWith('/api/source')) {
             return Promise.resolve(answered(JSON.stringify({ ok: true, readonly: false }), end));
         }
+        // Any other address is a request of another store in the same run, and no file is read.
+        if (url !== CLUSTER_FILES_PATH && !url.startsWith('/api/file/')) {
+            end();
+            return Promise.resolve(new Response('', { status: 404 }));
+        }
         // The cluster route's read: the file under its root and path, or the remote's words.
         const posted = typeof init?.body === 'string' ? init.body : '';
         const asked = url === CLUSTER_FILES_PATH ? (JSON.parse(posted) as Asked) : null;

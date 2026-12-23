@@ -8,7 +8,7 @@
 
 import { docState, type DocEntry } from '../../navigation/catalogue.ts';
 import { DOC_VIEW, instanceText, newInstance, panes, tabsOf } from '../instance.ts';
-import { pinned, pinnedRun, type Instance, type Page, type Pages } from '../model.ts';
+import { mapPages, pinned, pinnedRun, type Instance, type Page, type Pages } from '../model.ts';
 import { activate, insertInstance } from '../tree.ts';
 
 /**
@@ -59,14 +59,13 @@ function documented(page: Page, listed: readonly DocEntry[]): Page {
 }
 
 /**
- * The pages with every rail page given the documents its source lists that it has not been given. A
- * page no source names, and a page with nothing new, stay as they are; the pages themselves when
- * none changed.
+ * The pages with every rail page, listed or in a float, given the documents its source lists that
+ * it has not been given. A page no source names, and a page with nothing new, stay as they are; the
+ * pages themselves when none changed.
  */
 export function giveDocuments(held: Pages, sources: readonly DocSource[]): Pages {
-    const pages = held.pages.map((page) => {
+    return mapPages(held, (page) => {
         const source = sources.find((one) => one.page === page.rail);
         return source === undefined ? page : documented(page, source.docs);
     });
-    return pages.some((page, at) => page !== held.pages[at]) ? { ...held, pages } : held;
 }

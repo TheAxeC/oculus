@@ -84,7 +84,7 @@
         onmenupick: (id: string, event: MouseEvent) => void;
         /** Whether a tab of the pane is being dragged, which keeps a hidden row shown. */
         carrying: boolean;
-        /** Whether Split Right is offered: the pane holds a tab and is no float. */
+        /** Whether Split Right is offered: the pane holds a tab. */
         canSplit: boolean;
         /** The pane menu's items. */
         items: MenuItem[];
@@ -104,8 +104,9 @@
         dropIndex: number | null;
         focused: boolean;
         /**
-         * Whether this pane leads the window: the active pane of the page the reader is in, or the
-         * one pane of a float's window. Its actions are the ones the window strip draws.
+         * Whether this pane leads the window: the active pane of the page the reader is in, or in a
+         * float's window the pane that window was left on. Its actions are the ones the window
+         * strip draws.
          */
         lead?: boolean;
         onselect: (id: string) => void;

@@ -150,6 +150,7 @@
         />
     {:else if id === 'timeline'}
         <Timeline
+            {owner}
             open={sectionOpen(view, 'timeline')}
             ontoggle={() => onsection('timeline')}
             {selected}

@@ -39,6 +39,7 @@ text:
             cmd_compile_database: Choose the compile database of the repository
             cmd_compile_database_hint: '<name>'
             cmd_crt: Turn the CRT overlay on or off
+            cmd_float_page: Float this page
             cmd_folder: Open a folder in the Files view
             cmd_folder_add: Add Folder to Workspace
             cmd_folder_remove: Remove Folder from Workspace
@@ -54,6 +55,7 @@ text:
             cmd_interpreter_hint: '<path>'
             cmd_language: Set the language of the source tab
             cmd_language_hint: '<language>'
+            cmd_make_page: Make this a page
             cmd_task_add: Add a task to the tasks collection
             cmd_task_add_hint: '<title>'
             cmd_svelte_config: Approve or stop running the Svelte configuration of the repository
@@ -189,6 +191,8 @@ text:
         palette_unavailable: Unavailable
         palette_unavailable_named: '{0}: unavailable'
         palette_dock_none: No float is docked at this edge
+        palette_float_none: No float is open
+        palette_page_floated: This page is in a float already
         pillars: 'Pillars: {0}'
         projects: 'Projects: {0}'
         schedules:

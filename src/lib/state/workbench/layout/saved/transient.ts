@@ -2,15 +2,24 @@
 // says `transient`, which is the copy of a file dropped in a browser tab (open/untitled/dropped.ts
 // `copyTabState`), whose bytes the page holds and no reload can read again. The saved arrangement
 // holds none of them (`lasting`), so a reload opens the page without them: a pane keeps its other
-// tabs, a pane or a float left with none goes as a closed tab's does, and a closed folder page's
-// kept layout drops them with their states. An arrangement this page takes in place of its own,
-// one another page saved or its own save read back, keeps this page's such tabs (`keepTransient`)
-// in the pane they were in, or the first pane when that one is gone, at the end of its tabs.
+// tabs, a pane left with none goes as a closed tab's does and so does a float left with none that
+// is no page, and a closed folder page's kept layout drops them with their states. An arrangement
+// this page takes in place of its own, one another page saved or its own save read back, keeps this
+// page's such tabs (`keepTransient`) in the pane they were in, or the first pane when that one is
+// gone, at the end of its tabs.
 
 import { findInstance, instanceFlag, panes, tabsOf } from '../instance.ts';
-import type { Float, Instance, KeptWorkbench, Layout, Page, Pages, Workbench } from '../model.ts';
+import {
+    hostsOf,
+    type Float,
+    type Instance,
+    type KeptWorkbench,
+    type Layout,
+    type Pages,
+    type Workbench
+} from '../model.ts';
 import { activate, closeInstance, insertInstance, paneAt } from '../tree.ts';
-import { settleFocus } from '../workbench.ts';
+import { floatWith, mapHosts, settleFocus } from '../workbench.ts';
 
 /** Whether a tab lives only as long as its page. */
 function isTransient(tab: Instance): boolean {
@@ -29,13 +38,6 @@ function lastingWorkbench(workbench: Workbench): Workbench {
     return settleFocus({ ...workbench, root: withoutTransient(workbench.root) });
 }
 
-/** A float with every such tab closed, or null when it held nothing else. */
-function lastingFloat(float: Float): Float | null {
-    const pane = withoutTransient(float.pane);
-    if (pane.kind !== 'pane' || pane.tabs.length === 0) return null;
-    return { ...float, pane };
-}
-
 /** A kept layout with every such tab closed and the states of those tabs dropped. */
 function lastingKept(kept: KeptWorkbench): KeptWorkbench {
     const gone = new Set(
@@ -50,12 +52,7 @@ function lastingKept(kept: KeptWorkbench): KeptWorkbench {
 /** The pages as they are saved: every tab that lives only as long as its page taken out. */
 export function lasting(pages: Pages): Pages {
     return {
-        ...pages,
-        pages: pages.pages.map((page) => ({
-            ...page,
-            workbench: lastingWorkbench(page.workbench)
-        })),
-        floats: pages.floats.flatMap((float) => lastingFloat(float) ?? []),
+        ...mapHosts(pages, ({ workbench }) => lastingWorkbench(workbench)),
         ...(pages.kept === undefined ? {} : { kept: pages.kept.map(lastingKept) })
     };
 }
@@ -81,46 +78,31 @@ function keptIn(layout: Layout, held: Layout): Layout {
     return next;
 }
 
-/** A page of `adopted` with the tabs of the page of its id in `held` kept in it. */
-function keptPage(page: Page, held: readonly Page[]): Page {
-    const was = held.find((one) => one.id === page.id);
-    if (was === undefined) return page;
-    const root = keptIn(page.workbench.root, was.workbench.root);
-    return root === page.workbench.root
-        ? page
-        : { ...page, workbench: { ...page.workbench, root } };
-}
-
-/**
- * The floats of `adopted` with the tabs of `held`'s floats kept: in the float of their id, or in
- * the float as `held` holds it, with those tabs alone, when `adopted` has no float of its id.
- */
-function keptFloats(adopted: readonly Float[], held: readonly Float[]): Float[] {
-    const floats = adopted.map((float) => {
-        const was = held.find((one) => one.id === float.id);
-        if (was === undefined) return float;
-        const pane = keptIn(float.pane, was.pane);
-        return pane.kind === 'pane' && pane !== float.pane ? { ...float, pane } : float;
-    });
-    for (const was of held) {
-        const tabs = was.pane.tabs.filter(isTransient);
-        if (tabs.length === 0 || adopted.some((one) => one.id === was.id)) continue;
-        const active = tabs.some((tab) => tab.id === was.pane.active)
-            ? was.pane.active
-            : tabs[0].id;
-        floats.push({ ...was, pane: { ...was.pane, tabs, active } });
-    }
-    return floats;
+/** A float with only the tabs that live as long as their page, or null when it holds none. */
+function transientFloat(float: Float): Float | null {
+    let root = float.workbench.root;
+    for (const tab of tabsOf(root)) if (!isTransient(tab)) root = closeInstance(root, tab.id);
+    return floatWith(float, settleFocus({ ...float.workbench, root }));
 }
 
 /**
  * The arrangement `adopted`, which this page takes in place of `held`, with the tabs of `held` that
- * live only as long as their page kept, page by page and float by float.
+ * live only as long as their page kept: in the page or float of their id, wherever `adopted` holds
+ * it, or, for a float that is no page and that `adopted` does not hold, in that float with those
+ * tabs alone.
  */
 export function keepTransient(held: Pages, adopted: Pages): Pages {
+    const before = hostsOf(held);
+    const kept = mapHosts(adopted, ({ id, workbench }) => {
+        const was = before.find((one) => one.id === id);
+        if (was === undefined) return workbench;
+        const root = keptIn(workbench.root, was.workbench.root);
+        return root === workbench.root ? workbench : { ...workbench, root };
+    });
+    const there = new Set(hostsOf(adopted).map((host) => host.id));
+    const gone = held.floats.filter((float) => float.page === undefined && !there.has(float.id));
     return {
-        ...adopted,
-        pages: adopted.pages.map((page) => keptPage(page, held.pages)),
-        floats: keptFloats(adopted.floats, held.floats)
+        ...kept,
+        floats: [...kept.floats, ...gone.flatMap((one) => transientFloat(one) ?? [])]
     };
 }

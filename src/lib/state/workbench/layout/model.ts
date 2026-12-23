@@ -57,7 +57,8 @@ export type Keeps = 'terminals';
  * pane made while its page was used, which the page's arrangement did not define: it goes with its
  * last tab, where a pane the arrangement defined stays, empty. `documents` marks the pane of a
  * workbench, a page with a `folder`, that a view opened from the page lands in first, whatever the
- * pane holds. A pane in a float never carries `added` or `documents`.
+ * pane holds. The panes of a page in a float carry both marks as a listed page's do; those of any
+ * other float carry neither, since each of them goes with its last tab.
  */
 export type Pane = {
     kind: 'pane';
@@ -152,7 +153,7 @@ export type Page = {
 
 /**
  * What a page and a float have in common, and what the access functions answer for an id: an id
- * and a workbench. A float is a workbench of one pane, with no maximised pane.
+ * and a workbench. A page in a float answers as the page it is, with everything a page carries.
  */
 export type Host = { id: string; workbench: Workbench };
 
@@ -174,12 +175,12 @@ export type FloatPlace =
     | { kind: 'window'; x: number; y: number; w: number; h: number };
 
 /**
- * Where a floated pane stood in its page, so Return to Page puts it back there. `whole` is a pane
- * that was the page's whole tree, which left the page one empty pane. `beside` names the node the
- * pane stood beside, by its path in the page's tree once the pane had left it and by an instance
- * that node held (`holds`, null when it held none), the direction of the split they shared, the
- * side the pane was on (`before`), and the share of that split the pane held. `added` is the mark
- * the pane carried in the page, which a float's pane does not carry.
+ * Where a floated pane stood in its page, so Return to Page puts the float's layout back there.
+ * `whole` is a pane that was the page's whole tree, which left the page one empty pane. `beside`
+ * names the node the pane stood beside, by its path in the page's tree once the pane had left it
+ * and by an instance that node held (`holds`, null when it held none), the direction of the split
+ * they shared, the side the pane was on (`before`), and the share of that split the pane held.
+ * `added` is the mark the pane carried in the page, which it does not carry in the float.
  */
 export type FloatFrom =
     | { kind: 'whole'; page: string; added?: true }
@@ -195,11 +196,26 @@ export type FloatFrom =
       };
 
 /**
- * A pane drawn over every page, its tabs open wherever the page on screen is. It is a host of its
- * own, addressed by its id wherever a page id is taken, and it is never a page. A float made from
- * a page's pane carries where that pane stood (`from`); one made from a tab carries none.
+ * What makes a page in a float that page: every field of it but its id, which is the float's id,
+ * and its workbench, which is the float's.
  */
-export type Float = { id: string; pane: Pane; place: FloatPlace; from?: FloatFrom };
+export type FloatedPage = Omit<Page, 'id' | 'workbench'>;
+
+/**
+ * A workbench drawn over every page, its tabs open wherever the page on screen is. It is a host of
+ * its own, addressed by its id wherever a page id is taken. `page` marks a float that is a page
+ * taken out of the page list, by Float this page: it keeps the page's id, so whatever names the
+ * page names the float, and Make this a page puts it back in the list as it is. A float made from a
+ * page's pane carries where that pane stood (`from`); one made from a tab or from a page carries
+ * none.
+ */
+export type Float = {
+    id: string;
+    workbench: Workbench;
+    place: FloatPlace;
+    from?: FloatFrom;
+    page?: FloatedPage;
+};
 
 /**
  * A closed folder page's layout, held by its folder: the arrangement as it was closed, and the
@@ -239,16 +255,51 @@ export const MAIN_VIEW = 'status';
 
 /**
  * The envelope version serialiseLayout writes and the only one parseLayout reads: the list of
- * pages, one tree each, with the folder a page belongs to, the floats beside them, with the tabs a
- * pane pins and the order it showed them in, the layouts of the folder pages that were closed, and
- * the optional list of the edges whose docked float is hidden. An envelope of any other version is
- * not read.
+ * pages, one tree each, with the folder a page belongs to, the floats beside them, each one tree
+ * and, for a page in a float, what makes it that page, with the tabs a pane pins and the order it
+ * showed them in, the layouts of the folder pages that were closed, and the optional list of the
+ * edges whose docked float is hidden. An envelope of any other version is not read.
  */
-export const LAYOUT_VERSION = 7;
+export const LAYOUT_VERSION = 8;
 
-/** A float as a host: a workbench of its one pane, with no maximised pane. */
+/** The page a float is, with everything it carried in the page list; null for any other float. */
+export function pageOfFloat(float: Float): Page | null {
+    if (float.page === undefined) return null;
+    return { ...float.page, id: float.id, workbench: float.workbench };
+}
+
+/** A float as a host: the page it is, or its id and its workbench for a float that is no page. */
 export function floatHost(float: Float): Host {
-    return { id: float.id, workbench: { root: float.pane } };
+    return pageOfFloat(float) ?? { id: float.id, workbench: float.workbench };
+}
+
+/** A page as the float that holds it, which keeps the page's id. */
+export function pageInFloat(page: Page, place: FloatPlace): Float {
+    const { id, workbench, ...rest } = page;
+    return { id, workbench, place, page: rest };
+}
+
+/** Every page: the page list, then the pages in floats, in the order of the floats. */
+export function everyPage(held: Pages): Page[] {
+    return [...held.pages, ...held.floats.flatMap((float) => pageOfFloat(float) ?? [])];
+}
+
+/**
+ * The pages with `edit` run on every page, listed or in a float; the pages given when it answered
+ * each page as it was. A float keeps its place.
+ */
+export function mapPages(held: Pages, edit: (page: Page) => Page): Pages {
+    const pages = held.pages.map(edit);
+    const floats = held.floats.map((float) => {
+        const page = pageOfFloat(float);
+        if (page === null) return float;
+        const next = edit(page);
+        return next === page ? float : pageInFloat(next, float.place);
+    });
+    const same =
+        pages.every((page, at) => page === held.pages[at]) &&
+        floats.every((float, at) => float === held.floats[at]);
+    return same ? held : { ...held, pages, floats };
 }
 
 /** Whether the float docked on an edge is hidden by its toggle. */
@@ -279,11 +330,17 @@ export function withHidden(held: Pages, edge: DockEdge, hide: boolean): Pages {
     return hidden.length === 0 ? rest : { ...rest, hidden };
 }
 
+/** The tab each pane of a tree shows, a pane with no tab left out. */
+function shownTabs(node: Layout): string[] {
+    if (node.kind === 'split') return node.children.flatMap(shownTabs);
+    return node.kind === 'pane' && node.active !== '' ? [node.active] : [];
+}
+
 /**
  * The pages after a change, with each hidden edge shown again whose docked float is new there or
- * shows another tab: a float docked on a hidden edge, by a drag or a command, and a view opened in
- * the float of a hidden edge, show that edge. Pages whose hidden edges stay as they are come back
- * as given.
+ * shows a tab in one of its panes that no pane of it showed: a float docked on a hidden edge, by a
+ * drag or a command, and a view opened in the float of a hidden edge, show that edge. Pages whose
+ * hidden edges stay as they are come back as given.
  */
 export function settleHidden(before: Pages, after: Pages): Pages {
     let settled = after;
@@ -291,9 +348,9 @@ export function settleHidden(before: Pages, after: Pages): Pages {
         const was = dockedAt(before, edge);
         const now = dockedAt(after, edge);
         if (now === undefined) continue;
-        if (was?.id !== now.id || was.pane.active !== now.pane.active) {
-            settled = withHidden(settled, edge, false);
-        }
+        const shown = was?.id === now.id ? shownTabs(was.workbench.root) : [];
+        const fresh = shownTabs(now.workbench.root).some((id) => !shown.includes(id));
+        if (was?.id !== now.id || fresh) settled = withHidden(settled, edge, false);
     }
     return settled;
 }
@@ -311,7 +368,10 @@ export function hostsOf(held: Pages): Host[] {
     return [...held.pages, ...held.floats.map(floatHost)];
 }
 
-/** Whether a host is a page, which a float is not: only a page carries a label. */
+/**
+ * Whether a host is a page, listed or in a float, which any other float is not: only a page
+ * carries a label.
+ */
 export function isPage(host: Host): host is Page {
     return 'label' in host;
 }

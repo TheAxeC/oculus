@@ -196,4 +196,176 @@ In the order of the brief. Where no other command is named, the case was met in 
 
 At the end no vitest, eslint or svelte-check process is left. `git status --short` lists 111 entries: 106 changed files and the 5 untracked paths of the step.
 
-Reviewer usage: aa22f21260f2556a1, claude-opus-5-6, 277595 tokens, 95 tool uses, 21.6 minutes.
+Reviewer usage: aa22f21260f2556a1, claude-opus-5-6, 277595 tokens, 94 tool uses, 21.6 minutes.
+
+## Repair round 1, refuted
+
+Spec 3, Proof 1, Standards 1, Behaviour 0.
+
+The heaviest is Spec 1: in the main window Escape still does not give back a part of a plain float that was maximised from its menu, and it gives back the pane of the page behind when that page is maximised too.
+
+### Verification
+
+Everything ran from inside the worktree at `nice -n 10`. My programs and logs are in `/private/tmp/claude-502/s/403018600655/scratchpad/O237-review2/`.
+
+- `npm run diagrams`, `npm run docs:palette`: not run, since they write into the worktree. `tests/checks/diagrams` passes within the vitest run.
+- vitest: the brief's folders, `tests/checks/imports`, `tests/state/{system,sessions,client}`, `tests/views/system/workbench`, `tests/server/desktop`, `tests/data/sources` and the builder's list of guarded test files. It ran in four shards, two at a time with 3 workers each, with `--testTimeout 180000 --hookTimeout 180000` from the start, so no test was run again alone. All four gave `exit 0`:
+  - `Test Files 57 passed (57)`, `Tests 905 passed (905)`
+  - `Test Files 57 passed (57)`, `Tests 860 passed | 9 skipped (869)`
+  - `Test Files 57 passed (57)`, `Tests 791 passed (791)`
+  - `Test Files 57 passed (57)`, `Tests 689 passed (689)`
+  - Together these are the 228 files and 3254 tests of the builder's two shards.
+- prettier over the changed files (`.svg`, `.dot` and the ledger left out): `All matched files use Prettier code style!`, exit 0.
+- eslint over the changed source and test files: no output, exit 0.
+- `npm run check`: `COMPLETED 4985 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`, exit 0.
+- ASCII gate over the changed files (`.svg` left out): nothing printed.
+- `sh utils/unused-exports.sh | wc -l`: 323. Against the builder's kept base list the one line that differs is `pane-view.ts`, as the report says.
+- The brief's grep 8: one line it prints is false (Standards 1).
+- The builder's seven case programs, copied to my folder with HOME and TMPDIR in fixture folders: `store` 79, `windows` 30, `settings` 3, `round1` 56, `rest` 10, `hist` 3 and `folder` 1 `CASE` lines. None differs from his kept `-r1` outputs apart from generated ids and times, and none threw.
+- My own programs, quoted below:
+  - `cases/mine/dom.test.ts` mounts the real `WorkbenchView` in jsdom beside the real `createWorkbenchKeys`.
+  - `cases/mine/r2.test.ts` runs the store, the command and the windows.
+
+### Verdicts
+
+**Items of the round**
+
+1. **Violated (Spec 1).** The ruling's words are built. The cases hold when the pane is pressed after it was maximised. They fail when it is maximised from its own menu.
+   - Escape in a float's own window before any press holds, also after the menu. The deviation (`options.float` before `readerPage()`) is right for a plain float.
+   - `hostOf` names no host the window does not draw. A connected pane is a drawn one. A float that is gone reads as nothing maximised.
+2. **Violated in one state (Spec 2).** The main window's three states are as before.
+3. **Violated in one case (Spec 3).** The rest holds by run:
+   - A reference that takes the front, keeps it, is closed or is missing.
+   - Two presses, and two floats.
+   - One cleared by the reader is posted again at the next press.
+   - The listener: set 2 times, taken away 2 times, over two presses with a clear after each and one loss of the front.
+   - With Do Not Disturb on, the notification is in the list and shows no toast, which is that setting's rule.
+   - The map holds only ids and is emptied at the next loss of the front.
+4. **Holds.**
+5. **Holds**, by the rerun.
+6. **Holds.** Each dock the menus offer changed the store in the rerun, and none that would change something is left out. The drag asks the same `mayDock`, by reading.
+7. **Partial (Proof 1).** The other parts are there. The before and after lines cover what the round changes.
+
+**A page whose float is in a window of the app, asked for from the main window**
+
+- By run: `focusFloat ["f"]`, reader `p` (the page on screen), active tab `a`, and `:float-page` is available and floats `p`.
+- `touched()` takes the last page touched only while the window draws it, so touching the page of the other window changes no answer here. The status bar, `:language` and the other readers of `readerPage()` answer for the page on screen.
+- By reading, the round's snapshot gave the same answer before, since it asked the same `readerPage()`.
+- That is right for a reader who looks at the main window.
+
+**Items 1 to 19 of the brief, for the whole diff**
+
+- Item 1: violated (Spec 1).
+- Item 8: violated in one state (Spec 2).
+- Item 9: holds. Its browser part is now reachable for a plain float, and its two wrong premises are reported.
+- Item 14: holds, for a float with no tab too.
+- Item 19: violated in one comment (Standards 1). The two places of the first review are right now.
+- Items 2 to 7, 10 to 13 and 15 to 18: hold, unchanged since the first review.
+
+**Cases of the brief**
+
+- 7: met, by a run with a live transient tab.
+- 14: partial, unchanged (the two shared functions by run, the callers by reading).
+- 15: met.
+- 16: met.
+- All others: as in the first review, unchanged.
+
+### Findings
+
+**1. Spec 1: after "Maximise pane" in a plain float's own menu, Escape does nothing, or gives back the pane of the page behind.**
+
+- Place: `src/lib/shell/keys/workbench-keys.svelte.ts:216`:
+  ```ts
+  function hostOf(): string {
+      const host = lastHost();
+      if (host !== undefined && options.layout.hostOf(host) !== null) return host;
+      return options.float ?? options.layout.readerPage().id;
+  }
+  ```
+- What is wrong: `lastHost()` answers only while the pressed pane is still in the page.
+  - `WorkbenchView.svelte:45` draws a maximised pane in another branch than the split tree, so maximising takes the pressed pane out and mounts a new one.
+  - `Menu.svelte` gives the focus back to the old pane's button before the pick runs, so the focus goes with that pane and nothing in the new one takes it.
+  - The fallback, `readerPage()`, never answers a plain float. It answers the page on screen.
+- Seen by run (`dom.test.ts`: press in the float's second part, run the menu's `maximise` pick, press Escape):
+  ```
+  CASE plain float free, its part maximised by the menu :: "the pressed pane is drawn still" | false | "focus now on" | "BODY" | "before" | {"p":null,"f":[1]} | "after Escape" | {"p":null,"f":[1]}
+  CASE plain float free, its part maximised, page maximised too :: ... "before" | {"p":[0],"f":[1]} | "after Escape" | {"p":null,"f":[1]}
+  CASE plain float docked, page maximised too :: ... "before" | {"p":[0],"f":[1]} | "after Escape" | {"p":null,"f":[1]}
+  CASE floated page, page maximised too :: ... "after Escape" | {"p":[0],"f":null}
+  CASE plain float in its own window :: ... "after Escape" | {"p":[0],"f":null}
+  CASE page shown inside the page on screen, its part maximised by its menu :: "reader" | "p" | "q before" | [1] | "q after Escape" | [1]
+  ```
+- Failure scenario: a reader picks Maximise pane in a docked float and presses Escape. The float stays maximised. If the page behind had a maximised pane, that one is given back, which the item forbids in words. The pane menu is the only control that maximises a pane, so this is the ordinary way into the state.
+- The last case line is the item's case "a page shown inside a page", with the same cause. By reading, the base has that fault too, since its fallback was `currentPage()`.
+- The comment at line 197, "never the one behind it", is false until this is fixed.
+- Smallest right fix: put one step before the fallback. That step is the page or float the layout store last heard a press in (`where.host` of `attention.ts`, which a remount does not lose), while `drawnPages()` holds it. `drawnPages()` lists plain floats and shown pages alike. This closes the nested page as well.
+
+**2. Spec 2: in the own window of a plain float that shows a page, `:float-page` is available and takes the page out of the main window.**
+
+- Place: `src/lib/shell/window/colon-effects.ts:82`:
+  ```ts
+  function drawnPage(layout: ClientState['layout']): string | null {
+      const page = layout.readerPage().id;
+      return layout.drawnPages().has(page) ? page : null;
+  }
+  ```
+- What is wrong: item 2 says that in the own window of a float that is no page the command is unavailable and changes nothing. A plain float can hold a shown page, when a page that shows another joined it. `readerPage()` there is the main window's page on screen. When the float shows that same page, `drawnPages()` holds it and the command runs.
+- Seen by run (`r2.test.ts`; the state was made by the store's own operations: page `F` showing `p` floated, docked on the plain float `d`, `d` moved into a window, `p` opened in the main window):
+  ```
+  CASE B own window of the plain float d :: [[">p [a*]","q [b*]"],["d@window col{[h*] row{[x*] <p>}}"]] | "draws" | ["d","p"] | "reader" | "p" | [{"drawn":true,...},"available"]
+  CASE B after :float-page there :: [[">q [b*]"],["d@window ...","p@free PAGE [a*]"]]
+  ```
+- Failure scenario: the reader works in the popped-out window with the keyboard in `h`, a tab of the plain float itself, and runs the command. His window does not change. In the main window the page on screen becomes a float over another page. This is the failure of the first review's Spec 2 in the state that is left.
+- Smallest right fix: decide it by the window. Where the client's own float has no `page`, `drawnPage` answers null. `floatedPages` and `colonEffects` then need the client's `float`.
+
+**3. Spec 3: Open PDF in a window of its own posts the notification when the PDF is already in one.**
+
+- Place: `src/lib/state/workbench/layout/open/float/browser.ts:104` and `:116`, reached from `row-menu.ts:749`, `deps.openInWindow(openPdf(deps, row))`, and `Latex.svelte:149`.
+- What is wrong: both callers first open the PDF as a tab. When it is held in a float another browser tab draws, that opening goes to it, so `bringTab` posts and the tab is moved to a new window after that. Item 3 says "Opening a tab in a window of its own posts nothing".
+- Seen by run:
+  ```
+  CASE C new tab takes the front, the PDF asked for again, before the window :: true | ["This is open in a window or browser tab of its own"]
+  CASE C new tab takes the front, second :: [] | ...
+  CASE C the browser refuses the second, second :: ["This is open in a window or browser tab of its own"] | ... | "window.open" | 2
+  ```
+- Failure scenario: a second Open in a window of the same PDF shows the notification for the moment until the new tab takes the front. Where the browser refuses the pop-up, the notification stays in the list. The first opening posts nothing. It costs a stray notification and no work.
+- Smallest right fix: `openInWindow` takes out the notification of the float that held the tab, before `windowTab` moves it.
+
+**4. Proof 1: the evidence of item 1 misses the way a reader gets into the state, and check 8's claim is not reproduced.**
+
+- `after/round1.test.ts` maximises the pane first, then draws one pane per host by hand and focuses it. The pressed pane is therefore always still drawn. The report's Round 1 row for item 1 and its Escape line under "What a reader sees" (line 233, "State: a part of a plain float maximised, the keyboard in it") rest on that. After the menu's pick the keyboard is in no pane, so the look would meet Spec 1 at once.
+- The check 8 row (line 121) says of the printed lines "none is false" and names `colon-effects.ts:80` among the new ones it read. That line is false (finding 5).
+- Seen by reading and by the runs above.
+- Smallest right fix: the cases press the pane, maximise it as the menu does and send Escape with the pane remounted. The look's state is written as "Maximise pane picked in the float's menu, then Escape".
+
+**5. Standards 1: a false comment.**
+
+- Place: `src/lib/shell/window/colon-effects.ts:80`:
+  ```ts
+   * The page the reader is in, or null in the window of a float that is no page, which draws none.
+  ```
+- What is wrong: such a window draws the pages the float's leaves show. The run above prints `"draws" | ["d","p"]`, and `nested.ts` says in its head comment that a float that is no page can hold leaves.
+- Failure scenario: a maintainer who believes it takes the test of `drawnPages()` as enough, which is the fault of finding 2.
+- Smallest right fix: with finding 2, say that the command has no page to take in the window of a float that is no page.
+
+### Declined to judge
+
+- Whether the notification is taken out when a frame of the page had the focus as the browser changed tabs. The listener is on `window`'s `blur`, which has already fired when the frame took the focus. Whether the page's own window hears another one then is a browser's behaviour, and jsdom does not show it. Look: an app's frame with the keyboard, a tab in another browser tab gone to from it.
+- Whether a browser's `focus()` changes the tab, and in what order `blur` and `document.hasFocus()` answer: needs a browser.
+- What only a drawn page shows: the notification's toast, the "Unavailable" note, the menus of a float with no tab, the drag of one over a taken edge.
+- `docs/diagrams/*.dot` and `*.svg`, line by line: judged only by the test that compares them with the source.
+- `docs/HELP.md`, `docs/data-map.md` and `docs/decks.md`: `spec.md` leaves them out.
+
+At the end no vitest, eslint or svelte-check process is left. One vitest command passed the tool's time limit and was moved to the background by the harness. It ended with exit 0 before this report. `git status --short` lists 113 entries: 106 changed files, the step's 4 untracked source paths and the 3 untracked ledger files of the worktree's copy.
+
+Reviewer usage: aedce19ecb51babd5, claude-opus-5-6, 312981 tokens, 45 tool uses, 11.0 minutes.
+
+## Closed
+
+The findings of the first review (all ten) were closed in repair round 1, as the round's report and the verdicts above show, but for what findings 1 to 5 above name. Those five are small and inside the brief, and are fixed at landing:
+
+- Round 1, finding 1 (Escape after Maximise pane from a float's own menu): fixed at landing, `hostOf` in `src/lib/shell/keys/workbench-keys.svelte.ts` asks the page or float the layout store last heard a press in before its fallback.
+- Round 1, finding 2 (`:float-page` in the own window of a plain float that shows a page): fixed at landing, decided by the window's own float in `src/lib/shell/window/colon-effects.ts`.
+- Round 1, finding 3 (a stray notification when a PDF already in a window is opened in one again): fixed at landing in `openInWindow` of `src/lib/state/workbench/layout/open/float/browser.ts`.
+- Round 1, finding 4 (the evidence of item 1): closed at landing, the state is pressed on the real hub at the look, Maximise pane picked in the float's menu and then Escape; check 8 is run again.
+- Round 1, finding 5 (the comment of `drawnPage`): fixed at landing with finding 2.

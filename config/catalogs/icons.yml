@@ -186,6 +186,8 @@ icons:
     catalogue: layout-grid
     sliders: sliders-horizontal
     pages: layers
+    # the rows of the Pages and Workbenches views: Float this page
+    float_page: picture-in-picture-2
     # the Deposits view's section header: Show
     show_statuses: list-filter
     # the status bar's items and its notifications

@@ -189,8 +189,8 @@ export function pageTabOf(
 /**
  * Show a terminal. The tab that owns it is activated, its page switched to when it is another,
  * and shows it in the tab's row. A terminal no tab owns joins the end of the Terminal tab of the
- * page on screen, or of a new Terminal tab there, and is shown; `label` names a tab that takes it.
- * An id that is not a terminal's shows nothing.
+ * page the reader is in, or of a new Terminal tab there, and is shown; `label` names a tab that
+ * takes it. An id that is not a terminal's shows nothing.
  */
 export function showIn(
     workbench: TerminalTabs,

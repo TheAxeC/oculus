@@ -131,7 +131,7 @@ export type AppsDeps = {
         activateInstance: (id: string) => void;
         /** The page or float whose tree holds a tab, or null. */
         holding: (id: string) => { id: string } | null;
-        /** Show a page; an id naming no page, a float's, changes nothing. */
+        /** Show a page, one in a float by going to it; an id naming no page changes nothing. */
         switchPage: (id: string) => void;
         showFolderInFiles: (path: string, root: string) => string;
     };

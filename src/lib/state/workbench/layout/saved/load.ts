@@ -22,6 +22,8 @@ export type LoadSetters = {
     fresh: () => boolean;
     /** Note that the pages are the default of a workspace with no saved layout, or are not. */
     setFresh: (fresh: boolean) => void;
+    /** The page that was on screen before the one that is, or null. */
+    previousPage: () => string | null;
     /** Forget which pane the reader last touched. */
     clearAttention: () => void;
     /** Note that the saved arrangement was read, or that none could be. */
@@ -81,12 +83,26 @@ export function createLoad(access: LayoutAccess, storage: LayoutStorage, set: Lo
     let unfollow: () => void = () => undefined;
 
     /**
-     * Make an envelope's pages current. Its pages replace this page's; the page on screen stays the
-     * one shown while it is still a page, since which page a browser tab is looking at is its own.
-     * Nothing is written back, so the save that reached this page does not travel on to the page it
-     * came from. The tabs of this page that live only as long as it, which no saved envelope holds,
-     * stay where they were (transient.ts `keepTransient`). A value that does not parse changes
-     * nothing.
+     * The page this window shows of an arrangement another one saved: the page on screen while the
+     * list has it, since which page a browser tab is looking at is its own. A page on screen that
+     * the save has in a float gives way to the page this window showed before it, as a page floated
+     * here does. Anything else is the page the save has on screen.
+     */
+    function shownOf(saved: Pages, current: string): string {
+        const listed = (id: string | null): id is string =>
+            saved.pages.some((page) => page.id === id);
+        if (listed(current)) return current;
+        const before = set.previousPage();
+        const floated = saved.floats.some((float) => float.id === current);
+        return floated && listed(before) ? before : saved.current;
+    }
+
+    /**
+     * Make an envelope's pages current. Its pages replace this page's, and the page on screen is
+     * `shownOf`'s. Nothing is written back, so the save that reached this page does not travel on
+     * to the page it came from. The tabs of this page that live only as long as it, which no saved
+     * envelope holds, stay where they were (transient.ts `keepTransient`). A value that does not
+     * parse changes nothing.
      */
     function adopt(raw: string | null): void {
         const parsed = raw === null ? null : parseLayout(raw);
@@ -94,12 +110,7 @@ export function createLoad(access: LayoutAccess, storage: LayoutStorage, set: Lo
         const held = access.held();
         const saved = keepTransient(held, parsed);
         set.setFresh(false);
-        set.replace({
-            ...saved,
-            current: saved.pages.some((page) => page.id === held.current)
-                ? held.current
-                : saved.current
-        });
+        set.replace({ ...saved, current: shownOf(saved, held.current) });
     }
 
     /**

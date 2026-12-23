@@ -87,7 +87,7 @@
     import { createPathRow } from '$lib/shell/keys/lists/files/path-row.svelte';
     import { commandRows, listedRows, type PaletteStart } from '$lib/shell/keys/palette-modes';
     import { landOn, openPaletteItem } from '$lib/shell/keys/palette-open';
-    import { dockedEdges } from '$lib/shell/window/colon-effects';
+    import { dockedEdges, floatedPages } from '$lib/shell/window/colon-effects';
     import { PREFIX_ROWS } from '$lib/data/helpers/keys/oculus/palette-table';
     import { PIN_KEYS, chordHint } from '$lib/ui/controls/editor/chords';
     import { onMac } from '$lib/ui/controls/editor/kit/load';
@@ -223,7 +223,8 @@
             served?.language ?? '',
             explorer.panelOpen(),
             closedCount() > 0,
-            dockedEdges(floats())
+            dockedEdges(floats()),
+            floatedPages(client)
         )
     );
     /** The colon commands whose rows are drawn by a partial of their own. */

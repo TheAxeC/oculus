@@ -42,7 +42,7 @@
 
     let { instance }: ViewProps = $props();
 
-    const followed = createFollowed(client);
+    const followed = createFollowed(client, () => instance.id);
     const source = $derived(followed.source);
 
     const text = $derived(source === null ? '' : sourceDraft(source.id).text);

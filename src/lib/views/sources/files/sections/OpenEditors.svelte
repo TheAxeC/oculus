@@ -45,20 +45,22 @@
     import { t } from '$lib/state/shared/words/text';
 
     type Props = {
+        /** The instance id of the Files tab the section is in. */
+        owner: string;
         open: boolean;
         ontoggle: () => void;
         /** What lets the head be dragged and moved by Alt+Up/Down. */
         move?: SectionMove;
     };
 
-    let { open, ontoggle, move }: Props = $props();
+    let { owner, open, ontoggle, move }: Props = $props();
 
     const {
         layout: {
             activateInstance,
             closeInstance,
-            currentPage,
             layout,
+            pageAround,
             rememberClosed,
             transferInstance
         },
@@ -69,7 +71,7 @@
         source: { saveSourceDraft }
     } = useState();
 
-    const page = $derived(currentPage().id);
+    const page = $derived(pageAround(owner).id);
     const held = $derived(panes(layout(page)));
     const groups = $derived(
         openGroups(

@@ -295,6 +295,9 @@ export type ChangesPayload = { at: string };
 /** The message a page sends to ask for a jump. */
 export type JumpMessage = { type: 'jump' } & Jump;
 
+/** The page a float's own window made, which the main page `owner`, any one for null, shows. */
+export type MadePage = { owner: string | null; page: string };
+
 /**
  * The subscribe message a client sends: the channels it wants, and the write token when the page
  * has one. A socket that carried the token may send terminal input on a `pty:` channel; a socket

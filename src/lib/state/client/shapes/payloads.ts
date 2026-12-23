@@ -260,6 +260,11 @@ const jumpShape: z.ZodType<Payloads['jump']> = z.object({
     column: z.number().int().min(0).optional()
 });
 
+const madePageShape: z.ZodType<Payloads['made-page']> = z.object({
+    owner: z.string().min(1).nullable(),
+    page: z.string().min(1)
+});
+
 /**
  * The schema of each channel the page types, each held to the payload type the data model declares
  * for it. A channel not named here has a reader of its own.
@@ -286,6 +291,7 @@ export const payloadShapes: { [K in keyof Payloads]: z.ZodType<Payloads[K]> } = 
     debug: debugShape,
     'debug-console': debugConsoleShape,
     jump: jumpShape,
+    'made-page': madePageShape,
     changes: z.object({ at: z.string().min(1) }),
     'app-hosts': appHostsShape,
     'app-shell': appShellShape,

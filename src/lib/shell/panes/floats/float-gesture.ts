@@ -1,8 +1,8 @@
 // Layer 3, shell. The pointer gestures of a free float, on interactjs: a drag from the empty part
 // of the tab strip moves it, a drag from its edges and corners resizes it. The attachment holds no
-// float and writes nothing: it reports the place the gesture has reached while it runs and the
-// place and the pointer where it ends, and the float layer decides what that means. It is attached
-// while the float is free and removed when the float docks. The arithmetic is float-geometry.ts's.
+// float and writes nothing: it reports the place the gesture has reached and the pointer while it
+// runs and where it ends, and the float layer decides what that means. It is attached while the
+// float is free and removed when the float docks. The arithmetic is float-geometry.ts's.
 
 import interactjs from 'interactjs';
 import type { Attachment } from 'svelte/attachments';
@@ -48,12 +48,15 @@ const GRAB_PX = 6;
 
 /** What a float layer hands the action. */
 export type Gesture = {
-    /** The float's place, read when a gesture begins. */
-    place: () => FreePlace;
+    /** The float's place, read when a gesture begins; null for a float that is not free. */
+    place: () => FreePlace | null;
     /** The float was pressed on: it goes in front of the other floats. */
     raise: () => void;
-    /** The place a running gesture has reached, and null once the gesture is over. */
-    follow: (place: FreePlace | null) => void;
+    /**
+     * The place a running gesture has reached, and null once the gesture is over; `point` is where
+     * the pointer of a move is, null for a resize.
+     */
+    follow: (place: FreePlace | null, point: { x: number; y: number } | null) => void;
     /** A gesture ended on this place; `point` is where a move was let go, null for a resize. */
     done: (place: FreePlace, point: { x: number; y: number } | null) => void;
 };
@@ -103,7 +106,7 @@ export function gesture(held: Gesture): Attachment<HTMLElement> {
             from = null;
             reached = null;
             if (place !== null) held.done(place, point);
-            held.follow(null);
+            held.follow(null, null);
         }
 
         const target = interact(node)
@@ -116,7 +119,7 @@ export function gesture(held: Gesture): Attachment<HTMLElement> {
                         if (from === null) return;
                         const { dx, dy } = fractions(event);
                         reached = movePlace(from, dx, dy);
-                        held.follow(reached);
+                        held.follow(reached, { x: event.clientX, y: event.clientY });
                     },
                     end: (event) => finish({ x: event.clientX, y: event.clientY })
                 }
@@ -130,13 +133,17 @@ export function gesture(held: Gesture): Attachment<HTMLElement> {
                         if (from === null) return;
                         const { dx, dy } = fractions(event);
                         reached = resizePlace(from, edgesOf(event.edges), dx, dy);
-                        held.follow(reached);
+                        held.follow(reached, null);
                     },
                     end: () => finish(null)
                 }
             })
             .styleCursor(true);
 
-        return () => target.unset();
+        return () => {
+            target.unset();
+            // A float that stops being free while it is dragged is drawn where it is held again.
+            if (from !== null) held.follow(null, null);
+        };
     };
 }

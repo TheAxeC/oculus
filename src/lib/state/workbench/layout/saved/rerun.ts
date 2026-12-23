@@ -42,7 +42,8 @@ const PATH_OPERATIONS: Readonly<Record<string, PathArgs>> = {
     hideTabRow: { path: 0, page: 2 },
     openInPane: { path: 3, page: 2 },
     floatPane: { path: 0, page: 1 },
-    windowPane: { path: 0, page: 2 }
+    windowPane: { path: 0, page: 2 },
+    joinFloat: { path: 2, page: 1 }
 };
 
 /** What a node held when an operation named it by its path. */

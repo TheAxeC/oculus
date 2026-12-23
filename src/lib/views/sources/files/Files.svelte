@@ -127,7 +127,7 @@
     const {
         explorer: { panelOpen },
         fs: { addRoot, closeWorkspace, invalidate, orderRoots },
-        layout: { activeInstance, currentPage, instanceLayoutState, layout, restateInstance },
+        layout: { activeInstance, instanceLayoutState, layout, pageAround, restateInstance },
         clangd,
         selection: { selected },
         selectors: { docPlaceFor, sessionById },
@@ -142,7 +142,7 @@
     const saved = $derived(workspace.saved);
     const current = $derived(workspace.current);
 
-    const page = $derived(currentPage().id);
+    const page = $derived(pageAround(instance.id).id);
     /** The file tab the reader looked at last on the page, which the outline sections read. */
     const lastFile = $derived(
         followedTab(
@@ -356,6 +356,7 @@
 
 {#snippet editorsSection()}
     <OpenEditors
+        owner={instance.id}
         open={sectionOpen(view, 'editors')}
         ontoggle={() => toggleSection('editors')}
         move={sectionMove('editors')}

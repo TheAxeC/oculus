@@ -28,6 +28,7 @@ const bridge = {
         ipcRenderer.send('oculus:open-float-window', id, bounds, owner),
     closeSelf: () => ipcRenderer.send('oculus:close-self'),
     focusMain: () => ipcRenderer.send('oculus:focus-main'),
+    focusFloat: (id) => ipcRenderer.send('oculus:focus-float', id),
     dropOutside: (drop) => ipcRenderer.invoke('oculus:drop-outside', drop),
     answerDrop: (request, taken) => ipcRenderer.send('oculus:drop-taken', request, taken),
     showFind: () => ipcRenderer.send('oculus:show-find'),

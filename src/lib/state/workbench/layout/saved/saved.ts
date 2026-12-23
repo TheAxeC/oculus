@@ -6,25 +6,27 @@
 // data/helpers/guards.ts's `isMap`; what the schemas leave to the checks below is how the parts
 // add up: sizes that sum to one, a minimum size, a folded index inside the children.
 //
-// The envelope is `{ version, pages, current, floats, kept, hidden }`, each float `{ id, pane,
-// place, from }`, `from` read as absent when it is missing or does not fit its shape; a page may
-// carry `folder` (`{ root, path }`), `item` (`{ view, state }`) and `shown` (when it was last the
-// current page), `kept` lists the layouts of the folder pages that were closed (kept.ts reads
-// them), and `hidden` the edges whose docked float the window strip's toggles hide, read with an
-// edge no float docks on and an edge named twice dropped and absent when none is. Only an envelope
-// of LAYOUT_VERSION is read; any other version is not, and the text of one is kept under UNREAD_KEY
-// by the load (load.ts) while the default pages show.
-// A float that does not add up (no tab, a place past the window, an id a page or another float
-// already uses, a tab id held twice, a second float docked on one edge, a window place with a size
-// that is not finite or is under 200) is dropped on reading and the rest kept, and so is a kept
-// layout that does not add up. A pane carries `locked` (a pane without the field reads as
-// unlocked), `rowHidden` (`true` alone reads as a hidden tab row; a pane without the field, or
-// with any other value, shows its row), `added` (a pane without the field reads as one its page's
-// arrangement defined, and a float's pane never carries it), `documents` (a pane without the field
-// reads as not the documents pane of a workbench, and a float's pane never carries it) and
-// `recent`, the ids of the other tabs it showed, and a saved pane whose pinned tabs are not first
-// is put in that order on reading. A tab that lives only as long as its page is never written
-// (transient.ts).
+// The envelope is `{ version, pages, current, floats, kept, hidden }`, each float `{ id, workbench,
+// place, from, page }`: `from` is read as absent when it is missing or does not fit its shape, and
+// `page` holds what makes a page in a float that page, with the fields a listed page carries beside
+// its id and its workbench, and is absent for a float that is no page. A page may carry `folder`
+// (`{ root, path }`), `item` (`{ view, state }`) and `shown` (when it was last the current page),
+// `kept` lists the layouts of the folder pages that were closed (kept.ts reads them), and `hidden`
+// the edges whose docked float the window strip's toggles hide, read with an edge no float docks on
+// and an edge named twice dropped and absent when none is. Only an envelope of LAYOUT_VERSION is
+// read; any other version is not, and the text of one is kept under UNREAD_KEY by the load
+// (load.ts) while the default pages show.
+//
+// A float that does not add up (no tab in one that is no page, a place past the window, an id a
+// page or another float already uses, a tab id held twice, a second float docked on one edge, a
+// window place with a size that is not finite or is under 200) is dropped on reading and the rest
+// kept, and so is a kept layout that does not add up. A pane carries `locked` (a pane without the
+// field reads as unlocked), `rowHidden` (`true` alone reads as a hidden tab row; a pane without the
+// field, or with any other value, shows its row), `added` (a pane without the field reads as one
+// its page's arrangement defined), `documents` (a pane without the field reads as not the documents
+// pane of a workbench), neither of them in a float that is no page, and `recent`, the ids of the
+// other tabs it showed, and a saved pane whose pinned tabs are not first is put in that order on
+// reading. A tab that lives only as long as its page is never written (transient.ts).
 
 import { z } from 'zod';
 import { tabsOf } from '../instance.ts';
@@ -33,11 +35,15 @@ import {
     DOCK_EDGES,
     LAYOUT_VERSION,
     MIN_SIZE,
+    dockedAt,
+    everyPage,
+    hostsOf,
     pageLeaf,
     pinnedTabsFirst,
     show,
     type DockEdge,
     type Float,
+    type FloatedPage,
     type Instance,
     type KeptWorkbench,
     type Layout,
@@ -49,7 +55,7 @@ import {
 import { placeFits } from '../open/float/pages.ts';
 import { folderOf, itemOf, keptOf } from './kept.ts';
 import { refusedLeaves, settlePageLeaves, type Refusal } from '../nested.ts';
-import { focusedPane, settleFocus } from '../workbench.ts';
+import { floatWith, focusedPane, settleFocus } from '../workbench.ts';
 import { isMap } from '../../../../data/helpers/guards.ts';
 import { filledTextShape, mapShape, readAs, unchanged } from '../../../../data/shapes/shapes.ts';
 
@@ -107,11 +113,15 @@ const workbenchShape = z.object({
  */
 const docsShape = z.array(z.string());
 
-/** A page of the pages envelope: its id and label, with its tree and its rail key read apart. */
+/** A page of the pages envelope: its id, with its tree and its other fields read apart. */
 const savedPageShape = z.object({
     id: z.string(),
+    workbench: z.unknown().optional()
+});
+
+/** The other fields of a page, listed or in a float: its label, with the rest read apart. */
+const pageFieldsShape = z.object({
     label: z.string(),
-    workbench: z.unknown().optional(),
     rail: filledTextShape,
     docs: z.unknown().optional(),
     views: z.unknown().optional(),
@@ -129,15 +139,19 @@ const pagesEnvelopeShape = z.object({
     hidden: z.unknown().optional()
 });
 
-/** A saved float: its id, with its pane, its place and where its pane stood read apart. */
+/**
+ * A saved float: its id, with its tree, its place, where its pane stood and what makes it a page
+ * read apart.
+ */
 const savedFloatShape = z.object({
     id: z.string().min(1),
-    pane: z.unknown().optional(),
+    workbench: z.unknown().optional(),
     place: z.unknown().optional(),
-    from: z.unknown().optional()
+    from: z.unknown().optional(),
+    page: z.unknown().optional()
 });
 
-/** Where a float's pane stood in its page (model.ts, FloatFrom). */
+/** Where a floated pane stood in its page (model.ts, FloatFrom). */
 const fromShape = z.union([
     z.object({
         kind: z.literal('whole'),
@@ -216,7 +230,7 @@ const REFUSALS: Record<Refusal, string> = {
 /** Every page leaf of a tree that its page may not draw, in the order the tree draws them. */
 function checkPageLeaves(layout: Layout, known?: Pages, host?: string): string[] {
     if (known === undefined || host === undefined) return [];
-    return refusedLeaves(known.pages, host, layout).map(
+    return refusedLeaves(hostsOf(known), host, layout).map(
         (leaf) =>
             `node at ${show(leaf.path)}: shows ${JSON.stringify(leaf.page)}, ${REFUSALS[leaf.why]}`
     );
@@ -433,20 +447,12 @@ export function checkWorkbench(workbench: Workbench, known?: Pages, host?: strin
 export function checkPages(pages: Pages): string[] {
     const problems: string[] = [];
     if (pages.pages.length === 0) problems.push('no page');
+    problems.push(...checkRails(everyPage(pages)));
     const ids = new Set<string>();
-    const rails = new Set<string>();
     const instances = new Set<string>();
     for (const page of pages.pages) {
         if (ids.has(page.id)) problems.push(`page id ${JSON.stringify(page.id)} is used twice`);
         ids.add(page.id);
-        if (page.rail !== undefined) {
-            if (page.rail === '') {
-                problems.push(`page ${JSON.stringify(page.label)} has an empty rail key`);
-            } else if (rails.has(page.rail)) {
-                problems.push(`rail key ${JSON.stringify(page.rail)} is on two pages`);
-            }
-            rails.add(page.rail);
-        }
         for (const problem of checkWorkbench(page.workbench, pages, page.id)) {
             problems.push(`page ${JSON.stringify(page.label)} ${problem}`);
         }
@@ -460,26 +466,42 @@ export function checkPages(pages: Pages): string[] {
     if (!ids.has(pages.current)) {
         problems.push(`current is ${JSON.stringify(pages.current)}, which is not a page`);
     }
-    problems.push(...checkFloats(pages.floats, ids, instances));
+    problems.push(...checkFloats(pages, ids, instances));
+    return problems;
+}
+
+/** Every rail key, of the listed pages and the pages in floats, that is empty or on two pages. */
+function checkRails(pages: readonly Page[]): string[] {
+    const problems: string[] = [];
+    const rails = new Set<string>();
+    for (const page of pages) {
+        if (page.rail === undefined) continue;
+        if (page.rail === '') {
+            problems.push(`page ${JSON.stringify(page.label)} has an empty rail key`);
+        } else if (rails.has(page.rail)) {
+            problems.push(`rail key ${JSON.stringify(page.rail)} is on two pages`);
+        }
+        rails.add(page.rail);
+    }
     return problems;
 }
 
 /**
- * Every violation in the floats beside the pages: an id that is a page's or another float's, a pane
- * that is not one pane of at least one tab, a tab a page or another float holds too, a place that
- * does not fit the window, and a second float on one edge.
+ * Every violation in the floats beside the pages: an id that is a page's or another float's, a
+ * workbench that does not add up, a float that is no page and holds no tab, a tab a page or another
+ * float holds too, a place that does not fit the window, and a second float on one edge.
  */
-function checkFloats(floats: Float[], pageIds: Set<string>, tabIds: Set<string>): string[] {
+function checkFloats(pages: Pages, pageIds: Set<string>, tabIds: Set<string>): string[] {
     const problems: string[] = [];
     const floatIds = new Set<string>();
     const edges = new Set<string>();
-    for (const float of floats) {
+    for (const float of pages.floats) {
         const name = JSON.stringify(float.id);
         if (float.id === '') problems.push('a float has an empty id');
         if (pageIds.has(float.id)) problems.push(`float id ${name} is also a page id`);
         if (floatIds.has(float.id)) problems.push(`float id ${name} is used twice`);
         floatIds.add(float.id);
-        problems.push(...checkFloatPane(float, tabIds));
+        problems.push(...checkFloatTree(float, pages, tabIds));
         if (!placeFits(float.place)) problems.push(`float ${name} has a place that does not fit`);
         if (float.place.kind === 'dock') {
             if (edges.has(float.place.edge)) {
@@ -491,14 +513,15 @@ function checkFloats(floats: Float[], pageIds: Set<string>, tabIds: Set<string>)
     return problems;
 }
 
-/** The violations in one float's pane, and its tab ids added to the ones the layout holds. */
-function checkFloatPane(float: Float, tabIds: Set<string>): string[] {
-    const problems: string[] = [];
-    readTree(float.pane, `float ${JSON.stringify(float.id)}`, problems, new Set<string>());
-    if (float.pane.tabs.length === 0) {
-        problems.push(`float ${JSON.stringify(float.id)} holds no tab`);
-    }
-    for (const tab of float.pane.tabs) {
+/** The violations in one float's workbench, and its tab ids added to the ones the layout holds. */
+function checkFloatTree(float: Float, known: Pages, tabIds: Set<string>): string[] {
+    const name = `float ${JSON.stringify(float.id)}`;
+    const problems = checkWorkbench(float.workbench, known, float.id).map(
+        (problem) => `${name} ${problem}`
+    );
+    const tabs = tabsOf(float.workbench.root);
+    if (tabs.length === 0 && float.page === undefined) problems.push(`${name} holds no tab`);
+    for (const tab of tabs) {
         if (tabIds.has(tab.id)) {
             problems.push(`instance ${JSON.stringify(tab.id)} is held by a float and another host`);
         }
@@ -530,13 +553,11 @@ function keptField(pages: Pages): { kept?: KeptWorkbench[] } {
 
 /**
  * Read valid pages from an envelope of LAYOUT_VERSION; any other version, or text that is no
- * envelope, is null. A page is read as its id, label, tree, rail key, folder, the item it was
- * opened for and when it was last shown (a text, read as it is; the page's row draws none for a
- * text that is no time); any other field a saved page carries is dropped, so the next save writes
- * it no more. A leaf naming a page this envelope does not hold, or one that would make a page show
- * itself, becomes an empty added pane: the rest of the arrangement is still the one the viewer
- * left. The layouts kept of closed folder pages are read apart, and one that does not add up is
- * dropped with the rest kept.
+ * envelope, is null. A page is read as its id, its tree and what `pageFields` reads of it; any
+ * other field a saved page carries is dropped, so the next save does not write it. A leaf naming a
+ * page this envelope does not hold, or one that would make a page show itself, becomes an empty
+ * added pane: the rest of the arrangement is still the one the viewer left. The layouts kept of
+ * closed folder pages are read apart, and one that does not add up is dropped with the rest kept.
  */
 export function parseLayout(value: unknown): Pages | null {
     const envelope = asEnvelope(value);
@@ -547,26 +568,11 @@ export function parseLayout(value: unknown): Pages | null {
     const pages: Page[] = [];
     for (const raw of held.pages) {
         const entry = readAs(savedPageShape, raw);
-        if (entry === null) return null;
+        const fields = pageFields(raw, pages);
+        if (entry === null || fields === null) return null;
         const workbench = readWorkbench(entry.workbench);
         if (workbench === null) return null;
-        const page: Page = { id: entry.id, label: entry.label, workbench };
-        if (typeof entry.shown === 'string' && entry.shown !== '') page.shown = entry.shown;
-        const rail = railKey(entry.rail, pages);
-        if (rail !== null) {
-            page.rail = rail;
-            const docs = readAs(docsShape, entry.docs);
-            if (docs !== null) page.docs = docs;
-            const views = readAs(docsShape, entry.views);
-            if (views !== null) page.views = [...new Set(views.filter((view) => view !== ''))];
-        }
-        const folder = folderOf(entry.folder, pages);
-        if (folder !== null) {
-            page.folder = folder;
-            const item = itemOf(entry.item);
-            if (item !== null) page.item = item;
-        }
-        pages.push(page);
+        pages.push({ ...fields, id: entry.id, workbench });
     }
     const floats = readFloats(held.floats, pages);
     const settled: Pages = settlePageLeaves({ pages, current, floats });
@@ -575,6 +581,36 @@ export function parseLayout(value: unknown): Pages | null {
     const read = hidden.length === 0 ? settled : { ...settled, hidden };
     const kept = keptOf(held.kept, readWorkbench, instanceIds(read));
     return kept.length === 0 ? read : { ...read, kept };
+}
+
+/**
+ * What makes a saved page that page beside its id and its tree, which a listed page carries itself
+ * and a page in a float under the float's `page`: its label, its rail key with the documents and
+ * views it was given, its folder with the item it was opened for, and when it was last shown (a
+ * text, read as it is; the page's row draws none for a text that is no time). `earlier` is every
+ * page read before it, since a rail key and a folder belong to one page. Null for a value with no
+ * label.
+ */
+function pageFields(raw: unknown, earlier: readonly Page[]): FloatedPage | null {
+    const entry = readAs(pageFieldsShape, raw);
+    if (entry === null) return null;
+    const page: FloatedPage = { label: entry.label };
+    if (typeof entry.shown === 'string' && entry.shown !== '') page.shown = entry.shown;
+    const rail = railKey(entry.rail, earlier);
+    if (rail !== null) {
+        page.rail = rail;
+        const docs = readAs(docsShape, entry.docs);
+        if (docs !== null) page.docs = docs;
+        const views = readAs(docsShape, entry.views);
+        if (views !== null) page.views = [...new Set(views.filter((view) => view !== ''))];
+    }
+    const folder = folderOf(entry.folder, earlier);
+    if (folder !== null) {
+        page.folder = folder;
+        const item = itemOf(entry.item);
+        if (item !== null) page.item = item;
+    }
+    return page;
 }
 
 /**
@@ -589,60 +625,45 @@ function hiddenOf(value: unknown): DockEdge[] {
 /**
  * The floats of a saved envelope: a value that is not a list holds none, and a float that does not
  * add up is dropped with the rest kept. A float is dropped for an id that is a page's or an earlier
- * float's, a pane that is not one pane of at least one tab, a tab id the pages or an earlier float
- * hold, a place that does not fit the window, and an edge an earlier float is docked on.
+ * float's, a tree that does not read, a tab id the pages or an earlier float hold, no tab at all
+ * unless it is a page, a place that does not fit the window, and an edge an earlier float is docked
+ * on.
  */
 function readFloats(value: unknown, pages: Page[]): Float[] {
     const listed = readAs(listShape, value) ?? [];
     const floats: Float[] = [];
-    const ids = new Set(pages.map((page) => page.id));
-    const tabs = new Set(pages.flatMap((page) => tabsOf(page.workbench.root).map((tab) => tab.id)));
     for (const raw of listed) {
-        const float = readFloat(raw, ids, tabs, floats);
-        if (float === null) continue;
-        floats.push(float);
-        ids.add(float.id);
-        for (const tab of float.pane.tabs) tabs.add(tab.id);
+        const float = readFloat(raw, { pages, current: '', floats });
+        if (float !== null) floats.push(float);
     }
     return floats;
 }
 
 /** The id of every tab a page or a float holds. */
 function instanceIds(held: Pages): Set<string> {
-    const ids = new Set(
-        held.pages.flatMap((page) => tabsOf(page.workbench.root).map((tab) => tab.id))
+    return new Set(
+        hostsOf(held).flatMap((host) => tabsOf(host.workbench.root).map(({ id }) => id))
     );
-    for (const float of held.floats) for (const tab of float.pane.tabs) ids.add(tab.id);
-    return ids;
 }
 
-/** One saved float, or null for one that does not add up against what is already held. */
-function readFloat(
-    raw: unknown,
-    ids: Set<string>,
-    tabs: Set<string>,
-    earlier: Float[]
-): Float | null {
+/** One saved float, or null for one that does not add up against the pages and floats before it. */
+function readFloat(raw: unknown, earlier: Pages): Float | null {
     const held = readAs(savedFloatShape, raw);
     const place = readAs(placeShape, held?.place);
-    if (held === null || place === null || ids.has(held.id) || !placeFits(place)) return null;
-    if (place.kind === 'dock' && earlier.some((one) => dockedOn(one, place.edge))) return null;
-    const problems: string[] = [];
-    const own = new Set(tabs);
-    const pane = readNode(held.pane, [], problems, own);
-    if (pane?.kind !== 'pane' || pane.tabs.length === 0 || problems.length > 0) {
-        return null;
-    }
-    // A float is not a page, so its pane is never an added one or a workbench's documents pane.
-    delete pane.added;
-    delete pane.documents;
+    if (held === null || place === null || !placeFits(place)) return null;
+    if (hostsOf(earlier).some((host) => host.id === held.id)) return null;
+    if (place.kind === 'dock' && dockedAt(earlier, place.edge) !== undefined) return null;
+    const workbench = readWorkbench(held.workbench);
+    const taken = instanceIds(earlier);
+    if (workbench === null || tabsOf(workbench.root).some((tab) => taken.has(tab.id))) return null;
     const from = readAs(fromShape, held.from);
-    return from === null ? { id: held.id, pane, place } : { id: held.id, pane, place, from };
-}
-
-/** Whether a float is docked on this edge. */
-function dockedOn(float: Float, edge: string): boolean {
-    return float.place.kind === 'dock' && float.place.edge === edge;
+    const page = pageFields(held.page, everyPage(earlier));
+    const float: Float = {
+        ...{ id: held.id, workbench, place },
+        ...(from === null ? {} : { from }),
+        ...(page === null ? {} : { page })
+    };
+    return floatWith(float, workbench);
 }
 
 /**
@@ -650,7 +671,7 @@ function dockedOn(float: Float, edge: string): boolean {
  * an earlier page already carries, is read as none: one rail button is one page, and the later of
  * two becomes a page of its own rather than a second page behind the same button.
  */
-function railKey(value: string | undefined, earlier: Page[]): string | null {
+function railKey(value: string | undefined, earlier: readonly Page[]): string | null {
     if (value === undefined) return null;
     return earlier.some((page) => page.rail === value) ? null : value;
 }

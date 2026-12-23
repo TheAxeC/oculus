@@ -1,10 +1,10 @@
 // Layer 2, server. The one WebSocket: it attaches to an http server
 // that already exists, turns each connection into a Sink the Hub can send to, and accepts the
-// subscription from the page. Nothing else a page sends is acted on, except the three exceptions
+// subscription from the page. Nothing else a page sends is acted on, except the four exceptions
 // below; the write side is `POST /api/write`'s and goes over fetch, not over here.
 //
-// The three exceptions are these: terminal input, language server messages
-// and the jump. A page that carried the write token in a subscribe message may send `input` and
+// The four exceptions are these: terminal input, language server messages, the jump and the page a
+// window made. A page that carried the write token in a subscribe message may send `input` and
 // `resize` on a `pty:` channel, which this hands to server/machine/pty/channel.ts, and a frame on
 // an `lsp:<language>` channel, which this hands to server/machine/lsp/relay/relay.ts. A socket
 // without the token reads every channel and writes to none. This module holds the one set of
@@ -19,7 +19,8 @@
 // and the Hub sends the place once to the pages subscribed to the `jump` channel and keeps nothing,
 // so a page that opens later is not told (`Hub.send`). The place names its `owner`, the id of that
 // main page, and every other page ignores it. The message is read through a zod schema held to the
-// `Jump` type of data/model.
+// `Jump` type of data/model. The fourth is `made-page`, sent on in the same way: the window of a
+// float that the reader made a page asks its main page to show that page.
 //
 // The origin check is the read half of the auth rule. The server binds 127.0.0.1, but any page
 // open in the browser can address 127.0.0.1, so a connection is refused unless its Origin names
@@ -37,12 +38,21 @@ import { allowedOrigin, carriesToken } from '../core/auth.ts';
 import type { Hub, Sink } from '../core/channels.ts';
 import { LSP_PREFIX } from '../machine/lsp/wire.ts';
 import { CHANNEL_PREFIX } from '../machine/pty/channel.ts';
-import type { Jump, JumpMessage, Subscription, Unsubscription } from '../../data/model/index.ts';
+import type {
+    Jump,
+    JumpMessage,
+    MadePage,
+    Subscription,
+    Unsubscription
+} from '../../data/model/index.ts';
 import { SOURCE_PREFIX } from '../../data/helpers/files/address.ts';
 import type { OpenFiles } from '../files/fs/open-files.ts';
 
 /** The channel a jump goes out on. */
 const JUMP_CHANNEL = 'jump';
+
+/** The channel the page a float's own window made goes out on. */
+const MADE_PAGE_CHANNEL = 'made-page';
 
 /**
  * What the socket needs of the terminals; server/machine/pty/channel.ts's Terminals is the one
@@ -121,6 +131,13 @@ const jumpShape = z.object({
     column: z.number().int().min(0).optional()
 }) satisfies z.ZodType<JumpMessage>;
 
+/** The message of a float's own window that made its float a page, for the main page to show. */
+const madePageShape = z.object({
+    type: z.literal('made-page'),
+    owner: z.string().min(1).nullable(),
+    page: z.string().min(1)
+}) satisfies z.ZodType<{ type: 'made-page' } & MadePage>;
+
 /** The place of a jump message, or null when the text is not one. */
 export function parseJump(data: string): Jump | null {
     let parsed: unknown;
@@ -133,6 +150,18 @@ export function parseJump(data: string): Jump | null {
     if (!message.success) return null;
     const { owner, root, file, line, column } = message.data;
     return column === undefined ? { owner, root, file, line } : { owner, root, file, line, column };
+}
+
+/** The page a made-page message names, or null when the text is not one. */
+function parseMadePage(data: string): MadePage | null {
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(data);
+    } catch {
+        return null;
+    }
+    const message = madePageShape.safeParse(parsed);
+    return message.success ? { owner: message.data.owner, page: message.data.page } : null;
 }
 
 /** The channels an unsubscribe message drops, or null when the text is not one. */
@@ -231,6 +260,11 @@ export function attachSocket(server: Server, hub: Hub, options: SocketOptions): 
             if (jump !== null) {
                 // An event for the pages now open, so nothing is kept for a page that opens later.
                 if (canWrite(sink)) hub.send(JUMP_CHANNEL, jump);
+                return;
+            }
+            const made = parseMadePage(text);
+            if (made !== null) {
+                if (canWrite(sink)) hub.send(MADE_PAGE_CHANNEL, made);
                 return;
             }
             if (options.relay?.inbound(sink, text) === true) return;

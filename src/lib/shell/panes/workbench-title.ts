@@ -9,7 +9,7 @@ import { t as catalogText } from '$lib/state/shared/words/text';
 import { engineDocName } from '$lib/state/workbench/navigation/pages';
 import { registrationLabel } from '$lib/state/workbench/navigation/registry';
 import type { RegistryStore } from '$lib/state/workbench/navigation/registry';
-import { instanceLabel, type Float, type Instance } from '$lib/state/workbench/layout';
+import { instanceLabel, type Instance } from '$lib/state/workbench/layout';
 
 /** The words on the active main tab, including the per-instance label when it has one. */
 export function activeLabel(registry: RegistryStore, instance: Instance | null): string {
@@ -29,16 +29,14 @@ export function windowTitle(waiting: number, label: string): string {
 }
 
 /**
- * The active tab of the area a page draws: of the float a popped-out window's page draws, or with
- * no such float the main area's. The page's title names it, and a key with no pane in focus
- * addresses the pane that holds it.
+ * The active tab of the area a page draws: of the float a popped-out window's page draws, read by
+ * `activeIn` from the pane the reader was in last, or with no such float the main area's. The
+ * page's title names it, and a key with no pane in focus addresses the pane that holds it.
  */
 export function pageActiveTab(
     float: string | null,
-    floats: readonly Float[],
+    activeIn: (float: string) => Instance | null,
     main: Instance | null
 ): Instance | null {
-    if (float === null) return main;
-    const held = floats.find((one) => one.id === float);
-    return held?.pane.tabs.find((one) => one.id === held.pane.active) ?? null;
+    return float === null ? main : activeIn(float);
 }

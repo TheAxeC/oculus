@@ -27,6 +27,7 @@ import type {
     InboxPayload,
     Jump,
     ChangesPayload,
+    MadePage,
     Message,
     ProcessesPayload,
     RecoverLive,
@@ -61,6 +62,7 @@ export type Payloads = {
     debug: DebugPayload;
     'debug-console': DebugConsoleAppend;
     jump: Jump;
+    'made-page': MadePage;
     changes: ChangesPayload;
     'app-hosts': AppHostsPayload;
     'app-shell': AppShellPayload;

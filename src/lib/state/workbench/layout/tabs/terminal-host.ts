@@ -48,7 +48,7 @@ export function terminalHost(
         restate: (id, _page, state) => layout.restateInstance(id, state),
         activate: (id, page) => layout.activateInstance(id, page),
         switchPage: (page) => layout.switchPage(page),
-        currentPage: () => layout.currentPage().id,
+        currentPage: () => layout.readerPage().id,
         activeTab: (page) => {
             const active = layout.activeInstance(page);
             return active?.view === TERMINAL_VIEW ? active.id : null;

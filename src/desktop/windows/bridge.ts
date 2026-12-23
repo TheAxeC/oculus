@@ -19,6 +19,7 @@ import {
     DROP_TAKEN,
     EVENT,
     FIND,
+    FOCUS_FLOAT,
     FOCUS_MAIN,
     FULL_SCREEN,
     OPEN_FLOAT_WINDOW,
@@ -170,6 +171,18 @@ export function registerBridge(
             main.win.show();
             main.win.focus();
         }
+    });
+
+    // A page that goes to a page in a float raises the window that draws the float. Only a window
+    // of the caller's own server is raised.
+    ipcMain.on(FOCUS_FLOAT, (event, id: unknown) => {
+        const caller = callerOf(event, FOCUS_FLOAT);
+        if (caller === null || typeof id !== 'string' || id === '') return;
+        const found = windows
+            .entries()
+            .find((one) => one.float === id && one.origin === caller.entry.origin);
+        found?.win.show();
+        found?.win.focus();
     });
 
     ipcMain.handle(DROP_OUTSIDE, (event, value: unknown) => {

@@ -52,15 +52,9 @@ import { appThemeLabels } from '../shared/words/appearance.ts';
 import { t } from '../shared/words/text.ts';
 import type { GithubListing, GithubRepo } from '../../data/model/index.ts';
 import type { SourceOnScreen } from './navigation/editor-status.svelte.ts';
-import {
-    instanceText,
-    pageLeaves,
-    panes,
-    recordState,
-    type Host,
-    type Layout
-} from './layout/index.ts';
+import { instanceText, panes, recordState, type Host, type Layout } from './layout/index.ts';
 import type { DockEdge } from './layout/model.ts';
+import { drawnBy } from './layout/nested.ts';
 import { MARKDOWN_PREVIEW_VIEW } from '../sources/explorer/file-type.ts';
 import {
     byScore,
@@ -132,6 +126,8 @@ export type PaletteCommand = {
         | 'toggle-left-dock'
         | 'toggle-bottom-dock'
         | 'toggle-right-dock'
+        | 'float-page'
+        | 'make-page'
         | 'goto'
         | 'language'
         | 'eslint-config'
@@ -536,9 +532,12 @@ function choiceCommands(served: string): PaletteCommand[] {
  * changes, and the language a server serves the tab in (empty for none), which is what
  * `interpreter` and `compile-database` change, whether the folder panel is open, which leaves
  * `folder` unavailable, and whether the list of the tabs closed last holds a tab, without which
- * `reopen-closed-tab` is not listed, and the edges a float is docked at (`docked`), without which
- * an edge's dock toggle is unavailable and says so, as the title bar's disabled toggle does. The
- * palette's page (docs/palette.md) names no list, so it lists the command.
+ * `reopen-closed-tab` is not listed, the edges a float is docked at (`docked`), without which an
+ * edge's dock toggle is unavailable and says so, as the title bar's disabled toggle does, and
+ * whether there is a page to float, whether the page the reader is in is in a float and whether
+ * there is a float (`pages`), which leave `float-page` and `make-page` unavailable, each saying why
+ * but `float-page` where there is none. The palette's page (docs/palette.md) names no list, so it
+ * lists the command.
  */
 export function commands(
     config: Record<string, unknown>,
@@ -547,8 +546,12 @@ export function commands(
     served = '',
     panelOpen = false,
     reopenable = true,
-    docked: readonly DockEdge[] = ['left', 'bottom', 'right']
+    docked: readonly DockEdge[] = ['left', 'bottom', 'right'],
+    pages = { page: true, floated: false, floats: true }
 ): PaletteCommand[] {
+    const floated = pages.floated ? t('app.palette_page_floated') : undefined;
+    const dock = (edge: DockEdge): string | undefined =>
+        docked.includes(edge) ? undefined : t('app.palette_dock_none');
     const themes = [...(readAs(themeNamesShape, config.themes) ?? []), ...appThemeLabels(offers)];
     return [
         {
@@ -588,16 +591,23 @@ export function commands(
         ).map(([name, description]) => ({ name, description, hint: '', available: true })),
         ...(
             [
-                ['toggle-left-dock', 'left', t('app.palette.cmd_toggle_left_dock')],
-                ['toggle-bottom-dock', 'bottom', t('app.palette.cmd_toggle_bottom_dock')],
-                ['toggle-right-dock', 'right', t('app.palette.cmd_toggle_right_dock')]
+                ['toggle-left-dock', t('app.palette.cmd_toggle_left_dock'), dock('left')],
+                ['toggle-bottom-dock', t('app.palette.cmd_toggle_bottom_dock'), dock('bottom')],
+                ['toggle-right-dock', t('app.palette.cmd_toggle_right_dock'), dock('right')],
+                ['float-page', t('app.palette.cmd_float_page'), pages.page ? floated : null],
+                [
+                    'make-page',
+                    t('app.palette.cmd_make_page'),
+                    pages.floats ? undefined : t('app.palette_float_none')
+                ]
             ] as const
-        ).map(([name, edge, description]) => ({
+        ).map(([name, description, why]) => ({
             name,
             description,
             hint: '',
-            available: docked.includes(edge),
-            why: docked.includes(edge) ? undefined : t('app.palette_dock_none')
+            available: why === undefined,
+            // Null is a command that cannot run and has no reason of its own to give.
+            why: why ?? undefined
         })),
         {
             name: 'goto',
@@ -730,24 +740,18 @@ export type { WorkspaceChoice };
 const FILE_VIEWS: readonly string[] = ['source', 'file', 'document', MARKDOWN_PREVIEW_VIEW];
 
 /**
- * The trees the file tabs open on the page are read from: in a float's window the float alone, else
- * the page on screen, the pages it shows in its leaves, and the floats drawn over it.
+ * The trees the file tabs open on the page are read from, each once: in a float's window the float,
+ * else the page on screen and then the floats drawn over it, each followed by the pages it shows in
+ * its leaves.
  */
 export function shownTrees(
     hosts: readonly Host[],
     shown: { page: string; floats: readonly string[]; float: string | null }
 ): Layout[] {
-    const treeOf = (id: string): Layout[] =>
-        hosts.filter((host) => host.id === id).map((host) => host.workbench.root);
-    if (shown.float !== null) return treeOf(shown.float);
-    const pages: string[] = [];
-    const visit = (id: string): void => {
-        if (pages.includes(id)) return;
-        pages.push(id);
-        for (const tree of treeOf(id)) pageLeaves(tree).forEach((leaf) => visit(leaf.page));
-    };
-    visit(shown.page);
-    return [...pages, ...shown.floats].flatMap(treeOf);
+    const roots = shown.float === null ? [shown.page, ...shown.floats] : [shown.float];
+    return [...new Set(roots.flatMap((id) => [...drawnBy(hosts, id)]))].flatMap((id) =>
+        hosts.filter((host) => host.id === id).map((host) => host.workbench.root)
+    );
 }
 
 /**

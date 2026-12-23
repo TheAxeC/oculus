@@ -74,7 +74,7 @@ export function createTexRoot(input: {
         source: { sourceDraft }
     } = client;
 
-    const followed = createFollowed(client);
+    const followed = createFollowed(client, () => input.instance().id);
     const tab = $derived(followed.any);
     const source = $derived(followed.source);
 

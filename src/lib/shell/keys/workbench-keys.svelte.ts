@@ -37,6 +37,8 @@ import type { PaletteMode } from '$lib/state/workbench/palette';
 type Options = {
     drag: DragStore;
     layout: LayoutStore;
+    /** The float a window of its own draws alone, or null in a window of the pages. */
+    float: string | null;
     /** The window's navigation history, which the Go Back and Go Forward keys walk. */
     history: HistoryWalk;
     ui: UiStore;
@@ -192,26 +194,44 @@ export function createWorkbenchKeys(options: Options): WorkbenchKeys {
             return;
         }
         if (event.key !== 'Escape' || event.defaultPrevented) return;
-        // The pane shown alone may be one of a page drawn inside the page on screen, so the page
-        // the reader is in is what is restored, not the one the strip is on.
+        // The pane shown alone may be one of a page drawn inside the page on screen, or of a float,
+        // so the page or float the reader is in is what is restored, never the one behind it.
         if (options.drag.dragging() !== null) return;
-        const page = pageOf();
-        if (options.layout.focused(page) === null) return;
+        const host = hostOf();
+        if (options.layout.focused(host) === null) return;
         event.preventDefault();
-        options.layout.restorePanes(page);
+        options.layout.restorePanes(host);
+    }
+
+    /** What the pane that last took the pointer or the keyboard names, while it is drawn. */
+    function lastHost(): string | undefined {
+        return lastPagePane?.isConnected === true ? lastPagePane.dataset.panePage : undefined;
+    }
+
+    /**
+     * The page or float the reader is in: the one of the pane that last took the pointer or the
+     * keyboard while that pane is drawn, else the one the layout store holds as pressed last, since
+     * a pane is drawn anew when it is maximised. Before any press it is, in a window that draws one
+     * float alone, that float, and in a window of the pages the layout store's `readerPage`.
+     */
+    function hostOf(): string {
+        const host = lastHost();
+        if (host !== undefined && options.layout.hostOf(host) !== null) return host;
+        const { pressedHost, readerPage } = options.layout;
+        return pressedHost()?.id ?? options.float ?? readerPage().id;
     }
 
     /**
      * The page the reader is in: the one shown at the pane that last took the pointer or the
      * keyboard, and the page on screen when no such pane is drawn any more. A chord read outside
      * the trees reads it so a view it opens lands in the page being read rather than in the one
-     * around it. A float is no page: a view a chord opens while the reader is in a float lands in
-     * the page on screen, as a view opened with no page named does.
+     * around it. A page in a float is a page here. A float that is no page takes no view a chord
+     * opens: it lands in the page on screen, as a view opened with no page named does.
      */
     function pageOf(): string {
-        const page = lastPagePane?.isConnected === true ? lastPagePane.dataset.panePage : undefined;
-        const floated = options.layout.floats().some((one) => one.id === page);
-        return page === undefined || floated ? options.layout.currentPage().id : page;
+        const page = lastHost();
+        const known = options.layout.everyPage().some((one) => one.id === page);
+        return page === undefined || !known ? options.layout.readerPage().id : page;
     }
 
     /** Apply one resolved key action to shell state or the focused pane's DOM. */

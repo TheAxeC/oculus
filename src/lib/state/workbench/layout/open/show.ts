@@ -14,9 +14,10 @@ import { nameOf, normalisePath, revealAsked, rootedState } from '../../../source
 import { findView, panes } from '../instance.ts';
 import type { LayoutAccess } from '../access.ts';
 import type { Attention } from './attention.ts';
-import { floatHost, type ViewId } from '../model.ts';
+import { hostsOf, type ViewId } from '../model.ts';
 import { heldView } from './float/pages.ts';
 import type { FloatOps } from './float/store.ts';
+import type { FloatedOps } from './float/floated/store.ts';
 import type { OpenOptions, Opening } from './opening.ts';
 import { paneAt } from '../tree.ts';
 import { focusedPane } from '../workbench.ts';
@@ -144,13 +145,12 @@ export function createShowPlaced(
     access: LayoutAccess,
     attention: Attention,
     opening: Pick<Opening, 'openView' | 'openBeside' | 'openInPane'>,
-    floats: Pick<FloatOps, 'floatTab' | 'dockFloat'>,
+    floats: Pick<FloatOps, 'floatTab'> & Pick<FloatedOps, 'dockFloat'>,
     rule: () => PlaceRule
 ): ShowPlaced {
     /** Whether any page or float holds a tab of the view. */
     function held(view: ViewId): boolean {
-        const { pages, floats: apart } = access.held();
-        return heldView([...pages, ...apart.map(floatHost)], view) !== null;
+        return heldView(hostsOf(access.held()), view) !== null;
     }
 
     function openView(view: ViewId, state?: unknown, page?: string, options?: OpenOptions): string {
@@ -168,10 +168,8 @@ export function createShowPlaced(
         const id = opening.openView(view, state, page, options);
         if (id === '') return id;
         floats.floatTab(id, { x: 0.1, y: 0.1 });
-        const float = access
-            .held()
-            .floats.find((one) => one.pane.tabs.some((tab) => tab.id === id));
-        if (float !== undefined) floats.dockFloat(float.id, dock);
+        const float = access.holding(id);
+        if (float !== null) floats.dockFloat(float.id, dock);
         return id;
     }
 

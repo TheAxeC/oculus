@@ -15,7 +15,6 @@ import type {
     Layout,
     Page,
     Pages,
-    Pane,
     Workbench
 } from '../../../../src/lib/state/workbench/layout/index.ts';
 
@@ -31,18 +30,12 @@ export function pane(ids: string[], active?: string): Layout {
     return { kind: 'pane', tabs, active: active ?? tabs.at(0)?.id ?? '' };
 }
 
-/** One pane of tabs, typed as the pane it is. */
-function paneOf(ids: string[], active?: string): Pane {
-    const tabs = ids.map((id) => instance(id));
-    return { kind: 'pane', tabs, active: active ?? tabs.at(0)?.id ?? '' };
-}
-
 /** The place the float cases start a free float at. */
 const FREE_PLACE: FloatPlace = { kind: 'free', x: 0.1, y: 0.1, w: 0.3, h: 0.4 };
 
-/** A float holding these tabs at a place. */
+/** A float of one pane holding these tabs, at a place. */
 export function floating(id: string, ids: string[], place: FloatPlace = FREE_PLACE): Float {
-    return { id, pane: paneOf(ids), place };
+    return { id, workbench: { root: pane(ids) }, place };
 }
 
 /** A page with the id as its name around one tree. */

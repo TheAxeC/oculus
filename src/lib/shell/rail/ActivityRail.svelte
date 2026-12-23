@@ -15,16 +15,24 @@
     // rail as it was and says why in a notification, whose action is the Settings view with its
     // rail list in view, which is also what Settings in the same menu shows.
     //
-    // Reset to its arrangement in the same menu makes the button's saved page again from the
-    // button's arrangement, after a confirm naming the page and then the question closing each of
-    // its tabs holding unsaved text asks, one at a time; a no to any leaves the page as it was. The
-    // page keeps its id, so a page showing it keeps showing it.
+    // Float this page in the same menu puts the button's page in a float, where a press on the
+    // button then goes. Reset to its arrangement makes the button's saved page again from the
+    // button's arrangement, in its float when it is in one, after a confirm naming the page and
+    // then the question closing each of its tabs holding unsaved text asks, one at a time; a no to
+    // any leaves the page as it was. The page keeps its id, so a page showing it keeps showing it.
 
     import RailFoot from './RailFoot.svelte';
     import RailList from './RailList.svelte';
     import RailPages from './RailPages.svelte';
     import CloseQuestions from '$lib/ui/tabs/CloseQuestions.svelte';
-    import { RAIL_HIDE, RAIL_RESET, railHidden, railMoved, railStop } from '$lib/shell/rail/rail';
+    import {
+        RAIL_FLOAT,
+        RAIL_HIDE,
+        RAIL_RESET,
+        railHidden,
+        railMoved,
+        railStop
+    } from '$lib/shell/rail/rail';
     import {
         questionFor,
         railPageViews,
@@ -49,11 +57,13 @@
     const {
         layout: {
             currentPage,
+            everyPage,
+            floatPage,
             heldInstance,
             openPage,
             openRailPage,
             openView,
-            pages: allPages,
+            pages: listed,
             resetPage,
             switchPage
         },
@@ -109,13 +119,18 @@
     const ask = questionFor((held) => (question = held));
 
     /**
-     * A choice of a page button's right-click menu: Hide takes its entry out of `rail:`, Reset asks
-     * before the button's page is made again from its arrangement, and Settings shows the Settings
-     * view with its rail list in view.
+     * A choice of a page button's right-click menu: Hide takes its entry out of `rail:`, Float this
+     * page puts the button's page in a float, Reset asks before the button's page is made again
+     * from its arrangement, and Settings shows the Settings view with its rail list in view.
      */
     function menuPick(page: string, pick: string): void {
         if (pick === RAIL_HIDE) {
             void write((rail) => railHidden(rail, page));
+            return;
+        }
+        if (pick === RAIL_FLOAT) {
+            const made = listed().find((one) => one.rail === page);
+            if (made !== undefined) floatPage(made.id);
             return;
         }
         if (pick === RAIL_RESET) {
@@ -131,7 +146,7 @@
      */
     function askReset(key: string): void {
         const entry = pages.find((one) => one.page === key);
-        const all = allPages();
+        const all = everyPage();
         const made = all.find((page) => page.rail === key);
         if (entry === undefined || made === undefined) return;
         const words = resetAsk(all, [made], [], made);
@@ -151,18 +166,26 @@
     }
 
     /**
+     * Show the page of one button, made first when it is not made yet, and answer its id: the page
+     * now on screen, or the page in a float the way led to.
+     */
+    function shownPage(entry: RailPage): string {
+        openRailPage(entry.page, entry.label, entry.node);
+        return everyPage().find((page) => page.rail === entry.page)?.id ?? currentPage().id;
+    }
+
+    /**
      * Show the Settings view with its rail list in view: the one a page or float holds, since
      * Settings is held once, else on the rail page whose arrangement names it, made first when it
-     * is not made yet, or on the page on screen when no rail page names it.
+     * is not made yet and gone to in its float when it is in one, or on the page on screen when no
+     * rail page names it.
      */
     function openSettings(): void {
         const holder = pages.find((entry) =>
-            railPageViews(allPages(), entry.page, entry.node).includes(SETTINGS_VIEW)
+            railPageViews(everyPage(), entry.page, entry.node).includes(SETTINGS_VIEW)
         );
-        if (holder !== undefined && heldInstance(SETTINGS_VIEW) === null) {
-            openRailPage(holder.page, holder.label, holder.node);
-        }
-        openView(SETTINGS_VIEW, railReveal(), currentPage().id);
+        const led = holder !== undefined && heldInstance(SETTINGS_VIEW) === null;
+        openView(SETTINGS_VIEW, railReveal(), led ? shownPage(holder) : currentPage().id);
     }
 
     /**
@@ -170,22 +193,24 @@
      * is held once, else on the page on screen. A page that is a workbench never takes it, since a
      * Close or a Reset from one of its rows would take the view with it: when the page on screen is
      * a workbench the view goes to the rail page of the catalogue group the view sits in, made
-     * first when it is not made yet, else to the first page that is no workbench, and to a new page
-     * when every page is a workbench.
+     * first when it is not made yet and gone to in its float when it is in one, else to the first
+     * listed page that is no workbench, and to a new page when every listed page is a workbench.
      */
     function openWorkbenches(): void {
+        let place = currentPage().id;
         if (heldInstance(WORKBENCHES_VIEW) === null && currentPage().folder !== undefined) {
             const group = viewFor(WORKBENCHES_VIEW)?.group;
             const entry = pages.find((one) => one.page === group);
             if (entry !== undefined) {
-                openRailPage(entry.page, entry.label, entry.node);
+                place = shownPage(entry);
             } else {
-                const other = allPages().find((page) => page.folder === undefined);
-                if (other === undefined) openPage(t('ui.page_default', allPages().length + 1));
+                const other = listed().find((page) => page.folder === undefined);
+                if (other === undefined) openPage(t('ui.page_default', listed().length + 1));
                 else switchPage(other.id);
+                place = currentPage().id;
             }
         }
-        openView(WORKBENCHES_VIEW, {}, currentPage().id);
+        openView(WORKBENCHES_VIEW, {}, place);
     }
 
     /**

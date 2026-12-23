@@ -110,6 +110,8 @@ A colon starts a command. The commands that list choices type their name and a s
 | `:toggle-left-dock` | - | Toggle Left Dock |
 | `:toggle-bottom-dock` | - | Toggle Bottom Dock |
 | `:toggle-right-dock` | - | Toggle Right Dock |
+| `:float-page` | - | Float this page |
+| `:make-page` | - | Make this a page |
 | `:goto` | `<project id>` | Open a project in a tab |
 | `:language` | `<language>` | Set the language of the source tab |
 | `:interpreter` | `<path>` | Choose the Python interpreter of the repository |

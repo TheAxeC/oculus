@@ -9,12 +9,9 @@ export {
     defaultLayout,
     defaultPages,
     defaultWorkbench,
-    emptyPane,
-    floatHost,
     folderName,
     folderPlace,
     hostsOf,
-    newPage,
     pageLeaf,
     samePath
 } from './model.ts';
@@ -53,7 +50,6 @@ export {
     markDocuments,
     moveInstance,
     openInstance,
-    pageLeaves,
     paneAt,
     removeTab,
     resize,
@@ -70,18 +66,20 @@ export {
     START_DOCK,
     START_H,
     START_W,
-    defaultBeside,
-    placeFits,
-    rebuiltPage,
-    resetAll,
-    withoutHeld,
     writeHost
 } from './open/float/pages.ts';
-export type { Arranged, Builds, UniqueRule } from './open/float/pages.ts';
+export type { Builds, UniqueRule } from './open/float/pages.ts';
 export { WINDOW_START, createFloatOps } from './open/float/store.ts';
 export { createFolderOps } from './open/float/folder-store.ts';
 export type { FolderLayout, FolderOps } from './open/float/folder-store.ts';
 export type { FloatOps, WindowBounds } from './open/float/store.ts';
+export { mayDock } from './open/float/floated/floated.ts';
+export type { Side } from './open/float/floated/floated.ts';
+export { createPageList } from './open/float/floated/page-list.ts';
+export type { PageList } from './open/float/floated/page-list.ts';
+export { createReach } from './open/float/floated/reach.ts';
+export { createFloated } from './open/float/floated/store.ts';
+export type { FloatedOps } from './open/float/floated/store.ts';
 export type { FloatSpec } from './open/float/pages.ts';
 export { newTextFileOpener, untitledLabel } from './open/untitled/new-text-file.ts';
 export { carriesOutsideFiles, outsideTaker, paneDrop } from './open/untitled/dropped.ts';
@@ -94,26 +92,16 @@ export {
     retarget,
     stillPreview
 } from './open/preview.ts';
-export {
-    clearPage,
-    containsPage,
-    embedPage,
-    embeddable,
-    refusedLeaves,
-    settlePageLeaves,
-    showable,
-    showsPage,
-    unembedPage
-} from './nested.ts';
+export { containsPage, embeddable, refusedLeaves, settlePageLeaves, showsPage } from './nested.ts';
 export type { Refusal } from './nested.ts';
-export { focusedPane, maximise, restore, settleFocus, splitWith } from './workbench.ts';
-export { checkLayout, checkPages, checkWorkbench, serialiseLayout } from './saved/saved.ts';
+export { focusedPane, maximise, restore, splitWith } from './workbench.ts';
+export { checkLayout, checkPages, serialiseLayout } from './saved/saved.ts';
 export type { LayoutAccess } from './access.ts';
 export { createStorage } from './saved/storage.ts';
 export type { LayoutStorage, TabMemory } from './saved/storage.ts';
 export { createLoad } from './saved/load.ts';
 export type { DocSource } from './saved/docs.ts';
-export { createAttention } from './open/attention.ts';
+export { NOWHERE, createAttention } from './open/attention.ts';
 export type { Attention, Beside, Touched } from './open/attention.ts';
 export { createInstances } from './tabs/instances.ts';
 export type { Instances } from './tabs/instances.ts';
@@ -137,7 +125,6 @@ export {
     instanceNumber,
     instanceText,
     isInstanceOf,
-    newInstance,
     panes,
     reconcileCardCursor,
     stateId,

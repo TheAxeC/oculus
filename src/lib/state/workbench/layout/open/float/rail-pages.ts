@@ -11,7 +11,7 @@ import { parseArrangement } from '../../../navigation/arrangement.ts';
 import type { LayoutAccess } from '../../access.ts';
 import { giveDocuments as giveDocumentsIn, type DocSource } from '../../saved/docs.ts';
 import { giveViews } from '../../saved/views.ts';
-import { newPage } from '../../model.ts';
+import { everyPage, newPage } from '../../model.ts';
 import type { KeepRule } from '../../tree.ts';
 import {
     adoptedPage,
@@ -48,27 +48,27 @@ export type RailPages = {
 
 export function createRailPages(access: LayoutAccess, grounds: RailPageGrounds): RailPages {
     /**
-     * The page of the rail button whose arrangement key is `key`, made current. The page that
-     * carries the key is the one the reader arranged and is switched to as it is; with none, a page
-     * no button has taken yet whose name is the button's label becomes the button's page, which is
-     * how a page opened by name while the rail had no buttons is kept, and a workbench (a page with
-     * a `folder`) is never taken; with neither, the page is made from the arrangement, named with
-     * the label, and a unique view the arrangement names is moved into it from the page or float
-     * holding it. An empty key, or an arrangement that does not parse when a page has to be made
-     * from it, changes nothing and says so.
+     * The page of the rail button whose arrangement key is `key`, made current, or gone to where it
+     * is when it is in a float. The page that carries the key is the one the reader arranged and is
+     * switched to as it is; with none, a page no button has taken yet whose name is the button's
+     * label becomes the button's page, which is how a page opened by name while the rail had no
+     * buttons is kept, and a workbench (a page with a `folder`) is never taken; with neither, the
+     * page is made from the arrangement, named with the label, and a unique view the arrangement
+     * names is moved into it from the page or float holding it. An empty key, or an arrangement
+     * that does not parse when a page has to be made from it, changes nothing and says so.
      */
     function openRailPage(key: string, label: string, raw: unknown): boolean {
         if (key === '') return false;
         const held = access.held();
-        const found = held.pages.find((page) => page.rail === key);
+        const found = everyPage(held).find((page) => page.rail === key);
         if (found !== undefined) {
             grounds.switchPage(found.id);
             return true;
         }
         const adopted = adoptedPage(held, key, label);
         if (adopted !== null) {
-            grounds.forgetTouched();
-            access.save(adopted);
+            access.save(adopted.pages);
+            grounds.switchPage(adopted.id);
             return true;
         }
         const next = parseArrangement(raw);

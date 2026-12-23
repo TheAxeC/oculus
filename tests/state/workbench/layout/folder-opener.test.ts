@@ -53,7 +53,7 @@ function harness(projects: Record<string, Project>) {
                 made.push(layout);
                 return true;
             },
-            pages: () => pages,
+            pageOf: (id) => pages.find((page) => page.id === id) ?? null,
             openView: () => ''
         } satisfies FolderPagesDeps['layout']
     });

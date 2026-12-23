@@ -91,9 +91,9 @@
         fs: { primary, workspaces },
         layout: {
             activeInstance,
-            currentPage,
             loadLayout,
             openView,
+            readerPage,
             stopFollowing,
             workspaceAnswered
         },
@@ -238,9 +238,9 @@
 
     /**
      * The words of the status bar's items whose stores the shell may not read, the repository being
-     * the one its rule follows (state/workbench/navigation/status.ts): the file of the tab on
-     * screen, else the folder of the workbench on screen, else the repository last chosen, else the
-     * hub's.
+     * the one its rule follows (state/workbench/navigation/status.ts): the file of the tab being
+     * read, else the folder of the workbench the reader is in, else the repository last chosen,
+     * else the hub's.
      */
     const status = $derived(
         statusWords(socketStatus(), usage(), hpc(), sessions(), {
@@ -251,7 +251,7 @@
             repo: repoStatus(
                 {
                     file: tabFile(activeInstance()?.state),
-                    folder: currentPage().folder ?? null,
+                    folder: readerPage().folder ?? null,
                     chosen: chosen === 'use' ? chosenRoot : null
                 },
                 served,
@@ -323,6 +323,7 @@
             'debug',
             'debug-console',
             'jump',
+            'made-page',
             'changes',
             'state'
         ]);

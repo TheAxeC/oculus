@@ -46,17 +46,20 @@ export function railStop(key: string, current: string, ring: readonly string[]):
 
 /** The choices of a page button's right-click menu, drawn by RailPages and answered by the rail. */
 export const RAIL_HIDE = 'hide';
+export const RAIL_FLOAT = 'float';
 export const RAIL_RESET = 'reset';
 export const RAIL_SETTINGS = 'settings';
 
 /**
- * A page button's right-click menu: Hide, then Reset to its arrangement while a saved page is tied
- * to the button (a button never pressed has no page to reset, since its page is made from the
+ * A page button's right-click menu: Hide, then Float this page while the button's page is made and
+ * is in no float (`listed`), then Reset to its arrangement while a saved page is tied to the button
+ * (a button never pressed has no page to float or reset, since its page is made from the
  * arrangement on the first press), then Settings.
  */
-export function railMenu(made: boolean): MenuItem[] {
+export function railMenu(made: boolean, listed: boolean): MenuItem[] {
     return [
         { id: RAIL_HIDE, label: t('ui.rail_hide') },
+        ...(listed ? [{ id: RAIL_FLOAT, label: t('ui.float_page') }] : []),
         ...(made ? [{ id: RAIL_RESET, label: t('ui.rail_reset') }] : []),
         { id: RAIL_SETTINGS, label: t('ui.rail_settings') }
     ];

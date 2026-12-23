@@ -21,14 +21,17 @@ export type Followed = {
     fileOf: (tab: FollowTab) => { root: string; path: string } | null;
 };
 
-/** Follow the LaTeX tabs of the page the reader is on. */
-export function createFollowed(client: ClientState): Followed {
+/**
+ * Follow the LaTeX tabs of the page the tab `owner` is on: the page in a float that holds it, or
+ * the page on screen.
+ */
+export function createFollowed(client: ClientState, owner: () => string): Followed {
     const {
-        layout: { activeInstance, currentPage, layout },
+        layout: { activeInstance, layout, pageAround },
         selectors: { languages }
     } = client;
 
-    const page = $derived(currentPage().id);
+    const page = $derived(pageAround(owner()).id);
     const held = $derived(panes(layout(page)).map((one) => one.pane));
     const focused = $derived(activeInstance(page)?.id ?? null);
 

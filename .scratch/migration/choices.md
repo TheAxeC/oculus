@@ -6119,3 +6119,5 @@ Builds on it: O237
 Builds on it: O238
 - 2026-12-23, O237's round 1 (review Spec 2, Standards 1, Behaviour 1): `:float-page` is unavailable, with the palette's "Unavailable", in the own window of a float that is no page; going to a float another window draws says "This is open in a window or browser tab of its own" at once, taken away when the browser switches, with no waiting time; the menus of a float with no tab leave out the docks of edges that have a float. Not chosen: a longer waiting time, and a dock item that says why it does nothing, the lazy options. Named in the next report.
 Builds on it: O237
+- 2026-12-23, O237's landing (the look): a float made from a layout of several panes starts larger than a float of one, by how many panes it has beside and under one another, at the middle and at most the window. Not chosen: the size of a float of one pane for every float, the lazy option, which cut the Explorer's parts too narrow to read. Named in the next report.
+Builds on it: O237

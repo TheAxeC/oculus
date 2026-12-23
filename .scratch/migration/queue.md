@@ -1,11 +1,11 @@
-In flight (1 of 6 slots in use):
-- O237 (floats with a page's kind of layout, Float this page and Make this a page, the default float with Live HPC on top and Usage below, the hovers of the row buttons) (rulings "O237 float layouts", "O237 default float", "O237 floated workbench", "O237 float settings", "O237 action places", "O237 row hovers"). Built and reviewed; repair round 1 runs.
+In flight (0 of 6 slots in use): nothing.
 
 Queued, in order: nothing.
 
 Owed looks: none.
 
 Landed, newest first:
+- O237 (floats with a page's layout, Float this page and Make this a page, the shipped float with Live HPC above Usage, the hovers of the row buttons), 2026-12-23; `agents/reviews/O237-landing.md`. `~/Applications/oculus.app` not replaced; `~/.oculus/layouts.json` is changed once when it is.
 - O238 (usage and HPC each an item of its own in the status bar, the machine and the server one item, the Connections group gone, their buttons out of Focus's command center, Focus's findings flowing over both columns and found by a record's name), 2026-12-23; `agents/reviews/O238-landing.md`. `~/Applications/oculus.app` not replaced.
 - O236 (session names the same in Oculus and in Claude, the names already given copied over once, the third hook in the Status page's block; in Processes, an ended process saying what it waits for, each command one line that opens whole on a press), 2026-12-23; `agents/reviews/O236-landing.md`. `~/Applications/oculus.app` not replaced; the hook goes into `~/.claude/settings.json` right after it is.
 - `~/Applications/oculus.app` replaced by the build of main with the folder search on a thread of its own, the scan of changed sessions alone, two findings removed and Workbenches on the System page (87eebe9a4), 2026-12-22, no release; the build before it in the Trash as `oculus-with-fixes-after-O235.app`.

@@ -4,15 +4,16 @@
 // A view already open is activated where it is rather than opened twice, so opening a view never
 // leaves two copies of it behind. A unique view (a registration marked `unique`) is held once for
 // every page and float: it is looked for in the pages drawn on the page on screen, then in the
-// floats, then in every other page, and the first instance found is shown where it is, by showing
-// the page that holds it when that page is not drawn on screen. Where a new tool view lands is the
-// pane the reader was last in, or a new pane beside it when the caller asked for one; a view opened
-// for something (one registered with no catalogue group or with `opened: true`) lands where
-// layout/open/landing.ts says, whichever of the two was asked, since a page keeps its documents
-// apart from its tools. A pane hidden inside a folded child is expanded first, since opening a view
-// into something invisible would look like nothing happening. Each pane tells the store its width
-// on screen (`measurePane`), held here and never saved, so a view opened for something lands as a
-// tab rather than in a split that would leave a pane too narrow for its text.
+// floats and the pages they draw, then in every other page, and the first instance found is shown
+// where it is, by going to the float it is in or showing the page that holds it when the window
+// draws that page nowhere. Where a new tool view lands is the pane the reader was last in, or a new
+// pane beside it when the caller asked for one; a view opened for something (one registered with no
+// catalogue group or with `opened: true`) lands where layout/open/landing.ts says, whichever of the
+// two was asked, since a page keeps its documents apart from its tools. A pane hidden inside a
+// folded child is expanded first, since opening a view into something invisible would look like
+// nothing happening. Each pane tells the store its width on screen (`measurePane`), held here and
+// never saved, so a view opened for something lands as a tab rather than in a split that would
+// leave a pane too narrow for its text.
 
 import {
     activePath,
@@ -21,35 +22,28 @@ import {
     instanceMap,
     isInstanceOf,
     newInstance,
-    stateId
+    stateId,
+    tabsOf
 } from '../instance.ts';
 import type { LayoutAccess } from '../access.ts';
 import type { Attention } from './attention.ts';
 import {
     floatHost,
+    hostsOf,
     isPage,
     samePath,
-    type Focus,
     type Host,
     type Instance,
-    type Page,
     type Pane,
     type ViewId
 } from '../model.ts';
 import { drawnBy } from '../nested.ts';
 import { landingFor, type PaneRoom } from './landing.ts';
+import type { Reach } from './float/floated/reach.ts';
 import { heldView, type UniqueRule } from './float/pages.ts';
 import { asPreview, isPreview, previewIn, retarget } from './preview.ts';
-import {
-    activate,
-    expandTo,
-    openInstance,
-    pageLeaves,
-    paneAt,
-    restate,
-    splitPane
-} from '../tree.ts';
-import { focusedPane, restore } from '../workbench.ts';
+import { activate, expandTo, openInstance, paneAt, restate, splitPane } from '../tree.ts';
+import { focusedPane, restore, shownAt } from '../workbench.ts';
 
 /** What an opener may ask for beyond the view and its state. */
 export type OpenOptions = {
@@ -122,56 +116,27 @@ export type Opening = {
 /** The narrowest width a pane keeps at text size 1, in px: the record page's text still wraps. */
 const NARROWEST = 320;
 
-/** A unique view's instance with the page or float holding it, and whether the screen draws it. */
-type Holder = { host: Host; instance: Instance; drawn: boolean };
+/** An instance of a view with the page or float holding it. */
+type Holder = { host: Host; instance: Instance };
 
 /** The state a tab found open takes: the one given, or with `keep` its fields over the tab's. */
 function reopened(tab: Instance, state: unknown, keep: boolean): unknown {
     return keep ? { ...instanceMap(tab.state), ...instanceMap(state) } : state;
 }
 
-/** Whether a path of a page lies inside the maximised pane, or nothing is maximised. */
-function shownAt(focus: Focus | null, path: number[]): boolean {
-    return focus === null || path.every((step, index) => focus.path[index] === step);
-}
-
-/**
- * The page leaves, outermost first, that lead from the page `from` to the page `to` it draws: in
- * each page on the way, the path of the leaf that holds the next page. Empty when `from` is `to`
- * or draws it nowhere.
- */
-function leavesTo(
-    pages: readonly Page[],
-    from: string,
-    to: string
-): { page: string; path: number[] }[] {
-    const seen = new Set<string>();
-    const walk = (at: string): { page: string; path: number[] }[] | null => {
-        if (seen.has(at)) return null;
-        seen.add(at);
-        const page = pages.find((one) => one.id === at);
-        if (page === undefined) return null;
-        for (const leaf of pageLeaves(page.workbench.root)) {
-            if (leaf.page === to) return [{ page: at, path: leaf.path }];
-            const rest = walk(leaf.page);
-            if (rest !== null) return [{ page: at, path: leaf.path }, ...rest];
-        }
-        return null;
-    };
-    return walk(from) ?? [];
-}
-
 /**
  * `opened` says whether a view is one opened for something, which the registry answers: a
  * registration with no catalogue group or with `opened: true`. `unique` says whether a view is held
- * once, which the registry answers too: a registration marked `unique`.
+ * once, which the registry answers too: a registration marked `unique`. `ways` goes to where a page
+ * or float is (float/floated/reach.ts), or puts a page the window does not draw on screen.
  */
 export function createOpening(
     access: LayoutAccess,
     attention: Attention,
     keepPreview: (id: string) => void,
     opened: (view: ViewId) => boolean,
-    unique: UniqueRule
+    unique: UniqueRule,
+    ways: Pick<Reach, 'toDrawn' | 'arrived'> & { switchPage: (id: string) => void }
 ): Opening {
     /**
      * Show a view: the instance already open is activated, so no opener makes a second copy of the
@@ -252,7 +217,8 @@ export function createOpening(
     /**
      * Open or activate a view, in the pane a view lands in or in a new pane beside that one. The
      * page is the one the reader is in, which is the page shown at the pane holding the keyboard
-     * focus and the page on screen when no pane holds it.
+     * focus and the page on screen when no pane holds it. A view asked for beside the tab being
+     * read opens where that tab is, in a float that is no page too.
      */
     function openInto(
         view: ViewId,
@@ -265,7 +231,8 @@ export function createOpening(
         anywhere = false,
         keep = false
     ): string {
-        const held = page === undefined ? attention.touched() : access.at(page);
+        const reader = (): Host => (beside ? attention.reading(asker) : attention.touched());
+        const held = page === undefined ? reader() : access.at(page);
         if (held === null) return '';
         const host = held.id;
         const wanted = stateId(state);
@@ -279,15 +246,17 @@ export function createOpening(
         const floated = findInFloats(view, stateId(state));
         if (
             floated !== null &&
-            (floated.host === host || findView(access.layout(host), view, stateId(state)) === null)
+            (floated.host.id === host ||
+                findView(access.layout(host), view, stateId(state)) === null)
         ) {
-            return activateFloated(floated, state, preview, keep);
+            return activateHeld(floated, state, preview, keep);
         }
-        // A float is one pane: a view opened for something lands in it as a tool view does, and a
-        // view asked for beside another is a tab of it, since a float takes no split. A view opened
-        // for something and asked for beside the one being read is asked by that one, so it lands
-        // beside its pane and never in it (landingFor's `away`), as Open Preview to the Side does.
-        if ((document || opened(view)) && isPage(held)) {
+        // A float that is no page keeps no documents apart from its tools, so a view opened for
+        // something lands in the pane read there as a tool view does, unless it is asked for beside
+        // that pane. A view opened for something and asked for beside the one being read is asked
+        // by that one, so it lands beside its pane and never in it (landingFor's `away`), as Open
+        // Preview to the Side does.
+        if ((document || opened(view)) && (isPage(held) || beside)) {
             const by = asker ?? (beside ? (attention.active(host) ?? undefined) : undefined);
             return openOpened(view, state, host, preview, keep, by);
         }
@@ -341,7 +310,7 @@ export function createOpening(
         }
         const fresh = newInstance(view, state ?? {});
         const instance = preview ? asPreview(fresh) : fresh;
-        const aside = beside && inside === null && isPage(held);
+        const aside = beside && inside === null;
         // The pane the last open beside made takes the view as a tab, unless it is the pane being
         // read, which a view asked for beside it never lands in.
         const last = aside ? attention.besidePath(tree, host) : null;
@@ -409,9 +378,8 @@ export function createOpening(
         }
         const reader = activePath(tree, attention.active(host));
         const away = asker === undefined ? null : (findInstance(tree, asker)?.path ?? null);
-        const workbench = access
-            .held()
-            .pages.some((page) => page.id === host && page.folder !== undefined);
+        const page = access.pageOf(host);
+        const workbench = page !== null && isPage(page) && page.folder !== undefined;
         const landing = landingFor(
             tree,
             opened,
@@ -454,16 +422,17 @@ export function createOpening(
     /**
      * Where a unique view is held, in the order the reader meets it: the pages drawn on the page on
      * screen (that page first, then the pages it draws), the floats, which are drawn over every
-     * page, and then every other page in the page list's order. The instance is the first one in
-     * that order, whatever record its state names, or the one naming `id` when it is given.
+     * page, each followed by the pages it draws, and then every other page in the page list's
+     * order. The instance is the first one in that order, whatever record its state names, or the
+     * one naming `id` when it is given.
      */
     function holderOf(view: ViewId, id?: string): Holder | null {
-        const { pages, floats } = access.held();
-        const drawn = drawnBy(pages, access.currentPage().id);
-        const shown = [...drawn].flatMap((id) => pages.filter((page) => page.id === id));
-        const apart = pages.filter((page) => !drawn.has(page.id));
-        const found = heldView([...shown, ...floats.map(floatHost), ...apart], view, id);
-        return found === null ? null : { ...found, drawn: drawn.has(found.host.id) };
+        const hosts = hostsOf(access.held());
+        const { floats, pages } = access.held();
+        const roots = [access.currentPage(), ...floats, ...pages];
+        const order = new Set(roots.flatMap((root) => [...drawnBy(hosts, root.id)]));
+        const searched = [...order].flatMap((one) => hosts.filter((host) => host.id === one));
+        return heldView(searched, view, id);
     }
 
     function heldInstance(view: ViewId, id?: string): string | null {
@@ -476,35 +445,43 @@ export function createOpening(
     }
 
     /**
-     * Show the leaf at `path` of a page: a maximised pane that does not hold it is given back and a
-     * folded child holding it is expanded, so the page drawn in the leaf is on screen.
-     */
-    function showLeaf(page: string, path: number[]): void {
-        const bench = access.workbench(page);
-        const base = shownAt(focusedPane(bench), path) ? bench : restore(bench);
-        const root = expandTo(base.root, path);
-        if (base !== bench || root !== bench.root) access.apply({ ...base, root }, page);
-    }
-
-    /**
      * Show the instance of a unique view where it is held, pointing it at `state` when the opener
-     * has one. A float's tab is activated in the float. On a page the tab is activated where it is,
-     * a pane hidden in a folded child is expanded and a maximised pane that is not the one holding
-     * it is given back, so the tab shows; this holds for the holder page and, when the screen draws
-     * the holder in a page leaf, for each page between the page on screen and the holder. A page
-     * the screen does not draw is then put on screen.
+     * has one. The window goes to its page or float first: a leaf on the way to it is unfolded, the
+     * float it is in comes in front, and a page the window does not draw is put on screen. An
+     * instance in a float then takes the keyboard.
      */
     function showHeld(holder: Holder, state: unknown, preview: boolean, keep: boolean): string {
         const { host, instance } = holder;
-        if (!isPage(host)) {
-            return activateFloated({ host: host.id, instance }, state, preview, keep);
+        if (!ways.toDrawn(host.id)) ways.switchPage(host.id);
+        const id = activateHeld(holder, state, preview, keep);
+        ways.arrived(instance.id);
+        return id;
+    }
+
+    /**
+     * The instance of a view that a float which is no page holds, with the float, or null when no
+     * such float has one.
+     */
+    function findInFloats(view: ViewId, id: string | null): Holder | null {
+        for (const host of access.held().floats.map(floatHost)) {
+            if (isPage(host)) continue;
+            const found = tabsOf(host.workbench.root).find((tab) => isInstanceOf(tab, view, id));
+            if (found !== undefined) return { host, instance: found };
         }
-        if (holder.drawn) {
-            const screen = access.currentPage().id;
-            for (const hop of leavesTo(access.held().pages, screen, host.id)) {
-                showLeaf(hop.page, hop.path);
-            }
-        }
+        return null;
+    }
+
+    /**
+     * Activate an instance in the page or float holding it, pointing it at `state` when the opener
+     * has one. A pane hidden in a folded child is expanded and a maximised pane that is not the one
+     * holding it is given back, so the tab shows.
+     */
+    function activateHeld(
+        { host, instance }: Holder,
+        state: unknown,
+        preview: boolean,
+        keep: boolean
+    ): string {
         const bench = access.workbench(host.id);
         const at = activePath(bench.root, instance.id);
         const stated =
@@ -514,52 +491,8 @@ export function createOpening(
         const base = shownAt(focusedPane(bench), at) ? bench : restore(bench);
         attention.remembered(instance.id, host.id);
         access.apply({ ...base, root: activate(expandTo(stated, at), instance.id) }, host.id);
-        if (!holder.drawn) {
-            attention.forgetTouched();
-            access.save({ ...access.held(), current: host.id });
-        }
         if (preview && isPreview(instance)) keepPreview(instance.id);
         return instance.id;
-    }
-
-    /** A float's instance of a view, with the float holding it, or null when no float has one. */
-    function findInFloats(
-        view: ViewId,
-        id: string | null
-    ): { host: string; instance: Instance } | null {
-        for (const float of access.held().floats) {
-            const found = float.pane.tabs.find((tab) => isInstanceOf(tab, view, id));
-            if (found !== undefined) return { host: float.id, instance: found };
-        }
-        return null;
-    }
-
-    /**
-     * Activate an instance where a float holds it, pointing it at `state` when the opener has one.
-     */
-    function activateFloated(
-        found: { host: string; instance: Instance },
-        state: unknown,
-        preview: boolean,
-        keep: boolean
-    ): string {
-        attention.remembered(found.instance.id, found.host);
-        access.change(
-            (current) =>
-                activate(
-                    state === undefined
-                        ? current
-                        : restate(
-                              current,
-                              found.instance.id,
-                              reopened(found.instance, state, keep)
-                          ),
-                    found.instance.id
-                ),
-            found.host
-        );
-        if (preview && isPreview(found.instance)) keepPreview(found.instance.id);
-        return found.instance.id;
     }
 
     /**

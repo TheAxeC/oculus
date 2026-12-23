@@ -140,14 +140,9 @@ describe("a popped-out window's answer", () => {
     function floatPage() {
         const asked: [string, unknown][] = [];
         const acted: unknown[] = [];
-        const main = { id: 's1', view: 'source' };
-        const floats = [
-            {
-                id: 'f1',
-                pane: { tabs: [{ id: 's2', view: 'source' }], active: 's2' },
-                place: { kind: 'window', x: 0, y: 0, w: 600, h: 400 }
-            }
-        ];
+        const main = { id: 's1', view: 'source', state: null };
+        const held = { id: 's2', view: 'source', state: null };
+        const activeIn = (float: string) => (float === 'f1' ? held : null);
         const status = { file: { root: 'repo', path: 'a.md' } };
         const client = {
             float: 'f1',
@@ -165,7 +160,7 @@ describe("a popped-out window's answer", () => {
             openPalette: () => undefined,
             openUpdate: () => undefined,
             saveAll: () => undefined,
-            tab: () => pageActiveTab('f1', floats as never, main as never)
+            tab: () => pageActiveTab('f1', activeIn, main)
         });
         return { page, asked, acted };
     }

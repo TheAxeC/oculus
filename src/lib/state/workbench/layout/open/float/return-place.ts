@@ -1,9 +1,9 @@
 // Layer 2, client state. Where a floated pane stood in its page, read as it leaves the page, and
-// the page's tree with the pane put back there, which is what Return to Page does with a float made
-// from a page's pane (docs/HELP.md, Pages and panes). The place is the node the pane stood beside,
-// by its path once the pane had left and by an instance it held, so a page rearranged while the
-// pane floated, which moved or closed that node, gives no place and Return to Page splits the pane
-// off the page's largest pane instead (pages.ts, returnFloat).
+// the page's tree with the float's whole layout put back there, which is what Return to Page does
+// with a float made from a page's pane (docs/HELP.md, Pages and panes). The place is the node the
+// pane stood beside, by its path once the pane had left and by an instance it held, so a page
+// rearranged while the pane floated, which moved or closed that node, gives no place and Return to
+// Page splits the layout off the page's largest pane instead (pages.ts, returnFloat).
 
 import { tabsOf } from '../../instance.ts';
 import type { FloatFrom, Layout, Pane } from '../../model.ts';
@@ -43,20 +43,20 @@ export function standing(
 }
 
 /**
- * The tree `root` with `pane` put back where `from` says it stood, holding the share it held, or
- * null when that place is gone: a `whole` pane goes back into a page still holding one empty pane,
- * and a `beside` one goes beside the node at its path while that node still holds the instance it
- * held.
+ * The tree `root` with `parts`, the float's whole tree, put back where `from` says its pane stood,
+ * holding the share that pane held, or null when that place is gone: the tree of a `whole` pane
+ * goes back into a page still holding one empty pane, and that of a `beside` one goes beside the
+ * node at its path while that node still holds the instance it held.
  */
-export function putBack(root: Layout, from: FloatFrom, pane: Pane): Layout | null {
+export function putBack(root: Layout, from: FloatFrom, parts: Layout): Layout | null {
     if (from.kind === 'whole') {
-        return root.kind === 'pane' && root.tabs.length === 0 ? pane : null;
+        return root.kind === 'pane' && root.tabs.length === 0 ? parts : null;
     }
     const node = nodeAt(root, from.path);
     if (node === null) return null;
     if (from.holds !== null && !tabsOf(node).some((one) => one.id === from.holds)) return null;
-    const next = splitNode(root, from.path, from.dir, pane, from.before);
-    const at = pathOf(next, pane);
+    const next = splitNode(root, from.path, from.dir, parts, from.before);
+    const at = pathOf(next, parts);
     return at === null ? next : withShare(root, next, at, from);
 }
 

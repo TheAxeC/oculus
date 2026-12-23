@@ -98,7 +98,7 @@
     $effect(() => client.layout.settleBeforeWindow(() => frames.flush()));
 
     const {
-        layout: { activeInstance, currentPage, floats, focused, shownFloats },
+        layout: { activeInstance, currentPage, focused, readerPage, shownFloats },
         ui: { paletteRequested, updateTrayRequested },
         registry: { views }
     } = client;
@@ -198,11 +198,17 @@
     let handledUpdateRequest = $state(updateTrayRequested());
     let handledPaletteRequest = $state(paletteRequested().seq);
 
-    /** The maximised pane, when one is, which the keys move the card cursor in. */
-    const focus = $derived(focused());
+    /**
+     * The maximised pane of the page on screen, when one is and the reader is on that page, which
+     * the keys move the card cursor in. In a float they move it in the pane of the active tab.
+     */
+    const focus = $derived(
+        floatId === null && readerPage().id === currentPage().id ? focused() : null
+    );
+    /** The active tab of the page the reader is in, the page in a float or the one on screen. */
     const activeMain = $derived(activeInstance());
     /** The active tab of the area the page draws: its float's in a popped-out window. */
-    const pageTab = () => pageActiveTab(floatId, floats(), activeMain);
+    const pageTab = () => pageActiveTab(floatId, activeInstance, activeMain);
     /** The engine documents the rail pages' arrangements show, then the `docs:` entries. */
     const listedDocs = $derived([
         ...pages.flatMap((one) => arrangedDocs(one.page, one.node)),
@@ -219,6 +225,7 @@
     const keyboard = createWorkbenchKeys({
         drag: client.drag,
         layout: client.layout,
+        float: floatId,
         history: walk,
         ui: client.ui,
         navigation: () => navigation,
@@ -365,8 +372,7 @@
      * A popped-out window's page names its float's active tab, the words its strip draws.
      */
     $effect(() => {
-        const tab = pageActiveTab(floatId, floats(), activeMain);
-        document.title = windowTitle(waiting, activeLabel(client.registry, tab));
+        document.title = windowTitle(waiting, activeLabel(client.registry, pageTab()));
     });
     $effect(() => {
         client.ui.theme();

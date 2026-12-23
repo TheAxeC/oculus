@@ -19,9 +19,10 @@ export type TerminalTab = {
 /**
  * What the terminals store needs of the workbench to keep which tab owns which terminal: the tabs
  * of every page in page and tab order (a hidden page mounts no view, so no view can be the one that
- * keeps it), a tab's state replaced, a tab activated, a page switched to, the page on screen, the
- * active tab of a page's focused pane, a tab opened on a page with a state (answering its id), a
- * tab closed, and the selection as it stands.
+ * keeps it), a tab's state replaced, a tab activated, a page switched to, the page the reader is in
+ * (the page in a float while the reader is in that float, else the page on screen), the active tab
+ * of a page's focused pane, a tab opened on a page with a state (answering its id), a tab closed,
+ * and the selection as it stands.
  */
 export type TerminalTabs = {
     /**

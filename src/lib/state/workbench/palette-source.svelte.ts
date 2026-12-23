@@ -61,7 +61,7 @@ export type PaletteActions = {
         | 'transferInstance'
         | 'splitInstance'
         | 'layout'
-        | 'currentPage'
+        | 'readerPage'
         | 'keepPreview'
         | 'askFocus'
     >;
@@ -101,9 +101,9 @@ export type PaletteSourceStore = {
      */
     associate: (ending: string, language: string) => Promise<WriteAnswer | null>;
     /**
-     * Show the Settings view on the page on screen, its search holding the editor's language
-     * settings; the instance it activated. It asks for no rail list in view, which would clear the
-     * search.
+     * Show the Settings view on the page the reader is in, its search holding the editor's
+     * language settings; the instance it activated. It asks for no rail list in view, which would
+     * clear the search.
      */
     openLanguageSettings: () => string;
     /**
@@ -164,8 +164,8 @@ export function createPaletteSource(
     }
 
     function openLanguageSettings(): string {
-        const { openView, currentPage } = actions.layout;
-        const id = openView(SETTINGS_VIEW, undefined, currentPage().id);
+        const { openView, readerPage } = actions.layout;
+        const id = openView(SETTINGS_VIEW, undefined, readerPage().id);
         const state = actions.ui.instanceState(id);
         actions.ui.setInstanceState(id, withSettingsQuery(state, LANGUAGE_SETTINGS));
         return id;

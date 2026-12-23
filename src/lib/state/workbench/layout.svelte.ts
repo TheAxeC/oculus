@@ -5,9 +5,10 @@
 //
 // The saved unit is every page: each one a whole workbench (one tree and the maximised pane, if
 // there is one) with a name and the rail button it came from, which page is on screen, and the
-// floats beside the pages: each a pane drawn over every page, addressed by its id wherever a page
-// id is taken and never listed as a page. The window strip's dock toggles hide the float docked on
-// an edge, which the saved unit records; a change that docks a float on a hidden edge, or shows
+// floats beside the pages: each a whole workbench too, drawn over every page and addressed by its
+// id wherever a page id is taken. A page in a float (`Float.page`) is that page still, and stands
+// in no page list while it is there. The window strip's dock toggles hide the float docked on an
+// edge, which the saved unit records; a change that docks a float on a hidden edge, or shows
 // another tab in the float there, shows the edge again (`settleHidden` of layout/model.ts).
 //
 // Every operation that names a path names the page it addresses, and the page on screen is what it
@@ -18,18 +19,19 @@
 //
 // What the factory keeps is the reactive page list and the write path over it. Everything a caller
 // does to the instances in that list is built beside the factory, one module per concern under
-// state/workbench/layout, and is handed the access object below: the tabs on a page, the tabs
-// closed last, what the reader last acted in, where a view asked for lands, a view opened clear of
-// one instance, the file browser's ask, and the storage. None of them holds an arrangement in a
-// rune (the closed-tab list and the armed keep hold only their own lists), so none of them is a
-// second place an arrangement can change. Every operation is run under its own name, and the last
-// one that saved is run again on an arrangement another page saved over it, its path arguments
-// named again there by what they held (layout/saved/rerun.ts).
+// state/workbench/layout, and is handed the access object below: the page list, the floats and the
+// pages in them, the tabs on a page, the tabs closed last, what the reader last acted in, where a
+// view asked for lands, a view opened clear of one instance, the file browser's ask, and the
+// storage. None of them holds an arrangement in a rune (the closed-tab list and the armed keep hold
+// only their own lists), so none of them is a second place an arrangement can change. Every
+// operation is run under its own name, and the last one that saved is run again on an arrangement
+// another page saved over it, its path arguments named again there by what they held
+// (layout/saved/rerun.ts).
 
-import { item } from '../../data/helpers/guards.ts';
 import {
     dockedAt,
     edgeHidden,
+    isPage,
     settleHidden,
     shownFloats,
     stampShown,
@@ -45,11 +47,14 @@ import type { UiStore } from './ui.svelte.ts';
 import type { PageStateStore } from '../shared/stores/page-state.svelte.ts';
 import type { HubVocabs } from '../../data/model/index.ts';
 import {
-    clearPage,
+    NOWHERE,
     createAttention,
     createAway,
+    createFloated,
     createInstances,
     createOpening,
+    createPageList,
+    createReach,
     createShowDeck,
     createShowPlaced,
     createShowInFiles,
@@ -57,34 +62,23 @@ import {
     createFolderOps,
     createLoad,
     createStorage,
-    defaultBeside,
     defaultPages,
-    embedPage as embedIn,
     expand,
     findInstance,
     focusedPane,
     fold,
     hostsOf,
     maximise,
-    newPage,
-    rebuiltPage,
-    resetAll,
     resize,
     restore,
     setLocked,
     setRowHidden,
-    settleFocus,
-    showable,
-    tabsOf,
-    unembedPage as unembedIn,
-    withoutHeld,
     writeHost,
-    floatHost,
     type Away,
     type Builds,
     type DocSource,
-    type Edge,
     type Float,
+    type FloatedOps,
     type FloatOps,
     type FloatSpec,
     type Focus,
@@ -101,6 +95,7 @@ import {
     type ShowInFiles,
     type TabMemory,
     type Page,
+    type PageList,
     type Pages,
     type Touched,
     type PlaceRule,
@@ -109,9 +104,6 @@ import {
     type Workbench
 } from './layout/index.ts';
 import { TERMINAL_VIEW } from '../sessions/terminal/terminal-tabs.ts';
-import { parseArrangement } from './navigation/arrangement.ts';
-import { arrangedPages, resetPlan, type RailSource } from './navigation/pages.ts';
-import { t } from '../shared/words/text.ts';
 
 export type { OpenOptions };
 
@@ -122,17 +114,24 @@ const GONE: Workbench = { root: { kind: 'pane', tabs: [], active: '' } };
 export type LayoutStore = Omit<Instances, 'forgetTabs'> &
     Reopen &
     FloatOps &
-    Omit<FolderOps, 'keepClosed'> &
+    FloatedOps &
+    PageList &
+    Omit<FolderOps, 'keepClosed' | 'keepJoined'> &
     Pick<Load, 'loadLayout' | 'workspaceOpened' | 'workspaceAnswered' | 'workspaceCarried'> & {
         currentPage: () => Page;
-        /** Every page, never a float. */
+        /** The page list, without the pages in floats. */
         pages: () => Page[];
-        /** The page with this id; a float's id names no page. */
+        /** The page with this id, listed or in a float; the id of any other float names none. */
         pageOf: (id: string) => Page | null;
         /** The floats, in the order they were made. */
         floats: () => Float[];
         /** The floats the window draws: every one but a float docked on a hidden edge. */
         shownFloats: () => Float[];
+        /**
+         * Answer once every save of the layout is answered, which a window that closes itself after
+         * a change waits for: a browser drops the requests of a page it closes.
+         */
+        saved: () => Promise<void>;
         /** Whether the float docked on an edge is hidden by its toggle. */
         dockHidden: (edge: DockEdge) => boolean;
         /**
@@ -194,14 +193,8 @@ export type LayoutStore = Omit<Instances, 'forgetTabs'> &
          * still in the list; null on a fresh load and after it was closed. It is not saved.
          */
         previousPage: () => string | null;
-        openPage: (label: string) => void;
-        switchPage: (id: string) => void;
-        renamePage: (id: string, label: string) => void;
-        closePage: (id: string) => void;
         apply: (next: Workbench, page?: string) => void;
         change: (edit: (tree: Layout) => Layout, page?: string) => void;
-        embedPage: (nested: string, path: number[], edge: Edge, page?: string) => void;
-        unembedPage: (path: number[], page?: string) => void;
         maximisePane: (path: number[], page?: string) => void;
         restorePanes: (page?: string) => void;
         foldPane: (path: number[], page?: string) => void;
@@ -245,21 +238,6 @@ export type LayoutStore = Omit<Instances, 'forgetTabs'> &
          * holding Files. Until a rule is registered every view opens where views land.
          */
         registerPlaced: (rule: PlaceRule) => void;
-        /**
-         * Rebuild one page from a rail button's arrangement: its tabs made fresh, its id and rail
-         * key kept, its name the button's words, a unique view it names moved in from the page or
-         * float holding it. Answers whether it was rebuilt; an id naming no page or an
-         * arrangement that does not parse changes nothing.
-         */
-        resetPage: (id: string, source: RailSource) => boolean;
-        /**
-         * Rebuild every saved page a rail button carries the key of from that button's arrangement
-         * and remove every saved page carrying a key no button carries (navigation/pages.ts's
-         * resetPlan). A page with no rail key keeps its tabs, except a unique view an arrangement
-         * names, which moves to the page or float made from it; a workbench keeps every tab. The
-         * floats held are replaced by the shipped ones. Answers whether anything changed.
-         */
-        resetPages: (rail: readonly RailSource[], floats: FloatSpec[]) => boolean;
         /**
          * Show one path in the file browser: the Files tab of the page the reader is in is
          * activated (the panes are restored first when it sits behind a maximised pane), or one is
@@ -307,13 +285,15 @@ export type LayoutStore = Omit<Instances, 'forgetTabs'> &
  * arrangement is read from and saved to. `hubs` answers the collections the hubs of the workspace
  * list, which decide the tabs a pane draws and so which tab is the active one
  * (layout/tabs/left-out.ts). `memory` keeps the workspace the browser tab last loaded, its session
- * storage unless a test hands its own (layout/saved/storage.ts).
+ * storage unless a test hands its own (layout/saved/storage.ts). `own` is the float a window or
+ * browser tab draws alone, and null in a window of the pages.
  */
 export function createLayout(
     ui: UiStore,
     state: PageStateStore,
     hubs?: () => HubVocabs | null,
-    memory?: TabMemory
+    memory?: TabMemory,
+    own: string | null = null
 ): LayoutStore {
     /**
      * The pages, and which of them is on screen. The label of the page this starts on is empty
@@ -357,9 +337,10 @@ export function createLayout(
         return store.current.pages;
     }
 
-    /** The page with this id, or null when the list holds none. */
+    /** The page with this id, listed or in a float, or null when none is held. */
     function pageOf(id: string): Page | null {
-        return store.current.pages.find((page) => page.id === id) ?? null;
+        const host = hostOf(id);
+        return host !== null && isPage(host) ? host : null;
     }
 
     /**
@@ -371,10 +352,9 @@ export function createLayout(
         return store.current.floats;
     }
 
-    /** The page or float with this id: a float is a workbench of its one pane. */
+    /** The page or float with this id. */
     function hostOf(id: string): Host | null {
-        const float = store.current.floats.find((one) => one.id === id);
-        return pageOf(id) ?? (float === undefined ? null : floatHost(float));
+        return hostsOf(store.current).find((host) => host.id === id) ?? null;
     }
 
     /**
@@ -425,7 +405,7 @@ export function createLayout(
      * reader from one pane to another changes no tree, and the mark saying where a view opens has
      * nothing else to follow.
      */
-    const where: Touched = $state({ page: null });
+    const where: Touched = $state({ ...NOWHERE });
 
     /** Which views are opened for something, as the registry says once it is registered. */
     let openedRule: (view: ViewId) => boolean = () => false;
@@ -447,22 +427,29 @@ export function createLayout(
     /** What a page or float made from the config is built by: unique views and pane cleaning. */
     const builds: Builds = { unique: (view) => uniqueRule(view), keep: keepRule };
 
-    const attention = createAttention(access, where);
+    const attention = createAttention(access, where, own);
     const instances = createInstances(access, attention, keepRule, hubs);
-    const reopen = createReopen(access, attention, instances.activateInstance);
+    const keeps = createArmedKeeps((id) => {
+        const host = holding(id);
+        return host === null ? null : (findInstance(host.workbench.root, id)?.instance ?? null);
+    });
+    const reach = createReach(access, {
+        ...{ attention, own },
+        ...{ focusAsked: keeps.focusAsked, askFocus: keeps.askFocus }
+    });
+    /** Show a page, for the parts built before the page list is. */
+    const switchPage = (id: string): void => pageList.switchPage(id);
+    const reopen = createReopen(access, attention, activateInstance, () => floated.readerPage());
     const opening = createOpening(
         access,
         attention,
         instances.keepPreview,
         (view) => openedRule(view),
-        (view) => uniqueRule(view)
+        (view) => uniqueRule(view),
+        { toDrawn: reach.toDrawn, arrived: reach.arrived, switchPage }
     );
     const files = createShowInFiles(access, attention, opening.openView, opening.openInPane);
     const decks = createShowDeck(opening.openView, opening.openBeside);
-    const keeps = createArmedKeeps((id) => {
-        const host = holding(id);
-        return host === null ? null : (findInstance(host.workbench.root, id)?.instance ?? null);
-    });
     const away = createAway(
         access,
         attention,
@@ -472,12 +459,32 @@ export function createLayout(
         (view) => uniqueRule(view)
     );
     const floatOps = createFloatOps(access, keepRule);
-    const placed = createShowPlaced(access, attention, opening, floatOps, () => placeRule);
     const folderOps = createFolderOps(access, builds, {
+        switchPage,
         forgetTouched: attention.forgetTouched,
         forgetTabs: instances.forgetTabs,
         forgetPage: attention.forgetPage
     });
+    const pageList = createPageList(access, {
+        ...{ attention, builds, own },
+        forgetTabs: instances.forgetTabs,
+        keepClosed: folderOps.keepClosed,
+        toFloat: reach.toFloat
+    });
+    const floated: FloatedOps = createFloated(access, {
+        ...{ attention, reach, builds, own, previousPage, switchPage },
+        activate: activateInstance,
+        askFocus: keeps.askFocus,
+        settle: floatOps.settle,
+        keepJoined: folderOps.keepJoined
+    });
+    const placed = createShowPlaced(
+        access,
+        attention,
+        opening,
+        { floatTab: floatOps.floatTab, dockFloat: floated.dockFloat },
+        () => placeRule
+    );
     const load = createLoad(access, storage, {
         replace: (pages) => {
             store.current = pages;
@@ -486,6 +493,7 @@ export function createLayout(
         setFresh: (value) => {
             fresh = value;
         },
+        previousPage: () => previous,
         clearAttention: attention.clear,
         setLoaded: () => {
             loaded = true;
@@ -518,69 +526,19 @@ export function createLayout(
     }
 
     /**
-     * A new page, on the default workbench, made current. A unique view a page or float holds is
-     * left out of it, so the new page is one empty pane then.
+     * Close a whole pane. The last pane of a page in a float closes the page, as nothing of the
+     * float is left without it.
      */
-    function openPage(label: string): void {
-        addPage(withoutHeld(store.current, newPage(label), builds));
-    }
-
-    /** Put a page at the end of the page list and show it. */
-    function addPage(page: Page): void {
-        savePages({ ...store.current, pages: [...store.current.pages, page], current: page.id });
-    }
-
-    /** Show a page. A page id naming none changes nothing. */
-    function switchPage(id: string): void {
-        if (!store.current.pages.some((page) => page.id === id)) return;
-        // The pane the reader was in belonged to the page that was on screen, so a view opened next
-        // lands in the page switched to until a pane of this one is pressed.
-        attention.forgetTouched();
-        savePages({ ...store.current, current: id });
-    }
-
-    /** Give a page another name. */
-    function renamePage(id: string, label: string): void {
-        savePages({
-            ...store.current,
-            pages: store.current.pages.map((page) => (page.id === id ? { ...page, label } : page))
-        });
-    }
-
-    /**
-     * Close a page, with every tab on it. The page after it becomes current, or the one before it
-     * when it was the last in the list; closing the only page leaves one fresh default page, since
-     * a workbench with no page to render is nothing at all, its pane empty when a float holds the
-     * unique view it starts on. Every tab of the page's own tree is forgotten as its own close
-     * would forget it, after a folder page's layout and its tabs' states are kept by its folder; a
-     * page one of its leaves shows is still in the list, so the tabs of that page are not the
-     * closed page's and keep what they hold.
-     */
-    function closePage(id: string): void {
-        const held = store.current.pages;
-        const at = held.findIndex((page) => page.id === id);
-        const closing = item(held, at);
-        if (closing === undefined) return;
-        attention.forgetPage(id);
-        const left = held.filter((page) => page.id !== id);
-        const kept = folderOps.keepClosed(store.current, closing);
-        if (left.length === 0) {
-            savePages({ ...kept, ...defaultBeside(t('ui.page_default', 1), kept.floats, builds) });
-        } else {
-            const next =
-                store.current.current === id
-                    ? left[Math.min(at, left.length - 1)].id
-                    : store.current.current;
-            // A page that is gone is shown nowhere: every leaf naming it is taken out, so no tree
-            // is left pointing at a page the list no longer holds.
-            savePages(clearPage({ ...kept, pages: left, current: next }, id));
-        }
-        instances.forgetTabs(tabsOf(closing.workbench.root));
+    function closePane(path: number[], page?: string): void {
+        const float = store.current.floats.find((one) => one.id === page);
+        if (path.length === 0 && float?.page !== undefined) pageList.closePage(float.id);
+        else instances.closePane(path, page);
     }
 
     /**
      * Make an arrangement a page's or float's and save every page. An id naming neither changes
-     * nothing. A float takes one pane: a split is refused, and a pane left with no tab removes it.
+     * nothing. Of a float that is no page the panes left with no tab go, and the float with its
+     * last tab.
      */
     function apply(next: Workbench, page?: string): void {
         const id = at(page)?.id;
@@ -607,18 +565,12 @@ export function createLayout(
     }
 
     /**
-     * Show the edge whose hidden docked float holds the tab `id`, which a view opened or a tab
-     * activated there asks for even when the tab was already the float's active one. Answers `id`.
+     * Make a tab the active one of its pane, and bring the float that holds it into sight, which a
+     * tab asks for even when it was already the active one there.
      */
-    function revealed(id: string): string {
-        const float = store.current.floats.find((one) =>
-            one.pane.tabs.some((tab) => tab.id === id)
-        );
-        const place = float?.place;
-        if (place?.kind === 'dock' && edgeHidden(store.current, place.edge)) {
-            savePages(withHidden(store.current, place.edge, false));
-        }
-        return id;
+    function activateInstance(id: string, page?: string): void {
+        instances.activateInstance(id, page);
+        reach.arrived(id);
     }
 
     function toggleDock(edge: DockEdge): void {
@@ -630,30 +582,6 @@ export function createLayout(
     function change(edit: (tree: Layout) => Layout, page?: string): void {
         const current = workbench(page);
         apply({ ...current, root: edit(current.root) }, page);
-    }
-
-    /**
-     * Show another page at the pane or page leaf at `path`, splitting it to the named edge. Nothing
-     * changes when the page may not be shown there: the host itself, a page that shows the host, or
-     * a page already drawn somewhere on the screen.
-     */
-    function embedPage(nested: string, path: number[], edge: Edge, page?: string): void {
-        const host = at(page);
-        if (host === null) return;
-        if (!showable(store.current.pages, currentPage().id, host.id, nested)) return;
-        const next = embedIn(store.current, host.id, path, edge, nested);
-        if (next === store.current) return;
-        savePages(next);
-    }
-
-    /** Take the page leaf at `path` out of a page's tree, its space going back to its neighbour. */
-    function unembedPage(path: number[], page?: string): void {
-        const id = at(page)?.id;
-        if (id === undefined) return;
-        const current = workbench(id);
-        const root = unembedIn(current.root, path);
-        if (root === current.root) return;
-        apply(settleFocus({ ...current, root }), id);
     }
 
     /** Show one pane alone, with the rest of the workbench put away. */
@@ -709,48 +637,6 @@ export function createLayout(
     }
 
     /**
-     * One page made again from a rail button's arrangement: fresh instances, the id kept so a page
-     * showing it keeps showing it, the rail key kept so the button still reaches it, and the
-     * button's words as its name. What its old tabs held is forgotten as closing them would, and a
-     * unique view the arrangement names is moved in from the page or float holding it.
-     */
-    function resetPage(id: string, source: RailSource): boolean {
-        const found = pageOf(id);
-        const next = parseArrangement(source.node);
-        if (found === null || next === null) return false;
-        attention.forgetPage(id);
-        attention.forgetTouched();
-        savePages(rebuiltPage(store.current, id, source.label, next, builds));
-        instances.forgetTabs(tabsOf(found.workbench.root));
-        return true;
-    }
-
-    /**
-     * Every rail page made again from its button's arrangement, and every page of a button that is
-     * gone removed, in one save. A removed page is shown nowhere afterwards, as closing it leaves
-     * it, and the page on screen moves to the first page left when it was one of them. The pages
-     * are made first, then the floats, and a unique view an arrangement or a float names is moved
-     * in from a page that is kept; the first place to name it keeps it.
-     */
-    function resetPages(rail: readonly RailSource[], shipped: FloatSpec[]): boolean {
-        const held = store.current;
-        const plan = resetPlan(held.pages, rail);
-        const changes = plan.rebuilt.length + plan.removed.length + held.floats.length;
-        if (changes + shipped.length === 0) return false;
-        const arranged = arrangedPages(plan.rebuilt, rail);
-        const next = resetAll(held, plan, arranged, shipped, t('ui.page_default', 1), builds);
-        for (const page of [...plan.rebuilt, ...plan.removed]) attention.forgetPage(page.id);
-        for (const float of held.floats) attention.forgetPage(float.id);
-        attention.forgetTouched();
-        savePages(next);
-        instances.forgetTabs([
-            ...[...plan.rebuilt, ...plan.removed].flatMap((page) => tabsOf(page.workbench.root)),
-            ...held.floats.flatMap((float) => float.pane.tabs)
-        ]);
-        return true;
-    }
-
-    /**
      * Whether a copy of this tab can open in a window of its own: not a Terminal tab, and not an
      * instance of a unique view, which no opener and no build makes a second instance of.
      */
@@ -762,7 +648,7 @@ export function createLayout(
     /**
      * The instance the next view opened without a page named would join: the active instance of the
      * page the reader is in. It is the one pane in the window a view opens into, whether that
-     * page is the one on screen or one drawn inside it.
+     * page is the one on screen, one drawn inside another or one in a float.
      */
     function openingInstance(): Instance | null {
         return instances.activeInstance(attention.touched().id);
@@ -774,6 +660,7 @@ export function createLayout(
         pageOf,
         floats,
         shownFloats: () => shownFloats(store.current),
+        saved: () => state.saved(),
         dockHidden: (edge) => edgeHidden(store.current, edge),
         toggleDock,
         hosts: () => hostsOf(store.current),
@@ -782,7 +669,8 @@ export function createLayout(
         touchPane: attention.touchPane,
         workbench,
         layout,
-        activeInstance: instances.activeInstance,
+        // With no page named, the page in the float the reader is in answers as the one on screen.
+        activeInstance: (page) => instances.activeInstance(page ?? floated.readerPage().id),
         openingInstance,
         instanceLayoutState: instances.instanceLayoutState,
         instanceView: instances.instanceView,
@@ -815,26 +703,19 @@ export function createLayout(
         forgetKept: folderOps.forgetKept,
         copyTabToWindow: (id, bounds) =>
             copiesToWindow(id) ? floatOps.copyTabToWindow(id, bounds) : null,
+        ...floated,
+        ...pageList,
         previousPage,
-        openPage,
-        switchPage,
-        renamePage,
-        closePage,
         apply,
         change,
-        activateInstance: (id, page) => {
-            instances.activateInstance(id, page);
-            revealed(id);
-        },
+        activateInstance,
         usedInstances: instances.usedInstances,
         closeInstancesOfView: instances.closeInstancesOfView,
         moveInstanceToPage: instances.moveInstanceToPage,
         closeInstance: instances.closeInstance,
-        closePane: instances.closePane,
+        closePane,
         transferInstance: instances.transferInstance,
         splitInstance: instances.splitInstance,
-        embedPage,
-        unembedPage,
         maximisePane,
         restorePanes,
         foldPane,
@@ -843,8 +724,11 @@ export function createLayout(
         lockPane,
         hideTabRow,
         focused,
-        openView: (view, state, page, options) =>
-            revealed(placed.openView(view, state, page, options)),
+        openView: (view, state, page, options) => {
+            const id = placed.openView(view, state, page, options);
+            reach.arrived(id);
+            return id;
+        },
         openBeside: opening.openBeside,
         openInPane: opening.openInPane,
         openAway: away.openAway,
@@ -873,8 +757,6 @@ export function createLayout(
         },
         registerPlaced: (rule) => {
             placeRule = rule;
-        },
-        resetPage,
-        resetPages
+        }
     });
 }

@@ -129,7 +129,9 @@
     });
 
     /** The source tab whose items the bar draws, once it has said what it holds. */
-    const source = $derived(sourceKept(activeInstance(), kept, layout.layout(), statusOf));
+    const source = $derived(
+        sourceKept(activeInstance(), kept, layout.layout(layout.readerPage().id), statusOf)
+    );
     const sourceInput = $derived<SourceInput | null>(
         source === null
             ? null

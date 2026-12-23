@@ -273,12 +273,10 @@ describe('a key of an app pressed in a popped-out window', () => {
             state: { root: 'fixture', path }
         });
         const main = tab('main', 'a.py');
-        const floats = [
-            { id: 'f1', pane: { kind: 'pane', tabs: [tab('held', 'notes.md')], active: 'held' } }
-        ];
+        const activeIn = (float: string) => (float === 'f1' ? tab('held', 'notes.md') : null);
         const client = { appShell: shell, editorStatus: { statusOf: () => null } } as never;
         const keys = (float: string | null) =>
-            sourceKeys(client, () => pageActiveTab(float, floats as never, main));
+            sourceKeys(client, () => pageActiveTab(float, activeIn, main));
         const event = { key: 'u', code: 'KeyU', metaKey: true, altKey: true } as KeyboardEvent;
         const taken = [
             keys('f1').appKey(event, false, false),

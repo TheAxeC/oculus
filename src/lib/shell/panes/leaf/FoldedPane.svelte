@@ -18,7 +18,7 @@
     const client = useState();
 
     const {
-        layout: { openingInstance, pages }
+        layout: { everyPage, openingInstance }
     } = client;
 
     type Props = {
@@ -44,7 +44,7 @@
      * disagree.
      */
     const label = $derived.by(() => {
-        if (node.kind === 'page') return pageNameOf(pages(), node.page);
+        if (node.kind === 'page') return pageNameOf(everyPage(), node.page);
         return shown === null ? '' : activeLabel(client.registry, shown);
     });
 

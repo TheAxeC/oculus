@@ -58,6 +58,8 @@
     import { t } from '$lib/state/shared/words/text';
 
     type Props = {
+        /** The instance id of the Files tab the section is in. */
+        owner: string;
         open: boolean;
         ontoggle: () => void;
         /** The file selected in the tree, or null when the selection is not one file. */
@@ -70,17 +72,17 @@
         move?: SectionMove;
     };
 
-    let { open, ontoggle, selected, view, onpatch, move }: Props = $props();
+    let { owner, open, ontoggle, selected, view, onpatch, move }: Props = $props();
 
     const {
         fs: { commitPage, commits, copies, copyText, refreshFile, roots, workspaces },
-        layout: { activeInstance, currentPage, layout },
+        layout: { activeInstance, layout, pageAround },
         repositories: { openDiff },
         selectors: { docPlaceFor, gitFor, repositories: repositoryList },
         source: { saveSource }
     } = useState();
 
-    const page = $derived(currentPage().id);
+    const page = $derived(pageAround(owner).id);
     const pages = createPages();
 
     const pinned = $derived(view.timelinePinned);

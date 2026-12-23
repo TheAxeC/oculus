@@ -36,7 +36,7 @@ function savedTabs(pages: Pages): string[] {
     const envelope = JSON.parse(serialiseLayout(pages)) as Pages;
     return [
         ...envelope.pages.flatMap((page) => tabsOf(page.workbench.root)),
-        ...envelope.floats.flatMap((float) => float.pane.tabs)
+        ...envelope.floats.flatMap((float) => tabsOf(float.workbench.root))
     ].map((tab) => tab.id);
 }
 
@@ -64,7 +64,7 @@ describe('a tab that lives only as long as its page', () => {
     it('takes a float that held only such tabs out of the saved arrangement', () => {
         const float: Float = {
             ...floating('f', []),
-            pane: { kind: 'pane', tabs: [copyTab], active: 'copy' }
+            workbench: { root: { kind: 'pane', tabs: [copyTab], active: 'copy' } }
         };
         const pages = holding([instance('a')], [float]);
         expect(JSON.parse(serialiseLayout(pages))).toMatchObject({ floats: [] });

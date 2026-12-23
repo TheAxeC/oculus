@@ -92,8 +92,9 @@ export type Instances = {
 
 /**
  * `keep` is the rule that says what an emptied pane of a page is left as (tree.ts keptPane). It
- * applies to a page's panes only: a float whose last tab goes is removed. `hubs` answers the
- * collections the hubs of the workspace list, which decide the tabs a pane draws (left-out.ts).
+ * applies to the panes of a page, listed or in a float: a pane of any other float goes with its
+ * last tab, and the float with its last pane. `hubs` answers the collections the hubs of the
+ * workspace list, which decide the tabs a pane draws (left-out.ts).
  */
 export function createInstances(
     access: LayoutAccess,
@@ -101,7 +102,7 @@ export function createInstances(
     keep?: KeepRule,
     hubs: () => HubVocabs | null = () => null
 ): Instances {
-    /** The rule that applies to the panes of a host: a page's, and none for a float's. */
+    /** The rule for the panes of a host: a page's, and none for a float that is no page. */
     function keepFor(host: Host): KeepRule | undefined {
         return isPage(host) ? keep : undefined;
     }
@@ -415,8 +416,7 @@ export function createInstances(
     function splitInstance(id: string, path: number[], edge: Edge, page?: string): void {
         const to = access.at(page);
         const from = access.holding(id);
-        // A float is one pane: a split beside it is refused.
-        if (from === null || to === null || !isPage(to)) return;
+        if (from === null || to === null) return;
         // A pane of its own is not somewhere a tab the next click replaces would sit.
         keepPreview(id);
         if (from.id !== to.id) {

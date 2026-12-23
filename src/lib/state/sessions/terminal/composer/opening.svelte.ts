@@ -96,8 +96,8 @@ export function createComposerOpening(host: OpeningHost) {
     /**
      * New with a prompt (the `n` key, the Sessions tab's New): the composer in the Terminal tab of
      * a page, which keeps the terminals it owns, or in a new Terminal tab there; the tab is
-     * activated. The page is the one on screen unless named. The composer starts in the tab's
-     * folder, and `targetTab` says which tab it is.
+     * activated. The page is the one the reader is in unless named. The composer starts in the
+     * tab's folder, and `targetTab` says which tab it is.
      */
     function composeIn(page?: string, documents = false): void {
         if (workbench === undefined) return;

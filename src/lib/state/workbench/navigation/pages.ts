@@ -26,15 +26,16 @@
 // save took, keeping open, with its text, a tab whose save failed or that has no save.
 
 import { z } from 'zod';
+import { tabsOf } from '../layout/instance.ts';
 import {
     floatHost,
-    tabsOf,
-    type Arranged,
+    isPage,
     type Float,
     type Host,
     type Instance,
     type Page
-} from '../layout/index.ts';
+} from '../layout/model.ts';
+import type { Arranged } from '../layout/open/float/pages.ts';
 import { filledTextShape, readAs } from '../../../data/shapes/shapes.ts';
 import { engineHubPath } from './catalogue.ts';
 import { registrationLabel, type Registration } from './registry.ts';
@@ -59,15 +60,16 @@ import type { WriteAnswer } from '../../shared/stores/shapes.ts';
 const tabLabelShape = z.object({ label: filledTextShape });
 
 /**
- * What a page is called: its own name, or its position in the page list when it has none. Every
- * place a page is named reads this, so the Pages view, a pane menu, a shown page's header and a
- * folded strip all call one page the same thing.
+ * What a page is called: its own name, or its position when it has none: in the page list, or
+ * after the listed pages for a page in a float. Every place a page is named reads this, so the
+ * Pages view, a pane menu, a shown page's header and a folded strip all call one page the same
+ * thing.
  */
 export function pageName(page: Page, index: number): string {
     return page.label === '' ? t('ui.page_default', index + 1) : page.label;
 }
 
-/** What the page with this id is called, by its place in the page list. */
+/** What the page with this id is called, by its place among the pages given. */
 export function pageNameOf(pages: readonly Page[], id: string): string {
     const found = pageAt(pages, id);
     return found === null ? '' : pageName(found.page, found.at);
@@ -97,10 +99,11 @@ export function pageInstanceIds(page: Host): string[] {
 }
 
 /**
- * The floats as hosts, which a reset and a close ask about the tabs of as they ask about a page's.
+ * The floats a reset of every page takes away, as hosts, whose tabs it asks about as it asks about
+ * a page's. A page in a float is not one of them, since the reset puts it back in the page list.
  */
 export function floatHosts(floats: readonly Float[]): Host[] {
-    return floats.map(floatHost);
+    return floats.map(floatHost).filter((host) => !isPage(host));
 }
 
 /** Every instance the pages or floats hold, in the order given and then tree order. */
@@ -246,7 +249,7 @@ export function pageUnsaved(page: Page, unsaved: (id: string) => boolean): boole
     return pageInstanceIds(page).some(unsaved);
 }
 
-/** The page with this id and its place in the page list, or null when the list holds none. */
+/** The page with this id and its place among the pages given, or null when none of them has it. */
 export function pageAt(pages: readonly Page[], id: string): { page: Page; at: number } | null {
     const at = pages.findIndex((page) => page.id === id);
     return at < 0 ? null : { page: pages[at], at };
@@ -334,10 +337,11 @@ export function arrangedPages(
 }
 
 /**
- * What resetting every page does: the saved pages a rail button carries the key of, rebuilt from
- * that button's arrangement, and the saved pages carrying a key no button carries, removed. A page
- * with no rail key (Page 1, a page New page made) is in neither list, and so is a page whose
- * button's arrangement does not parse, which a reset leaves as it is rather than emptying.
+ * What resetting every page does, over the listed pages and the ones in floats: the saved pages a
+ * rail button carries the key of, rebuilt from that button's arrangement, and the saved pages
+ * carrying a key no button carries, removed. A page with no rail key (Page 1, a page New page made)
+ * is in neither list, and so is a page whose button's arrangement does not parse, which a reset
+ * leaves as it is rather than emptying.
  */
 export function resetPlan(
     pages: readonly Page[],

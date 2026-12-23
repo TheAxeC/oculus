@@ -1,28 +1,34 @@
 // Layer 2, client state. Pages shown inside other pages: whether one page draws another, putting a
-// page leaf in a host's tree, taking one out again, and clearing the leaves a page may not draw. It
-// lives beside the tree operations because the rules it enforces are about the page list and not
-// about one tree: a page never draws itself, directly or through another, and never draws one page
-// in two places at once.
+// page leaf in a host's tree, taking one out again, clearing the leaves a page may not draw, and
+// which of the places that show one page draws it. It lives beside the tree operations because the
+// rules it enforces are about the pages and the floats together and not about one tree: a page
+// never draws itself, directly or through another, and no window draws one page in two places at
+// once. A page in a float is a page here as a listed one is, so a leaf may name it; a float that is
+// no page holds leaves when a page that showed others joined it, and no leaf names it.
 
 import {
     addedPane,
     emptyPane,
+    hostsOf,
+    isPage,
     pageLeaf,
     samePath,
+    shownFloats,
     type Edge,
+    type Float,
+    type Host,
     type Layout,
-    type Page,
     type Pages
 } from './model.ts';
-import { leafAt, pageLeaves, removeNode, splitLeaf } from './tree.ts';
-import { settleFocus } from './workbench.ts';
+import { isFolded, leafAt, pageLeaves, removeNode, splitLeaf } from './tree.ts';
+import { focusedPane, mapHosts, settleFocus } from './workbench.ts';
 
 /**
  * Whether the tree of `id`, and the trees of the pages its leaves name, reach `wanted`: whether
  * drawing `id` draws `wanted` somewhere inside it. A page already walked is not walked twice, so a
  * list that already holds a loop is still answered.
  */
-export function showsPage(held: readonly Page[], id: string, wanted: string): boolean {
+export function showsPage(held: readonly Host[], id: string, wanted: string): boolean {
     const seen = new Set<string>();
     const reaches = (at: string): boolean => {
         if (seen.has(at)) return false;
@@ -40,42 +46,151 @@ export function showsPage(held: readonly Page[], id: string, wanted: string): bo
  * Whether drawing `nestedId` draws `hostId`. It is what says a page may not be shown inside
  * another: a page reached from itself would draw for ever.
  */
-export function containsPage(held: readonly Page[], hostId: string, nestedId: string): boolean {
+export function containsPage(held: readonly Host[], hostId: string, nestedId: string): boolean {
     return showsPage(held, nestedId, hostId);
 }
 
 /**
- * Whether `nestedId` may be shown inside `hostId`: both pages exist, the two are not one page, the
- * nested page does not draw the host, and the host does not draw the nested page already. The last
- * of these is what keeps one page to one place in a host: a page drawn twice would be one page
- * whose two drawings each mount its views.
+ * Whether `nestedId` may be shown inside `hostId`: both are in the page list, the two are not one
+ * page, the nested page does not draw the host, and the host does not draw the nested page already.
+ * The last of these is what keeps one page to one place in a host: a page drawn twice would be one
+ * page whose two drawings each mount its views. A float takes no page, and a page in a float is not
+ * put into another; what each draws is read through the floats, so a page cannot come to show a
+ * page in a float that shows it.
  */
-export function embeddable(held: readonly Page[], hostId: string, nestedId: string): boolean {
+export function embeddable(held: Pages, hostId: string, nestedId: string): boolean {
     if (nestedId === hostId) return false;
-    if (!held.some((one) => one.id === nestedId)) return false;
-    if (!held.some((one) => one.id === hostId)) return false;
-    return !showsPage(held, nestedId, hostId) && !showsPage(held, hostId, nestedId);
+    if (!held.pages.some((one) => one.id === nestedId)) return false;
+    if (!held.pages.some((one) => one.id === hostId)) return false;
+    const hosts = hostsOf(held);
+    return !showsPage(hosts, nestedId, hostId) && !showsPage(hosts, hostId, nestedId);
 }
 
 /**
- * Whether `nestedId` may be shown at a pane of `hostId` while `screenId` is the page the strip is
- * on. The screen is what the reader sees: a page already drawn anywhere on it is not drawn a second
- * time, wherever in it the pane sits.
+ * What a window draws at its top: the page on screen and then the floats it shows, in their order,
+ * a float in a window of its own left out, since that window draws it. `own` is the float of a
+ * window that draws one float alone, or null for a window of the pages.
+ */
+function drawnRoots(held: Pages, own: string | null): string[] {
+    if (own !== null) return [own];
+    const floats = shownFloats(held).filter((float) => float.place.kind !== 'window');
+    return [held.current, ...floats.map((float) => float.id)];
+}
+
+/**
+ * The page or float at the top of the window of `own` that is this host or draws it, as
+ * `drawnPages` says; for a page no leaf draws now, folded away or behind a maximised pane, the
+ * first one that holds it. A leaf naming a page that is itself at the top draws nothing, so what
+ * that page shows is held by it and not by the page with the leaf.
+ */
+export function drawnRoot(held: Pages, own: string | null, id: string): string | undefined {
+    const drawn = drawnPages(held, own).get(id);
+    if (drawn !== undefined) return drawn.root;
+    const roots = drawnRoots(held, own);
+    return roots.find((root) => {
+        const others = hostsOf(held).filter((host) => host.id === root || !roots.includes(host.id));
+        return showsPage(others, root, id);
+    });
+}
+
+/**
+ * The float a host is or is drawn in, or undefined when the window of `own` draws the host on the
+ * page on screen, or no float draws it. A float the window does not draw, hidden or in a window of
+ * its own, still counts.
+ */
+export function floatAround(held: Pages, own: string | null, id: string): Float | undefined {
+    const hosts = hostsOf(held);
+    const root = drawnRoot(held, own, id);
+    return held.floats.find((float) =>
+        root === undefined ? float.id === id || showsPage(hosts, float.id, id) : float.id === root
+    );
+}
+
+/**
+ * The page leaves, outermost first, that lead from the page or float `from` to the page `to` it
+ * draws: in each host on the way, the path of the leaf that holds the next page. Empty when `from`
+ * is `to` or draws it nowhere.
+ */
+export function leavesTo(
+    held: readonly Host[],
+    from: string,
+    to: string
+): { page: string; path: number[] }[] {
+    const seen = new Set<string>();
+    const walk = (at: string): { page: string; path: number[] }[] | null => {
+        if (seen.has(at)) return null;
+        seen.add(at);
+        const host = held.find((one) => one.id === at);
+        if (host === undefined) return null;
+        for (const leaf of pageLeaves(host.workbench.root)) {
+            if (leaf.page === to) return [{ page: at, path: leaf.path }];
+            const rest = walk(leaf.page);
+            if (rest !== null) return [{ page: at, path: leaf.path }, ...rest];
+        }
+        return null;
+    };
+    return walk(from) ?? [];
+}
+
+/**
+ * Whether `nestedId` may be shown at a pane of `hostId` in the window of `own` (`drawnRoots`). The
+ * window is what the reader sees: a page already drawn anywhere in it, on the page on screen or in
+ * a float, is not drawn a second time.
  */
 export function showable(
-    held: readonly Page[],
-    screenId: string,
+    held: Pages,
+    own: string | null,
     hostId: string,
     nestedId: string
 ): boolean {
     if (!embeddable(held, hostId, nestedId)) return false;
-    const onScreen = drawnBy(held, screenId);
-    if (onScreen.has(nestedId)) return false;
-    return [...drawnBy(held, nestedId)].every((id) => !onScreen.has(id));
+    const hosts = hostsOf(held);
+    const shown = new Set(drawnRoots(held, own).flatMap((id) => [...drawnBy(hosts, id)]));
+    return [...drawnBy(hosts, nestedId)].every((id) => !shown.has(id));
+}
+
+/**
+ * Where a window draws a page: the page or float at its top whose drawing holds it (`root`), and
+ * the host whose tree holds the leaf that draws it, null for a page that is itself at the top.
+ */
+export type DrawnAt = { root: string; host: string | null };
+
+/** The pages a workbench's leaves draw now: none while a pane is maximised, none inside a fold. */
+function drawnLeaves(host: Host): string[] {
+    if (focusedPane(host.workbench) !== null) return [];
+    const walk = (node: Layout): string[] => {
+        if (node.kind === 'page') return [node.page];
+        if (node.kind !== 'split') return [];
+        return node.children.flatMap((child, at) => (isFolded(node, at) ? [] : walk(child)));
+    };
+    return walk(host.workbench.root);
+}
+
+/**
+ * Where the window of `own` draws each page it draws, by the page's id: once each, though several
+ * trees may show one page. A page at the window's top is drawn there; then the page on screen draws
+ * what its leaves show, and then each float in turn what is left. A leaf whose page is drawn
+ * somewhere else draws no tree, so what that tree shows is not drawn there either.
+ */
+export function drawnPages(held: Pages, own: string | null): Map<string, DrawnAt> {
+    const hosts = new Map(hostsOf(held).map((host) => [host.id, host]));
+    const roots = drawnRoots(held, own);
+    const drawn = new Map<string, DrawnAt>(roots.map((id) => [id, { root: id, host: null }]));
+    const walk = (at: string, root: string): void => {
+        const host = hosts.get(at);
+        if (host === undefined) return;
+        for (const page of drawnLeaves(host)) {
+            if (drawn.has(page)) continue;
+            drawn.set(page, { root, host: at });
+            walk(page, root);
+        }
+    };
+    for (const id of roots) walk(id, id);
+    return drawn;
 }
 
 /** The page with this id and every page drawing it draws, directly or through another. */
-export function drawnBy(held: readonly Page[], id: string): Set<string> {
+export function drawnBy(held: readonly Host[], id: string): Set<string> {
     const drawn = new Set<string>();
     const walk = (at: string): void => {
         if (drawn.has(at)) return;
@@ -92,13 +207,13 @@ export function drawnBy(held: readonly Page[], id: string): Set<string> {
 export type Refusal = 'unknown' | 'loop' | 'twice';
 
 /**
- * The leaves of a tree its page may not draw, in the order they are drawn: a leaf naming no page of
- * the list, a leaf that closes a loop, and the second leaf drawing a page that page already draws.
- * The first drawing of a page is the one kept, so a tree is judged by what it draws twice and not
- * by the leaf that drew it first.
+ * The leaves of a tree its page may not draw, in the order they are drawn: a leaf naming no page,
+ * listed or in a float, a leaf that closes a loop, and the second leaf drawing a page that page
+ * already draws. The first drawing of a page is the one kept, so a tree is judged by what it draws
+ * twice and not by the leaf that drew it first.
  */
 export function refusedLeaves(
-    held: readonly Page[],
+    held: readonly Host[],
     hostId: string,
     root: Layout
 ): { path: number[]; page: string; why: Refusal }[] {
@@ -117,15 +232,29 @@ export function refusedLeaves(
 
 /** Why one leaf is refused, or null when the page may be drawn there. */
 function refusalOf(
-    held: readonly Page[],
+    held: readonly Host[],
     hostId: string,
     nestedId: string,
     drawn: Set<string>
 ): Refusal | null {
-    if (!held.some((one) => one.id === nestedId)) return 'unknown';
+    if (!held.some((one) => one.id === nestedId && isPage(one))) return 'unknown';
     if (nestedId === hostId || showsPage(held, nestedId, hostId)) return 'loop';
     // A page the host already draws, or one that draws such a page, would be drawn a second time.
     return [...drawnBy(held, nestedId)].some((id) => drawn.has(id)) ? 'twice' : null;
+}
+
+/**
+ * A tree that is about to become part of `hostId` without the leaves that host may not draw beside
+ * what it draws: the host itself, a page that shows the host, and a page the host shows already or
+ * that shows one it does. `held` is the pages without the float the tree comes from.
+ */
+export function withoutRefused(held: Pages, hostId: string, root: Layout): Layout {
+    const hosts = hostsOf(held);
+    const drawn = drawnBy(hosts, hostId);
+    const refused = pageLeaves(root).filter(
+        ({ page }) => refusalOf(hosts, hostId, page, drawn) !== null
+    );
+    return refused.reduce((tree, { page }) => withoutPage(tree, page), root);
 }
 
 /**
@@ -139,14 +268,14 @@ export function embedPage(
     edge: Edge,
     nestedId: string
 ): Pages {
-    if (!embeddable(held.pages, hostId, nestedId)) return held;
-    const host = held.pages.find((one) => one.id === hostId);
-    if (host === undefined) return held;
+    if (!embeddable(held, hostId, nestedId)) return held;
     const dir: 'row' | 'col' = edge === 'left' || edge === 'right' ? 'row' : 'col';
     const before = edge === 'left' || edge === 'top';
-    const root = splitLeaf(host.workbench.root, path, dir, pageLeaf(nestedId), before);
-    if (root === host.workbench.root) return held;
-    return withWorkbench(held, hostId, settleFocus({ ...host.workbench, root }));
+    return mapHosts(held, ({ id, workbench }) => {
+        if (id !== hostId) return workbench;
+        const root = splitLeaf(workbench.root, path, dir, pageLeaf(nestedId), before);
+        return root === workbench.root ? workbench : settleFocus({ ...workbench, root });
+    });
 }
 
 /**
@@ -155,14 +284,6 @@ export function embedPage(
  */
 export function unembedPage(layout: Layout, path: number[]): Layout {
     return leafAt(layout, path)?.kind === 'page' ? removeNode(layout, path) : layout;
-}
-
-/** Every page with one page's workbench replaced. */
-function withWorkbench(held: Pages, id: string, workbench: Page['workbench']): Pages {
-    return {
-        ...held,
-        pages: held.pages.map((one) => (one.id === id ? { ...one, workbench } : one))
-    };
 }
 
 /**
@@ -184,16 +305,14 @@ function withoutLeaves(node: Layout, path: number[], paths: number[][]): Layout 
 }
 
 /**
- * Every page with the leaves naming `id` taken out, for a page that is going: the space goes back
- * to the neighbour, as taking a shown page out by its own control gives it back.
+ * Every page and float with the leaves naming `id` taken out, for a page that is going: the space
+ * goes back to the neighbour, as taking a shown page out by its own control gives it back.
  */
 export function clearPage(held: Pages, id: string): Pages {
-    const pages = held.pages.map((page) => {
-        const root = withoutPage(page.workbench.root, id);
-        if (root === page.workbench.root) return page;
-        return { ...page, workbench: settleFocus({ ...page.workbench, root }) };
+    return mapHosts(held, ({ workbench }) => {
+        const root = withoutPage(workbench.root, id);
+        return root === workbench.root ? workbench : settleFocus({ ...workbench, root });
     });
-    return pages.every((page, index) => page === held.pages[index]) ? held : { ...held, pages };
 }
 
 /** One tree with every leaf naming a page removed, one at a time: each removal moves the rest. */
@@ -209,10 +328,11 @@ function withoutPage(root: Layout, id: string): Layout {
 }
 
 /**
- * Every page with the leaves it may not draw turned into an empty added pane: a leaf naming a page
- * the list does not hold, a leaf that would make a page draw itself, and a leaf drawing a page its
- * own page already draws. It is what a saved layout is read through, so an envelope written by
- * another version renders rather than being refused whole.
+ * Every page and float with the leaves it may not draw turned into an empty added pane, which a
+ * float that is no page then goes without: a leaf naming no page, listed or in a float, a leaf that
+ * would make a page draw itself, and a leaf drawing a page its own page already draws. It is what a
+ * saved layout is read through, so an envelope written by another version renders rather than being
+ * refused whole.
  *
  * The leaves are judged by the rule checkPages judges them by, and the clearing is repeated until
  * no leaf is refused, since taking one leaf out can change what another page draws; a settled
@@ -222,18 +342,14 @@ function withoutPage(root: Layout, id: string): Layout {
 export function settlePageLeaves(held: Pages): Pages {
     let pages = held;
     for (;;) {
-        const refused = pages.pages.map((page) =>
-            refusedLeaves(pages.pages, page.id, page.workbench.root).map((leaf) => leaf.path)
-        );
-        if (refused.every((paths) => paths.length === 0)) return pages;
-        pages = {
-            ...pages,
-            pages: pages.pages.map((page, index) => {
-                const paths = refused[index];
-                if (paths.length === 0) return page;
-                const root = withoutLeaves(page.workbench.root, [], paths);
-                return { ...page, workbench: settleFocus({ ...page.workbench, root }) };
-            })
-        };
+        const hosts = hostsOf(pages);
+        const next = mapHosts(pages, ({ id, workbench }) => {
+            const paths = refusedLeaves(hosts, id, workbench.root).map((leaf) => leaf.path);
+            if (paths.length === 0) return workbench;
+            const root = withoutLeaves(workbench.root, [], paths);
+            return settleFocus({ ...workbench, root });
+        });
+        if (next === pages) return pages;
+        pages = next;
     }
 }

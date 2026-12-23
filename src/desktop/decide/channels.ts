@@ -6,6 +6,7 @@
 export const OPEN_FLOAT_WINDOW = 'oculus:open-float-window';
 export const CLOSE_SELF = 'oculus:close-self';
 export const FOCUS_MAIN = 'oculus:focus-main';
+export const FOCUS_FLOAT = 'oculus:focus-float';
 export const SHOW_FIND = 'oculus:show-find';
 
 /**

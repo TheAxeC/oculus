@@ -75,6 +75,25 @@ function read(hub: Hub, root: string): Promise<void> {
     });
 }
 
+/**
+ * Resolve once the watch has said all it says of the folders a case made before it started, so what
+ * is heard afterwards is what the case's own writes cause. The events of those folders come before
+ * or with the first probe's, and the workspaces message they cause follows the `files` message that
+ * names the probe; the second probe's message follows both.
+ */
+async function settled(files: ReturnType<typeof filesOf>, root: string): Promise<void> {
+    for (const name of ['first.txt', 'second.txt']) {
+        const from = files.heard.length;
+        writeFileSync(join(root, 'probe', name), '');
+        await files.until(
+            (one) =>
+                files.heard.indexOf(one) >= from &&
+                one.root === root &&
+                one.folders?.includes('probe') === true
+        );
+    }
+}
+
 const workspaces = (one: FilesPayload): boolean => one.workspaces === true;
 
 describe('the git watch of a root with a settings file', () => {
@@ -95,10 +114,7 @@ describe('the git watch of a root with a settings file', () => {
             credentials: noCredentials()
         });
         await first;
-        // The events of the folders made above, which the watch may still hear, come before the
-        // probe's, so what is heard after the probe is what the writes below cause.
-        writeFileSync(join(root, 'probe', 'ready.txt'), '');
-        await files.until((one) => one.root === root && one.folders?.includes('probe') === true);
+        await settled(files, root);
         const from = files.heard.length;
         const later = (one: FilesPayload): boolean => files.heard.indexOf(one) >= from;
         const since = (): FilesPayload[] => files.heard.slice(from).filter(workspaces);
@@ -134,8 +150,7 @@ describe('the git watch of a root with a settings file', () => {
             credentials: noCredentials()
         });
         await first;
-        writeFileSync(join(root, 'probe', 'ready.txt'), '');
-        await files.until((one) => one.root === root && one.folders?.includes('probe') === true);
+        await settled(files, root);
         const from = files.heard.length;
         const later = (one: FilesPayload): boolean => files.heard.indexOf(one) >= from;
         writeFileSync(join(root, 'sub', REPO_SETTINGS), TEXT);

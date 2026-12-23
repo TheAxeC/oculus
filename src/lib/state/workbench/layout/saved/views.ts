@@ -22,7 +22,15 @@ import {
     tabsOf,
     viewIds
 } from '../instance.ts';
-import { pinned, pinnedRun, type Instance, type Layout, type Page, type Pages } from '../model.ts';
+import {
+    mapPages,
+    pinned,
+    pinnedRun,
+    type Instance,
+    type Layout,
+    type Page,
+    type Pages
+} from '../model.ts';
 import { activate, insertInstance } from '../tree.ts';
 
 /** The tabs a rail button's page shows: its arrangement key and its arrangement as read. */
@@ -111,17 +119,16 @@ function documented(page: Page, arranged: Layout): Page {
 }
 
 /**
- * The pages with every rail page given the views of its arrangement, and the documents of Oculus's
- * own folder its arrangement shows, that it has not been given. A page no source names, a source
- * whose arrangement does not read, and a page with nothing new stay as they are; the pages
- * themselves when none changed.
+ * The pages with every rail page, listed or in a float, given the views of its arrangement, and the
+ * documents of Oculus's own folder its arrangement shows, that it has not been given. A page no
+ * source names, a source whose arrangement does not read, and a page with nothing new stay as they
+ * are; the pages themselves when none changed.
  */
 export function giveViews(held: Pages, sources: readonly ViewSource[]): Pages {
-    const pages = held.pages.map((page) => {
+    return mapPages(held, (page) => {
         const source = sources.find((one) => one.page === page.rail);
         const built = source === undefined ? null : parseArrangement(source.node);
         if (built === null) return page;
         return documented(viewed(page, viewIds(built.root)), built.root);
     });
-    return pages.some((page, at) => page !== held.pages[at]) ? { ...held, pages } : held;
 }

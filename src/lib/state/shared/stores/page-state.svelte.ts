@@ -94,6 +94,8 @@ export type PageStateStore = {
         envelope: Record<string, unknown>,
         write: Extract<PageStateWrite, { kind: 'layout' }>['write']
     ) => void;
+    /** Answer once no save of an arrangement is on its way or waits. */
+    saved: () => Promise<void>;
     /** Keep a copy of an envelope that could not be read, which no save writes over. */
     keepUnread: (identity: string, raw: string) => void;
     /** Hear a change of an arrangement under the page; the answer stops it. */
@@ -154,6 +156,8 @@ export function createPageState(transport: StateTransport, page: string): PageSt
     const slots = new Map<string, Slot>();
     const layoutListeners = new Set<LayoutListener>();
     const refusedListeners: ((error: string) => void)[] = [];
+    /** What waits for every save of an arrangement to be answered. */
+    let waitingSaved: (() => void)[] = [];
     /** The view state changes gathered and not yet sent, and the ids of those on their way. */
     let outgoing: { set: Record<string, unknown>; remove: Set<string> } = {
         set: {},
@@ -270,6 +274,19 @@ export function createPageState(transport: StateTransport, page: string): PageSt
         }
     }
 
+    /** Whether no save of an arrangement is on its way or waits. */
+    function allSaved(): boolean {
+        return [...slots.values()].every((slot) => slot.sending === null && slot.waiting === null);
+    }
+
+    /** Tell what waits for the saves, once none is on its way or waits. */
+    function tellSaved(): void {
+        if (!allSaved()) return;
+        const told = waitingSaved;
+        waitingSaved = [];
+        for (const tell of told) tell();
+    }
+
     /** Send the waiting save of a workspace, when none is on its way. */
     function sendNext(identity: string): void {
         const slot = slotOf(identity);
@@ -284,7 +301,8 @@ export function createPageState(transport: StateTransport, page: string): PageSt
         void transport
             .send({ kind: 'layout', identity, envelope, from, write: next.write, by: self })
             .then((answer) => answered(identity, stamp, next, answer))
-            .catch(() => answered(identity, stamp, next, { ok: false, error: '' }));
+            .catch(() => answered(identity, stamp, next, { ok: false, error: '' }))
+            .then(tellSaved);
     }
 
     /**
@@ -439,6 +457,8 @@ export function createPageState(transport: StateTransport, page: string): PageSt
         findings: () => held.findings,
         envelope,
         saveLayout,
+        saved: () =>
+            allSaved() ? Promise.resolve() : new Promise((resolve) => waitingSaved.push(resolve)),
         keepUnread,
         onLayout: (listener) => {
             layoutListeners.add(listener);

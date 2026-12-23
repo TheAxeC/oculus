@@ -194,7 +194,7 @@ export function menuPage(client: ClientState, deps: MenuDeps): MenuPage {
             }
         },
         terminal: (kind) =>
-            void client.terminals.startOnPage(into ?? client.layout.currentPage().id, kind),
+            void client.terminals.startOnPage(into ?? client.layout.readerPage().id, kind),
         split: () => {
             const shown = deps.tab();
             if (shown !== null) client.terminals.splitShown(shown.id);

@@ -48,7 +48,7 @@ function onPage(state: unknown) {
 function inFloat(state: unknown) {
     const float: Float = {
         ...floating('float', ['tab']),
-        pane: { kind: 'pane', tabs: [tab(state)], active: 'tab' }
+        workbench: { root: { kind: 'pane', tabs: [tab(state)], active: 'tab' } }
     };
     return heldPages([pageAround('main', pane(['other']))], [float]);
 }

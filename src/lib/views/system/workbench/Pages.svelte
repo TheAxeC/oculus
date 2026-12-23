@@ -12,8 +12,9 @@
 </script>
 
 <script lang="ts">
-    // Layer 3, view. Every page there is, the rail's and the reader's own, which is how a page no
-    // rail button shows is reached. The pages stand in three folding sections with their counts
+    // Layer 3, view. Every page of the page list, the rail's and the reader's own, which is how a
+    // page no rail button shows is reached; a page in a float is not listed here, and is made a
+    // page of the list from its float. The pages stand in three folding sections with their counts
     // (ui/tree/TreeSection.svelte, folded through the pane's state by
     // views/shared/card/pane-fold.ts): Rail pages in the order of the rail's buttons, a page whose
     // button is gone after them by name, then Workbenches and Your pages, each by name
@@ -25,11 +26,12 @@
     // muted at the row's right (`shownText`), read against the minute clock
     // (state/client/clock.svelte.ts) so a page shown yesterday reads as yesterday after midnight,
     // and a page holding unsaved text carries the dirty mark at the row's end. The row's controls,
-    // shown under the pointer and with the focus inside the row, rename it, reset a rail page to
-    // its button's arrangement after a confirm naming it (a workbench is made again from the
-    // workbench arrangement, with its Reset layout), and close it; New page, an icon in the pane
-    // header, makes one. A row carried out of the list onto a pane's edge shows its page there,
-    // which is the pointer's way to a page inside a page; the pane menu is the keyboard's.
+    // shown under the pointer and with the focus inside the row, put it in a float (Float this
+    // page), rename it, reset a rail page to its button's arrangement after a confirm naming it (a
+    // workbench is made again from the workbench arrangement, with its Reset layout), and close it,
+    // each saying on hover what it does; New page, an icon in the pane header, makes one. A row
+    // carried out of the list onto a pane's edge shows its page there, which is the pointer's way
+    // to a page inside a page; the pane menu is the keyboard's.
 
     import CloseQuestions from '$lib/ui/tabs/CloseQuestions.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
@@ -71,6 +73,7 @@
             closeInstance,
             closePage,
             currentPage,
+            floatPage,
             openPage,
             pages,
             renamePage,
@@ -320,8 +323,14 @@
             {#snippet actions(reach: number)}
                 <span class="controls" data-page-control>
                     <ToolButton
+                        label={t('ui.float_page')}
+                        glyph="float_page"
+                        compact
+                        tabindex={reach}
+                        onclick={() => floatPage(page.id)}
+                    />
+                    <ToolButton
                         label={t('workbench.pages_rename')}
-                        title={name}
                         glyph="edit"
                         compact
                         tabindex={reach}
@@ -330,7 +339,6 @@
                     {#if buttonOf(page.rail) !== null}
                         <ToolButton
                             label={t('workbench.pages_reset')}
-                            title={name}
                             glyph="refresh"
                             compact
                             tabindex={reach}
@@ -339,7 +347,6 @@
                     {:else if page.folder !== undefined}
                         <ToolButton
                             label={t('workbench.pages_reset_layout')}
-                            title={name}
                             glyph="refresh"
                             compact
                             tabindex={reach}
@@ -348,7 +355,6 @@
                     {/if}
                     <ToolButton
                         label={t('workbench.pages_close')}
-                        title={name}
                         glyph="dismiss"
                         compact
                         tabindex={reach}

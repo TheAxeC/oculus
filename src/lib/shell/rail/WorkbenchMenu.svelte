@@ -1,11 +1,12 @@
 <script lang="ts">
     // Layer 3, shell. The Workbenches button of the rail's foot: a menu of the workbenches that are
-    // open, a page that belongs to one folder, listed by their words with the one on screen marked.
-    // A row shows its workbench, and the button at the row's end closes it, asking first about
-    // unsaved text and running terminals as closing a page asks (state/workbench/navigation/
-    // pages.ts, `createPageFlows`). Under the list, Manage Workbenches opens the Workbenches view,
-    // which holds what the menu leaves out: the saved layouts of closed workbenches, Reset layout,
-    // Delete layout and New workbench. With no workbench open the menu says so and holds Manage
+    // open, a page that belongs to one folder, listed by their words with the one on screen marked,
+    // the ones in a float after the others. A row shows its workbench, one in a float by going to
+    // its float, and the button at the row's end closes it, asking first about unsaved text and
+    // running terminals as closing a page asks (state/workbench/navigation/pages.ts,
+    // `createPageFlows`). Under the list, Manage Workbenches opens the Workbenches view, which
+    // holds what the menu leaves out: the saved layouts of closed workbenches, Reset layout, Delete
+    // layout and New workbench. With no workbench open the menu says so and holds Manage
     // Workbenches alone.
     //
     // The keyboard ring is the rail's, so the button is handed its place in the focus order and its
@@ -28,7 +29,7 @@
     const MANAGE = 'manage';
 
     const {
-        layout: { closeInstance, closePage, currentPage, pages, switchPage },
+        layout: { closeInstance, closePage, currentPage, everyPage, switchPage },
         registry: { viewFor },
         ui: { unsaved, busyTerminals, saveBeforeClose, saveForClose }
     } = useState();
@@ -47,7 +48,7 @@
     let question: Question | null = $state(null);
 
     const flows = createPageFlows({
-        pages,
+        pages: everyPage,
         unsaved,
         saveBeforeClose,
         saveForClose,
@@ -61,7 +62,7 @@
 
     /** Every workbench that is open with the name its page is called by. */
     const open = $derived(
-        pages().flatMap((page, at) =>
+        everyPage().flatMap((page, at) =>
             page.folder === undefined ? [] : [{ id: page.id, name: pageName(page, at) }]
         )
     );

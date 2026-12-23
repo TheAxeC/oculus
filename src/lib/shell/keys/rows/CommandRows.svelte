@@ -10,18 +10,19 @@
     // argument when the row was matched rather than typed by its name; the others change the CRT
     // overlay or the folder shown, open the Help or Keyboard Shortcuts view, add folders to the
     // workspace, reopen the tabs closed last, walk the navigation history back or forward
-    // (shell/titlebar/history-walk.ts), or hide or show the floats docked at an edge, and close the
+    // (shell/titlebar/history-walk.ts), hide or show the floats docked at an edge, put the page the
+    // reader is in in a float, or make the float the reader was in last a page, and close the
     // palette. A tab a command showed takes the keyboard on its head once the page has drawn it,
     // since the tab chosen is where the reader went. Open Folder and Add Folder to Workspace close
     // the palette as the folder panel opens, and what is left to say of them (a panel that did not
     // open, a folder refused or a root already) is a notice; pressed while the panel is open, they
     // say so in the palette, which stays open. A refusal of Close Workspace or of Add Task is said
     // in the palette, which stays open. Add Task writes the task to a tasks collection of a hub
-    // (`taskTargets` of state/forms/new-entry.ts): with more than one, the rows turn into a
-    // second list of them after the title is pressed, under a line naming the title, the primary's
-    // first and selected, each named by its hub, or by the collection's rail name where its hub
-    // holds two, and the one pressed takes the task; with one, the task goes there at once, primary
-    // or not. A title that makes no task is refused before any hub is asked.
+    // (`taskTargets` of state/forms/new-entry.ts): with more than one, the rows turn into a second
+    // list of them after the title is pressed, under a line naming the title, the primary's first
+    // and selected, each named by its hub, or by the collection's rail name where its hub holds
+    // two, and the one pressed takes the task; with one, the task goes there at once, primary or
+    // not. A title that makes no task is refused before any hub is asked.
     // A press of the title or of a hub while a task is being written does nothing. Add Task posts a
     // notice with an Open action; Shift+Enter, or a press with Shift held, at the title or at the
     // hub, opens the task's page as well. The commands that run at once, and the words of an
@@ -226,6 +227,10 @@
             void history.back();
         } else if (command.name === 'go-forward') {
             void history.forward();
+        } else if (command.name === 'float-page') {
+            effects.floatPage();
+        } else if (command.name === 'make-page') {
+            effects.makePage();
         } else {
             const edge = dockEdgeOf(command.name);
             if (edge !== null) effects.dock(edge);

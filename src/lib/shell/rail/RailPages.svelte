@@ -8,11 +8,12 @@
     // mark. The tabs keep their own counts.
     //
     // A button dragged along the rail and let go elsewhere on it moves its page there, with a line
-    // between two buttons saying where it would land, and its right-click menu offers Hide, Reset
-    // to its arrangement while the button's page has been made, and Settings. Each is asked of the
-    // rail, which writes `rail:` through the rail write or resets the page after a confirm: this
-    // draws the buttons and turns the gestures into what was asked, and holds only the drag in
-    // hand.
+    // between two buttons saying where it would land, and its right-click menu offers Hide, Float
+    // this page while the button's page has been made and is in no float, Reset to its arrangement
+    // while it has been made, and Settings. Each is asked of the rail, which writes `rail:` through
+    // the rail write, puts the page in a float, or resets the page after a confirm: this draws the
+    // buttons and turns the gestures into what was asked, and holds only the drag in hand. A press
+    // on the button of a page in a float goes to its float and marks no other button.
     //
     // The keyboard ring is the rail's, so each button is handed its place in the focus order and
     // its key handler.
@@ -34,7 +35,7 @@
 
     const client = useState();
     const {
-        layout: { currentPage, openRailPage, pages: allPages },
+        layout: { currentPage, everyPage, openRailPage, pages: listed },
         registry: { viewFor }
     } = client;
 
@@ -63,7 +64,7 @@
      * tabs: each one's name, the part it gives the rail and its tab's badge.
      */
     function badgeFor(entry: RailPage): RailBadge | null {
-        const views = railPageViews(allPages(), entry.page, entry.node).flatMap((id) => {
+        const views = railPageViews(everyPage(), entry.page, entry.node).flatMap((id) => {
             const found = viewFor(id);
             if (found === undefined) return [];
             return [
@@ -197,7 +198,10 @@
         {@const stop = `page:${entry.page}`}
         <ContextMenu
             label={entry.label}
-            items={railMenu(allPages().some((page) => page.rail === entry.page))}
+            items={railMenu(
+                everyPage().some((page) => page.rail === entry.page),
+                listed().some((page) => page.rail === entry.page)
+            )}
             onpick={(pick: string) => onmenu(entry.page, pick)}
         >
             <!-- The button is where a drag along the rail starts; it is pressed as it is. -->

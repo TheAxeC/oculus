@@ -1,9 +1,9 @@
 // Layer 2, client state. Reopen Closed Tab: the list of the tabs closed last (tabs/closed.ts) held
 // for one browser window, and the reopen that takes its last batch. Each tab of the batch opens in
-// the focused pane of the page on screen, at its index where that keeps the pinned tabs first, and
-// pinned as it was; a tab the pane already holds (the same view and the same state) is not opened
-// twice, and a source tab whose file is gone is skipped, so it is dropped with its batch. A batch
-// none of whose tabs opens gives way to the batch before it.
+// the focused pane of the page the reader is in, at its index where that keeps the pinned tabs
+// first, and pinned as it was; a tab the pane already holds (the same view and the same state) is
+// not opened twice, and a source tab whose file is gone is skipped, so it is dropped with its
+// batch. A batch none of whose tabs opens gives way to the batch before it.
 //
 // What the close ended stays ended. A Terminal tab is kept with the folder its shell ran in and
 // reopens with a state of its own and a new shell in that folder; a source tab reopens over the
@@ -15,8 +15,8 @@
 // walk to through the same open, in another place: `closedTab` keeps a tab as it stands, and
 // `reopenTab` opens one such tab again in the page or float and the pane it was closed from, at its
 // index there, while that page or float holds a pane at that place, and otherwise in the focused
-// pane of the page on screen, as VS Code's Go Back opens an editor in the active group. A pane that
-// holds the same view with the same state already shows that tab in its place.
+// pane of the page the reader is in, as VS Code's Go Back opens an editor in the active group. A
+// pane that holds the same view with the same state already shows that tab in its place.
 
 import type { Listing } from '../../../sources/fs-transport.ts';
 import {
@@ -28,7 +28,7 @@ import {
 import { activePath, instanceText, newInstance } from '../instance.ts';
 import type { LayoutAccess } from '../access.ts';
 import type { Attention } from '../open/attention.ts';
-import { pinned, type Instance, type Pane } from '../model.ts';
+import { pinned, type Instance, type Page, type Pane } from '../model.ts';
 import { insertInstance, paneAt } from '../tree.ts';
 import {
     closedTabsOf,
@@ -62,8 +62,8 @@ export type Reopen = {
     closedTab: (id: string) => ClosedTab | null;
     /**
      * Open one closed tab again in the pane it was closed from, or in the focused pane of the page
-     * on screen when that pane is gone, answering the id of the tab it opened, or of the tab that
-     * pane already holds in its place, and null when its file is gone.
+     * the reader is in when that pane is gone, answering the id of the tab it opened, or of the tab
+     * that pane already holds in its place, and null when its file is gone.
      */
     reopenTab: (tab: ClosedTab) => Promise<string | null>;
 };
@@ -71,11 +71,16 @@ export type Reopen = {
 /** A pane a closed tab opens in: its page or float, its path there, and the pane itself. */
 type Target = { host: string; path: number[]; pane: Pane };
 
-/** The list of one window over the layout's pages, activating a reopened tab with `activate`. */
+/**
+ * The list of one window over the layout's pages, activating a reopened tab with `activate`.
+ * `reader` answers the page the reader is in: the page in the float he is in, or the page on
+ * screen.
+ */
 export function createReopen(
     access: LayoutAccess,
     attention: Attention,
-    activate: (id: string, page?: string) => void
+    activate: (id: string, page?: string) => void,
+    reader: () => Page
 ): Reopen {
     let list = $state<ClosedBatch[]>([]);
     const hooks: ClosedHooks = {
@@ -110,9 +115,9 @@ export function createReopen(
         return listing.error === '' && !listing.entries.some((one) => one.name === name);
     }
 
-    /** The focused pane of the page on screen, or null with no pane. */
+    /** The focused pane of the page the reader is in, or null with no pane. */
     function focusedPane(): Target | null {
-        const page = access.currentPage().id;
+        const page = reader().id;
         const tree = access.layout(page);
         const path = activePath(tree, attention.active(page));
         const pane = paneAt(tree, path);

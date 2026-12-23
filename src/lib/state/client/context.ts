@@ -248,7 +248,8 @@ export function createClientState(
         },
         pageState,
         () => entities.config()?.hubs ?? null,
-        memory
+        memory,
+        float
     );
     const drag = createDrag(layout, desktop);
     const openTabs = () => layout.hosts().flatMap((host) => tabsOf(host.workbench.root));
@@ -271,7 +272,7 @@ export function createClientState(
             return read.folders.find((one) => one.key === hub?.root)?.dir ?? read.home;
         },
         pageFolder: (page) => {
-            const folder = layout.pages().find((one) => one.id === page)?.folder;
+            const folder = layout.pageOf(page)?.folder;
             return folder === undefined ? null : limitDir(fs.roots(), folder);
         }
     });
@@ -344,6 +345,9 @@ export function createClientState(
             }
         })
     );
+    /** Bring the main window to the front: the app's, or this browser tab. */
+    const focusMain = (): void =>
+        desktop === undefined ? window.focus() : desktop.bridge.focusMain();
     const latexActions = createLatexActions({
         latex,
         layout,
@@ -354,7 +358,7 @@ export function createClientState(
         socket,
         jumpOf: (message) => entities.payloadOf(message, 'jump'),
         ownerOpen: pageOpen,
-        focus: () => (desktop === undefined ? window.focus() : desktop.bridge.focusMain())
+        focus: focusMain
     });
     const deposit = withQueries('deposit', createDeposit(queries, entities));
     const recover = withQueries('recover', createRecover(queries, writes, entities.recover));
@@ -695,7 +699,7 @@ export function createClientState(
             openView: (view) => void layout.openView(view),
             focusEditor: (file, line) =>
                 selectLineOnScreen(layout.activeInstance(), editorStatus, file, line),
-            focusWindow: () => (desktop === undefined ? window.focus() : desktop.bridge.focusMain())
+            focusWindow: focusMain
         })
     );
     // The notifications the channels and the writes post: a session that starts waiting, a job
@@ -793,12 +797,10 @@ export function createClientState(
         holds: apps.holds,
         fileOfTab
     });
-    const windows = createWindows(
-        layout,
-        desktop !== undefined,
-        (address) => void window.open(address, '_blank'),
-        pageId
-    );
+    const windows = createWindows({
+        ...{ layout, desktop, notices, socket, entities },
+        ...{ float, pageId, owner, focusMain }
+    });
     return {
         desktop,
         float,

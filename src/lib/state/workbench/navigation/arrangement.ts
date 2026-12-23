@@ -4,24 +4,23 @@
 //
 // The shape of a node is read by the zod schemas below; what the workbench checks of a tree, the
 // sizes adding up among them, is checkWorkbench's. The `floats:` list beside the arrangements is
-// read here too: the panes drawn over every page that a browser with no saved layout starts with.
+// read here too: the layouts drawn over every page that a browser with no saved layout starts with.
 // So are the documents of Oculus's own folder an arrangement shows as tabs, which the catalogue
 // lists in the page's group (`arrangedDocs`).
 
 import { z } from 'zod';
+import { newInstance, tabsOf } from '../layout/instance.ts';
 import {
-    checkWorkbench,
     emptyPane,
-    newInstance,
-    placeFits,
-    tabsOf,
+    pinned,
+    pinnedTabsFirst,
     type FloatPlace,
-    type FloatSpec,
     type Instance,
     type Layout,
     type Workbench
-} from '../layout/index.ts';
-import { pinned, pinnedTabsFirst } from '../layout/model.ts';
+} from '../layout/model.ts';
+import { placeFits, type FloatSpec } from '../layout/open/float/pages.ts';
+import { checkWorkbench } from '../layout/saved/saved.ts';
 import { mapShape, readAs } from '../../../data/shapes/shapes.ts';
 import { fields, isMap } from '../../../data/helpers/guards.ts';
 import { docState, type DocEntry } from './catalogue.ts';
@@ -51,7 +50,7 @@ const stateTabShape = z
 /** One tab of a pane: a view id, or a view id with its state, its pin or both. */
 const arrangementTabShape = z.union([viewIdShape, stateTabShape]) satisfies z.ZodType<Instance>;
 
-/** The tabs a pane or a float holds: one view id or a list of tabs, the pinned ones first. */
+/** The tabs a pane holds: one view id or a list of tabs, the pinned ones first. */
 const tabsShape = z.union([
     viewIdShape.transform((tab) => [tab]),
     z.array(arrangementTabShape).transform(pinnedTabsFirst)
@@ -111,44 +110,42 @@ export function parseArrangement(value: unknown): Workbench | null {
     return checkWorkbench(workbench).length === 0 ? workbench : null;
 }
 
-/** One entry of `floats:` docked on an edge. */
+/** An entry's name, which the settings key the list by, and its tree, read as an arrangement. */
+const floatNameShape = z.object({ name: z.string().min(1), root: z.unknown() });
+
+/** The place of an entry of `floats:` docked on an edge. */
 const dockedEntryShape = z
-    .object({ view: tabsShape, dock: z.enum(['left', 'right', 'bottom']), size: z.number() })
-    .transform(({ view, dock, size }) => ({
-        tabs: view,
-        place: { kind: 'dock', edge: dock, size } satisfies FloatPlace
-    }));
+    .object({ dock: z.enum(['left', 'right', 'bottom']), size: z.number() })
+    .transform(({ dock, size }): FloatPlace => ({ kind: 'dock', edge: dock, size }));
 
-/** One entry of `floats:` floating free, in fractions of the window. */
+/** The place of an entry of `floats:` floating free, in fractions of the window. */
 const freeEntryShape = z
-    .object({ view: tabsShape, x: z.number(), y: z.number(), w: z.number(), h: z.number() })
-    .transform(({ view, x, y, w, h }) => ({
-        tabs: view,
-        place: { kind: 'free', x, y, w, h } satisfies FloatPlace
-    }));
+    .object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })
+    .transform(({ x, y, w, h }): FloatPlace => ({ kind: 'free', x, y, w, h }));
 
-const floatEntryShape = z.union([dockedEntryShape, freeEntryShape]);
+const floatPlaceShape = z.union([dockedEntryShape, freeEntryShape]);
 
 /**
  * The `floats:` list of config/defaults/layout.yml as floats before they have ids: each is
- * `{ view, dock, size }` or `{ view, x, y, w, h }`, `view` being one view id or a list of tabs as
- * in an arrangement's pane. An entry that does not read, holds no tab or does not fit the window
- * is dropped and the rest kept, and of two entries docked on one edge the first stays. Every tab
- * gets a fresh instance id each time the list is read.
+ * `{ name, root, dock, size }` or `{ name, root, x, y, w, h }`, `root` being a tree of panes as an
+ * arrangement's is. An entry that does not read, whose tree does not add up or holds no tab, or
+ * that does not fit the window is dropped and the rest kept, and of two entries docked on one edge
+ * the first stays. Every tab gets a fresh instance id each time the list is read.
  */
 export function parseFloats(value: unknown): FloatSpec[] {
     const listed = readAs(z.array(z.unknown()), value) ?? [];
     const specs: FloatSpec[] = [];
     for (const raw of listed) {
-        const read = readAs(floatEntryShape, raw);
-        if (read === null || read.tabs.length === 0 || !placeFits(read.place)) continue;
-        const { place, tabs } = read;
+        const named = readAs(floatNameShape, raw);
+        const place = readAs(floatPlaceShape, raw);
+        if (named === null || place === null || !placeFits(place)) continue;
+        const workbench = parseArrangement({ root: named.root });
+        if (workbench === null || tabsOf(workbench.root).length === 0) continue;
         const taken = specs.some(
             (one) =>
                 one.place.kind === 'dock' && place.kind === 'dock' && one.place.edge === place.edge
         );
-        if (taken) continue;
-        specs.push({ pane: { kind: 'pane', tabs, active: tabs[0].id }, place });
+        if (!taken) specs.push({ workbench, place });
     }
     return specs;
 }

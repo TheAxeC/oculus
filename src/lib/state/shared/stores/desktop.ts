@@ -71,6 +71,8 @@ export type DesktopBridge = {
     closeSelf: () => void;
     /** Bring a main window to the front. */
     focusMain: () => void;
+    /** Bring the window that draws a float to the front, and nothing when no window draws it. */
+    focusFloat: (id: string) => void;
     /** Hand a released tab to the window under the point; answers whether one took it. */
     dropOutside: (drop: TabDrop) => Promise<boolean>;
     /** Tell the host whether this window took the tab it was handed, under its request number. */

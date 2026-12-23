@@ -50,7 +50,9 @@ A page is a working surface: a tree of splits and panes, each pane a strip of ta
   4. an empty documents pane;
   5. a new pane split off to the right.
 - A single click on a file opens a preview tab, which the next single click replaces. Typing, a double click or a second click keeps it.
-- Float, in the pane menu or a tab's menu, or a drag of a tab with Alt held, floats a pane over every page. Let go within 24 px of the left, right or bottom edge to dock it. Return to Page puts it back where it stood, or splits it off the page's largest pane when the page was rearranged so that its place is gone.
+- Float, in the pane menu or a tab's menu, or a drag of a tab with Alt held, puts a pane in a float over every page. A float is split, resized, folded and maximised as a page is. Let go within 24 px of the left, right or bottom edge to dock it; let go on a docked float, it becomes a part beside the pane under the pointer, or in the middle adds its tabs to it. Return to Page puts the float back where it stood, or beside the page's largest pane when its place is gone.
+- Float this page, in the pane menu, a rail button's menu, a row of Pages or Workbenches, or `:float-page`, moves a whole page into a float. Its button and every other way to it then go to the float, and the page on screen stays.
+- Make this a page, in a float's menu or `:make-page`, turns the float the reader was last in into a page and shows it.
 - A pane from the arrangement stays, empty, when its last tab closes, and a pane you split off closes with its last tab.
 - Lock Group keeps a pane's tabs to the ones opened in it.
 - The tabs a page starts with are pinned, and only Close in a tab's menu closes one.
@@ -577,7 +579,7 @@ What each agent account of the `accounts` rows has spent, refreshed every `usage
 
 ### Workbenches view
 
-The open workbenches, and under Saved layouts the closed ones, each reopened with the layout it had.
+The open workbenches, one in a float marked so, and under Saved layouts the closed ones, each reopened with the layout it had.
 
 ## The keys
 

@@ -11,20 +11,18 @@
 // tab's ask is still to be gone to (`asked` differs from `wentTo`) is not a move, since the
 // editor has not gone there yet.
 //
-// A walk shows the step's tab where it is, putting its page on screen when the screen draws it
-// nowhere, and points a source tab at the step's line through a new ask. A step whose tab was
-// closed is opened again in the page or float and the pane it was closed from, at its index there,
-// or in the focused pane of the page on screen when that pane is gone
-// (layout/tabs/reopen.svelte.ts), and is then shown as an open tab is; a step whose file is gone,
-// or whose tab is gone with nothing kept to reopen, is skipped. The walk then reads what it did as
-// the new baseline, so its own changes are no steps.
+// A walk shows the step's tab where it is, putting its page on screen when the window draws it
+// nowhere or going to the float it is in, and points a source tab at the step's line through a new
+// ask. A step whose tab was closed is opened again in the page or float and the pane it was closed
+// from, at its index there, or in the focused pane of the page the reader is in when that pane is
+// gone (layout/tabs/reopen.svelte.ts), and is then shown as an open tab is; a step whose file is
+// gone, or whose tab is gone with nothing kept to reopen, is skipped. The walk then reads what it
+// did as the new baseline, so its own changes are no steps.
 
 import { untrack } from 'svelte';
 import type { LayoutStore } from '../layout.svelte.ts';
 import type { EditorStatusStore } from '../navigation/editor-status.svelte.ts';
 import type { SourceStore } from '../../sessions/source/source.svelte.ts';
-import { isPage } from '../layout/model.ts';
-import { showsPage } from '../layout/nested.ts';
 import {
     EMPTY_HISTORY,
     canBack,
@@ -54,14 +52,13 @@ type HistoryLayout = Pick<
     LayoutStore,
     | 'openingInstance'
     | 'floats'
+    | 'pageOf'
     | 'holding'
     | 'instanceLayoutState'
     | 'instanceView'
     | 'restateInstance'
-    | 'activateInstance'
-    | 'currentPage'
-    | 'pages'
-    | 'switchPage'
+    | 'activeInstance'
+    | 'goToTab'
     | 'closedTab'
     | 'reopenTab'
 >;
@@ -101,21 +98,26 @@ export function createHistory(
     let seen: Seen = { tab: null, page: null, floats: new Map(), asked: null };
     let walking = false;
 
-    /** The floats this window draws and their active tabs: a float's window, its own alone. */
+    /**
+     * The floats this window draws and the active tab of each, the one of the part the reader left
+     * it on: a float's window, its own alone.
+     */
     function floatTabs(): Map<string, string> {
         const drawn = layout
             .floats()
             .filter((one) => (own === null ? one.place.kind !== 'window' : one.id === own));
-        return new Map(drawn.map((one) => [one.id, one.pane.active]));
+        return new Map(drawn.map((one) => [one.id, layout.activeInstance(one.id)?.id ?? '']));
     }
 
     /**
-     * The tab the window has active: in a float's window that float's; else, once a first tab was
-     * read, the tab a float changed to, then the tab the reader's pane changed to, then the tab
-     * read last; on the first reading the reader's pane's.
+     * The tab the window has active: in a float's window that float's, or for a page in a float the
+     * reader's pane's, which may be one of a page shown inside it; else, once a first tab was read,
+     * the tab a float changed to, then the tab the reader's pane changed to, then the tab read
+     * last; on the first reading the reader's pane's.
      */
     function activeTab(floats: Map<string, string>, page: string | null): string | null {
         if (own !== null) {
+            if (layout.pageOf(own) !== null) return page;
             const drawn = floats.get(own) ?? '';
             return drawn === '' ? null : drawn;
         }
@@ -178,17 +180,6 @@ export function createHistory(
         $effect(() => observe(walking));
     });
 
-    /** Show a tab where it is held, putting its page on screen when the screen draws it nowhere. */
-    function reveal(id: string): void {
-        const host = layout.holding(id);
-        if (host === null) return;
-        const screen = layout.currentPage().id;
-        if (isPage(host) && host.id !== screen && !showsPage(layout.pages(), screen, host.id)) {
-            layout.switchPage(host.id);
-        }
-        layout.activateInstance(id, host.id);
-    }
-
     /** Point a source tab at a line through a new ask of that place. */
     function point(id: string, line: number | null): void {
         const state = layout.instanceLayoutState(id);
@@ -212,7 +203,7 @@ export function createHistory(
                   ? null
                   : await layout.reopenTab(step.kept);
         if (id === null) return null;
-        reveal(id);
+        layout.goToTab(id);
         point(id, step.line);
         return id;
     }

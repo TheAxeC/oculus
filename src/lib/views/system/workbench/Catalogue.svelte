@@ -109,6 +109,7 @@
             openNextTo,
             openRailPage,
             openView,
+            pageAround,
             previousPage,
             switchPage
         },
@@ -158,13 +159,17 @@
     /**
      * Show the page an entry opens on. From the System page, the page the reader was on
      * before it, or the first rail page, made from its arrangement when it is not made yet, when
-     * there was none; from any other page the catalogue was moved onto, that page itself. A unique
-     * view a page or float holds shows no target: opening it goes to where it is held.
+     * there was none; from the System page in a float, the page on screen; from any other page the
+     * catalogue was moved onto, that page itself. A page in a float is gone to in its float, and
+     * the entry opens there. A unique view a page or float holds shows no target: opening it goes
+     * to where it is held.
      */
     function showTarget(view: string): void {
         if (heldInstance(view) !== null) return;
-        if (!onCataloguePage(currentPage().rail, railPages(merged), registration.id)) return;
-        const back = previousPage();
+        const page = pageAround(instance.id);
+        if (!onCataloguePage(page.rail, railPages(merged), registration.id)) return;
+        const screen = currentPage().id;
+        const back = page.id === screen ? previousPage() : screen;
         if (back !== null) {
             switchPage(back);
             return;
@@ -228,7 +233,7 @@
      * new pane beside the catalogue.
      */
     function openHere(view: string, state: unknown, pick: string): void {
-        const page = currentPage().id;
+        const page = pageAround(instance.id).id;
         if (pick === BESIDE) openNextTo(view, state, page, instance.id);
         else openAway(view, state, page, instance.id);
     }

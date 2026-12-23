@@ -12,6 +12,7 @@
 import { emptyTab, TERMINAL_VIEW } from '../../../../sessions/terminal/terminal-tabs.ts';
 import { tabsOf } from '../../instance.ts';
 import {
+    everyPage,
     hostsOf,
     sameFolder,
     type FolderRef,
@@ -23,12 +24,11 @@ import { renameInstance, restate } from '../../tree.ts';
 import { settleFocus } from '../../workbench.ts';
 import { withoutHeld, type Builds } from './pages.ts';
 
-/** The page that belongs to a folder, or null when none is open. */
+/** The page that belongs to a folder, listed or in a float, or null when none is open. */
 export function folderPageOf(held: Pages, folder: FolderRef): Page | null {
-    return (
-        held.pages.find((page) => page.folder !== undefined && sameFolder(page.folder, folder)) ??
-        null
-    );
+    const mine = (page: Page): boolean =>
+        page.folder !== undefined && sameFolder(page.folder, folder);
+    return everyPage(held).find(mine) ?? null;
 }
 
 /** The layout kept for a folder, or null when none is. */

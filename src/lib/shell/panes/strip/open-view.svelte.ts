@@ -20,6 +20,7 @@ import {
     readGroups,
     type NavGroup
 } from '$lib/state/workbench/navigation/catalogue';
+import { pageNameOf } from '$lib/state/workbench/navigation/pages';
 import { railPages } from '$lib/state/workbench/navigation/rail';
 import {
     registrationGlyph,
@@ -50,24 +51,21 @@ export type OpenViewDeps = {
 /** The Open View item of one pane, and the handling of its picks. */
 export function createOpenView(deps: OpenViewDeps) {
     const {
-        layout: { heldHost, openInPane, openView, pages },
+        layout: { everyPage, heldHost, openInPane, openView },
         registry: { viewFor, views },
         selectors: { configMap }
     } = deps.client;
 
     /**
      * Where a unique view is held, in the words the reader knows the holder by: a page's name, or
-     * its number in the page list when it has none, as the move-to-page items name it, or the
-     * floating pane's name for a float, which has none of its own. Undefined when nothing holds it.
+     * its number when it has none, as the move-to-page items name it, or the word for a float for
+     * one that is no page, which has no name of its own. Undefined when nothing holds it.
      */
     function holderWords(view: Registration): string | undefined {
         const host = heldHost(view.id);
         if (host === null) return undefined;
-        const all = pages();
-        const at = all.findIndex((page) => page.id === host.id);
-        if (at < 0) return t('ui.float_label');
-        const label = all[at].label;
-        return label === '' ? t('ui.page_default', at + 1) : label;
+        const page = pageNameOf(everyPage(), host.id);
+        return page === '' ? t('ui.float_label') : page;
     }
 
     /**

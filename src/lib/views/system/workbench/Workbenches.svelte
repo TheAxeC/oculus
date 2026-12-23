@@ -16,17 +16,19 @@
 <script lang="ts">
     // Layer 3, view. Every workbench, a page that belongs to one folder, in two sections of
     // explorer rows (ui/tree/TreeItem.svelte in a TreeView). Open lists the workbenches that are
-    // open in page order with the folder each one is on and the branch of the repository holding
-    // that folder; the one on screen is the row in force, a press shows a workbench, and the row's
-    // controls (shown under the pointer and with the focus inside the row) reset its layout, which
-    // makes it again from the `workbench:` arrangement after the page flows' question, and close it
-    // through the page flows, which ask about unsaved text and running terminals. Saved layouts
-    // lists every layout kept of a closed workbench, the one closed last first, drawing only the
-    // rows in view (ui/frame/list/VirtualRows.svelte). A press, or Reopen, opens the workbench from
-    // its kept layout; Delete layout drops it after a question, so the folder's next workbench is
-    // made fresh. A kept layout whose root the current workspace does not serve is drawn dimmed
-    // with a warning mark at the row's end whose tooltip says so, and cannot be reopened, but can
-    // be deleted; while the workspaces are being read none is drawn so.
+    // open in page order, and after them the ones in a float, marked "in a float" at the row's end,
+    // with the folder each one is on and the branch of the repository holding that folder; the one
+    // on screen is the row in force, a press shows a workbench or goes to its float, and the row's
+    // controls (shown under the pointer and with the focus inside the row), each saying on hover
+    // what it does, put it in a float (Float this page, on a row that is in none), reset its
+    // layout, which makes it again from the `workbench:` arrangement after the page flows'
+    // question, and close it through the page flows, which ask about unsaved text and running
+    // terminals. Saved layouts lists every layout kept of a closed workbench, the one closed last
+    // first, drawing only the rows in view (ui/frame/list/VirtualRows.svelte). A press, or Reopen,
+    // opens the workbench from its kept layout; Delete layout drops it after a question, so the
+    // folder's next workbench is made fresh. A kept layout whose root the current workspace does
+    // not serve is drawn dimmed with a warning mark at the row's end whose tooltip says so, and
+    // cannot be reopened, but can be deleted; while the workspaces are being read none is drawn so.
     //
     // New workbench, an icon in the pane header, lists the roots of the Files view, each opening
     // the workbench of that root's top, and Open Folder..., which shows the folder panel Add Folder
@@ -72,9 +74,11 @@
             closeInstance,
             closePage,
             currentPage,
+            everyPage,
+            floatPage,
+            floats,
             forgetKept,
             keptWorkbenches,
-            pages,
             switchPage
         },
         registry: { viewFor },
@@ -94,12 +98,22 @@
     const OPEN = 'open';
     const CLOSED = 'closed';
 
-    /** Every open workbench with the name its page is called by, in page order. */
+    /**
+     * Every open workbench with the name its page is called by: the pages of the list in page
+     * order, then those in a float, in the order of the floats.
+     */
     const open = $derived(
-        pages().flatMap((page, at) =>
+        everyPage().flatMap((page, at) =>
             page.folder === undefined
                 ? []
-                : [{ id: page.id, name: pageName(page, at), folder: page.folder }]
+                : [
+                      {
+                          id: page.id,
+                          name: pageName(page, at),
+                          folder: page.folder,
+                          floated: floats().some((float) => float.id === page.id)
+                      }
+                  ]
         )
     );
     const current = $derived(currentPage().id);
@@ -141,7 +155,7 @@
     const ask = questionFor((held) => (question = held));
 
     const flows = createPageFlows({
-        pages,
+        pages: everyPage,
         unsaved,
         saveBeforeClose,
         saveForClose,
@@ -231,6 +245,11 @@
                         {#snippet where()}
                             {folderPlace(one.folder)}{branch === '' ? '' : ` ${branch}`}
                         {/snippet}
+                        {#snippet inFloat()}
+                            <span class="float" data-workbench-float>
+                                {t('workbench.workbenches_in_float')}
+                            </span>
+                        {/snippet}
                         <li role="none" data-workbench-row={one.name}>
                             <TreeItem
                                 label={one.name}
@@ -240,13 +259,22 @@
                                 glyph="folder"
                                 current={one.id === current}
                                 detail={where}
+                                end={one.floated ? inFloat : undefined}
                                 onclick={() => switchPage(one.id)}
                             >
                                 {#snippet actions(reach: number)}
                                     <span class="controls">
+                                        {#if !one.floated}
+                                            <ToolButton
+                                                label={t('ui.float_page')}
+                                                glyph="float_page"
+                                                compact
+                                                tabindex={reach}
+                                                onclick={() => floatPage(one.id)}
+                                            />
+                                        {/if}
                                         <ToolButton
                                             label={t('workbench.workbenches_reset')}
-                                            title={one.name}
                                             glyph="refresh"
                                             compact
                                             tabindex={reach}
@@ -255,7 +283,6 @@
                                         />
                                         <ToolButton
                                             label={t('workbench.workbenches_close')}
-                                            title={one.name}
                                             glyph="dismiss"
                                             compact
                                             tabindex={reach}
@@ -329,7 +356,6 @@
                                         <span class="controls">
                                             <ToolButton
                                                 label={t('workbench.workbenches_reopen')}
-                                                title={one.name}
                                                 glyph="folder"
                                                 compact
                                                 disabled={!reachable}
@@ -338,7 +364,6 @@
                                             />
                                             <ToolButton
                                                 label={t('workbench.workbenches_delete')}
-                                                title={one.name}
                                                 glyph="dismiss"
                                                 compact
                                                 tabindex={reach}
@@ -383,6 +408,12 @@
 
     .unserved {
         display: inline-flex;
+    }
+
+    /* That a workbench is in a float, at the row's right, muted as the time of a row of Pages. */
+    .float {
+        color: var(--muted-txt, var(--muted));
+        white-space: nowrap;
     }
 
     .note {

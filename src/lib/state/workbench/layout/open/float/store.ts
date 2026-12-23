@@ -3,14 +3,14 @@
 // the other parts under open/ are. Each asks the pure operation of pages.ts for the new pages and
 // saves them when they changed. Putting a float in a window of the app is the same operations with
 // a window place; a copy of a tab is the one place a store beyond the pages is written, since the
-// copy takes the state its original holds in the ui store.
+// copy takes the state its original holds in the ui store. A whole page put in a float, a float
+// made a page and a float docked are floated/store.ts's.
 
 import type { LayoutAccess } from '../../access.ts';
-import { isPage, type DockEdge, type FloatPlace, type Pages } from '../../model.ts';
+import { isPage, type FloatPlace, type Pages } from '../../model.ts';
 import type { KeepRule } from '../../tree.ts';
 import {
     copyTab as copyTabIn,
-    dockFloat as dockFloatIn,
     floatPane as floatPaneIn,
     floatTab as floatTabIn,
     freeFloat as freeFloatIn,
@@ -32,11 +32,9 @@ export type FloatOps = {
      * Put one tab over every page as a free float whose corner is the point, in window fractions.
      */
     floatTab: (id: string, at: { x: number; y: number }) => void;
-    /** Dock a float on an edge, merging its tabs into the float already docked there. */
-    dockFloat: (id: string, edge: DockEdge) => void;
     /** Float a docked float, or a float in a window, again in the middle of the window. */
     freeFloat: (id: string) => void;
-    /** Put a float's tabs back into a page, which is the page on screen unless one is named. */
+    /** Put a float's layout back into a page, which is the page on screen unless one is named. */
     returnFloat: (id: string, page?: string) => void;
     /** Move or resize a float; a place that does not fit changes nothing. */
     placeFloat: (id: string, place: FloatPlace) => void;
@@ -53,10 +51,10 @@ export type FloatOps = {
     copyTabToWindow: (id: string, bounds: WindowBounds) => string | null;
     /**
      * Name what is called before a tab is put in a window or copied there (`windowTab`,
-     * `windowPane`, `windowFloat`, `copyTabToWindow`) or a float leaves its place (`dockFloat`,
-     * `freeFloat`, `returnFloat`), so that a view that holds back what it keeps of its tab, as the
-     * PDF viewer does its place, writes it first and the tab starts from it where it goes. It
-     * answers how to stop.
+     * `windowPane`, `windowFloat`, `copyTabToWindow`) or a float or a page leaves its place
+     * (`freeFloat`, `returnFloat`, and the operations of floated/store.ts), so that a view that
+     * holds back what it keeps of its tab, as the PDF viewer does its place, writes it first and
+     * the tab starts from it where it goes. It answers how to stop.
      */
     settleBeforeWindow: (settle: () => void) => () => void;
     /** Call what `settleBeforeWindow` named, before a tab is handed to another window. */
@@ -76,7 +74,10 @@ export function createFloatOps(access: LayoutAccess, keep: KeepRule): FloatOps {
         if (next !== access.held()) access.save(next);
     }
 
-    /** The id of the page an argument names, the page on screen for none; undefined for a float. */
+    /**
+     * The id of the page an argument names, the page on screen for none; undefined for a float
+     * that is no page.
+     */
     function pageIdOf(page?: string): string | undefined {
         const host = access.at(page);
         return host !== null && isPage(host) ? host.id : undefined;
@@ -101,10 +102,6 @@ export function createFloatOps(access: LayoutAccess, keep: KeepRule): FloatOps {
     return {
         floatPane,
         floatTab: (id, point) => floated(floatTabIn(access.held(), id, point, keep)),
-        dockFloat: (id, edge) => {
-            settle();
-            floated(dockFloatIn(access.held(), id, edge));
-        },
         freeFloat: (id) => {
             settle();
             floated(freeFloatIn(access.held(), id));

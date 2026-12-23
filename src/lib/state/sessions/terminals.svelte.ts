@@ -8,7 +8,7 @@
 // A Terminal tab is a terminal panel of its own, and this store keeps which tab owns which terminal
 // over every page's Terminal tabs (the rules over one tab's state are state/sessions/terminal/
 // terminal-tabs.ts): `showTerminal` shows a terminal in the tab that owns it, switching to its
-// page, or hands a terminal no tab owns to the Terminal tab of the page on screen, or a new one;
+// page, or hands one no tab owns to the Terminal tab of the page the reader is in, or a new one;
 // `moveTerminal` moves one from its tab to another; `attachable` lists the running terminals no tab
 // owns, and `attachTerminal` joins one of them to the end of a Terminal tab and shows it there (the
 // tab's Attach to Session); `startInTab` starts a terminal of a kind at once in the tab's folder,
@@ -171,7 +171,7 @@ export type TerminalsStore = HeldCalls & {
     locate: (paths: readonly string[]) => Promise<Located[] | null>;
     /**
      * Show a terminal: in the tab that owns it, on its page, else in the Terminal tab of the page
-     * on screen or a new one, which takes it. The label names a tab that takes it until the
+     * the reader is in or a new one, which takes it. The label names a tab that takes it until the
      * terminal's own name arrives. The terminal's grid takes the keyboard unless `preserveFocus`,
      * which is the default: a terminal shown from a list is shown where the reader already is.
      */
@@ -190,8 +190,8 @@ export type TerminalsStore = HeldCalls & {
      */
     moveTerminal: (id: string, toTab: string, toPage: string, index: number) => void;
     /**
-     * Move a terminal into a new Terminal tab of the page on screen: beside the Terminal tab the
-     * page holds, and in the page's documents pane on a page with none.
+     * Move a terminal into a new Terminal tab of the page the reader is in: beside the Terminal tab
+     * the page holds, and in the page's documents pane on a page with none.
      */
     moveToNewTab: (id: string) => void;
     /** The running terminals no Terminal tab on any page owns, in the order the list names them. */
@@ -204,16 +204,17 @@ export type TerminalsStore = HeldCalls & {
      */
     attachTerminal: (tab: string, id: string) => void;
     /**
-     * New: the composer in the Terminal tab of a page (the one on screen by default), or a new one.
+     * New: the composer in the Terminal tab of a page (the one the reader is in by default), or a
+     * new one.
      */
     composeIn: (page?: string, documents?: boolean) => void;
     /** New in one Terminal tab, the bar's New: the composer there, as `composeIn` shows it. */
     composeInTab: (tab: string, agent?: StartKind) => void;
     /**
      * Open the composer at a folder (a worktree start) or on a hub task, in the Terminal tab of the
-     * page on screen or a new one (in the page's documents pane for a folder start that asks for
-     * it), with the agent's lists at the catalog's defaults. A task first asks the server for its
-     * seed; a refusal is answered as its sentence and opens nothing, and the empty string is a
+     * page the reader is in or a new one (in the page's documents pane for a folder start that asks
+     * for it), with the agent's lists at the catalog's defaults. A task first asks the server for
+     * its seed; a refusal is answered as its sentence and opens nothing, and the empty string is a
      * composer opened.
      */
     composeAt: (at: ComposeAt) => Promise<string>;
@@ -370,7 +371,7 @@ export function createTerminals(
         if (workbench !== undefined) moveInto(workbench, terminalTabs(), id, toTab, toPage, index);
     }
 
-    /** Move a terminal into a new Terminal tab of the page on screen, by `open`'s landing. */
+    /** Move a terminal into a new Terminal tab of the page the reader is in, where `open` lands. */
     function moveToNewTab(id: string): void {
         if (workbench === undefined) return;
         const page = workbench.currentPage();
