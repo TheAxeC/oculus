@@ -1,4 +1,4 @@
-In flight (1 of 6 slots in use): O240 (usage figures in a workspace without a hub, open item 1008 (a)), its brief at its check.
+In flight (1 of 6 slots in use): O240 (usage figures in a workspace without a hub, open item 1008 (a)), being built.
 
 Queued, in order: nothing.
 

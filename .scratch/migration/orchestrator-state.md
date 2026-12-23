@@ -25,8 +25,16 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
 - step: O240
-  landing: preparing
-  brief_check: "running: ac3eeff5e5a1fabb6"
+  executor: agent
+  worker: claude:opus
+  worktree: .agents/worktrees/migration-O240
+  base: 5568b8afe
+  launched: 2026-12-23
+  session_id: ab334a923021edcfb (claude-opus-5-6)
+  report: .scratch/migration/agents/reviews/O240-report.md
+  brief_check: .scratch/migration/agents/reviews/O240-brief-check.md (ac3eeff5e5a1fabb6, claude-opus-5-6, 295846 tokens, 49 tool uses, 418 s)
+  landing: not-started
+  round: 0
 ```
 
 ## The standing demands (from Axel, in force)
@@ -1234,7 +1242,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
-- 2026-12-23 (O239 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O239, usage sessions out of Claude's list, two guards, and connecting an account remotely. Next: step O240, whose brief is at its check. O239 landed on main from base 437d455f3 with the fixes at landing its booking lists (`plan.md` under the O239 line, `agents/reviews/O239-landing.md`). `~/Applications/oculus.app` is the build of a5b03affb since 2026-12-23 16:18 (the build before it in the Trash as `oculus-before-O239.app`), the two `claude rc` sessions of `tmux -L claude-rc` are ended, and research-hub is connected for gmail and backup in the Usage view. Open items: none; 1008 is ruled (a) and is step O240, built by a builder (Axel, 2026-12-23).
+- 2026-12-23 (O239 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O239, usage sessions out of Claude's list, two guards, and connecting an account remotely. Next: step O240, being built since 2026-12-23. O239 landed on main from base 437d455f3 with the fixes at landing its booking lists (`plan.md` under the O239 line, `agents/reviews/O239-landing.md`). `~/Applications/oculus.app` is the build of a5b03affb since 2026-12-23 16:18 (the build before it in the Trash as `oculus-before-O239.app`), the two `claude rc` sessions of `tmux -L claude-rc` are ended, and research-hub is connected for gmail and backup in the Usage view. Open items: none; 1008 is ruled (a) and is step O240, built by a builder (Axel, 2026-12-23).
 - 2026-12-23 (O237 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O237, floats with a page's layout. Next: no step is queued. O237 landed on main from base dd8fc72d0 with the fixes at landing its booking lists (`plan.md` under the O237 line, `agents/reviews/O237-landing.md`). `~/Applications/oculus.app` is the build of 6a5d32171 (the build before it in the Trash as `oculus-before-O236.app`), with the `UserPromptSubmit` hook in `~/.claude/settings.json` and `~/.oculus/layouts.json` changed once to version 8 (the file before it kept as `layouts.json.before-O237`). Owed: the two entries of `agents/guarded.md` and their tests that open item 1006 (a) rules, not written yet; O239 builds them, with the usage sessions out of Claude's list and connecting an account remotely from the Usage view. Its brief check ran before the last part was added (`agents/reviews/O239-brief-check.md`); 1007 is ruled, (a) and (a). In flight: O239, its builder on repair round 1 (`agents/briefs/O239-round1.md`). Open items: none.
 - 2026-12-23 (O237 round 1 sent). Roadmap entry O (the cockpit-to-oculus migration). Plan step O237, floats with a page's layout. Next: O237's landing, the last step in flight. Its review (`agents/reviews/O237-refuter.md`) found ten points, all sent to its builder in `agents/briefs/O237-round1.md`; then a review over the round, then the landing, where `docs/HELP.md`'s float lines are made true. Owed at the app's replacement, which waits for Axel's word: the `UserPromptSubmit` hook in `~/.claude/settings.json` and `~/.oculus/layouts.json` changed once. In flight (1 of 6): O237 (round 1). Open items: none.
 - 2026-12-23 (O238 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O238, the usage and HPC items of the status bar. Next: step O237, floats with a page's layout. O238 landed on main from base 5f3595bbd with the fixes at landing its booking lists (`plan.md` under the O238 line, `agents/reviews/O238-landing.md`). O237 is built, its report saved and its whole diff read; its review is next, then its landing on the head this one leaves, with `StatusBar.svelte`, `bar-entries.svelte.ts` and `src/lib/data/model/index.ts` merged by hand and the diagrams made again. Owed at the app's replacement, which waits for Axel's word: the `UserPromptSubmit` hook added to `~/.claude/settings.json` right after it, and `~/.oculus/layouts.json` changed once if O237 is in the build. In flight (1 of 6): O237 (built). Open items: none.
