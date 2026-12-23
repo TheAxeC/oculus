@@ -1,6 +1,6 @@
-In flight (0 of 6 slots in use): nothing.
+In flight (1 of 6 slots in use): O239, in preparation.
 
-Queued, in order: O239 (usage sessions out of Claude's list, two guards of the reader's work, connecting an account remotely from the Usage view), waiting for open item 1007.
+Queued, in order: nothing.
 
 Owed looks: none.
 

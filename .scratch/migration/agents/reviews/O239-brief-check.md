@@ -145,4 +145,19 @@ No record: `ls docs/adr` says no such file or directory.
 - Cases 3 to 10 by run, and any run under vitest: both write files.
 - How long the float test takes, and so whether it must be tagged slow.
 
+## Closed
+
+Each finding is closed by a change to the brief (`agents/briefs/O239.md`), which now also holds the remote connection of an account, added by Axel after this check:
+
+- 1: the two lines of `guarded.md` are named in item 10; the new argument of `state-server.ts` is optional and comes after `memory`; the second `closeSelf` is in the premises.
+- 2: check 10 shows that no other start gets the setting.
+- 3.1, 3.2, 3.3, 3.4: the premises on the mount, `document.fonts`, the version and the full `tests/fixtures`.
+- 4.1: item 3 takes the second close out, case 14 checks it; a defect of what 1006 guards, fixed in this step.
+- 4.2: case 13 names its two changes and the flush between them.
+- 4.3: the paragraph on the first run says which cases have no failing line and names ruling 1006.
+- 4.5: case 1 says where the command line stands in the array.
+- 5: the paragraph above case 11, the byte comparison above case 3, case 9's file under a given folder, and checks 9 and 10.
+- 6: cases 14 to 17, the linked `projects` folder and the usage prefix in case 9, `read` in cases 6 and 7. For 6.3 the window stays open, as the words of the guard ask.
+- 8: the unproved sentence on sessions already listed is out of the brief.
+
 Agent usage: a0f6b56ab3b01e626, claude-opus-5-6, 281911 tokens, 53 tool uses, 7 min 40 s.
