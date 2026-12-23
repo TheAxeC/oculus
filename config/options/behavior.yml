@@ -590,14 +590,14 @@ options:
     usage_refresh_min:
         heading: sessions
         section: Usage figures
-        help: Minutes between refreshes of each account's cached usage figures, which hidden usage sessions make. The Usage view reads the same number as its cadence.
+        help: Minutes between refreshes of each account's cached usage figures, which usage sessions make. The Usage view reads the same number as its cadence.
         control: number
         min: 1
         max: 35791
     usage_refresh_model:
         heading: sessions
         section: Usage figures
-        help: The model the hidden usage sessions are started with, passed to the Claude command line as --model.
+        help: The model the usage sessions are started with, passed to the Claude command line as --model.
         control: choice
         from: models
     focus.venue_conc_warn:

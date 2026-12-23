@@ -2,11 +2,12 @@
     // Layer 3, view partial of Usage.svelte. One Claude or Codex account of the Usage view, drawn
     // as Live HPC draws a cluster: a section with the explorer heading (AccountSection.svelte)
     // holding the account's name after a dot in its refresher's colour (green after a good
-    // refresh, amber while one runs, red while the refresher is down, none for an account with no
-    // refresher), and at the right its plan, or how long its refresher has been down. A Claude
-    // account's heading carries Refresh among its controls, drawn under the pointer or the focus
-    // and held drawn, turning, from the reader's press until that press's answer (the
-    // usage-refresh store's `refreshing`).
+    // refresh, amber while one runs or Claude asks a question in it, red while the refresher is
+    // down, none for an account with no refresher), and at the right its plan, or how long its
+    // refresher has been down, or, while Claude asks a question, words that say so and open
+    // Claude's screen in a terminal tab when pressed. A Claude account's heading carries Refresh
+    // among its controls, drawn under the pointer or the focus and held drawn, turning, from the
+    // reader's press until that press's answer (the usage-refresh store's `refreshing`).
     //
     // Under it each window of the account is one row in columns, the same on every row: its name,
     // a bar of one width in the window's colour, the share used, and at the right the time until
@@ -65,7 +66,8 @@
     let { account, builtAt, refresher, refused, fold }: Props = $props();
 
     const {
-        usageRefresh: { refreshing, refreshUsageAccount }
+        usageRefresh: { refreshing, refreshUsageAccount },
+        terminals: { showTerminal }
     } = useState();
 
     /** The account's key, which its sections fold by. */
@@ -212,12 +214,26 @@
     {/if}
 </AccountSection>
 
-{#snippet plan()}
-    <span class="plan" class:down={account.refresher?.state === 'down'}>
-        {account.refresher?.state === 'down'
-            ? downWords(account.refresher.since, builtAt)
-            : account.tierLabel}
-    </span>
+{#snippet plan(tabindex: number)}
+    {@const terminal = account.refresher?.terminal}
+    {#if terminal === undefined}
+        <span class="plan" class:down={account.refresher?.state === 'down'}>
+            {account.refresher?.state === 'down'
+                ? downWords(account.refresher.since, builtAt)
+                : account.tierLabel}
+        </span>
+    {:else}
+        <span class="plan asking">
+            <ToolButton
+                plain
+                cut
+                label={t('usage.asking')}
+                title={t('usage.asking')}
+                {tabindex}
+                onclick={() => showTerminal(terminal, '', false)}
+            />
+        </span>
+    {/if}
 {/snippet}
 
 {#snippet refresh(tabindex: number)}
@@ -232,8 +248,9 @@
 {/snippet}
 
 <style>
-    /* The plan in the heading's count face and colour, and the time the refresher has been down
-       in the failure tone, in the interface's case rather than the heading's capitals. */
+    /* The plan in the heading's count face and colour, the time the refresher has been down in the
+       failure tone, and the words of a question in the dot's amber, in the interface's case rather
+       than the heading's capitals. */
     .plan {
         text-transform: none;
         font-weight: normal;
@@ -241,6 +258,15 @@
 
     .plan.down {
         color: var(--c-red-txt);
+    }
+
+    /* The room above, below and beside the words holds the button's focus ring, which the heading
+       cuts at the edge of what it draws at its right. */
+    .plan.asking {
+        display: flex;
+        min-width: 0;
+        padding: 2px;
+        color: var(--c-amber-txt);
     }
 
     /* A window's columns are the same on every row: the name, a bar of one width, the share. In a

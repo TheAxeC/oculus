@@ -10,7 +10,7 @@ import type { Terminal } from './model-machine.ts';
 /** What the rules read of a terminal. */
 export type LinkTerminal = Pick<
     Terminal,
-    'id' | 'foreign' | 'remote' | 'resumes' | 'pid' | 'cwd' | 'agent'
+    'id' | 'foreign' | 'background' | 'resumes' | 'pid' | 'cwd' | 'agent'
 >;
 
 /** What the rules read of a session's record. */
@@ -42,8 +42,9 @@ function codexTerminal<T extends LinkTerminal>(
 /**
  * The terminal a session runs in: the one that resumed it, the one whose pane process is the
  * session's own, since tmux runs an agent's argv directly, the one whose detected agent is, or
- * `codexTerminal`'s. Null for a session that runs in a terminal of its own, and for one a remote
- * folder's server started, whose terminal shows the server's screen and not the session.
+ * `codexTerminal`'s. Null for a session that runs in a terminal of its own, and for one in a
+ * terminal Oculus runs for itself: a remote folder's server shows its own screen there and not the
+ * sessions it started, and a usage check's Claude is no session of the reader's.
  */
 export function sessionTerminal<T extends LinkTerminal>(
     terminals: readonly T[],
@@ -51,7 +52,7 @@ export function sessionTerminal<T extends LinkTerminal>(
     records: readonly LinkRecord[]
 ): T | null {
     if (record === null) return null;
-    const all = terminals.filter((one) => one.foreign !== true && one.remote !== true);
+    const all = terminals.filter((one) => one.foreign !== true && one.background !== true);
     const { pid } = record;
     return (
         all.find((one) => one.resumes?.id === record.id) ??

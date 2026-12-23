@@ -3,6 +3,7 @@
 // folder alone, so every Oculus server of the machine names one folder's session alike, and tmux
 // refuses a second one beside it. The session carries the mark of what it serves
 // (pty/start/remote-mark.ts) and keeps its pane once Claude has ended, so its last words are read.
+// The session of a usage check (usage/session.ts) is named, listed and read by the same functions.
 
 import { createHash } from 'node:crypto';
 import { basename } from 'node:path';
@@ -40,10 +41,23 @@ export type RemoteSession = {
     status: number | null;
 };
 
+/** The terminal id of an agent that follows from two texts alone, the same whoever asks for it. */
+export function idFrom(one: string, two: string): string {
+    const digest = createHash('sha256').update(`${one}\u0000${two}`).digest('hex');
+    return `${digest.slice(0, 6)}-claude`;
+}
+
 /** The terminal id of the session that serves a folder for an account. */
 export function remoteId(account: string, folder: string): string {
-    const digest = createHash('sha256').update(`${account}\u0000${folder}`).digest('hex');
-    return `${digest.slice(0, 6)}-claude`;
+    return idFrom(account, folder);
+}
+
+/** The option that names a session after its folder, or none for a folder whose name is no name. */
+export function folderNamed(folder: string): [string, string][] {
+    const name = basename(folder);
+    // A terminal's name is one field of a tab-separated line, which a control character would cut.
+    // eslint-disable-next-line no-control-regex
+    return name === '' || /[\u0000-\u001f\u007f]/.test(name) ? [] : [[NAME_OPTION, name]];
 }
 
 /**
@@ -58,10 +72,6 @@ function serveLine(mark: RemoteMark, claudeBin: string): string {
 /** The arguments that start the session of a folder. */
 export function remoteStartArgs(mark: RemoteMark, claudeBin: string): string[] {
     const id = remoteId(mark.account, mark.folder);
-    const name = basename(mark.folder);
-    // A terminal's name is one field of a tab-separated line, which a control character would cut.
-    // eslint-disable-next-line no-control-regex
-    const named = name === '' || /[\u0000-\u001f\u007f]/.test(name) ? [] : [name];
     return [
         ...startArgs(
             id,
@@ -69,7 +79,7 @@ export function remoteStartArgs(mark: RemoteMark, claudeBin: string): string[] {
             serveLine(mark, claudeBin),
             {
                 options: [
-                    ...named.map((one): [string, string] => [NAME_OPTION, one]),
+                    ...folderNamed(mark.folder),
                     [REMOTE_OPTION, remoteOption(mark)],
                     ['remain-on-exit', 'on']
                 ]
@@ -112,19 +122,18 @@ function parseSession(line: string, record: string): RemoteSession | null {
 }
 
 /**
- * The sessions that serve the folders of a record, or null when tmux gave no list. An answer of
- * "no server" is read again before it is taken as none, as the terminals channel does: a tmux that
- * refused one connection still serves its folders.
+ * A line in `format` for each session tmux holds, or null when tmux gave no list. An answer of "no
+ * server" is read again before it is taken as none, as the terminals channel does: a tmux that
+ * refused one connection still holds its sessions.
  */
-export async function remoteSessions(
-    record: string,
+export async function sessionLines(
+    format: string,
     exec: Runner,
     pause: (milliseconds: number) => Promise<void>
-): Promise<RemoteSession[] | null> {
+): Promise<string[] | null> {
     for (let confirmed = 0; ; confirmed += 1) {
         try {
-            const text = await exec(['list-sessions', '-F', LIST_FORMAT]);
-            return text.split('\n').flatMap((line) => parseSession(line, record) ?? []);
+            return (await exec(['list-sessions', '-F', format])).split('\n');
         } catch (error) {
             if (!noServer(error instanceof Error ? error.message : String(error))) return null;
             if (confirmed >= NO_SERVER_CONFIRMS) return [];
@@ -133,18 +142,35 @@ export async function remoteSessions(
     }
 }
 
+/** The sessions that serve the folders of a record, or null when tmux gave no list. */
+export async function remoteSessions(
+    record: string,
+    exec: Runner,
+    pause: (milliseconds: number) => Promise<void>
+): Promise<RemoteSession[] | null> {
+    const lines = await sessionLines(LIST_FORMAT, exec, pause);
+    return lines?.flatMap((line) => parseSession(line, record) ?? []) ?? null;
+}
+
 /**
- * The screen of a session, each line its pane wrapped joined again; null when it is not read. While
- * Claude runs its history is read with it, since the line its state stands on leaves a screen of a
- * few rows, or one with a long list below that line. Once Claude has ended the visible part alone
- * is read, which holds its last words. The read ends at tmux's timeout with the history too, since
- * the next state and the answer of a press wait for it.
+ * What a session's Claude wrote, its history and its screen, each line its pane wrapped joined
+ * again: the line a state stands on leaves a screen of a few rows, or one with a long list below
+ * that line. The read ends at tmux's timeout with the history too, since the next state and the
+ * answer of a press wait for it.
+ */
+export function wholeScreen(id: string, exec: Runner): Promise<string> {
+    const read = ['capture-pane', '-p', '-J', '-S', '-', '-t', sessionName(id)];
+    return exec(read, { boundHistory: true });
+}
+
+/**
+ * The screen of a session, null when it is not read: all its Claude wrote while Claude runs, and
+ * once it has ended the visible part alone, which holds its last words.
  */
 export async function remoteScreen(session: RemoteSession, exec: Runner): Promise<string | null> {
-    const history = session.ended ? [] : ['-S', '-'];
-    const read = ['capture-pane', '-p', '-J', ...history, '-t', sessionName(session.id)];
     try {
-        return await exec(read, { boundHistory: true });
+        if (!session.ended) return await wholeScreen(session.id, exec);
+        return await exec(['capture-pane', '-p', '-J', '-t', sessionName(session.id)]);
     } catch {
         return null;
     }

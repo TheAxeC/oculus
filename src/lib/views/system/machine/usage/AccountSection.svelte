@@ -21,8 +21,8 @@
         /** The heading's controls, and whether they are drawn without the pointer over it. */
         actions?: Snippet<[number]>;
         showActions?: boolean;
-        /** What the heading draws at its right at all times. */
-        end?: Snippet;
+        /** What the heading always draws at its right, handed the tabindex a control takes. */
+        end?: Snippet<[number]>;
         children: Snippet;
     };
 

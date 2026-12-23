@@ -506,8 +506,8 @@ export type TerminalChoice = {
     /** Whether Oculus knows the terminal's folder, which Split starts the new terminal in. */
     splittable: boolean;
     /**
-     * Whether a tab neither ends nor marks it: an agent in a pane Oculus did not start, or the
-     * server of a remote folder, which the Usage view ends.
+     * Whether a tab neither ends nor marks it: an agent in a pane Oculus did not start, or a
+     * terminal Oculus runs for itself.
      */
     byHand: boolean;
 };
@@ -554,7 +554,7 @@ export function terminalChoices(
         | 'app'
         | 'agent'
         | 'byHand'
-        | 'remote'
+        | 'background'
     >[],
     sessions: readonly Pick<GroupedSession, 'id' | 'title' | 'pid' | 'tool' | 'cwd' | 'live'>[],
     appTitle: (app: string) => string
@@ -570,7 +570,7 @@ export function terminalChoices(
                 task: one.task,
                 exit: one.exit,
                 splittable: one.cwd !== '',
-                byHand: one.byHand !== undefined || one.remote === true
+                byHand: one.byHand !== undefined || one.background === true
             };
             // A shell a Claude or Codex was typed into is an agent terminal while the agent runs.
             const agent = one.kind === 'claude' || one.kind === 'codex' || one.agent !== null;

@@ -50,7 +50,7 @@ export type UsageWatchOptions = {
     usageRoot?: string;
     debounce?: number;
     now?: () => number;
-    /** The hidden Claude session state attached to each Claude account in the payload. */
+    /** The state of the refresher of each Claude account in the payload. */
     refresherFor?: (account: UsageAccountConfig) => UsageRefresher;
     /** The remote folders of each Claude account in the payload. */
     remoteFor?: (account: UsageAccountConfig) => RemoteFolder[];

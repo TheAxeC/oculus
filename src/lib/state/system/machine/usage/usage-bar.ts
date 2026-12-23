@@ -67,8 +67,8 @@ function figures(windows: readonly UsageWindow[]): UsageWord[] {
 }
 
 /**
- * The words of the usage item: `lead`, which says what is wrong with the refreshers and is empty
- * for nothing wrong, then "5h / week" while an account is drawn as a pair, then each account that
+ * The words of the usage item: `lead`, which says what the refreshers need the reader for and is
+ * empty for nothing, then "5h / week" while an account is drawn as a pair, then each account that
  * has a figure, each set apart from what stands before it. Empty when there is nothing to say.
  */
 export function usageFigures(usage: UsagePayload | null, lead: string): UsageWord[] {

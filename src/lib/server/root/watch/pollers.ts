@@ -38,6 +38,7 @@ import type {
 import { liveDeps } from '../../machine/processes/live.ts';
 import type { ProcessesOptions, ProcessesWatcher } from '../../machine/processes/watch.ts';
 import type { UsageRefreshWatcher, watchUsageRefresh } from '../../machine/usage/refresh.ts';
+import type { StartWorkspace } from '../../machine/usage/start-folder.ts';
 import type { UsageWatcher, watchUsage } from '../../machine/usage/watch.ts';
 import type { ProjectFolder } from '../../sessions/group.ts';
 import type { LiveSettings } from '../live-settings.ts';
@@ -195,7 +196,7 @@ export function usageStarters(
         stateFolder: string;
     },
     holder: UsageHolder,
-    cwd: () => string
+    workspace: () => StartWorkspace
 ): {
     startUsageRefresh: () => UsageRefreshWatcher;
     startUsage: (from: {
@@ -207,7 +208,7 @@ export function usageStarters(
         startUsageRefresh: () =>
             make.watchUsageRefresh({
                 accounts: local.accounts,
-                hub: cwd(),
+                workspace,
                 claudeBin: local.claudeBin,
                 stateFolder: start.stateFolder,
                 ...(holder.live?.held().refresh ?? start.refresh),

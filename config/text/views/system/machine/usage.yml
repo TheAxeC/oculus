@@ -13,6 +13,7 @@ text:
         col_output: Output
         col_tool: Tool
         account: Account
+        asking: Claude asks a question
         context: '{0}% context'
         cost: ${0}
         down_for: down {0}
@@ -51,6 +52,7 @@ text:
         refresher_login_required: Claude Code needs a login
         refresher_offline: Claude Code is offline
         refresher_prompt_missing: the Claude Code prompt did not return
+        refresher_question_refused: Claude's question was not answered with yes
         refresher_refresh_failed: the usage refresh failed
         refresher_refreshing: refreshing
         refresher_ok: ok, last {0}, next {1}
@@ -70,7 +72,6 @@ text:
         refusal_record_unwritable: 'the file with the folders cannot be written: {0}'
         remote: Remote Control
         remote_add: Add folder
-        remote_asking: Claude asks a question
         remote_connected:
             one: connected, {0} session
             other: connected, {0} sessions

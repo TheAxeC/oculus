@@ -39,6 +39,9 @@ const ACCOUNT = {
     label: 'backup'
 };
 
+/** The open workspace: a hub that is not there. */
+const WORKSPACE = { primaryDir: '/oculus-test-no-such-folder', folders: [] };
+
 /**
  * A tmux stand-in: the screen each capture shows, and every command of the usage sessions it was
  * given. The keeper of the remote folders asks beside them which sessions there are: none.
@@ -55,6 +58,12 @@ function tmux(screen: () => string): {
             return Promise.resolve(args.includes('capture-pane') ? screen() : '');
         }
     };
+}
+
+/** The tmux session the commands started. */
+function started(sent: string[][]): string | undefined {
+    const start = sent.find((args) => args.includes('new-session')) ?? [];
+    return start.at(start.indexOf('-s') + 1);
 }
 
 /** Whether one of the commands typed `/usage`. */
@@ -75,7 +84,7 @@ describe('a logged-out usage refresher (G170)', () => {
         let clock = 0;
         const watcher = watchUsageRefresh({
             accounts: [ACCOUNT],
-            hub: '/oculus-test-no-such-folder',
+            workspace: () => WORKSPACE,
             claudeBin: 'claude',
             model: 'haiku',
             refreshMin: 60,
@@ -91,7 +100,7 @@ describe('a logged-out usage refresher (G170)', () => {
                 reason: 'login_required'
             });
             expect(typedUsage(fake.sent)).toBe(false);
-            expect(fake.sent.at(-1)).toEqual(['kill-session', '-t', 'oculus-usage-backup']);
+            expect(fake.sent.at(-1)).toEqual(['kill-session', '-t', started(fake.sent)]);
         } finally {
             watcher.close();
         }
@@ -108,7 +117,7 @@ describe('a logged-out usage refresher (G170)', () => {
         let clock = 0;
         const watcher = watchUsageRefresh({
             accounts: [ACCOUNT],
-            hub: '/oculus-test-no-such-folder',
+            workspace: () => WORKSPACE,
             claudeBin: 'claude',
             model: 'haiku',
             refreshMin: 60,
@@ -145,7 +154,11 @@ describe('a logged-out usage refresher (G170)', () => {
         });
         let waiting = false;
         const run = (args: string[]): Promise<string> => {
-            if (!waiting || !args.includes('capture-pane') || !args.join(' ').includes('backup')) {
+            if (
+                !waiting ||
+                !args.includes('capture-pane') ||
+                !args.includes(started(fake.sent) ?? '')
+            ) {
                 return fake.run(args);
             }
             waiting = false;
@@ -157,7 +170,7 @@ describe('a logged-out usage refresher (G170)', () => {
         let clock = 0;
         const watcher = watchUsageRefresh({
             accounts: [ACCOUNT, other],
-            hub: '/oculus-test-no-such-folder',
+            workspace: () => WORKSPACE,
             claudeBin: 'claude',
             model: 'haiku',
             refreshMin: 60,

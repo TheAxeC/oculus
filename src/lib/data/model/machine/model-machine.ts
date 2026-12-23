@@ -482,11 +482,12 @@ export type Terminal = {
      */
     foreign?: boolean;
     /**
-     * True for the terminal of a remote folder's server (tmux user option `@oculus_remote`), which
-     * the Usage view connects and disconnects: a tab can show it, and no list or count of the
+     * True for a terminal Oculus runs for itself: a remote folder's server, which the Usage view
+     * connects and disconnects, and the session of a usage check (tmux user options
+     * `@oculus_remote` and `@oculus_usage`). A tab can show it, and no list or count of the
      * reader's terminals holds it.
      */
-    remote?: boolean;
+    background?: boolean;
     /** The agent the process table shows under the pane, or null while none runs. */
     agent: TerminalAgent | null;
     /**

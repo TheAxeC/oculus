@@ -9,9 +9,11 @@
 // folders for a real path, each folder compared as written and as resolved and the path also in the
 // operating system's own spelling, so another letter case of a private folder is that folder: it
 // tells the folders this machine keeps to itself (data/helpers/files/private-folders.ts) from the
-// rest. `foldsCase` tells whether a folder's file system reads another letter case as the same
-// path, which the workspaces answer reports for the page. It sits in server/core, the bottom of the
-// server's folder order, so every server module reads the one rule from here.
+// rest. `isFolder` and `sameFolder` ask of a folder a program is started in whether it is there and
+// whether it is the folder another path names. `foldsCase` tells whether a folder's file system
+// reads another letter case as the same path, which the workspaces answer reports for the page. It
+// sits in server/core, the bottom of the server's folder order, so every server module reads the
+// one rule from here.
 
 import { realpathSync, statSync } from 'node:fs';
 import { isAbsolute, resolve, sep } from 'node:path';
@@ -65,6 +67,20 @@ export function realPath(path: string, native = false): string | null {
     } catch {
         return null;
     }
+}
+
+/** Whether a path is a folder that is there, a link to one included. */
+export function isFolder(path: string): boolean {
+    try {
+        return statSync(path).isDirectory();
+    } catch {
+        return false;
+    }
+}
+
+/** Whether two paths name one folder, links and letter case resolved by the file system. */
+export function sameFolder(one: string, two: string): boolean {
+    return one === two || (realPath(one, true) ?? one) === (realPath(two, true) ?? two);
 }
 
 /**

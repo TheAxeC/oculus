@@ -70,7 +70,7 @@ export const terminalShape = z.object({
         })
         .nullable(),
     foreign: z.boolean().optional(),
-    remote: z.boolean().optional(),
+    background: z.boolean().optional(),
     agent: z.object({ tool: z.enum(['claude', 'codex']), pid: z.number() }).nullable(),
     byHand: z.object({ session: z.string(), cols: z.number(), rows: z.number() }).optional()
 }) satisfies z.ZodType<Terminal>;
@@ -83,7 +83,7 @@ const terminalsShape = survivorsShape(terminalShape);
 
 /**
  * The terminals of a `sessions` payload: every one `listed`, and the reader's own, `terminals`,
- * which leave out the servers of the remote folders.
+ * which leave out the ones Oculus runs for itself.
  */
 type ReadTerminals = { listed: Terminal[]; terminals: Terminal[] };
 
@@ -104,7 +104,7 @@ export function terminalsReader(): (list: unknown) => ReadTerminals | null {
         read =
             listed === null
                 ? null
-                : { listed, terminals: listed.filter((one) => one.remote !== true) };
+                : { listed, terminals: listed.filter((one) => one.background !== true) };
         return read;
     };
 }

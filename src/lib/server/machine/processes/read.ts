@@ -25,7 +25,7 @@ export type ReadDeps = {
      * `ps` runs at a time.
      */
     programs: (signal?: AbortSignal) => Promise<Map<number, string>>;
-    /** Every pane of every terminal and usage session of Oculus; null when the list fails. */
+    /** Every pane of every session Oculus started; null when the list fails. */
     panes: () => Promise<Pane[] | null>;
     /** The working folder of each pid `lsof` answered for. */
     folders: (pids: number[], signal?: AbortSignal) => Promise<Map<number, string>>;
@@ -80,12 +80,12 @@ export async function readProcesses(
     }
 
     // Oculus's own: the trees under the panes of its terminal sessions, each process to the first
-    // pane that reaches it. The hidden usage sessions' trees are kept apart and are not own, and
-    // neither are those of the remote folders' servers, which the Usage view starts and ends.
+    // pane that reaches it. The usage sessions' trees are kept apart and are not own, and neither
+    // are those of the remote folders' servers, which the Usage view starts and ends.
     const owned = new Set<number>();
     const byTerminal = new Map<string, number[]>();
     for (const pane of panes) {
-        if (pane.usage || pane.remote === true || pane.terminal === null) continue;
+        if (pane.usage || pane.remote === true) continue;
         const found = tree(pane.pid, children, owned);
         byTerminal.set(pane.terminal, [...(byTerminal.get(pane.terminal) ?? []), ...found]);
     }

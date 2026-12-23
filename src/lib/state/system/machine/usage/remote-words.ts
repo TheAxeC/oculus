@@ -25,7 +25,7 @@ export function remoteStanding(folder: RemoteFolder): { words: string; tone: str
         case 'connecting':
             return { words: t('usage.remote_connecting'), tone: 'amber' };
         case 'asking':
-            return { words: t('usage.remote_asking'), tone: 'amber' };
+            return { words: t('usage.asking'), tone: 'amber' };
         case 'ended':
             return { words: t('usage.remote_ended', whyWords(folder)), tone: 'red' };
     }

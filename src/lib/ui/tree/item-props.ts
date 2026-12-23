@@ -129,8 +129,11 @@ export type TreeItemProps = {
      * deposit's tag is. The row's name is then laid out at its whole width before they take room.
      */
     gives?: Snippet;
-    /** Drawn at the right edge after the controls: a status letter. */
-    end?: Snippet;
+    /**
+     * Drawn at the right edge after the controls: a status letter. It is handed the tabindex a
+     * control in it takes.
+     */
+    end?: Snippet<[number]>;
     /** What lets the row be dragged within its list, and where a drop on it would land. */
     drag?: ItemDrag;
 };

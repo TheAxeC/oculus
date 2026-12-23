@@ -24,19 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O240
-  executor: agent
-  worker: claude:opus
-  worktree: .agents/worktrees/migration-O240
-  base: 5568b8afe
-  launched: 2026-12-23
-  session_id: ab334a923021edcfb (claude-opus-5-6)
-  report: .scratch/migration/agents/reviews/O240-report.md
-  builder_usage: 191963 tokens, 308 tool uses, 2575 s
-  reviewer_report: .scratch/migration/agents/reviews/O240-refuter.md (a5b902f17e186c1d2, claude-opus-5-6, 253541 tokens, 46 tool uses, 6403 s)
-  brief_check: .scratch/migration/agents/reviews/O240-brief-check.md (ac3eeff5e5a1fabb6, claude-opus-5-6, 295846 tokens, 49 tool uses, 418 s)
-  landing: not-started
-  round: 1
 ```
 
 ## The standing demands (from Axel, in force)
@@ -200,14 +187,6 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
-
-Visible changes of O240, before and after (nothing to rule on):
-- Usage view, a workspace without a hub, an account that trusts one of its folders: before, red with "down 5m"; after, green with new figures.
-- An account whose Claude asks a question: before, a red dot and "down 5m" at the right of its heading; after, an amber dot and "Claude asks a question" there, and a press on the words opens Claude's screen in a terminal tab.
-- After No: the Refresher line says "down since 16:40: Claude's question was not answered with yes"; the next refresh asks again.
-- Status bar: before, "usage down" in front of the figures; after, "Claude asks a question" there.
-- Remote Control, a folder inside a repository the account does not trust: before, "connecting" for ever; after, "Claude asks a question".
-- Help, Usage: three new lines (`agents/briefs/O240.md`, item 8).
 
 ## Closed items
 
@@ -1244,6 +1223,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-23 (O240 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O240, usage figures in a workspace without a hub. Next: no step is queued. O240 landed on main from base 5568b8afe with the fix at landing its booking names (`plan.md` under the O240 line, `agents/reviews/O240-landing.md`). `~/Applications/oculus.app` is still the build of a5b03affb; its replacement waits for Axel's word, and at it any `oculus-usage-<label>` tmux session of the old build is ended. Open items: none.
 - 2026-12-23 (O239 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O239, usage sessions out of Claude's list, two guards, and connecting an account remotely. Next: step O240, built and reviewed, in repair round 1 since 2026-12-23. O239 landed on main from base 437d455f3 with the fixes at landing its booking lists (`plan.md` under the O239 line, `agents/reviews/O239-landing.md`). `~/Applications/oculus.app` is the build of a5b03affb since 2026-12-23 16:18 (the build before it in the Trash as `oculus-before-O239.app`), the two `claude rc` sessions of `tmux -L claude-rc` are ended, and research-hub is connected for gmail and backup in the Usage view. Open items: none; 1008 is ruled (a) and is step O240, built by a builder (Axel, 2026-12-23).
 - 2026-12-23 (O237 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O237, floats with a page's layout. Next: no step is queued. O237 landed on main from base dd8fc72d0 with the fixes at landing its booking lists (`plan.md` under the O237 line, `agents/reviews/O237-landing.md`). `~/Applications/oculus.app` is the build of 6a5d32171 (the build before it in the Trash as `oculus-before-O236.app`), with the `UserPromptSubmit` hook in `~/.claude/settings.json` and `~/.oculus/layouts.json` changed once to version 8 (the file before it kept as `layouts.json.before-O237`). Owed: the two entries of `agents/guarded.md` and their tests that open item 1006 (a) rules, not written yet; O239 builds them, with the usage sessions out of Claude's list and connecting an account remotely from the Usage view. Its brief check ran before the last part was added (`agents/reviews/O239-brief-check.md`); 1007 is ruled, (a) and (a). In flight: O239, its builder on repair round 1 (`agents/briefs/O239-round1.md`). Open items: none.
 - 2026-12-23 (O237 round 1 sent). Roadmap entry O (the cockpit-to-oculus migration). Plan step O237, floats with a page's layout. Next: O237's landing, the last step in flight. Its review (`agents/reviews/O237-refuter.md`) found ten points, all sent to its builder in `agents/briefs/O237-round1.md`; then a review over the round, then the landing, where `docs/HELP.md`'s float lines are made true. Owed at the app's replacement, which waits for Axel's word: the `UserPromptSubmit` hook in `~/.claude/settings.json` and `~/.oculus/layouts.json` changed once. In flight (1 of 6): O237 (round 1). Open items: none.

@@ -18,7 +18,7 @@ usage_tiers:
   default_claude_pro: "Pro"
   prolite: "Plus"
 
-# Hidden usage sessions refresh each account's cached figures on this cadence and model.
+# Usage sessions refresh each account's cached figures on this cadence and model.
 usage_refresh_min: 10
 usage_refresh_model: "haiku"
 

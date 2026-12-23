@@ -53,7 +53,7 @@ export function repositoryRoots(open: OpenWorkspace): string[] {
  * The top of the repository a folder lies in: the nearest folder at or above it holding `.git`,
  * else null, for a folder that lies in no repository.
  */
-function repositoryTopOf(dir: string): string | null {
+export function repositoryTopOf(dir: string): string | null {
     for (let at = dir; ; at = dirname(at)) {
         if (existsSync(join(at, '.git'))) return at;
         if (dirname(at) === at) return null;

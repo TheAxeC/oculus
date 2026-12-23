@@ -14,6 +14,7 @@ import { Terminals, ptyChannel } from '../../../../src/lib/server/machine/pty/ch
 import { tmuxDriver } from '../../../../src/lib/server/machine/pty/panes/driver.ts';
 import { terminalsOf } from '../../../../src/lib/server/machine/pty/panes/listing.ts';
 import { handleTerminal } from '../../../../src/lib/server/machine/pty/routes.ts';
+import { usageOption } from '../../../../src/lib/server/machine/pty/start/usage-mark.ts';
 import { readTty } from '../../../../src/lib/server/machine/processes/ps.ts';
 import type { Entry, TtyProcess } from '../../../../src/lib/server/machine/processes/table.ts';
 import type { Terminal } from '../../../../src/lib/data/model/index.ts';
@@ -38,10 +39,10 @@ const SERVER_PID = 900;
 
 type Driver = NonNullable<NonNullable<ConstructorParameters<typeof Terminals>[1]>['driver']>;
 
-/** One line of `list-sessions`, whose active pane has the pid `pid`. */
-function session(name: string, pid: number, command = 'zsh'): string {
-    const empty = ['', '', '', '', '', '', '', '', ''];
-    return [name, '1757500000', '0', command, pid, '/w', ...empty, SERVER_PID].join('\t');
+/** One line of `list-sessions`: a session's active pane has the pid `pid`; `usage` is its mark. */
+function session(name: string, pid: number, command = 'zsh', usage = ''): string {
+    const empty = ['', '', '', '', '', '', '', '', '', ''];
+    return [name, '1757500000', '0', command, pid, '/w', ...empty, usage, SERVER_PID].join('\t');
 }
 
 /** One line of the pane rows the list carries behind its sessions. */
@@ -166,16 +167,17 @@ describe('an agent in a pane', () => {
     });
 
     it('lists a pane of a session Oculus did not start while it runs an agent, by the pane', () => {
+        const usage = usageOption({ account: '/a', refresher: 'one', server: 1000 });
         const text = [
             session('work', 200),
-            session('oculus-usage-1', 300),
+            session('oculus-d4e5f6-claude', 300, 'claude', usage),
             session('oculus-work', 400),
             session('oculus-idle', 500),
             session('oculus-h1p1-claude', 600),
             pane('%7', 'work', 200),
             pane('%8', 'work', 210),
             pane('%9', 'work', 220),
-            pane('%10', 'oculus-usage-1', 300),
+            pane('%10', 'oculus-d4e5f6-claude', 300),
             pane('%11', 'oculus-work', 400),
             pane('%12', 'oculus-idle', 500),
             pane('%13', 'oculus-h1p1-claude', 600)
@@ -190,15 +192,19 @@ describe('an agent in a pane', () => {
             run(500, 1, 'zsh'),
             run(600, 1, 'zsh')
         ]);
+        expect(read.filter((one) => one.background === true).map((one) => one.id)).toEqual([
+            'd4e5f6-claude'
+        ]);
         expect(read.map((one) => [one.id, one.foreign === true, one.byHand?.session])).toEqual([
+            ['d4e5f6-claude', false, undefined],
             ['idle', true, undefined],
             ['h1p1-claude', true, undefined],
             [`h${SERVER_PID}p7-claude`, false, '$3'],
             [`h${SERVER_PID}p8-codex`, false, '$3'],
             [`h${SERVER_PID}p11-claude`, false, '$3']
         ]);
-        expect(read[2].byHand).toEqual({ session: '$3', cols: 120, rows: 40 });
-        expect(read[2].agent).toEqual({ tool: 'claude', pid: 201 });
+        expect(read[3].byHand).toEqual({ session: '$3', cols: 120, rows: 40 });
+        expect(read[3].agent).toEqual({ tool: 'claude', pid: 201 });
     });
 
     it('keeps one row when a session is named as a by-hand id another pane has', () => {

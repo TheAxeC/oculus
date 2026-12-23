@@ -1,5 +1,5 @@
 // Layer 2, server. The shell line that runs Claude Code as one account: the account's environment,
-// then the program and its words. The usage session (usage/refresh.ts) and the server of a remote
+// then the program and its words. The usage session (usage/session.ts) and the server of a remote
 // folder (usage/remote/sessions.ts) are started with it.
 
 import { isDefaultClaudeDir } from '../../transcripts/account-file.ts';

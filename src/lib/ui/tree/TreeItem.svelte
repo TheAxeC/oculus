@@ -33,10 +33,10 @@
     // its label for the type-ahead. The tree answers the arrow keys; Enter on the row presses its
     // button unless the tree binds Enter to its caller's keymap. The button is no stop of its own,
     // and a press on it puts the focus on the treeitem, so the arrow keys go on from there. The
-    // row's controls are no stop either until the focus is inside the row: the caller's `actions`
-    // snippet is handed the tabindex to give them, 0 while the row holds the focus and -1
-    // otherwise. A row given a `level` outside a tree is a treeitem at that level, with the open
-    // state its `expanded` says.
+    // row's controls are no stop either until the focus is inside the row: the caller's `actions`,
+    // `after` and `end` snippets are handed the tabindex to give them, 0 while the row holds the
+    // focus and -1 otherwise. A row given a `level` outside a tree is a treeitem at that level,
+    // with the open state its `expanded` says.
     //
     // A row given `drag` can be picked up and dropped on within its list: the row spreads the
     // browser's drag events the caller hands it, and draws a 2px line in the accent on the edge a
@@ -280,7 +280,7 @@
         </button>
     {/if}
     {#if trailing && end !== undefined}
-        <span class="end">{@render end()}</span>
+        <span class="end">{@render end(inside ? 0 : -1)}</span>
     {/if}
     {#if actions !== undefined}
         <TreeActions shown={showActions} {yielding}>
@@ -301,7 +301,7 @@
         </TreeActions>
     {/if}
     {#if !trailing && end !== undefined}
-        <span class="end">{@render end()}</span>
+        <span class="end">{@render end(inside ? 0 : -1)}</span>
     {/if}
 </div>
 

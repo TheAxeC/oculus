@@ -65,12 +65,12 @@ export function tabActions(scope: ActionScope) {
 
     /**
      * Open the rename field on a terminal's row, or on the bar's title while no list is drawn. A
-     * by-hand terminal is not renamed, since its tmux session is the reader's, and neither is the
-     * server of a remote folder, which the Usage view names by its folder.
+     * by-hand terminal is not renamed, since its tmux session is the reader's, and neither is one
+     * Oculus runs for itself, which is named by the folder it runs in.
      */
     function rename(which: string): void {
         const held = terminalById(which);
-        if (held?.byHand === undefined && held?.remote !== true) renaming = which;
+        if (held?.byHand === undefined && held?.background !== true) renaming = which;
     }
 
     /** Save the rename field: an empty value clears the title; a refusal is said on the bar. */

@@ -577,6 +577,9 @@ The queue and quota of each cluster `slurm.resource` names, one section each.
 
 What each agent account of the `accounts` rows has spent, refreshed every `usage_refresh_min` minutes.
 
+- The figures of a Claude account are read by starting Claude for a moment: in the workspace's primary hub or, in a workspace without one, in the first of its folders the account already trusts.
+- When Claude asks a question before it starts, the account says "Claude asks a question". Press those words and answer on Claude's screen. The figures are read right after a yes, and the screen closes.
+- After a No, the account is down until the next refresh, which asks again.
 - Remote Control lists the folders of this computer in which Claude's apps, on your phone or at claude.ai, can start sessions of that account. Add folder takes a folder of the workspace, or any other.
 - A folder stays connected until you press Disconnect, whichever workspace is open and also while Oculus is closed. One that ended, after a lost network or without a login, starts again at the next refresh.
 - Usage shows every connected folder in every workspace. The folders of an account the open workspace does not have stand under that account's name, below the workspace's own accounts, with their state and Disconnect alone.

@@ -205,8 +205,11 @@ export type StatusWords = {
     usage: string;
     /** The figures the usage item draws after its glyph, none for its glyph alone. */
     usageFigures: UsageWord[];
-    /** Whether a usage refresher is down, which is when the usage item needs attention. */
-    usageDown: boolean;
+    /**
+     * What a usage refresher needs the reader for, that it is down or that Claude asks a question
+     * in it, which the usage item says before its figures; empty for nothing.
+     */
+    usageNeeds: string;
     /** The usage item's hover (`usageTip`). */
     usageTip: string;
     hpc: HpcWords;
@@ -230,7 +233,7 @@ export const NO_STATUS: StatusWords = {
     server: { short: '', alone: true, tip: '', row: '', down: false },
     usage: '',
     usageFigures: [],
-    usageDown: false,
+    usageNeeds: '',
     usageTip: '',
     hpc: { short: '', alone: true, long: '', warning: false, running: 0 },
     live: 0,
@@ -313,9 +316,9 @@ function serverWords(state: SocketState, host: HostInfo | null): ServerWords {
 
 /**
  * The usage refreshers taken together, the logged-out ones left out, since a refresher of an
- * account no one is logged in to has nothing to refresh: down when one is down, refreshing while
- * one runs, ok when every one ran, logged out when every refresher is, and none when no account
- * has one.
+ * account no one is logged in to has nothing to refresh: down when one is down, asking while Claude
+ * asks a question in one, refreshing while one runs, ok when every one ran, logged out when every
+ * refresher is, and none when no account has one.
  */
 function usageWords(usage: UsagePayload | null): string {
     switch (usageState(usage)) {
@@ -325,6 +328,8 @@ function usageWords(usage: UsagePayload | null): string {
             return t('statusbar.usage_logged_out');
         case 'down':
             return t('statusbar.usage_down');
+        case 'asking':
+            return t('usage.asking');
         case 'refreshing':
             return t('statusbar.usage_refreshing');
         case 'ok':
@@ -335,7 +340,7 @@ function usageWords(usage: UsagePayload | null): string {
 /** The usage refreshers taken together, by the rule `usageWords` words. */
 function usageState(
     usage: UsagePayload | null
-): 'none' | 'logged_out' | 'down' | 'refreshing' | 'ok' {
+): 'none' | 'logged_out' | 'down' | 'asking' | 'refreshing' | 'ok' {
     const states = (usage?.accounts ?? []).flatMap((account) =>
         account.refresher === undefined ? [] : [account.refresher.state]
     );
@@ -343,8 +348,16 @@ function usageState(
     const kept = states.filter((state) => state !== 'logged_out');
     if (kept.length === 0) return 'logged_out';
     if (kept.includes('down')) return 'down';
+    if (kept.includes('asking')) return 'asking';
     if (kept.includes('refreshing')) return 'refreshing';
     return 'ok';
+}
+
+/** What a usage refresher needs the reader for, by the same rule; empty for nothing. */
+function usageNeeds(usage: UsagePayload | null): string {
+    const state = usageState(usage);
+    if (state === 'down') return t('statusbar.attention_usage', usageWords(usage));
+    return state === 'asking' ? usageWords(usage) : '';
 }
 
 /**
@@ -650,15 +663,12 @@ export function statusWords(
         choices: RepoChoice[];
     }
 ): StatusWords {
-    const usageDown = usageState(usage) === 'down';
+    const needs = usageNeeds(usage);
     return {
         server: serverWords(state, held.host),
         usage: usageWords(usage),
-        usageFigures: usageFigures(
-            usage,
-            usageDown ? t('statusbar.attention_usage', usageWords(usage)) : ''
-        ),
-        usageDown,
+        usageFigures: usageFigures(usage, needs),
+        usageNeeds: needs,
         usageTip: usageTip(usage),
         hpc: hpcWords(hpc),
         live: liveCount(sessions),

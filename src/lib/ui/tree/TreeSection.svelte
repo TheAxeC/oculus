@@ -70,9 +70,9 @@
         /**
          * What the head draws at all times before its controls and its count, outside the press
          * that folds it: a box the reader types into, such as the days of Live HPC's Finished, or
-         * a mark that the rows are stale.
+         * a mark that the rows are stale. It is handed the tabindex a control in it takes.
          */
-        end?: Snippet;
+        end?: Snippet<[number]>;
         /** What lets the head be dragged over the heads of the other sections of its view. */
         drag?: ItemDrag;
         /**

@@ -514,10 +514,10 @@ export async function handleTerminal(
         if (message.action === 'stop') {
             const { id } = message;
             if (!isOwnTerminal(id)) return refusal(NOT_OURS);
-            // Only Disconnect in the Usage view ends the server of a remote folder, which is no
-            // task that ended.
+            // Only Disconnect in the Usage view ends the server of a remote folder, and only its
+            // check a usage session; neither is a task that ended.
             const listed = options.ended?.has(id) === true ? [] : await listTerminals(options);
-            if (listed.some((one) => one.id === id && one.remote === true)) {
+            if (listed.some((one) => one.id === id && one.background === true)) {
                 return refusal(NOT_OURS);
             }
             await stopTerminal(id, options);

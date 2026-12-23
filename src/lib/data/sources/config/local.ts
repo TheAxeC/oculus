@@ -282,7 +282,7 @@ function localPath(value: string, base: string): string {
     return isAbsolute(value) ? value : resolve(base, value);
 }
 
-/** The label fragment shared by config validation and hidden usage session names. */
+/** The label fragment shared by config validation and the name a usage check gives its Claude. */
 export function usageAccountLabel(label: string): string {
     return label.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
 }

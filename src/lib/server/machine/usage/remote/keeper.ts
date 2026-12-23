@@ -17,7 +17,6 @@
 // Nothing here answers a question Claude asks: the folder is shown as asking, and the reader
 // answers on Claude's own screen.
 
-import { statSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import { groupBy, isEqual } from 'lodash-es';
 import type {
@@ -27,7 +26,7 @@ import type {
     UsageAccountConfig
 } from '../../../../data/model/index.ts';
 import { chained, fsWrites, type LockWaits } from '../../../core/json.ts';
-import { realPath } from '../../../core/paths.ts';
+import { isFolder, sameFolder } from '../../../core/paths.ts';
 import { POLL_MS } from '../../pty/channel.ts';
 import { sendKeysArgs, stopArgs, type Runner } from '../../pty/sessions.ts';
 import { readRecord, recordFile, withRecord, writeRecord, type RemoteEntry } from './record.ts';
@@ -100,21 +99,8 @@ export type RemoteFolders = {
     close(): void;
 };
 
-function isFolder(path: string): boolean {
-    try {
-        return statSync(path).isDirectory();
-    } catch {
-        return false;
-    }
-}
-
 function messageOf(error: unknown): string {
     return (error instanceof Error ? error.message : String(error)).trim();
-}
-
-/** Whether two paths name one folder, links and letter case resolved by the file system. */
-function sameFolder(one: string, two: string): boolean {
-    return one === two || (realPath(one, true) ?? one) === (realPath(two, true) ?? two);
 }
 
 function idOf(entry: Pick<RemoteEntry, 'account' | 'folder'>): string {

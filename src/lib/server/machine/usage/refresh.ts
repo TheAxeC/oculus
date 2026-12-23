@@ -1,25 +1,44 @@
-// Layer 2, server. One short-lived tmux session per Claude account and per refresh asks Claude Code
-// for its usage figures: started, sent /usage, read and killed, so nothing stays resident between
-// ticks. A serialized queue per account keeps a route request and a scheduled tick from
-// overlapping. The keeper of the remote folders (remote/keeper.ts) is built and closed here. The
-// refresh at the start and each one after it has the keeper start the folders whose server has
-// ended, once for every account together, and also when the settings hold no Claude account.
+// Layer 2, server. One short-lived tmux session per Claude account and per refresh (session.ts)
+// asks Claude Code for its usage figures: started in a folder the account trusts where there is one
+// (start-folder.ts), sent /usage, read and killed, so nothing stays resident between ticks. The
+// checks of an account run one after the other, so a route request and a scheduled tick do not
+// overlap.
+//
+// A Claude that asks a question before it takes a prompt, as remote/screen.ts tells one, is typed
+// nothing. The account is published `asking`, the session stays for the reader to answer it in a
+// terminal tab, and the check goes on in it once Claude takes a prompt. While the question stands,
+// a refresh asked for only looks at it again, since a second session would ask the same.
+//
+// Each refresher has a session of its own for an account, told by an identity made for the
+// refresher, since a rebuild and a restart of the dev server run two refreshers in one process. No
+// other refresher types into it, or ends it while the process it is of runs. A server that is
+// killed leaves its sessions behind, and the next check of any server on the same tmux ends them.
+//
+// The keeper of the remote folders (remote/keeper.ts) is built and closed here. The refresh at the
+// start and each one after it has the keeper start the folders whose server has ended, once for
+// every account together, and also when the settings hold no Claude account.
 
+import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { stripVTControlCharacters } from 'node:util';
+import { noop, once } from 'lodash-es';
 import type {
     RemoteAccount,
     RemoteFolder,
     UsageAccountConfig,
     UsageRefresher
 } from '../../../data/model/index.ts';
-import { usageAccountLabel } from '../../../data/sources/config.ts';
-import { USAGE_PREFIX } from '../../transcripts/names.ts';
-import { sendKeysArgs, startArgs, type Runner } from '../pty/sessions.ts';
+import { processRuns } from '../../core/json.ts';
+import { sameFolder } from '../../core/paths.ts';
+import { POLL_MS } from '../pty/channel.ts';
+import { sendKeysArgs, stopArgs, type Runner } from '../pty/sessions.ts';
 import { run } from '../pty/tmux.ts';
 import { claudeUsageFetchedAt } from './accounts.ts';
-import { accountCommand } from './command.ts';
 import { remoteFolders, type RemoteAnswer } from './remote/keeper.ts';
+import { standing } from './remote/screen.ts';
+import { wholeScreen } from './remote/sessions.ts';
+import { usageId, usageSessions, usageStartArgs, viewedScreen } from './session.ts';
+import { startPlace, type StartPlace, type StartWorkspace } from './start-folder.ts';
 
 export const USAGE_WAIT_MS = 15_000;
 export const USAGE_POLL_MS = 250;
@@ -28,22 +47,25 @@ export const USAGE_POLL_MS = 250;
  * renewed.
  */
 export const USAGE_RENEW_WAIT_MS = 3_000;
-/** How long a freshly started Claude Code may take to show its prompt before /usage is typed. */
+/**
+ * How long a freshly started Claude Code may take to show its prompt before /usage is typed, or a
+ * question, which waits for the reader with no limit.
+ */
 export const USAGE_START_WAIT_MS = 30_000;
-const COLS = 80;
-const ROWS = 24;
 
 export type UsageRefreshReason =
     | 'login_required'
     | 'usage_limit'
     | 'offline'
     | 'prompt_missing'
+    | 'question_refused'
     | 'start_failed'
     | 'refresh_failed';
 
 export type UsageRefreshOptions = {
     accounts: UsageAccountConfig[];
-    hub: string;
+    /** The open workspace, read at each start of a check and at each look at a question. */
+    workspace: () => StartWorkspace;
     claudeBin: string;
     model: string;
     refreshMin: number;
@@ -83,63 +105,41 @@ export type UsageRefreshWatcher = {
      * of; a label would not name it, since two accounts may have one label in two workspaces.
      */
     disconnectRemote(terminal: string): Promise<RemoteAnswer>;
+    /** End the session of every check that runs, and start and publish nothing more. */
     close(): void;
 };
+
+/** The checks of one account: one runs at a time, and the others asked for wait behind it. */
+type Lane = {
+    account: UsageAccountConfig;
+    /** What answers whoever asked for the check that runs. */
+    answer: () => void;
+    /** What answers whoever asked for each check that waits, in the order asked. */
+    waiting: (() => void)[];
+    busy: boolean;
+    /** Whether the check that runs waits for the reader to answer Claude's question. */
+    asking: boolean;
+    /** Look at the question now rather than at its next look. */
+    wake: () => void;
+    /** End the session of the check that runs, once however often it is asked. */
+    end: () => Promise<void>;
+    /** The session's screen as it was read last. */
+    screen: string;
+};
+
+/** The end of a lane that has no session. */
+const nothingToEnd = (): Promise<void> => Promise.resolve();
 
 function iso(now: () => number): string {
     return new Date(now()).toISOString();
 }
 
 /**
- * The tmux name of one account's refresh session; the same name every tick, so a leftover is found.
+ * Whether a check that started at `from` is to start anew, since by now it would start at `to`:
+ * in another folder, or, for the question about trust, in one the account has come to trust.
  */
-export function usageSessionName(account: UsageAccountConfig): string {
-    return `${USAGE_PREFIX}${usageAccountLabel(account.label)}`;
-}
-
-/**
- * The settings a usage session is started with, over those of the reader's own files: Remote
- * Control stays off, since a session linked to it is listed among the reader's own sessions in
- * Claude's apps, and a usage session is none of theirs.
- */
-const USAGE_SETTINGS = JSON.stringify({ remoteControlAtStartup: false });
-
-/** The exact detached tmux command that starts one account's Claude process. */
-export function usageStartArgs(
-    account: UsageAccountConfig,
-    hub: string,
-    claudeBin: string,
-    model: string
-): string[] {
-    const id = `usage-${usageAccountLabel(account.label)}`;
-    const command = accountCommand(account.dir, claudeBin, [
-        '--settings',
-        USAGE_SETTINGS,
-        '--model',
-        model,
-        '--name',
-        usageSessionName(account)
-    ]);
-    return startArgs(id, { kind: 'claude', cwd: hub, cols: COLS, rows: ROWS }, command);
-}
-
-function visibleCaptureArgs(account: UsageAccountConfig): string[] {
-    return ['capture-pane', '-p', '-t', usageSessionName(account)];
-}
-
-/**
- * Claude Code draws its footer under the prompt, so the prompt is one of the last lines, not the
- * last.
- */
-export const PROMPT_TAIL_LINES = 8;
-
-export function hasPrompt(screen: string): boolean {
-    const tail = stripVTControlCharacters(screen)
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .slice(-PROMPT_TAIL_LINES);
-    return tail.some((line) => /^(?:\u276f|>)(?:\s|$)/.test(line));
+function moved(from: StartPlace, to: StartPlace, trust: boolean): boolean {
+    return !sameFolder(from.folder, to.folder) || (trust && to.trusted && !from.trusted);
 }
 
 /**
@@ -169,23 +169,21 @@ export function paneReason(screen: string): UsageRefreshReason {
         return 'usage_limit';
     }
     if (/offline|no internet|network|connection|connect to/.test(text)) return 'offline';
-    return hasPrompt(screen) ? 'refresh_failed' : 'prompt_missing';
+    return standing(screen).state === 'ready' ? 'refresh_failed' : 'prompt_missing';
 }
 
 /**
- * Start the per-account queues and the configured cadence. Every tick starts and kills its own
- * session.
+ * Start the checks of each account and the configured cadence. Every tick starts and kills its own
+ * session, but for a tick that finds a question of Claude's waiting for its answer.
  */
 export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWatcher {
     let settings = { refreshMin: options.refreshMin, model: options.model };
     const accounts = options.accounts.filter((account) => account.tool === 'claude');
     const exec = options.run ?? run;
+    const refresher = randomUUID();
     const now = options.now ?? Date.now;
     const pause = options.pause ?? delay;
-    const noNotice = (): void => {
-        // A caller that wants no notice of a change passes no function for it.
-    };
-    const onChange = options.onChange ?? noNotice;
+    const onChange = options.onChange ?? noop;
     const served = remoteFolders({
         accounts,
         stateFolder: options.stateFolder,
@@ -195,7 +193,7 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
         pause: async (milliseconds) => {
             await pause(milliseconds);
         },
-        onChange: options.onRemote ?? noNotice
+        onChange: options.onRemote ?? noop
     });
     /** The one Claude account of a label, or undefined when none or more than one has it. */
     const labelled = (label: string): UsageAccountConfig | undefined => {
@@ -208,7 +206,7 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
      * when, which the `refreshing` of every tick in between does not reset.
      */
     const down = new Map<string, { state: string; reason: string; since: string }>();
-    const queues = new Map<string, Promise<void>>();
+    const lanes = new Map<string, Lane>();
     let closed = false;
 
     for (const account of accounts) {
@@ -219,7 +217,21 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
             lastRefresh: '',
             renewed: false
         });
+        lanes.set(account.dir, {
+            account,
+            answer: noop,
+            waiting: [],
+            busy: false,
+            asking: false,
+            wake: noop,
+            end: nothingToEnd,
+            screen: ''
+        });
     }
+
+    /** The terminal id of this refresher's session for an account. */
+    const idOf = (account: UsageAccountConfig): string =>
+        usageId({ account: account.dir, refresher });
 
     const publish = (
         account: UsageAccountConfig,
@@ -228,6 +240,7 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
         lastRefresh?: string,
         renewed?: boolean
     ): void => {
+        if (closed) return;
         const previous = held.get(account.dir);
         let since =
             previous?.state === state && previous.reason === reason ? previous.since : iso(now);
@@ -243,16 +256,17 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
             reason,
             since,
             lastRefresh: lastRefresh ?? previous?.lastRefresh ?? '',
-            renewed: renewed ?? previous?.renewed ?? false
+            renewed: renewed ?? previous?.renewed ?? false,
+            ...(state === 'asking' ? { terminal: idOf(account) } : {})
         });
         onChange();
     };
 
-    const stop = async (account: UsageAccountConfig): Promise<void> => {
+    const stop = async (id: string): Promise<void> => {
         try {
-            await exec(['kill-session', '-t', usageSessionName(account)]);
+            await exec(stopArgs(id));
         } catch {
-            // No session of that name is the usual case; a tick leaves none behind.
+            // The session may have ended by itself.
         }
     };
 
@@ -260,37 +274,110 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
     const outOf = (account: UsageAccountConfig): boolean =>
         held.get(account.dir)?.state === 'logged_out';
 
-    const start = async (account: UsageAccountConfig): Promise<boolean> => {
-        if (!outOf(account)) publish(account, 'refreshing', '');
-        try {
-            await exec(usageStartArgs(account, options.hub, options.claudeBin, settings.model));
-            return true;
-        } catch {
-            publish(account, 'down', 'start_failed');
-            return false;
-        }
+    const placeOf = (account: UsageAccountConfig): StartPlace =>
+        startPlace(account.dir, options.workspace());
+
+    /**
+     * End the sessions no check needs any more: those of a server that no longer runs, of whatever
+     * account, and one this refresher has left for `account`.
+     */
+    const clear = async (account: UsageAccountConfig): Promise<void> => {
+        const sessions = (await usageSessions(exec, pause)) ?? [];
+        const left = sessions.filter(
+            ({ mark }) =>
+                !processRuns(mark.server) ||
+                (mark.refresher === refresher && mark.account === account.dir)
+        );
+        await Promise.all(left.map(({ id }) => stop(id)));
     };
 
-    let lastScreen = '';
-    const promptShown = async (account: UsageAccountConfig): Promise<boolean | null> => {
+    /**
+     * Start the session of a check, and answer where it started. Null when tmux started none, and
+     * once closed.
+     */
+    const begin = async (lane: Lane): Promise<StartPlace | null> => {
+        const { account } = lane;
+        await clear(account);
+        if (closed) return null;
+        const place = placeOf(account);
+        const claude = { bin: options.claudeBin, model: settings.model };
+        try {
+            await exec(usageStartArgs(account, refresher, place.folder, claude));
+        } catch {
+            publish(account, 'down', 'start_failed');
+            return null;
+        }
+        lane.end = once(() => stop(idOf(account)));
+        return place;
+    };
+
+    /**
+     * Publish the question the check has met, and answer who asked for this check and for those
+     * behind it, which would otherwise wait for the reader.
+     */
+    const ask = (lane: Lane): void => {
+        lane.asking = true;
+        publish(lane.account, 'asking', '');
+        for (const answer of [lane.answer, ...lane.waiting.splice(0)]) answer();
+    };
+
+    /** Wait for the next look at a question, which a refresh asked for and `close` cut short. */
+    const untilLook = async (lane: Lane): Promise<void> => {
+        if (closed) return;
+        const woken = new Promise<void>((wake) => (lane.wake = wake));
+        await Promise.race([pause(POLL_MS), woken]);
+    };
+
+    /**
+     * Wait for the prompt of a session started at `from`: `ready` once it stands, and `late` when
+     * it does not in time. A question is waited out: `refused` when Claude ends with it, and `anew`
+     * when the check is to start anew. Null once closed.
+     */
+    const prompted = async (
+        lane: Lane,
+        from: StartPlace
+    ): Promise<'ready' | 'late' | 'refused' | 'anew' | null> => {
+        const { account } = lane;
+        const id = idOf(account);
         const deadline = now() + USAGE_START_WAIT_MS;
         while (!closed) {
-            lastScreen = await exec(visibleCaptureArgs(account));
-            if (hasPrompt(lastScreen)) return true;
+            // Read before the screen, so a question answered in between is off the screen by then.
+            const place = lane.asking ? placeOf(account) : null;
+            try {
+                lane.screen = await wholeScreen(id, exec);
+            } catch (error) {
+                if (place === null) throw error;
+                // Once tmux gives a list without the session, Claude has ended with its question.
+                const sessions = await usageSessions(exec, pause);
+                if (sessions?.every((one) => one.id !== id) === true) return 'refused';
+                await untilLook(lane);
+                continue;
+            }
+            const read = standing(lane.screen);
+            if (read.state === 'ready') return 'ready';
+            if (read.state === 'asking') {
+                if (place === null) ask(lane);
+                else if (moved(from, place, read.trust)) return 'anew';
+            }
+            if (lane.asking) {
+                await untilLook(lane);
+                continue;
+            }
             const remaining = deadline - now();
-            if (remaining <= 0) return false;
+            if (remaining <= 0) return 'late';
             await pause(Math.min(USAGE_POLL_MS, remaining));
         }
         return null;
     };
 
-    const refreshed = async (account: UsageAccountConfig, sent: number): Promise<boolean> => {
+    const refreshed = async (lane: Lane, sent: number): Promise<boolean> => {
+        const { account } = lane;
         const deadline = now() + USAGE_WAIT_MS;
         while (!closed) {
             const fetched = claudeUsageFetchedAt(account.dir);
             if (fetched !== null && fetched > sent) return true;
-            lastScreen = await exec(visibleCaptureArgs(account));
-            if (sheetShown(lastScreen)) return true;
+            lane.screen = await viewedScreen(idOf(account), exec);
+            if (sheetShown(lane.screen)) return true;
             const remaining = deadline - now();
             if (remaining <= 0) return false;
             await pause(Math.min(USAGE_POLL_MS, remaining));
@@ -299,72 +386,101 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
     };
 
     /**
-     * One refresh: a session started, the prompt awaited, /usage sent, the result read, the session
+     * One check: a session started, the prompt awaited, /usage sent, the result read, the session
      * killed. A Claude Code that says beside its prompt that it is not logged in is sent nothing:
      * its session is killed and the account published `logged_out`, since /usage there opens a
      * sheet with no figures. An account published `logged_out` stays so while its tick reads the
      * screen, and is published `refreshing` only once the screen shows it logged in and /usage is
-     * about to be sent, so the status bar does not count it as refreshing while it waits.
+     * about to be sent, so the status bar does not count it as refreshing while it waits. Answers
+     * whether the check is to start anew.
      */
-    const one = async (account: UsageAccountConfig): Promise<void> => {
-        if (closed) return;
-        // A session of this name left by a crash or an earlier server is never reused.
-        await stop(account);
-        if (!(await start(account))) return;
+    const one = async (lane: Lane): Promise<boolean> => {
+        const { account } = lane;
+        if (closed) return false;
+        if (!outOf(account)) publish(account, 'refreshing', '');
         try {
-            const id = `usage-${usageAccountLabel(account.label)}`;
+            const from = await begin(lane);
+            if (from === null) return false;
             // Keys typed before the prompt is up are lost, so a session is given time to show it.
-            const ready = await promptShown(account);
-            if (ready !== true) {
-                await stop(account);
-                if (ready === false) publish(account, 'down', paneReason(lastScreen));
-                return;
+            const shown = await prompted(lane, from);
+            lane.asking = false;
+            if (shown === 'refused') {
+                publish(account, 'down', 'question_refused');
+                return false;
             }
-            if (loggedOut(lastScreen)) {
-                await stop(account);
+            if (shown !== 'ready') {
+                await lane.end();
+                if (shown === 'late') publish(account, 'down', paneReason(lane.screen));
+                return shown === 'anew';
+            }
+            // The part in view alone, since a login made at a question leaves the words above it.
+            const id = idOf(account);
+            if (loggedOut(await viewedScreen(id, exec))) {
+                await lane.end();
                 publish(account, 'logged_out', 'login_required');
-                return;
+                return false;
             }
-            if (outOf(account)) publish(account, 'refreshing', '');
+            if (held.get(account.dir)?.state !== 'refreshing') publish(account, 'refreshing', '');
             const sent = now();
             await exec(sendKeysArgs(id, { literal: '/usage' }));
             await exec(sendKeysArgs(id, { key: 'Enter' }));
-            const fresh = await refreshed(account, sent);
-            await stop(account);
-            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- close() sets the flag from another closure, which the checker's flow analysis of this one does not see
-            if (closed) return;
+            const fresh = await refreshed(lane, sent);
+            await lane.end();
             if (!fresh) {
-                publish(account, 'down', paneReason(lastScreen));
-                return;
+                publish(account, 'down', paneReason(lane.screen));
+                return false;
             }
             // The sheet shows a moment before Claude Code writes the file, so the file is given a
             // short grace before the refresh is called one that renewed nothing.
-            const moved = (): boolean => {
+            const written = (): boolean => {
                 const fetched = claudeUsageFetchedAt(account.dir);
                 return fetched !== null && fetched > sent;
             };
-            let renewed = moved();
+            let renewed = written();
             const grace = now() + USAGE_RENEW_WAIT_MS;
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- close() sets the flag from another closure, which the checker's flow analysis of this one does not see
             while (!renewed && !closed && now() < grace) {
                 await pause(Math.min(USAGE_POLL_MS, grace - now()));
-                renewed = moved();
+                renewed = written();
             }
             publish(account, 'running', '', iso(now), renewed);
         } catch {
-            await stop(account);
+            lane.asking = false;
+            await lane.end();
             publish(account, 'down', 'refresh_failed');
         }
+        return false;
     };
 
+    /** Run the checks asked for one after the other, each answered when it is over. */
+    const work = async (lane: Lane): Promise<void> => {
+        lane.busy = true;
+        for (let next = lane.waiting.shift(); next !== undefined; next = lane.waiting.shift()) {
+            lane.answer = next;
+            let anew = true;
+            while (anew) anew = await one(lane);
+            // Whatever holds the id from here on is no session of this check.
+            lane.end = nothingToEnd;
+            next();
+        }
+        lane.busy = false;
+    };
+
+    /**
+     * Ask for a check of an account. While a question stands there is none to add: the question is
+     * looked at now, and whoever asked is answered at once.
+     */
     const enqueue = (account: UsageAccountConfig): Promise<void> => {
-        const previous = queues.get(account.dir) ?? Promise.resolve();
-        const next = previous.then(
-            () => one(account),
-            () => one(account)
-        );
-        queues.set(account.dir, next);
-        return next;
+        const lane = lanes.get(account.dir);
+        if (lane === undefined) return Promise.resolve();
+        if (lane.asking) {
+            lane.wake();
+            return Promise.resolve();
+        }
+        return new Promise((answer) => {
+            lane.waiting.push(answer);
+            if (!lane.busy) void work(lane);
+        });
     };
 
     /**
@@ -435,6 +551,10 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
             served.close();
             if (clock !== null) clearTimeout(clock);
             clock = null;
+            for (const lane of lanes.values()) {
+                void lane.end();
+                lane.wake();
+            }
         }
     };
 }

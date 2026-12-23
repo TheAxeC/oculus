@@ -82,13 +82,13 @@ export function windowReset(
 }
 
 /**
- * The colour of the refresher's dot: green after a good refresh, amber during one, red down or
- * logged out, when it sends no `/usage`.
+ * The colour of the refresher's dot: green after a good refresh, amber during one and while Claude
+ * asks a question in it, red down or logged out, when it sends no `/usage`.
  */
 export function refresherTone(refresher: UsageRefresher | undefined): string | null {
     if (refresher === undefined) return null;
     if (refresher.state === 'down' || refresher.state === 'logged_out') return 'red';
-    return refresher.state === 'refreshing' ? 'amber' : 'green';
+    return refresher.state === 'running' ? 'green' : 'amber';
 }
 
 /** How long the refresher has been down, from when it went down to when the payload was built. */
@@ -103,6 +103,7 @@ function reasonWords(reason: string): string {
     if (reason === 'usage_limit') return t('usage.refresher_usage_limit');
     if (reason === 'offline') return t('usage.refresher_offline');
     if (reason === 'prompt_missing') return t('usage.refresher_prompt_missing');
+    if (reason === 'question_refused') return t('usage.refresher_question_refused');
     if (reason === 'start_failed') return t('usage.refresher_start_failed');
     return t('usage.refresher_refresh_failed');
 }
@@ -136,6 +137,7 @@ export function refresherWords(account: UsageAccount, refusal: string, cadence: 
         return t('usage.refresher_logged_out', clock(refresher.since));
     }
     if (refresher.state === 'refreshing') return t('usage.refresher_refreshing');
+    if (refresher.state === 'asking') return t('usage.asking');
     const stale = !refresher.renewed && account.fetchedAt !== undefined;
     return stale
         ? t('usage.refresher_stale', clock(account.fetchedAt ?? ''))

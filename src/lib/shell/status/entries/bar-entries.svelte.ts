@@ -201,9 +201,9 @@ export function barEntries(input: () => BarInput): { readonly entries: StatusEnt
                 words: status.usageFigures,
                 label: nameAndState(itemName('usage'), usageState),
                 title: status.usageTip,
-                warning: status.usageDown,
+                warning: status.usageNeeds !== '',
                 whole: true,
-                attention: status.usageDown ? t('statusbar.attention_usage', status.usage) : null,
+                attention: status.usageNeeds === '' ? null : status.usageNeeds,
                 alert: status.usage,
                 row: usageState,
                 act: () => openView('usage')

@@ -444,7 +444,7 @@ export function createServerContext(
         local,
         { refresh, tiers, stateFolder: workspace.stateFolder },
         built,
-        () => open().primaryDir ?? homedir()
+        open
     );
     const usageRefresh = startUsageRefresh();
     const usage = startUsage({ sessions, usageRefresh });

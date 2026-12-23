@@ -38,7 +38,7 @@ import type {
 } from '../../../data/model/index.ts';
 import type { LocalConfig } from '../../../data/sources/config.ts';
 import type { GitCredentials } from '../../core/git/credentials.ts';
-import { PREFIX, USAGE_PREFIX } from '../../transcripts/names.ts';
+import { PREFIX } from '../../transcripts/names.ts';
 import { shellWord } from './shell-word.ts';
 import { captureArgs } from './panes/capture.ts';
 import type { EndedTasks, HeldTask } from './panes/ended.ts';
@@ -48,6 +48,7 @@ import { TerminalRefused } from './refusal.ts';
 import { inputChunks, run, type KeyChunk, type TmuxOptions } from './tmux.ts';
 import { REMOTE_OPTION, parseRemoteMark } from './start/remote-mark.ts';
 import { rendererCommand, rendererEnv, type ClaudeRenderer } from './start/renderer.ts';
+import { USAGE_OPTION, parseUsageMark } from './start/usage-mark.ts';
 
 /** The things a terminal runs: the two agents and a shell, and a program an app started. */
 export const KINDS: TerminalKind[] = ['claude', 'codex', 'shell', 'app'];
@@ -114,11 +115,11 @@ export function isSessionId(id: unknown): id is string {
  * tmux user option so tmux stays the only store. The twelfth is the task mark, the thirteenth
  * whether the pane's process has ended (`remain-on-exit` holds a task's pane until the server that
  * started it ends the session, panes/ended.ts) and the fourteenth the status it ended with. The
- * fifteenth is the view id of the app whose host made the terminal, and the sixteenth the mark of a
- * remote folder's server. The seventeenth and last is the pid of the tmux server that answered,
- * the same on every row, which names that server to whoever cannot reach it by its socket later
- * (see serverPid). These two are read from the end of the row, since neither can hold a tab, which
- * a folder can.
+ * fifteenth is the view id of the app whose host made the terminal, the sixteenth the mark of a
+ * remote folder's server and the seventeenth the mark of a usage session. The eighteenth and last
+ * is the pid of the tmux server that answered, the same on every row, which names that server to
+ * whoever cannot reach it by its socket later (see serverPid). These three are read from the end of
+ * the row, since none of them can hold a tab, which a folder can.
  */
 export const LIST_FORMAT = [
     '#{session_name}',
@@ -137,6 +138,7 @@ export const LIST_FORMAT = [
     '#{pane_dead_status}',
     `#{${APP_OPTION}}`,
     `#{${REMOTE_OPTION}}`,
+    `#{${USAGE_OPTION}}`,
     '#{pid}'
 ].join('\t');
 
@@ -372,7 +374,6 @@ function exitOf(dead: string, status: string): number | null {
 export function parseTerminal(line: string): Terminal | null {
     const fields = line.split('\t');
     if (fields.length < 6) return null;
-    if (fields[0].startsWith(USAGE_PREFIX)) return null;
     const id = terminalId(fields[0]);
     if (id === null || id === '') return null;
     const created = Number(fields[1]);
@@ -382,6 +383,7 @@ export function parseTerminal(line: string): Terminal | null {
     const command = fields[12] === '1' ? '' : started;
     const named = fields[6] ?? '';
     const mark = fields[11] ?? '';
+    const [remote, usage] = fields.slice(-3);
     return {
         resumes: parseResumes(fields[7] ?? ''),
         task: mark !== '',
@@ -390,7 +392,9 @@ export function parseTerminal(line: string): Terminal | null {
         // A session named by hand under the prefix is listed and flagged: the page can say why its
         // controls are refused instead of offering a stop that cannot be built.
         foreign: !isOwnTerminal(id),
-        ...(parseRemoteMark(fields.at(-2) ?? '') === null ? {} : { remote: true }),
+        ...((parseRemoteMark(remote) ?? parseUsageMark(usage)) === null
+            ? {}
+            : { background: true }),
         agent: null,
         id,
         name: named === '' ? id : named,

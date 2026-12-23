@@ -32,14 +32,17 @@ export type UsageLiveSession = {
 };
 export type UsageRefresher = {
     /**
-     * `refreshing` while a tick runs, `running` after a good one, `down` after a failed one, and
+     * `refreshing` while a tick runs, `asking` while its Claude Code waits for the answer to a
+     * question it asks at its start, `running` after a good one, `down` after a failed one, and
      * `logged_out` after a tick whose Claude Code says at its start that it is not logged in, which
      * sends no `/usage`; a later tick checks again, so a login made since is seen.
      */
-    state: 'running' | 'refreshing' | 'down' | 'logged_out';
+    state: 'running' | 'refreshing' | 'asking' | 'down' | 'logged_out';
     since: string;
     reason: string;
     lastRefresh: string;
+    /** While `asking`, the terminal whose screen shows the question. */
+    terminal?: string;
     /**
      * Whether the last refresh moved the account file; Claude Code renews it only after five
      * minutes.

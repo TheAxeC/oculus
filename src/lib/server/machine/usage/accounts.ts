@@ -92,7 +92,11 @@ function tierLabel(tier: string, tiers: UsageTiers): string {
     return tiers[tier] ?? tier;
 }
 
-/** The five fields of `oauthAccount` this module reads; nothing else of the account is. */
+/**
+ * The five fields of `oauthAccount` this module reads. Of the rest of the account file Oculus reads
+ * the cached figures below, and the account's id and the folders it trusts
+ * (transcripts/account-file.ts).
+ */
 const oauthShape = z.object({
     emailAddress: textShape,
     organizationName: textShape,

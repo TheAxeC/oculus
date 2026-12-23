@@ -132,7 +132,7 @@ type HeldCalls = SessionOpening & LatexCalls & TerminalPosts;
 export type TerminalsStore = HeldCalls & {
     /** The reader's terminals, which every list and count is made of. */
     terminals: () => Terminal[];
-    /** Those and the servers of the remote folders, which a Terminal tab can show too. */
+    /** Those and the ones Oculus runs for itself, which a Terminal tab can show too. */
     listedTerminals: () => Terminal[];
     terminalById: (id: string | null) => Terminal | null;
     /** The strip mark of a tab: its shown terminal's icon and colour token, for a Terminal tab. */
@@ -408,7 +408,7 @@ export function createTerminals(
         return terminalById(id) ?? (id === null ? null : (started.get(id) ?? null));
     }
 
-    /** The terminals of the last `sessions` payload, but for the servers of the remote folders. */
+    /** The terminals of the last `sessions` payload, but for the ones Oculus runs for itself. */
     function terminals(): Terminal[] {
         return readTerminals(entities.sessions()?.terminals)?.terminals ?? [];
     }
@@ -655,15 +655,15 @@ export function createTerminals(
     }
 
     /**
-     * The running terminals the Terminal tabs among these instances list, which end with them. The
-     * server of a remote folder is none of them: only the Usage view ends it.
+     * The running terminals the Terminal tabs among these instances list, which end with them. A
+     * terminal Oculus runs for itself is none of them: only what started it ends it.
      */
     function runningOf(instances: readonly { view: string; state?: unknown }[]): string[] {
         const ids = instances
             .filter((one) => one.view === TERMINAL_VIEW)
             .flatMap((one) => readTab(one.state).terminals);
         return [...new Set(ids)].filter(
-            (id) => isOwnTerminal(id) && running(id) && terminalById(id)?.remote !== true
+            (id) => isOwnTerminal(id) && running(id) && terminalById(id)?.background !== true
         );
     }
 

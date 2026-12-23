@@ -11,11 +11,11 @@
 // the panes changed.
 
 import { isOwnTerminal, type Terminal } from '../../../../data/model/index.ts';
-import { USAGE_PREFIX } from '../../../transcripts/names.ts';
 import { paneAgent, childrenOf, withAgents } from '../../processes/agents.ts';
 import type { Entry } from '../../processes/table.ts';
 import { listArgs, parseTerminals, terminalId, type RunOptions } from '../sessions.ts';
 import { REMOTE_OPTION } from '../start/remote-mark.ts';
+import { USAGE_OPTION } from '../start/usage-mark.ts';
 import { run } from '../tmux.ts';
 
 /** The fields of a pane row; the pid of the tmux server is the last, as in a session row. */
@@ -76,9 +76,9 @@ function paneRow(line: string): PaneRow | null {
     };
 }
 
-/** Whether a tmux session's name says Oculus started it, for a terminal or a usage run. */
+/** Whether a tmux session's name says Oculus started it. */
 function isOculusSession(name: string): boolean {
-    return name.startsWith(USAGE_PREFIX) || isOwnTerminal(terminalId(name));
+    return isOwnTerminal(terminalId(name));
 }
 
 /**
@@ -152,9 +152,9 @@ export function terminalsOf(text: string, table: readonly Entry[]): Terminal[] {
 /** The pane process of one pane of an Oculus session. */
 export type Pane = {
     session: string;
-    /** The terminal id of a terminal session; null for a hidden usage session. */
-    terminal: string | null;
-    /** True for a hidden usage session. */
+    /** The terminal id of the session. */
+    terminal: string;
+    /** True for a usage session. */
     usage: boolean;
     /** True for the server of a remote folder. */
     remote?: boolean;
@@ -163,41 +163,37 @@ export type Pane = {
 
 /**
  * The arguments of the pane list: every pane of every session, with its session and pane pid, and
- * the word `remote` after them for the server of a remote folder.
+ * after them the word `remote` for the server of a remote folder and `usage` for a usage session.
  */
 function paneArgs(): string[] {
-    const mark = `#{?${REMOTE_OPTION}, remote,}`;
-    return ['list-panes', '-a', '-F', `#{session_name} #{pane_pid}${mark}`];
+    const marks = `#{?${REMOTE_OPTION}, remote,}#{?${USAGE_OPTION}, usage,}`;
+    return ['list-panes', '-a', '-F', `#{session_name} #{pane_pid}${marks}`];
 }
 
 /**
- * The panes of the terminal sessions and of the hidden usage sessions, one per line of the list.
- * A session that is neither (not Oculus's, or named `oculus-` by hand with no terminal id) and a
- * line with no whole positive pid are left out.
+ * The panes of the sessions Oculus started, one per line of the list. Any other session (not
+ * Oculus's, or named `oculus-` by hand with no terminal id) and a line with no whole positive pid
+ * are left out.
  */
 function parsePanes(text: string): Pane[] {
     const panes: Pane[] = [];
     for (const line of text.split('\n')) {
-        const found = /^(.*) (\d+)(?: remote)?$/.exec(line);
+        const found = /^(.*) (\d+)((?: remote)?(?: usage)?)$/.exec(line);
         const pid = Number(found?.[2] ?? 0);
         if (found === null || pid === 0) continue;
-        const session = found[1];
-        if (session.startsWith(USAGE_PREFIX)) {
-            panes.push({ session, terminal: null, usage: true, pid });
-            continue;
-        }
+        const [, session, , marks] = found;
         const id = terminalId(session);
-        const remote = line.endsWith(' remote') ? { remote: true } : {};
+        const remote = marks.includes('remote') ? { remote: true } : {};
         if (isOwnTerminal(id)) {
-            panes.push({ session, terminal: id, usage: false, ...remote, pid });
+            panes.push({ session, terminal: id, usage: marks.includes('usage'), ...remote, pid });
         }
     }
     return panes;
 }
 
 /**
- * Every pane of every terminal and usage session; null when the list does not run, tmux not
- * running among the causes, so a reader tells a failed list from a list with no pane.
+ * Every pane of every session Oculus started; null when the list does not run, tmux not running
+ * among the causes, so a reader tells a failed list from a list with no pane.
  */
 export async function listPanes(options: RunOptions = {}): Promise<Pane[] | null> {
     try {
