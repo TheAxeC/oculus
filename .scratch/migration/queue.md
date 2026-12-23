@@ -1,5 +1,5 @@
 In flight (1 of 6 slots in use):
-- O237 (floats with a page's kind of layout, Float this page and Make this a page, the default float with Live HPC on top and Usage below, the hovers of the row buttons) (rulings "O237 float layouts", "O237 default float", "O237 floated workbench", "O237 float settings", "O237 action places", "O237 row hovers"). Built, its diff read; its review is next.
+- O237 (floats with a page's kind of layout, Float this page and Make this a page, the default float with Live HPC on top and Usage below, the hovers of the row buttons) (rulings "O237 float layouts", "O237 default float", "O237 floated workbench", "O237 float settings", "O237 action places", "O237 row hovers"). Built and reviewed; repair round 1 runs.
 
 Queued, in order: nothing.
 
