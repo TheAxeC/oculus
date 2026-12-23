@@ -129,9 +129,10 @@ export type LayoutStore = Omit<Instances, 'forgetTabs'> &
         shownFloats: () => Float[];
         /**
          * Answer once every save of the layout is answered, which a window that closes itself after
-         * a change waits for: a browser drops the requests of a page it closes.
+         * a change waits for: a browser drops the requests of a page it closes. The answer is
+         * whether the server holds the layout as this page shows it.
          */
-        saved: () => Promise<void>;
+        saved: () => Promise<boolean>;
         /** Whether the float docked on an edge is hidden by its toggle. */
         dockHidden: (edge: DockEdge) => boolean;
         /**
@@ -660,7 +661,7 @@ export function createLayout(
         pageOf,
         floats,
         shownFloats: () => shownFloats(store.current),
-        saved: () => state.saved(),
+        saved: () => storage.saved(),
         dockHidden: (edge) => edgeHidden(store.current, edge),
         toggleDock,
         hosts: () => hostsOf(store.current),

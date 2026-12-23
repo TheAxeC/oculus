@@ -59,10 +59,34 @@ text:
         refresher_stale: ok, figures fetched at {0}; Claude Code renews them after five minutes
         refresher_start_failed: the Claude Code session did not start
         refresher_usage_limit: the account usage limit was reached
+        refusal_bad_folder: the folder is not there
         refusal_bad_request: the request was malformed
         refusal_failed: the server did not answer
         refusal_forbidden: the write token was refused
         refusal_not_found: no such account
+        refusal_not_stopped: Claude did not stop
+        refusal_not_stopped_said: 'Claude did not stop: {0}'
+        refusal_record_unreadable: 'the file with the folders cannot be read: {0}'
+        refusal_record_unwritable: 'the file with the folders cannot be written: {0}'
+        remote: Remote Control
+        remote_add: Add folder
+        remote_asking: Claude asks a question
+        remote_connected:
+            one: connected, {0} session
+            other: connected, {0} sessions
+        remote_connecting: connecting
+        remote_disconnect: Disconnect
+        remote_ended: 'not connected: {0}'
+        remote_not_added: 'Folder not added: {0}'
+        remote_not_ended: 'not disconnected: {0}'
+        remote_other: Other folder...
+        remote_question:
+            one: Disconnect {1}? This ends {0} running session.
+            other: Disconnect {1}? This ends {0} running sessions.
+        remote_why_folder_gone: the folder is not there
+        remote_why_login: Claude Code needs a login
+        remote_why_not_running: Claude Code is not running
+        remote_why_not_started: Claude Code did not start
         reset_time: '[{0}]'
         resets_in: Resets in {0}
         secondary: Secondary

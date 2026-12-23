@@ -5,7 +5,12 @@
 import type { UsageDay, UsageWindow } from '../../../../data/model/index.ts';
 import { refreshSettings } from '../../../../data/sources/config/settings/connectors.ts';
 
-export type { UsageAccount, UsageDay, UsageWindow } from '../../../../data/model/index.ts';
+export type {
+    RemoteFolder,
+    UsageAccount,
+    UsageDay,
+    UsageWindow
+} from '../../../../data/model/index.ts';
 
 /** Where each rate window sorts: the short window first, then the week, then a model's own week. */
 const WINDOW_ORDER: Record<UsageWindow['name'], number> = {

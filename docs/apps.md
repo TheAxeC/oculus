@@ -401,7 +401,7 @@ They are not called for what Oculus already holds at connect: use `read(channel)
 | `inbox` | machine only | mail threads |
 | `calendar` | machine only | calendar events |
 | `sessions` | machine only | agent sessions and Oculus's terminals |
-| `usage` | machine only | token usage of each account |
+| `usage` | machine only | token usage of each account, and its Remote Control folders |
 
 A root app gets only its own folder's part of `git` and `files`. Every other channel is closed to apps.
 
@@ -440,7 +440,7 @@ Every record carries `root`, the key of its hub (the `id:` of the hubs record in
 | `inbox` | `status`, `accounts`, `threads`, `updated`, `pollMin`, `retryMin`, `notesRun`, `notesError?` |
 | `calendar` | `status`, `accounts`, `events`, `updated`, `pollMin`, `retryMin`, `daysBack`, `daysAhead` |
 | `sessions` | `{ records, workspaces, terminals? }` |
-| `usage` | `{ accounts, days, builtAt }` |
+| `usage` | `{ accounts, days, remote, builtAt }`, `remote` the Remote Control folders of the accounts the open workspace does not have, each `{ label, dir, folders }` |
 
 ### Writes
 

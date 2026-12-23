@@ -223,7 +223,8 @@ export function createClientState(
     // The arrangement, the view states and the debugger's record live in the server's state folder;
     // the page's copy hears other pages' saves on the `state` channel. An option a control sets is
     // written to the open workspace file; with none open, the page offers to save the workspace.
-    const pageState = createPageState(transport ?? httpStateTransport(writes), pageId);
+    const toServer = transport ?? httpStateTransport(writes);
+    const pageState = createPageState(toServer, pageId, float !== null);
     hearStateChannel(pageState, entities);
     const ui = createUi({
         state: pageState,

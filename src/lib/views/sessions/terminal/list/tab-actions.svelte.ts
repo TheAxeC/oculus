@@ -65,10 +65,12 @@ export function tabActions(scope: ActionScope) {
 
     /**
      * Open the rename field on a terminal's row, or on the bar's title while no list is drawn. A
-     * by-hand terminal is not renamed: its tmux session is the reader's.
+     * by-hand terminal is not renamed, since its tmux session is the reader's, and neither is the
+     * server of a remote folder, which the Usage view names by its folder.
      */
     function rename(which: string): void {
-        if (terminalById(which)?.byHand === undefined) renaming = which;
+        const held = terminalById(which);
+        if (held?.byHand === undefined && held?.remote !== true) renaming = which;
     }
 
     /** Save the rename field: an empty value clears the title; a refusal is said on the bar. */

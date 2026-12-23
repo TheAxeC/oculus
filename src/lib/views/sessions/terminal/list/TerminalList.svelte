@@ -175,7 +175,7 @@
         show(row);
     }
 
-    /** The first press arms Kill and the second stops the terminal; a by-hand one has no Kill. */
+    /** The first press arms Kill and the second stops the terminal; a `byHand` row has no Kill. */
     function kill(row: TerminalChoice): void {
         if (!row.byHand) handlers.kill(row.terminal);
     }

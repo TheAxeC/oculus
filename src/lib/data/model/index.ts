@@ -606,6 +606,9 @@ export {
     placedOf
 } from './model-sessions.ts';
 export type {
+    RemoteAccount,
+    RemoteFolder,
+    RemoteState,
     UsageAccount,
     UsageAccountConfig,
     UsageDay,

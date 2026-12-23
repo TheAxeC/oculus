@@ -179,6 +179,7 @@ const CLOSED_WRITES = [
     'hpc',
     'recover',
     'usage/refresh',
+    'usage/remote',
     'hook',
     'terminal'
 ] as const;

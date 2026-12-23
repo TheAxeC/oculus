@@ -277,7 +277,7 @@ Terminals running Claude, Codex or a shell, inside tmux, so they survive a serve
 - Each pane of a tmux session you started yourself is a terminal while Claude or Codex runs in it. Attach to Session takes it in, and closing its tab leaves the tmux session running.
 - Lock this tab keeps the tab's box and its grids from taking typing until it is unlocked, and holds after a reload.
 - A terminal starts with git's credential settings for the git hosts you signed in to.
-- Closing a tab, pane or page ends its terminals, asking when one runs a program. Moving and reloading keep them running.
+- Closing a tab, pane or page ends its terminals, asking when one runs a program. Moving and reloading keep them running. Closing the tab with the screen of a Remote Control folder leaves the folder connected; only Disconnect in Usage ends it.
 
 ### Problems
 
@@ -576,6 +576,12 @@ The queue and quota of each cluster `slurm.resource` names, one section each.
 ### Usage
 
 What each agent account of the `accounts` rows has spent, refreshed every `usage_refresh_min` minutes.
+
+- Remote Control lists the folders of this computer in which Claude's apps, on your phone or at claude.ai, can start sessions of that account. Add folder takes a folder of the workspace, or any other.
+- A folder stays connected until you press Disconnect, whichever workspace is open and also while Oculus is closed. One that ended, after a lost network or without a login, starts again at the next refresh.
+- Usage shows every connected folder in every workspace. The folders of an account the open workspace does not have stand under that account's name, below the workspace's own accounts, with their state and Disconnect alone.
+- When Claude asks a question about a folder, press its row and answer on Claude's screen. Oculus never answers for you.
+- The state covers this computer only: it shows no folder another computer connects, and not whether a phone is connected.
 
 ### Workbenches view
 

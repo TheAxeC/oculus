@@ -1,10 +1,11 @@
-In flight (1 of 6 slots in use): O239 (usage sessions out of Claude's list, two guards of the reader's work, connecting an account remotely from the Usage view), reviewed, its builder on repair round 1.
+In flight (0 of 6 slots in use): nothing.
 
 Queued, in order: nothing.
 
 Owed looks: none.
 
 Landed, newest first:
+- O239 (usage sessions out of Claude's list, the guards G183 and G184 with their tests, a Remote Control section per Claude account in the Usage view), 2026-12-23; `agents/reviews/O239-landing.md`. `~/Applications/oculus.app` not replaced.
 - `~/Applications/oculus.app` replaced by the build of main with O236, O238 and O237 landed (6a5d32171), 2026-12-23, no release; the build before it in the Trash as `oculus-before-O236.app`; the `UserPromptSubmit` hook added to `~/.claude/settings.json`, `~/.oculus/layouts.json` changed once to version 8.
 - O237 (floats with a page's layout, Float this page and Make this a page, the shipped float with Live HPC above Usage, the hovers of the row buttons), 2026-12-23; `agents/reviews/O237-landing.md`. `~/Applications/oculus.app` not replaced; `~/.oculus/layouts.json` is changed once when it is.
 - O238 (usage and HPC each an item of its own in the status bar, the machine and the server one item, the Connections group gone, their buttons out of Focus's command center, Focus's findings flowing over both columns and found by a record's name), 2026-12-23; `agents/reviews/O238-landing.md`. `~/Applications/oculus.app` not replaced.

@@ -442,7 +442,7 @@ export function createServerContext(
         make,
         hub,
         local,
-        { refresh, tiers },
+        { refresh, tiers, stateFolder: workspace.stateFolder },
         built,
         () => open().primaryDir ?? homedir()
     );

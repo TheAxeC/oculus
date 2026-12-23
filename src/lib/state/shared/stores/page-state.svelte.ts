@@ -12,7 +12,10 @@
 // operation again on it (`again`). Another page's save heard while this page is idle is taken as it
 // is; heard while a change waits, the waiting change is dropped and run again on it; heard while a
 // save is on its way, it is held until the answer: a refusal is answered as above, and an admitted
-// save was the older of the two, so the one heard is taken after it.
+// save was the older of the two, so the one heard is taken after it. A save the server refuses with
+// a sentence is not sent again: a main page goes on showing its arrangement, and the page of a
+// float's own window goes back to the one the server holds, so it draws the float as it is stored
+// and its next change is made on that.
 //
 // View states are sent as the records changed and the records removed, gathered for a moment so a
 // burst of changes is one request, and another page's batch is taken except for a record this page
@@ -94,8 +97,11 @@ export type PageStateStore = {
         envelope: Record<string, unknown>,
         write: Extract<PageStateWrite, { kind: 'layout' }>['write']
     ) => void;
-    /** Answer once no save of an arrangement is on its way or waits. */
-    saved: () => Promise<void>;
+    /**
+     * Answer once no save of an arrangement is on its way or waits: whether the server holds every
+     * arrangement as the page shows it, which it does not after it refused the last save of one.
+     */
+    saved: () => Promise<boolean>;
     /** Keep a copy of an envelope that could not be read, which no save writes over. */
     keepUnread: (identity: string, raw: string) => void;
     /** Hear a change of an arrangement under the page; the answer stops it. */
@@ -140,9 +146,14 @@ type Slot = { sending: string | null; waiting: Waiting | null; heard: unknown };
  * The page state store of one page. `page` names the page kind (`main`, or a float's id); every
  * browser tab and app window is a page of its own, so the name a save carries is `page` with a
  * stamp of this page's lifetime after it, and two tabs of one kind never take each other's saves
- * for their own.
+ * for their own. `goesBack` is true for the page of a float's own window, which goes back to the
+ * arrangement the server holds when a save is refused with a sentence.
  */
-export function createPageState(transport: StateTransport, page: string): PageStateStore {
+export function createPageState(
+    transport: StateTransport,
+    page: string,
+    goesBack: boolean
+): PageStateStore {
     const self = `${page}:${freshStamp()}`;
     const held: { views: Record<string, unknown>; debug: unknown; findings: Finding[] } = $state({
         views: {},
@@ -151,13 +162,15 @@ export function createPageState(transport: StateTransport, page: string): PageSt
     });
     /** The envelope held for each workspace, as far as this page knows: its own saves included. */
     const layouts = new Map<string, unknown>();
-    /** The stamp of the envelope the server holds for each workspace, as far as this page knows. */
-    const confirmed = new Map<string, string | null>();
+    /** The envelope the server holds for each workspace, as far as this page knows. */
+    const stored = new Map<string, unknown>();
+    /** The workspaces whose last save was refused with a sentence while the page still shows it. */
+    const refusedLayouts = new Set<string>();
     const slots = new Map<string, Slot>();
     const layoutListeners = new Set<LayoutListener>();
     const refusedListeners: ((error: string) => void)[] = [];
     /** What waits for every save of an arrangement to be answered. */
-    let waitingSaved: (() => void)[] = [];
+    let waitingSaved: ((kept: boolean) => void)[] = [];
     /** The view state changes gathered and not yet sent, and the ids of those on their way. */
     let outgoing: { set: Record<string, unknown>; remove: Set<string> } = {
         set: {},
@@ -183,14 +196,24 @@ export function createPageState(transport: StateTransport, page: string): PageSt
         return made;
     }
 
+    /** The envelope the server holds for a workspace is the one the page shows from now on. */
+    function hold(identity: string, envelope: unknown): void {
+        layouts.set(identity, envelope);
+        stored.set(identity, envelope);
+        refusedLayouts.delete(identity);
+    }
+
+    /** The stamp of the envelope the server holds for a workspace, or null when it has none. */
+    function storedStamp(identity: string): string | null {
+        return stampOf(stored.get(identity));
+    }
+
     function install(read: PageStateRead): void {
         version = read.version;
         layouts.clear();
-        confirmed.clear();
+        stored.clear();
         for (const [identity, one] of Object.entries(read.layouts)) {
-            if (one.envelope === undefined) continue;
-            layouts.set(identity, one.envelope);
-            confirmed.set(identity, stampOf(one.envelope));
+            if (one.envelope !== undefined) hold(identity, one.envelope);
         }
         const views = { ...read.views };
         for (const [id, value] of Object.entries(outgoing.set)) views[id] = value;
@@ -219,7 +242,8 @@ export function createPageState(transport: StateTransport, page: string): PageSt
         for (const [identity, one] of Object.entries(read.layouts)) {
             if (one.envelope === undefined) continue;
             const stamp = stampOf(one.envelope);
-            if (stamp === confirmed.get(identity) || stamp === slotOf(identity).sending) continue;
+            const known = stored.has(identity) && stamp === storedStamp(identity);
+            if (known || stamp === slotOf(identity).sending) continue;
             takeLayout(identity, one.envelope, '');
         }
     }
@@ -232,8 +256,7 @@ export function createPageState(transport: StateTransport, page: string): PageSt
             slot.heard = envelope;
             return;
         }
-        layouts.set(identity, envelope);
-        confirmed.set(identity, stampOf(envelope));
+        hold(identity, envelope);
         const again = slot.waiting !== null;
         slot.waiting = null;
         tellLayout(identity, again);
@@ -284,7 +307,7 @@ export function createPageState(transport: StateTransport, page: string): PageSt
         if (!allSaved()) return;
         const told = waitingSaved;
         waitingSaved = [];
-        for (const tell of told) tell();
+        for (const tell of told) tell(refusedLayouts.size === 0);
     }
 
     /** Send the waiting save of a workspace, when none is on its way. */
@@ -293,26 +316,40 @@ export function createPageState(transport: StateTransport, page: string): PageSt
         const next = slot.waiting;
         if (slot.sending !== null || next === null) return;
         slot.waiting = null;
-        const from = confirmed.get(identity) ?? null;
+        const from = storedStamp(identity);
         const stamp = freshStamp();
         slot.sending = stamp;
         const envelope = { ...next.envelope, stamp, from };
         layouts.set(identity, envelope);
         void transport
             .send({ kind: 'layout', identity, envelope, from, write: next.write, by: self })
-            .then((answer) => answered(identity, stamp, next, answer))
-            .catch(() => answered(identity, stamp, next, { ok: false, error: '' }))
+            .then((answer) => answered(identity, envelope, next, answer))
+            .catch(() => answered(identity, envelope, next, { ok: false, error: '' }))
             .then(tellSaved);
     }
 
     /**
-     * The answer to a layout save: admitted, refused with the envelope held, refused with a
-     * sentence, or not answered, when the request did not reach the server. A save not answered
-     * waits again, unless a newer one already waits, and is sent again after a pause.
+     * After a refusal with a sentence of a save no newer one replaced: the page of a float's own
+     * window goes back to the arrangement the server holds, when it holds one, and any other page
+     * goes on showing the one refused.
+     */
+    function stay(identity: string): void {
+        if (!goesBack || !stored.has(identity)) {
+            refusedLayouts.add(identity);
+            return;
+        }
+        hold(identity, stored.get(identity));
+        tellLayout(identity, false);
+    }
+
+    /**
+     * The answer to a layout save of `envelope`: admitted, refused with the envelope held, refused
+     * with a sentence, or not answered, when the request did not reach the server. A save not
+     * answered waits again, unless a newer one already waits, and is sent again after a pause.
      */
     function answered(
         identity: string,
-        stamp: string,
+        envelope: Record<string, unknown>,
         sent: Waiting,
         answer: PageStateAnswer
     ): void {
@@ -331,22 +368,23 @@ export function createPageState(transport: StateTransport, page: string): PageSt
             return;
         }
         if (!answer.ok && 'held' in answer) {
-            layouts.set(identity, answer.held);
-            confirmed.set(identity, stampOf(answer.held));
+            hold(identity, answer.held);
             slot.waiting = null;
             tellLayout(identity, true);
             return;
         }
-        if (answer.ok) confirmed.set(identity, stamp);
-        else if (answer.error !== '') refused(answer.error);
+        if (answer.ok) {
+            stored.set(identity, envelope);
+            refusedLayouts.delete(identity);
+        } else if (answer.error !== '') refused(answer.error);
         if (heardMeanwhile !== undefined) {
-            layouts.set(identity, heardMeanwhile);
-            confirmed.set(identity, stampOf(heardMeanwhile));
+            hold(identity, heardMeanwhile);
             const again = slot.waiting !== null;
             slot.waiting = null;
             tellLayout(identity, again);
             return;
         }
+        if (!answer.ok && slot.waiting === null) stay(identity);
         sendNext(identity);
     }
 
@@ -370,7 +408,7 @@ export function createPageState(transport: StateTransport, page: string): PageSt
         const next = slot.waiting;
         if (next === null) return;
         slot.waiting = null;
-        const from = slot.sending ?? confirmed.get(identity) ?? null;
+        const from = slot.sending ?? storedStamp(identity);
         const envelope = { ...next.envelope, stamp: freshStamp(), from };
         layouts.set(identity, envelope);
         void transport.send(
@@ -458,7 +496,9 @@ export function createPageState(transport: StateTransport, page: string): PageSt
         envelope,
         saveLayout,
         saved: () =>
-            allSaved() ? Promise.resolve() : new Promise((resolve) => waitingSaved.push(resolve)),
+            allSaved()
+                ? Promise.resolve(refusedLayouts.size === 0)
+                : new Promise((resolve) => waitingSaved.push(resolve)),
         keepUnread,
         onLayout: (listener) => {
             layoutListeners.add(listener);

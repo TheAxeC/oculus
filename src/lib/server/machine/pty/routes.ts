@@ -512,10 +512,17 @@ export async function handleTerminal(
             return await forkSession(session, message, options);
         }
         if (message.action === 'stop') {
-            if (!isOwnTerminal(message.id)) return refusal(NOT_OURS);
-            await stopTerminal(message.id, options);
+            const { id } = message;
+            if (!isOwnTerminal(id)) return refusal(NOT_OURS);
+            // Only Disconnect in the Usage view ends the server of a remote folder, which is no
+            // task that ended.
+            const listed = options.ended?.has(id) === true ? [] : await listTerminals(options);
+            if (listed.some((one) => one.id === id && one.remote === true)) {
+                return refusal(NOT_OURS);
+            }
+            await stopTerminal(id, options);
             options.refresh?.();
-            return json({ ok: true, id: message.id }, { headers: NO_STORE });
+            return json({ ok: true, id }, { headers: NO_STORE });
         }
         if (message.action === 'rename') {
             await renameTerminal(message.id, message.title, options);

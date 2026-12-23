@@ -3,9 +3,10 @@
 //
 // The reads run in the usage worker (fold-worker.ts): `readUsageAccounts` answers what the disk
 // holds of each account as plain data, and `joinUsageAccounts` adds, on the server's thread, the
-// plan label from the tiers in force and the refresher's state, which both live there. A Claude
-// account's status folder gains a file per session and keeps every one, so only the files written
-// within the longest window are read; an older file holds only windows that have reset.
+// plan label from the tiers in force, the refresher's state and the remote folders, which live
+// there. A Claude account's status folder gains a file per session and keeps every one, so only
+// the files written within the longest window are read; an older file holds only windows that have
+// reset.
 
 import {
     closeSync,
@@ -20,6 +21,7 @@ import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { z } from 'zod';
 import type {
+    RemoteFolder,
     UsageAccount,
     UsageAccountConfig,
     UsageLiveSession,
@@ -41,10 +43,10 @@ export type ClaudeStatusSnapshot = {
 };
 
 /**
- * What the usage worker reads of one account: its row without the plan label and the refresher,
- * which the server's thread adds (`joinUsageAccounts`).
+ * What the usage worker reads of one account: its row without the plan label, the refresher and the
+ * remote folders, which the server's thread adds (`joinUsageAccounts`).
  */
-export type AccountRead = Omit<UsageAccount, 'tierLabel' | 'refresher'>;
+export type AccountRead = Omit<UsageAccount, 'tierLabel' | 'refresher' | 'remote'>;
 
 /**
  * The longest window `latestWindows` keeps, in minutes: `seven_day`, as long as the cache's
@@ -557,17 +559,21 @@ export function readUsageAccounts(
 
 /**
  * The rows of the accounts read, joined on the server's thread with what lives there: the plan
- * label from `tiers`, and for a Claude account the refresher's state from `refresherFor`. `asked`
- * is the accounts the reads were asked for, in their order; nothing here reads a file.
+ * label from `tiers`, and for a Claude account the refresher's state from `refresherFor` and its
+ * remote folders from `remoteFor`. `asked` is the accounts the reads were asked for, in their
+ * order; nothing here reads a file.
  */
 export function joinUsageAccounts(
     reads: AccountRead[],
     asked: UsageAccountConfig[],
     tiers: UsageTiers,
-    refresherFor?: (account: UsageAccountConfig) => UsageRefresher
+    refresherFor?: (account: UsageAccountConfig) => UsageRefresher,
+    remoteFor?: (account: UsageAccountConfig) => RemoteFolder[]
 ): UsageAccount[] {
     return reads.map((read, index) => {
-        const refresher = read.tool === 'claude' ? refresherFor?.(asked[index]) : undefined;
+        const claude = read.tool === 'claude';
+        const refresher = claude ? refresherFor?.(asked[index]) : undefined;
+        const remote = claude ? remoteFor?.(asked[index]) : undefined;
         return {
             tool: read.tool,
             label: read.label,
@@ -581,7 +587,8 @@ export function joinUsageAccounts(
             ...(read.fetchedAt === undefined ? {} : { fetchedAt: read.fetchedAt }),
             windows: read.windows,
             live: read.live,
-            ...(refresher === undefined ? {} : { refresher })
+            ...(refresher === undefined ? {} : { refresher }),
+            ...(remote === undefined ? {} : { remote })
         };
     });
 }

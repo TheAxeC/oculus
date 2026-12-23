@@ -6,11 +6,11 @@
 // The main window's page asks the host to open a window for each float placed in a window, which
 // the host does once per float, so the windows come back with the main window and with the next
 // start, and performs the drop of a tab another window handed it. A popped-out page writes its
-// window's place when the host reports the window moved or resized, puts its tabs back in the main
-// window when the reader closes the window, and has the host close the window when its float stops
-// being one placed in a window. Every window, sent to the server's new origin after a restart, goes
-// there and reads the same server's arrangement. The menu's commands are
-// window/menu-commands.svelte.ts's.
+// window's place when the host reports the window moved or resized, and puts its tabs back in the
+// main window when the reader closes the window; panes/floats/FloatWindow.svelte has the host close
+// the window once its float stops being one placed in a window and that is saved. Every window,
+// sent to the server's new origin after a restart, goes there and reads the same server's
+// arrangement. The menu's commands are window/menu-commands.svelte.ts's.
 
 import type { ClientState } from '../../state/client/context.ts';
 
@@ -62,10 +62,6 @@ export function useDesktopWindows(client: ClientState): void {
     $effect(() =>
         bridge.on('bounds', (bounds) => layout.placeFloat(float, { kind: 'window', ...bounds }))
     );
-    $effect(() =>
-        bridge.on('restore', () => {
-            layout.freeFloat(float);
-            bridge.closeSelf();
-        })
-    );
+    // The window goes once the freed float is saved, which FloatWindow.svelte waits for.
+    $effect(() => bridge.on('restore', () => layout.freeFloat(float)));
 }

@@ -109,7 +109,7 @@ const inboxShape = unchangedAs<Payloads['inbox']>(
 );
 
 const usageShape = unchangedAs<Payloads['usage']>(
-    z.object({ accounts: listShape, days: listShape, builtAt: z.string() })
+    z.object({ accounts: listShape, days: listShape, remote: listShape, builtAt: z.string() })
 );
 
 const auditShape = unchangedAs<Payloads['audit']>(

@@ -2,15 +2,17 @@
 
 ## Not done
 
-Everything in the brief is done.
+Everything in the brief and in repair round 1 is done. One sentence of the round is false in two cases, and what follows from it is the orchestrator's to decide:
+
+- Round 1, item 2 says the lock of a process that has ended is taken over by `takeLock`. That holds only while the lock names this machine and no running program has the dead process's id. `ended()` in `core/json.ts` compares the lock's host name and process id, so a lock left by a crash is not taken over once the Mac's name has changed since (macOS can change it with the network), or once its process id runs again as another program. The wait has no bound, as the item asks, so every press then waits with its button turning, and no folder is started again, until `remote-control.json.lock` is removed by hand. The run: case 4, last line, a lock that names another machine: `waits` after 25 seconds. No text of the code or of Help says otherwise. `takeLock` serves the other records as well, so I did not change it.
 
 What no run of mine can show, since a builder starts no Claude session and no tmux server, so it is for the orchestrator's landing check of a real connected folder:
 
-- that a real tmux resolves the user option `@oculus_remote` in the formats of `list-sessions` and `list-panes`, keeps the pane of an ended server (`remain-on-exit`) and starts it again with `respawn-pane`;
+- that a real tmux resolves the user option `@oculus_remote` in the formats of `list-sessions` and `list-panes`, keeps the pane of an ended server (`remain-on-exit`), starts it again with `respawn-pane`, and takes `clear-history` after it in the same call;
 - that Ctrl+C ends Claude's server within the ten seconds the keeper waits;
 - whether `claude remote-control` writes a record of itself into Claude's own list of sessions, which would make the server itself a row of the Sessions view.
 
-The section was read in the drawn markup of a mounted page, never seen in a browser: its look under both themes and in a narrow pane is the orchestrator's look.
+The section and the new heading were read in the drawn markup of a mounted page, never seen in a browser: their look under both themes and in a narrow pane is the orchestrator's look.
 
 ## Open items of the state file, verbatim
 
@@ -21,6 +23,197 @@ The section was read in the drawn markup of a mounted page, never seen in a brow
 > An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
 The list holds no entry.
+
+## Repair round 1
+
+### What was built
+
+1. **A folder stays connected whatever workspace is open.** Building the keeper ends nothing. `renew()` of `keeper.ts` takes no account: one turn covers the whole record, ends the servers the record does not hold and starts every folder of the record whose server has ended, from the record alone, whether or not the settings hold its account. `refresh.ts` runs it once at the start, once at each refresh of the cadence, also with no Claude account, and once at Refresh on one account. Disconnect alone ends the server of a recorded folder. The head of `keeper.ts`, the comments on the turn and `docs/HELP.md` say so. Proof: cases 1, 2 and 9, and the last line of case 18.
+2. **Presses wait their turn.** The turns and presses of one keeper run one after another in the order asked (`chained` over one queue), and the wait for another Oculus has no bound. A turn that waits when the keeper closes does nothing; a press is carried out and answered. `busy` is gone from the keeper, from `usage-refusal.ts` and from `usage.yml` (`grep -rn "busy" src/lib/server/machine/usage src/lib/state/system/machine/usage config/text/views/system/machine/usage.yml` prints nothing). Proof: cases 3 and 4.
+3. **The history is read.** `remoteScreen` reads a running Claude with `-S -` and an ended one without; `remoteAgainArgs` empties the history in the same call that starts Claude again. The comment on `COLS` and `ROWS` says what the size gives room for and that the state does not hang on it. Proof: case 5.
+4. **Claude's words count only as the line Claude writes.** The four patterns of `screen.ts` are anchored as the round gives them. Proof: case 6, and case 20 as it was.
+5. **The mark is read whatever the folder's path holds.** `parseTerminal` reads it from the end of the row. A path with a newline cuts its row into lines, which left the mark unread too, so `parseTerminals` takes the lines of a row together up to the server's pid, which ends every row. Proof: case 7.
+6. **This report** says a refused Add stands directly under the heading, above the rows, and judgment calls 1, 2 and 3 say what is true now.
+7. **Every connected folder is shown whichever workspace is open.**
+   - The record keeps the account's label beside its folder, written at Add; a turn writes the settings' label where it differs. The mark of a session carries it too, so a server the record does not hold has a heading as well.
+   - The `usage` payload has the field `remote`: per account outside the settings its `label`, its folder `dir` and its `folders`. `docs/apps.md` names it.
+   - The account's heading is a part of its own, `AccountSection.svelte`, which `Account.svelte` and `Usage.svelte` both draw. Under it `Usage.svelte` draws `RemoteFolders.svelte` without its Add. Its fold is kept in the pane's `folded`, under a key that holds the account's folder, so two accounts of one label do not fold together.
+   - `POST /api/usage/remote` takes `{ connect: true, account, folder }` or `{ connect: false, terminal }`. An id that is no remote folder's is refused as `bad folder`, whose words are "the folder is not there".
+   - The page holds an Add's wait and refusal by the account's folder and a Disconnect's by the terminal id.
+   - Proof: cases 10, 11 and 12, case 24.
+
+### The cases' first run, on the worktree before any change of this round
+
+Cases 1 to 7, `node .agents/scratch/round-cases.ts` in its first form, exit 0. Case 2 gave the asked result already: the list that failed is the one the removed turn read, so that turn ended nothing. Every other case gave a wrong result as the round says.
+
+```
+== case 1
+without work: sessions 1 calls ["keys oculus-52c28f-claude C-c","kill oculus-52c28f-claude"] lines ["one","two"] rows of gmail ["connected"] of work 1
+with both again: rows ["connected"] ["connected"] calls ["keys oculus-52c28f-claude C-c","kill oculus-52c28f-claude","start oculus-52c28f-claude"]
+== case 2
+without work: sessions 2 calls [] lines ["one","two"] rows of gmail ["connected"] of work 1
+with both again: rows ["connected"] ["connected"] calls []
+== case 3
+Disconnect a after 10 s {"ok":true}
+Disconnect b after 20 s {"ok":true}
+Disconnect d after 21 s {"ok":false,"refusal":"busy","said":""}
+Add e after 21 s {"ok":false,"refusal":"busy","said":""}
+Disconnect c after 30 s {"ok":true}
+sessions 1 lines ["d"]
+== case 4
+held 30 s by another process: {"ok":false,"refusal":"busy","said":""} after 21 s, sessions 1
+remote control: took over <root>/state/remote-control.json.lock, whose process has ended
+left by a process that ended: {"ok":true} sessions 0
+closed while they wait: the press {"ok":true} ["start"] lines ["two","three"]
+a lock of another machine name, after 25 s: {"ok":false,"refusal":"busy","said":""}
+== case 5
+in the history [{"state":"connecting"}]
+started again [{"state":"connecting"}]
+the new one served [{"state":"connected","sessions":0}]
+arguments ["respawn-pane","-t","oculus-b5c118-claude","cd '/w' && exec 'env' 'CLAUDE_CONFIG_DIR=<root>/acc-gmail' 'claude' 'remote-control' '--spawn=same-dir' '--no-create-session-in-dir'"]
+== case 6
+capacity, then a line with the question in it {"state":"asking"}
+question, then a path with the capacity in it {"state":"connected","sessions":1}
+the real lines {"state":"connected","sessions":0}
+the first-time question last {"state":"asking"}
+the trust question behind a mark {"state":"asking"}
+ended, the login text inside a line {"state":"ended","why":"login","said":""}
+ended, the login error {"state":"ended","why":"login","said":""}
+== case 7
+/w/hub marked [false,true,false]
+/w/hub not marked [false,false,false]
+/w/a<tab>b/hub marked [false,false,false]
+/w/a<tab>b/hub not marked [false,false,false]
+/w/a
+b/hub marked [false,false,false]
+/w/a
+b/hub not marked [false,false,false]
+```
+
+Cases 9 and 11, the server's part, by a program over `watchUsageRefresh`, run before items 1 (in its wider form) and 7 were built. With no Claude account nothing was started. In case 11 the label and the folder could name only the account of the settings, so the folder of the other could not be disconnected, and the press ended the settings' one (`c02336`):
+
+```
+case 9: started []
+case 11: the label and folder name { ok: true } [ 'keys oculus-c02336-claude C-c', 'kill oculus-c02336-claude' ] here c02336-claude there 09dd2d-claude
+```
+
+Cases 10 and 12, the Usage view mounted on the same source with a payload that already had `remote`. No second heading was drawn, so case 11 had no page part to run there. The status bar did not read the field.
+
+```
+case 10
+  section gmail ["gmail true [gmail] [Refresh now]","Remote Control true [Remote Control] [Add folder]","hub connected, 1 session  [Disconnect]"]
+  section Last seven days ["Last seven days true [Last seven days]"]
+ its last folder disconnected
+  section gmail ["gmail true [gmail] [Refresh now]","Remote Control true [Remote Control] [Add folder]","hub connected, 1 session  [Disconnect]"]
+  section Last seven days ["Last seven days true [Last seven days]"]
+ no account in the workspace
+  beside the sections ["No usage accounts are configured."]
+  section Last seven days ["Last seven days true [Last seven days]"]
+ none at all
+  beside the sections ["No usage accounts are configured."]
+  section Last seven days ["Last seven days true [Last seven days]"]
+ a heading for work: false
+case 12
+ the status bar with remote, as without: true
+```
+
+### The cases after the change
+
+Cases 1 to 7, 9 and the server's part of 11, `node .agents/scratch/round-cases.ts`, exit 0, on the finished source. "turns" counts the lists of sessions read while the lock was held, one per turn.
+
+```
+== case 1
+without work: sessions 2 calls [] lines ["one","two"] rows of gmail ["connected"] elsewhere [{"label":"work","dir":"<root>/acc-work","folders":[{"folder":"<root>/two","terminal":"2a01de-claude","state":"connected","sessions":0}]}]
+with both again: rows ["connected"] ["connected"] elsewhere 0 calls []
+== case 2
+without work: sessions 2 calls [] lines ["one","two"] rows of gmail ["connected"] elsewhere [{"label":"work","dir":"<root>/acc-work","folders":[{"folder":"<root>/two","terminal":"43d4d0-claude","state":"connected","sessions":0}]}]
+with both again: rows ["connected"] ["connected"] elsewhere 0 calls []
+== case 9
+built with no Claude account: ["start oculus-836386-claude","start oculus-3f614a-claude"] [{"label":"work","dir":"<root>/acc-work","folders":[{"folder":"<root>/one","terminal":"836386-claude","state":"connected","sessions":0},{"folder":"<root>/two","terminal":"3f614a-claude","state":"connected","sessions":0}]}]
+ended, at the next refresh: ["again oculus-836386-claude","again oculus-3f614a-claude"] [["connected","connected"]]
+two accounts refreshed together: ["again oculus-836386-claude","again oculus-3f614a-claude"] turns 1
+the label of the settings in the record: ["office","office"]
+Refresh on gmail starts the folders of the other: ["again oculus-836386-claude","again oculus-3f614a-claude"]
+== case 11, the server
+mine 1 elsewhere [{"label":"gmail","dir":"<root>/acc-there","folders":[{"folder":"<root>/hub","terminal":"453d77-claude","state":"connected","sessions":0}]}]
+Disconnect on the other: {"ok":true} left ["<root>/acc-here"] sessions ["oculus-1da4ba-claude"] mine is oculus-1da4ba-claude elsewhere []
+an id of no remote folder: {"ok":false,"refusal":"bad folder","said":""} {"ok":false,"refusal":"bad folder","said":""}
+== case 3
+Disconnect a after 10 s {"ok":true}
+Disconnect b after 20 s {"ok":true}
+Disconnect c after 30 s {"ok":true}
+Disconnect d after 42 s {"ok":true}
+Add e after 42 s {"ok":true}
+sessions 1 lines ["e"]
+== case 4
+held 30 s by another process: {"ok":true} after 30 s, sessions 0
+remote control: took over <root>/state/remote-control.json.lock, whose process has ended
+left by a process that ended: {"ok":true} sessions 0
+closed while they wait: the press {"ok":true} ["start"] lines ["two","three"]
+a lock of another machine name, after 25 s: waits
+== case 5
+in the history [{"state":"connected","sessions":2}]
+started again [{"state":"connecting"}]
+the new one served [{"state":"connected","sessions":0}]
+arguments ["respawn-pane","-t","oculus-1a134f-claude","cd '/w' && exec 'env' 'CLAUDE_CONFIG_DIR=<root>/acc-gmail' 'claude' 'remote-control' '--spawn=same-dir' '--no-create-session-in-dir'",";","clear-history","-t","oculus-1a134f-claude"]
+== case 6
+capacity, then a line with the question in it {"state":"connected","sessions":1}
+question, then a path with the capacity in it {"state":"asking"}
+the real lines {"state":"connected","sessions":0}
+the first-time question last {"state":"asking"}
+the trust question behind a mark {"state":"asking"}
+ended, the login text inside a line {"state":"ended","why":"said","said":"bye now"}
+ended, the login error {"state":"ended","why":"login","said":""}
+== case 7
+/w/hub marked [false,true,false]
+/w/hub not marked [false,false,false]
+/w/a<tab>b/hub marked [false,true,false]
+/w/a<tab>b/hub not marked [false,false,false]
+/w/a
+b/hub marked [false,true,false]
+/w/a
+b/hub not marked [false,false,false]
+```
+
+Case 8 is the section "The cases after the change" below: cases 18 to 26 run again. The last line of case 18 gives every session, `work`'s too.
+
+Case 10, the page's part of case 11, and case 12, the Usage view mounted (`npx vitest run tests/shell/panes/floats/o239-run.client.test.ts`, a temporary file that is gone). Each row is its name, whether it is unfolded, and its buttons in brackets. Focus reads nothing of the usage payload: the readers of `usage()` under `src` are the status bar's words (`routes/+page.svelte`), the Usage view with its two stores, and the Settings lists, which read `accounts` alone.
+
+```
+case 10
+  section gmail ["gmail true [gmail] [Refresh now]","Remote Control true [Remote Control] [Add folder]","hub connected, 1 session  [Disconnect]"]
+  section work ["work true [work]","Remote Control true [Remote Control]","away connected, 2 sessions  [Disconnect]","cathedra Claude asks a question  [cathedra Claude asks a question] [Disconnect]"]
+  section Last seven days ["Last seven days true [Last seven days]"]
+ its last folder disconnected
+  section gmail ["gmail true [gmail] [Refresh now]","Remote Control true [Remote Control] [Add folder]","hub connected, 1 session  [Disconnect]"]
+  section Last seven days ["Last seven days true [Last seven days]"]
+ no account in the workspace
+  section work ["work true [work]","Remote Control true [Remote Control]","away connected, 2 sessions  [Disconnect]"]
+  section Last seven days ["Last seven days true [Last seven days]"]
+ none at all
+  beside the sections ["No usage accounts are configured."]
+  section Last seven days ["Last seven days true [Last seven days]"]
+ a heading for work: true
+ a press on the asking row: 222222-claude
+ question Disconnect away? This ends 2 running sessions. Cancel Confirm
+ its heading folded
+  section gmail ["gmail true [gmail] [Refresh now]","Remote Control true [Remote Control] [Add folder]","hub connected, 1 session  [Disconnect]"]
+  section work ["work false [work]"]
+  section Last seven days ["Last seven days true [Last seven days]"]
+ kept in the pane as {"folded":["account:claude:work:/acc/work"]}
+case 11
+  section gmail ["gmail true [gmail] [Refresh now]","Remote Control true [Remote Control] [Add folder]","hub connected, 0 sessions  [Disconnect]"]
+  section gmail ["gmail true [gmail]","Remote Control true [Remote Control]","hub connected, 0 sessions  [Disconnect]"]
+  section Last seven days ["Last seven days true [Last seven days]"]
+ Disconnect on the one of the record alone ["/api/usage/remote {\"connect\":false,\"terminal\":\"bbbbbb-claude\"}"]
+   claude:gmail hub connected, 0 sessions waits false
+   claude:gmail:/acc/there hub connected, 0 sessions waits true
+ refused
+   claude:gmail hub connected, 0 sessions waits false
+   claude:gmail:/acc/there hub not disconnected: Claude did not stop waits false
+case 12
+ the status bar with remote, as without: true
+```
 
 ## The cases' first run, on the unchanged source
 
@@ -57,7 +250,7 @@ Cases 18 to 26 had nothing to run on the unchanged tree.
 
 ## The cases after the change
 
-Cases 3 to 17 are the kept tests, green in check 2. The rest are case-run programs, whose sources are at the end of this report. Every program was run on the finished source; after the run of the section (cases 25 page part, 26) only comments and one type's `export` changed.
+Cases 3 to 17 are the kept tests, green in check 2. The rest are case-run programs, whose sources are at the end of this report. Every program was run on the finished source, after the last change.
 
 Cases 1 and 2, `node .agents/scratch/usage-start.ts`: the settings are one word, the rest as it was.
 
@@ -84,6 +277,7 @@ case 2
 [haiku]
 [--name]
 [oculus-usage-work]
+
 ```
 
 Cases 18 to 23, `node .agents/scratch/keeper-cases.ts`. `<root>` is the scratch folder of the case. The `\;` in the terminal name of case 19 is the escape tmux takes off the end of an argument (`tmuxValue`); the stand-in holds the argument as it was given.
@@ -91,16 +285,16 @@ Cases 18 to 23, `node .agents/scratch/keeper-cases.ts`. `<root>` is the scratch 
 ```
 == case 18
 add {"ok":true} {"ok":true} {"ok":true}
-sessions ["oculus-c1f37b-claude","oculus-5ab13a-claude","oculus-cd5b06-claude"]
+sessions ["oculus-a03174-claude","oculus-0f2b89-claude","oculus-0428b8-claude"]
   in [<root>/one] config [<root>/acc-gmail] words [remote-control] [--spawn=same-dir] [--no-create-session-in-dir]
   in [<root>/one] config [<root>/acc-work] words [remote-control] [--spawn=same-dir] [--no-create-session-in-dir]
   in [<root>/two] config [<root>/acc-gmail] words [remote-control] [--spawn=same-dir] [--no-create-session-in-dir]
 starts 3
-built again: sessions ["oculus-c1f37b-claude","oculus-5ab13a-claude","oculus-cd5b06-claude"] starts 3
-gmail [{"folder":"<root>/one","terminal":"c1f37b-claude","state":"connected","sessions":0},{"folder":"<root>/two","terminal":"cd5b06-claude","state":"connected","sessions":0}]
-work [{"folder":"<root>/one","terminal":"5ab13a-claude","state":"connected","sessions":0}]
-started after the machine restarted: sessions ["oculus-c1f37b-claude","oculus-cd5b06-claude","oculus-5ab13a-claude"]
-work left the settings: sessions ["oculus-c1f37b-claude","oculus-cd5b06-claude"] lines of the file 3
+built again: sessions ["oculus-a03174-claude","oculus-0f2b89-claude","oculus-0428b8-claude"] starts 3
+gmail [{"folder":"<root>/one","terminal":"a03174-claude","state":"connected","sessions":0},{"folder":"<root>/two","terminal":"0428b8-claude","state":"connected","sessions":0}]
+work [{"folder":"<root>/one","terminal":"0f2b89-claude","state":"connected","sessions":0}]
+started after the machine restarted: sessions ["oculus-a03174-claude","oculus-0f2b89-claude","oculus-0428b8-claude"]
+work left the settings: sessions ["oculus-a03174-claude","oculus-0f2b89-claude","oculus-0428b8-claude"] lines of the file 3
 == case 19
 {"ok":true}
 Claude runs in [<root>/my 'odd' "caf<e acute>" $(touch ran) folder;] config [<root>/acc-gmail] words [remote-control] [--spawn=same-dir] [--no-create-session-in-dir]
@@ -121,19 +315,19 @@ ended, network {"state":"ended","why":"said","said":"Connection lost for 10 minu
 ended, empty {"state":"ended","why":"not_running","said":""}
 == case 21
 after a poll [{"state":"ended","why":"said","said":"Network gone"},{"state":"asking"}] published 1
-after another ["start oculus-d99dcc-claude","start oculus-3bb12a-claude"] published 1
-at the refresh ["again oculus-d99dcc-claude"] ["connected","asking"]
+after another ["start oculus-c5de0f-claude","start oculus-6a844c-claude"] published 1
+at the refresh ["again oculus-c5de0f-claude"] ["connected","asking"]
 == case 22
 answer {"ok":true} ["send-keys C-c file: {\"folders\":[]}","kill-session  file: {\"folders\":[]}"] rows 0 sessions 0
-the stop fails {"ok":false,"refusal":"not stopped","said":"server exited unexpectedly"} rows [{"folder":"<root>/one","terminal":"efb4c2-claude","state":"connected","sessions":0}]
+the stop fails {"ok":false,"refusal":"not stopped","said":"server exited unexpectedly"} rows [{"folder":"<root>/one","terminal":"32a30c-claude","state":"connected","sessions":0}]
 pressed again {"ok":true} rows 0 sessions 0
-beside another turn {"ok":true} ["keys oculus-efb4c2-claude C-c","kill oculus-efb4c2-claude"] sessions 0 rows 0 0
-after its turn began {"ok":true} ["again oculus-efb4c2-claude","keys oculus-efb4c2-claude C-c","kill oculus-efb4c2-claude"] sessions 0
+beside another turn {"ok":true} ["keys oculus-32a30c-claude C-c","kill oculus-32a30c-claude"] sessions 0 rows 0 0
+after its turn began {"ok":true} ["again oculus-32a30c-claude","keys oculus-32a30c-claude C-c","kill oculus-32a30c-claude"] sessions 0
 == case 23
-missing rows 0 sessions 0 Add {"ok":true} file {"folders":[{"account":"<root>/acc-gmail","folder":"<root>/one"}]} sessions 1
+missing rows 0 sessions 0 Add {"ok":true} file {"folders":[{"account":"<root>/acc-gmail","label":"gmail","folder":"<root>/one"}]} sessions 1
 not JSON rows 0 sessions 0 Add {"ok":false,"refusal":"record unreadable","said":"<root>/state/remote-control.json"} file {"folders":[ sessions 0
 other shape rows 0 sessions 0 Add {"ok":false,"refusal":"record unreadable","said":"<root>/state/remote-control.json"} file {"folders":[{"account":"~/.claude","folder":3}]} sessions 0
-deleted since [{"folder":"<root>/gone","terminal":"0e494a-claude","state":"ended","why":"folder_gone","said":""}] calls []
+deleted since [{"folder":"<root>/gone","terminal":"c61068-claude","state":"ended","why":"folder_gone","said":""}] calls []
 Disconnect {"ok":true} rows 0 file {"folders":[]}
 ```
 
@@ -152,14 +346,17 @@ no verb 400 {"error":"bad body"} lines none starts 0
 added 200 {"status":"ok"} lines 1 starts 1
 added twice 200 {"status":"ok"} lines 1 starts 1
 added with a slash 200 {"status":"ok"} lines 1 starts 1
+Disconnect with no id 400 {"error":"bad body"} lines 1 starts 1
+Disconnect of a shell 400 {"error":"bad folder","said":""} lines 1 starts 1
+Disconnect, no token 403 {"error":"forbidden"} lines 1 starts 1
 disconnected 200 {"status":"ok"} lines 0 starts 1
-disconnected again 200 {"status":"ok"} lines 0 starts 1
+disconnected again 400 {"error":"bad folder","said":""} lines 0 starts 1
 to apps closed
 == case 25
-terminal 75c32e-claude one remote true
+terminal 0a7c15-claude one remote true
 terminal aaaaaa-shell mine remote false
 panes format #{session_name} #{pane_pid}#{?@oculus_remote, remote,}
-panes [{"session":"oculus-75c32e-claude","terminal":"75c32e-claude","usage":false,"remote":true,"pid":100},{"session":"oculus-aaaaaa-shell","terminal":"aaaaaa-shell","usage":false,"pid":200},{"session":"oculus-usage-gmail","terminal":null,"usage":true,"pid":300}]
+panes [{"session":"oculus-0a7c15-claude","terminal":"0a7c15-claude","usage":false,"remote":true,"pid":100},{"session":"oculus-aaaaaa-shell","terminal":"aaaaaa-shell","usage":false,"pid":200},{"session":"oculus-usage-gmail","terminal":null,"usage":true,"pid":300}]
 agents 1
 process 200 -zsh terminal aaaaaa-shell
 process 100 /opt/bin/claude remote-control --spawn=same-dir terminal -
@@ -167,7 +364,7 @@ process 101 /opt/bin/claude --print terminal -
 process 102 /opt/bin/claude --mcp terminal -
 ```
 
-Case 26 and the page's part of 25: the Usage view mounted in jsdom over a real client store with `fetch` answered by the run (`npx vitest run tests/shell/panes/floats/o239-run.client.test.ts`, a temporary file that is gone; it printed to a file).
+Case 26 and the page's part of 25: the Usage view mounted in jsdom over a real client store with `fetch` answered by the run, in the same temporary file as case 10.
 
 ```
 no folder
@@ -194,20 +391,20 @@ keys
 Disconnect with one session
  question Disconnect hub? This ends 1 running session. Cancel Confirm posts []
  cancelled: posts [] dialog gone
- confirmed: posts ["/api/usage/remote {\"account\":\"gmail\",\"folder\":\"/w/hub\",\"connect\":false}"] Disconnect waits true
+ confirmed: posts ["/api/usage/remote {\"connect\":false,\"terminal\":\"aaaaaa-claude\"}"] Disconnect waits true
  refused: hub not disconnected: Claude did not stop: server exited
  once it stands otherwise: hub connecting
- none running: posts ["/api/usage/remote {\"account\":\"gmail\",\"folder\":\"/w/none\",\"connect\":false}"] dialog none
+ none running: posts ["/api/usage/remote {\"connect\":false,\"terminal\":\"abcdef-claude\"}"] dialog none
 Add folder
  list with hub added ["cathedra","Other folder..."]
- picked ["/api/usage/remote {\"account\":\"gmail\",\"folder\":\"/w/cathedra\",\"connect\":true}"]
+ picked ["/api/usage/remote {\"connect\":true,\"account\":\"gmail\",\"folder\":\"/w/cathedra\"}"]
  trees 1 before Live sessions, after Account:  | details | remote
   row Remote Control level 1 tabindex 0 text Remote Control Add folder 2 dot - end - ["Remote Control tabindex=-1","Add folder tabindex=0"]
   row hub connecting level 2 tabindex -1 text hub /w/hub Disconnect connecting dot --tone: var(--c-amber); end color: var(--c-amber-txt); ["Disconnect tabindex=-1"]
   row none connected, 0 sessions level 2 tabindex -1 text none /w/none Disconnect connected, 0 sessions dot --tone: var(--c-green); end color: var(--c-green-txt); ["Disconnect tabindex=-1"]
   said Folder not added: the folder is not there
  with both added ["Other folder..."]
- other ["/api/folders/pick {\"single\":true}","/api/usage/remote {\"account\":\"gmail\",\"folder\":\"/elsewhere/picked\",\"connect\":true}"] said nothing
+ other ["/api/folders/pick {\"single\":true}","/api/usage/remote {\"connect\":true,\"account\":\"gmail\",\"folder\":\"/elsewhere/picked\"}"] said nothing
 case 25, the page
  terminals ["999999-shell"] attachable ["999999-shell"] a tab can show ["aaaaaa-claude","999999-shell"]
  ends with its tab ["999999-shell"]
@@ -217,33 +414,43 @@ case 25, the page
 
 ## DONE / NOT DONE
 
-| Item | State | Proof |
+| Item of the brief | State | Proof |
 |---|---|---|
 | 1 usage sessions with Remote Control off | DONE | cases 1 and 2 |
 | 2 G183 | DONE | check 2, `transcript-name.test.ts` |
 | 3 G184 | DONE | check 2, `float-window.client.test.ts`, 8 cases |
 | 4 the place of the tests | DONE | check 9 |
-| 5 the keeper | DONE | cases 18 to 23 |
+| 5 the keeper | DONE | cases 18 to 23, round cases 1 to 6 and 9 |
 | 6 the route | DONE | case 24 |
-| 7 its terminal | DONE | case 25, both parts, and "Enter on the asking row" of 26 |
-| 8 the section | DONE | case 26 |
-| 9 the words about it | DONE | `docs/HELP.md` Usage and Terminal, `docs/apps.md` `usage` row |
+| 7 its terminal | DONE | case 25, both parts, "Enter on the asking row" of 26, round case 7 |
+| 8 the section | DONE | case 26, round cases 10 and 11 |
+| 9 the words about it | DONE | `docs/HELP.md` Usage and Terminal, `docs/apps.md` both `usage` rows |
 | 10 the entries | DONE | "Doc text" below |
 
-The checks, run once after the last change, each at `nice -n 10`. The last round ran once.
+| Item of round 1 | State | Proof |
+|---|---|---|
+| 1 a folder stays connected | DONE | round cases 1, 2 and 9, last line of case 18 |
+| 2 presses wait their turn | DONE | round cases 3 and 4; the exception is under "Not done" |
+| 3 the history is read | DONE | round case 5 |
+| 4 Claude's words by their line | DONE | round case 6 |
+| 5 the mark from the end of the row | DONE | round case 7 |
+| 6 the report | DONE | "Judgment calls" 1, 2, 3 and 11, "Visible changes" |
+| 7 every connected folder shown | DONE | round cases 10, 11 and 12 |
+
+The checks, run once after the last change, each at `nice -n 10`.
 
 | Check | State | Output |
 |---|---|---|
-| 1 `npm run diagrams` | DONE | exit 0; it rewrote `layers`, `layer-server`, `layer-state` and `layer-views` (`.dot` and `.svg`) |
-| 2 the vitest line of the brief | DONE | `Test Files  5 failed / 260 passed (265)`, `Tests  6 failed / 3723 passed (3729)`; each of the six is `Error: Test timed out in 5000ms.` (`diagrams.test.ts` twice, `palette.test.ts`, `catalog-file-keys.test.ts`, `history.test.ts`, `hub-portfolio.test.ts`). Those five files alone with `--testTimeout 180000 --hookTimeout 180000`: `Test Files  5 passed (5)`, `Tests  71 passed (71)` |
+| 1 `npm run diagrams` | DONE | exit 0; it rewrote `layers`, `layer-server`, `layer-state`, `layer-views` and `channels` (`.dot` and `.svg`) |
+| 2 the vitest line of the brief | DONE | `Test Files  4 failed / 261 passed (265)`, `Tests  5 failed / 3724 passed (3729)`; each of the five is `Error: Test timed out in 5000ms.` (`diagrams.test.ts` twice, `palette.test.ts`, `catalog-file-keys.test.ts`, `history.test.ts`). Those four files alone with `--testTimeout 180000 --hookTimeout 180000`: `Test Files  4 passed (4)`, `Tests  55 passed (55)` |
 | 3 the other files using `state-server.ts` | DONE | `grep -rl state-server tests` names the float test and four files under `tests/state/workbench`, all in check 2 and green |
-| 4 prettier | DONE | `All matched files use Prettier code style!`, exit 0, with `--ignore-unknown`: without it prettier stops at the eight generated `.dot` and `.svg` files with "No parser could be inferred", and names no other file |
+| 4 prettier, with `--ignore-unknown` | DONE | `All matched files use Prettier code style!`, exit 0 |
 | 5 eslint | DONE | no output, exit 0 |
-| 6 `npm run check` | DONE | `COMPLETED 5005 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| 6 `npm run check` | DONE | `COMPLETED 5006 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
 | 7 the ASCII gate | DONE | nothing printed, exit 0; the added lines of `docs/HELP.md` and `docs/apps.md` hold 0 lines outside ASCII |
 | 8 unused exports | DONE | `322` |
 | 9 the moved test | DONE | `ls: tests/server/sessions/overrides.test.ts: No such file or directory`; `overrides.test.ts`, `transcript-name.test.ts` |
-| 10 `grep -rn "remoteControlAtStartup" src` | DONE | `src/lib/server/machine/usage/refresh.ts:96:const USAGE_SETTINGS = JSON.stringify({ remoteControlAtStartup: false });` |
+| 10 `grep -rn "remoteControlAtStartup" src` | DONE | `src/lib/server/machine/usage/refresh.ts:105:const USAGE_SETTINGS = JSON.stringify({ remoteControlAtStartup: false });` |
 
 ## Files, with line counts
 
@@ -251,17 +458,18 @@ New:
 
 | Lines | File | What |
 |---|---|---|
-| 350 | `src/lib/server/machine/usage/remote/keeper.ts` | item 5: starts, reads, connects, disconnects |
-| 78 | `src/lib/server/machine/usage/remote/record.ts` | item 5: `remote-control.json` and its lock |
-| 56 | `src/lib/server/machine/usage/remote/screen.ts` | item 5: Claude's texts, the one place that names them |
-| 145 | `src/lib/server/machine/usage/remote/sessions.ts` | item 5: the tmux sessions |
-| 21 | `src/lib/server/machine/usage/command.ts` | item 5: the account's command line, shared with the usage session |
-| 32 | `src/lib/server/machine/pty/start/remote-mark.ts` | item 7: the mark on the tmux session |
+| 377 | `src/lib/server/machine/usage/remote/keeper.ts` | item 5: starts, reads, connects, disconnects |
+| 79 | `src/lib/server/machine/usage/remote/record.ts` | item 5: `remote-control.json` and its lock |
+| 62 | `src/lib/server/machine/usage/remote/screen.ts` | item 5: Claude's texts, the one place that names them |
+| 149 | `src/lib/server/machine/usage/remote/sessions.ts` | item 5: the tmux sessions |
+| 19 | `src/lib/server/machine/usage/command.ts` | item 5: the account's command line, shared with the usage session |
+| 38 | `src/lib/server/machine/pty/start/remote-mark.ts` | item 7: the mark on the tmux session |
 | 11 | `src/routes/api/(machine)/usage/remote/+server.ts` | item 6 |
-| 119 | `src/lib/state/system/machine/usage/remote-folders.svelte.ts` | item 8: the presses and their refusals |
+| 129 | `src/lib/state/system/machine/usage/remote-folders.svelte.ts` | item 8: the presses and their refusals |
 | 47 | `src/lib/state/system/machine/usage/remote-words.ts` | item 8: a row's words and colour |
-| 41 | `src/lib/state/system/machine/usage/usage-refusal.ts` | item 8: a refusal in words, shared with Refresh |
-| 229 | `src/lib/views/system/machine/usage/RemoteFolders.svelte` | item 8 |
+| 39 | `src/lib/state/system/machine/usage/usage-refusal.ts` | item 8: a refusal in words, shared with Refresh |
+| 232 | `src/lib/views/system/machine/usage/RemoteFolders.svelte` | item 8 |
+| 90 | `src/lib/views/system/machine/usage/AccountSection.svelte` | round item 7: the account's heading, taken out of `Account.svelte` |
 | 173 | `tests/server/sessions/names/transcript-name.test.ts` | item 2 |
 | 87 | `tests/server/sessions/names/overrides.test.ts` | item 4, moved, imports only |
 | 276 | `tests/shell/panes/floats/float-window.client.test.ts` | item 3 |
@@ -270,24 +478,25 @@ Changed:
 
 | Lines | File | Item |
 |---|---|---|
-| 426 | `src/lib/server/machine/usage/refresh.ts` | 1, 5, 6 |
+| 440 | `src/lib/server/machine/usage/refresh.ts` | 1, 5, 6, round 1 and 7 |
 | 594 | `src/lib/server/machine/usage/accounts.ts` | 5 |
-| 213 | `src/lib/server/machine/usage/watch.ts` | 5 |
-| 57 | `src/lib/server/machine/usage/routes.ts` | 6 |
+| 217 | `src/lib/server/machine/usage/watch.ts` | 5, round 7 |
+| 64 | `src/lib/server/machine/usage/routes.ts` | 6, round 7 |
 | 159 | `src/lib/server/machine/processes/read.ts` | 7 |
 | 221 | `src/lib/server/machine/pty/panes/listing.ts` | 7 |
 | 562 | `src/lib/server/machine/pty/routes.ts` | 7 |
-| 858 | `src/lib/server/machine/pty/sessions.ts` | 7 |
+| 867 | `src/lib/server/machine/pty/sessions.ts` | 7, round 5 |
 | 875 | `src/lib/server/root/context.ts` | 5 |
-| 226 | `src/lib/server/root/watch/pollers.ts` | 5 |
+| 227 | `src/lib/server/root/watch/pollers.ts` | 5, round 7 |
 | 310 | `src/lib/data/helpers/files/apps/apps.ts` | 6 |
-| 97 | `src/lib/data/model/accounts/model-usage.ts` | 5 |
-| 879 | `src/lib/data/model/index.ts` | 5 |
+| 112 | `src/lib/data/model/accounts/model-usage.ts` | 5, round 7 |
+| 880 | `src/lib/data/model/index.ts` | 5, round 7 (at the limit) |
 | 872 | `src/lib/data/model/machine/model-machine.ts` | 7 |
 | 72 | `src/lib/data/model/machine/session-link.ts` | 7 |
 | 82 | `src/lib/shell/panes/floats/FloatWindow.svelte` | 3 |
 | 67 | `src/lib/shell/window/desktop-windows.svelte.ts` | 3 |
 | 880 | `src/lib/state/client/context.ts` | 3 (at the limit) |
+| 299 | `src/lib/state/client/shapes/payloads.ts` | round 7: the payload's shape |
 | 554 | `src/lib/state/shared/stores/page-state.svelte.ts` | 3 |
 | 763 | `src/lib/state/workbench/layout.svelte.ts` | 3 |
 | 276 | `src/lib/state/workbench/layout/saved/storage.ts` | 3 |
@@ -301,36 +510,39 @@ Changed:
 | 479 | `src/lib/views/sessions/terminal/list/TerminalList.svelte` | 7 |
 | 150 | `src/lib/views/sessions/terminal/list/tab-actions.svelte.ts` | 7 |
 | 59 | `src/lib/views/shared/card/pane-fold.ts` | 8, comment only |
-| 341 | `src/lib/views/system/machine/usage/Account.svelte` | 8 |
-| 152 | `src/lib/views/system/machine/usage/Usage.svelte` | 8, comment only |
-| 101 | `config/text/views/system/machine/usage.yml` | 8 |
-| 672 | `docs/HELP.md` | 9 |
-| 860 | `docs/apps.md` | 9 |
+| 304 | `src/lib/views/system/machine/usage/Account.svelte` | 8, round 7: the heading moved out, the rows one indent to the left |
+| 172 | `src/lib/views/system/machine/usage/Usage.svelte` | 8, round 7 |
+| 100 | `config/text/views/system/machine/usage.yml` | 8 |
+| 673 | `docs/HELP.md` | 9, round 1 and 7 |
+| 860 | `docs/apps.md` | 9, round 7 |
 | 160 | `tests/fixtures/state-server.ts` | 3 |
 | 253 | `tests/server/machine/usage/logged-out.test.ts` | 5: the new option `stateFolder`, and its tmux stand-in leaves the keeper's `list-sessions` out of the commands it notes |
-| 275 | `tests/server/root/context-fixture.ts` | 5: the new members of two types |
+| 277 | `tests/server/root/context-fixture.ts` | 5, round 7: the new members of two types |
 
-Files outside the brief's path list, each needed by the item named: `src/lib/views/sessions/terminal/` (4 files) and `src/lib/views/shared/card/pane-fold.ts`, `src/lib/views/system/machine/usage/Usage.svelte` for comments made false. `src/lib/server/transcripts/names.ts`, `root/watch/local.ts`, `root/process/`, `state/client/shapes/client-state.ts` and `docs/data-map.md` are in the list and needed no change.
+Files outside the brief's path list, each needed by the item named: `src/lib/views/sessions/terminal/` (4 files); `src/lib/views/shared/card/pane-fold.ts` for a comment made false; for round item 7 `src/lib/state/client/shapes/payloads.ts`, which checks the payload's fields on arrival, `src/lib/views/system/machine/usage/Usage.svelte` and the new `AccountSection.svelte`. `src/lib/server/transcripts/names.ts`, `root/watch/local.ts`, `root/process/`, `state/client/shapes/client-state.ts` and `docs/data-map.md` are in the list and needed no change.
 
 Existing assertions edited: none.
 
-Folder sizes (`ls | wc -l`): `machine/usage` 8, its `remote` 4, `pty/start` 5, `state/.../usage` 7, `views/.../usage` 3, `tests/server/sessions` 10, its `names` 2, `tests/shell/panes` 2.
+Folder sizes (`ls | wc -l`): `machine/usage` 8, its `remote` 4, `pty/start` 5, `state/.../usage` 7, `views/.../usage` 4, `tests/server/sessions/names` 2, `tests/shell/panes/floats` 1. No folder a changed file is in holds more than ten items but the generated `docs/diagrams`.
 
 ## Judgment calls the brief left open
 
-1. A folder whose account left the settings has its server ended when the keeper is built, which is when the settings are read, and not at a refresh, since another Oculus on the machine may run with settings that hold the account.
-2. The keeper marks each tmux session with the record it serves (`@oculus_remote`: record, account, folder). A server that runs for a folder the record does not hold is shown as a row until it is ended, which every refresh tries, so nothing is served without a row.
-3. A turn of the keeper and a press hold a lock file beside the record (`remote-control.json.lock`, by the `takeLock` the other records use). A press that waits longer than 20 seconds is refused with "another Oculus window is changing the folders, try again".
-4. With a record that does not read, running servers are left running and shown, nothing is started, and Add and Disconnect are refused with the file's name.
+1. A folder of an account the open workspace does not have is served, started again and shown as any other. Its server is started from the record, which holds the account's folder; nothing of the settings is needed. If the reader deletes such an account for good, its folders stay connected and shown until Disconnect.
+2. The keeper marks each tmux session with the record it serves (`@oculus_remote`: record, account, label, folder). A server that runs for a folder the record does not hold is shown as a row, under its account or under the heading of an account the workspace does not have, until it is ended, which every refresh tries. So what the keeper started has a row from the first read after it is built. While tmux gives no list the rows stay as they were shown.
+3. The turns and presses of one Oculus run in the order asked, each holding a lock file beside the record (`remote-control.json.lock`, by the `takeLock` the other records use). None is refused for waiting. A press that waits for another Oculus waits as long as that one works, its button turning; see "Not done" for the lock that is never taken over.
+4. With a record that does not read, running servers are left running and shown, nothing is started, and Add and Disconnect are refused with the file's name. Run: a folder connected, the file cut to `{`, the refresher built again: the server runs and has its row, under its account, and under `gmail`'s own heading when built with no account.
 5. The wait after Ctrl+C is 10 seconds, then the tmux session is ended.
 6. The shell line enters the folder itself (`cd <folder> && exec ...`) and the tmux session starts in `/`, since tmux opens the home folder in place of one that is gone, and home would then be served.
 7. When nothing runs for a folder and nothing says why, the row says "not connected: Claude Code is not running".
 8. The terminal of a remote folder has no Kill, Rename, Change Icon, Change Color or Clear, and the server refuses a stop of it. Split stays. It opens with no label of its own given to the tab.
 9. The section is a tree of its own: one stop of Tab, then the arrow keys, as the other trees are. Its fold is kept as Live sessions' is.
 10. Add folder is always drawn on the heading; Disconnect shows under the pointer or focus. Both are icon buttons with their words as name and tooltip, as Refresh and the other controls of a row are.
-11. The hover of a row that is not connected, or whose Disconnect was refused, has the reason on a second line under the path. A refused Disconnect stands in the place of the state until the state changes or Disconnect is pressed again; a refused Add stands in a line under the section's rows until the next Add.
+11. The hover of a row that is not connected, or whose Disconnect was refused, has the reason on a second line under the path. A refused Disconnect stands in the place of the state until the state changes or a next press in that account's section. A refused Add is said in a line directly under the section's heading, above the rows, until the next press in that section.
 12. A refused save of a float's own window with a sentence sends its arrangement back to the stored one; a main page goes on showing its own, as it does without this step. `saved()` waits as well for a change held while a reloaded page has not been told its workspace, which has the added case.
 13. On a tmux older than 3.3, the line "Pane is dead" tmux writes itself may be the last line of an ended server's screen, and so the reason shown.
+14. The heading of an account the workspace does not have has no dot and no plan, since both come from the usage figures. Several such accounts stand in the order their first folder was added.
+15. The history of a running Claude is read outside the lock and with no timeout of its own: `run()` gives none to a read of a pane's history. A tmux that never answers it holds back the reading of the states and the answer of a press, not the lock.
+16. A second Disconnect of a folder that is already gone, from another page, is refused with "the folder is not there"; its row is gone by then.
 
 Behaviour outside the brief I read on the way and left as it is:
 
@@ -346,10 +558,16 @@ Behaviour outside the brief I read on the way and left as it is:
 - `<why>`: after, "Claude Code needs a login", "the folder is not there", "Claude Code did not start", "Claude Code is not running", or the last line Claude printed.
 - A press on "Claude asks a question": before, nothing; after, Claude's own screen opens in a terminal tab with the keyboard in it.
 - Disconnect with sessions running: after, "Disconnect hub? This ends 1 running session." with Cancel and Confirm; with none running it disconnects at once.
-- A refused Disconnect: after, the row says "not disconnected: <why>"; a refused Add: after, a line under the rows says "Folder not added: <why>".
+- A refused Disconnect: after, the row says "not disconnected: <why>". A refused Add: after, a line directly under the section's heading, above the rows, says "Folder not added: <why>".
 - A Codex account: unchanged.
 - A float's own window whose change the server refuses to save: before, the window closes and the change is gone; after, it stays open, draws the float as it is stored, and the notice says why.
 - Help, Usage and Terminal sections: after, the lines of item 9.
+
+Of round item 7:
+
+- Usage view, below the workspace's accounts and above "Last seven days", in a workspace without an account that has connected folders: before, nothing of that account; after, a foldable heading with the account's name, as the other accounts' headings but with no dot, plan or Refresh, and under it the section "Remote Control" with its folders, their state and Disconnect, and no Add folder. It goes with its last folder.
+- Usage view in a workspace with no account: before, "No usage accounts are configured." whatever is connected; after, that text only while no folder is connected, and otherwise the headings above in its place.
+- Help, Usage: before, "A folder stays connected until you press Disconnect, also while Oculus is closed."; after, "A folder stays connected until you press Disconnect, whichever workspace is open and also while Oculus is closed.", and a new line on where the folders of an account the open workspace does not have stand.
 
 ## Doc text
 
@@ -391,21 +609,23 @@ session overrides: `tests/server/sessions/names/overrides.test.ts`, 'writes a mi
 
 The rest of both lines stays. `grep -n "overrides.test" agents/guarded.md` names lines 93 and 130 only.
 
-## What in the brief was wrong
+## What in the brief and the round was wrong
 
-- Check 4 as worded cannot print its line once check 1 has rewritten diagrams: prettier has no parser for `.dot` and `.svg` ("No parser could be inferred for file ..."). With `--ignore-unknown` it prints it.
-- Nothing else: every case of the first run came out as the brief says.
+- The brief's check 4 as worded cannot print its line once check 1 has rewritten diagrams: prettier has no parser for `.dot` and `.svg`. The round gives it with `--ignore-unknown`.
+- Round item 2, "the lock of a process that has ended is taken over by `takeLock`": false in two cases, see "Not done".
+- Round item 2, "every tmux call has its timeout": the read of a pane's history that item 3 asks for has none (`TIMEOUT_MS` in `pty/tmux.ts` says so). It is made outside the lock, so no hold of the lock waits on it.
+- "Each gives the wrong result there", of cases 1 to 6: case 2 gave the asked result on the tree as it stood.
 
 ## Self-checks
 
-Comment words. `(git diff -U0; the new files) | grep` for before, used to, no longer, still, previously, now, was, were, already over the added comment lines and titles, each hit read. The hits of the words the spec names, all present-tense sentences about order or a state in time, none a comparison with an earlier form of the code:
+Comment words. The added lines of `git diff -U0` and the new files, searched for before, used to, no longer, still, previously, now, earlier, former, old, was, were, instead, each hit read. All are present-tense sentences about order or a state in time, none a comparison with an earlier form of the code:
 
-- `FloatWindow.svelte`: "a save still on its way would go with it"; `page-state.svelte.ts`: "refused with a sentence while the page still shows it": a state while the program runs.
-- `keeper.ts`: "A holder that still runs is never overtaken"; `sessions.ts`: "a pane whose program still runs", "still serves its folders": the same.
-- `transcript-name.test.ts`: "changes nothing before it": the place in the file. `float-window.client.test.ts`: "is saved before the page closes that window", "`reloaded` draws the workspace it had before", "again before the save is answered keeps the window", "waits before it sends the save again": the order of events in a case.
-- The other hits ("was refused", "was read last", "now holds") say what an event gave.
+- `FloatWindow.svelte`: "a save still on its way would go with it"; `page-state.svelte.ts`: "refused with a sentence while the page still shows it"; `sessions.ts` (remote): "a pane whose program still runs", "still serves its folders": a state while the program runs.
+- `screen.ts`: "that may have a mark before it"; `AccountSection.svelte`: "the dot before the name"; `transcript-name.test.ts`: "changes nothing before it": a place in a line or a file.
+- `float-window.client.test.ts`: "is saved before the page closes that window", "again before the save is answered", "waits before it sends the save again"; `sessions.ts` (remote): "is read again before it is taken as none": the order of events.
+- The other hits ("was refused", "were read last", "holds now", "from now on") say what an event gave.
 
-Names changed, `grep -rl` over `src tests docs README.md config` (no `local.yml` read): `usageStarters` in `root/context.ts` and `root/watch/pollers.ts`; `createPageState` in `page-state.svelte.ts` and `client/context.ts`; `parsePanes` in `listing.ts`; `listedTerminals` in `terminals.svelte.ts` and `Terminal.svelte`; `joinUsageAccounts` in `accounts.ts` and `watch.ts`; `usageStartArgs` in `refresh.ts`; `refusalText` of the usage store in its three files; `overrides.test` nowhere. No page of `docs` or `README.md` names one of them.
+Names changed, `grep -rn` over `src tests docs README.md config` (with `--exclude=local.yml`): `accountCommand` in `command.ts`, `refresh.ts` and `remote/sessions.ts`; `connectRemote`, `disconnectRemote` and `remoteAccounts` in `refresh.ts`, `pollers.ts`, the route and `context-fixture.ts`; `UsagePayload` read by its members `accounts` and `days` elsewhere; `refusal_busy` nowhere; `usageStarters`, `createPageState`, `parsePanes`, `listedTerminals`, `joinUsageAccounts` and `usageStartArgs` in their own files and callers; `overrides.test` nowhere. No page of `docs` or `README.md` names one of them.
 
 Unused exports: 322 lines, the base's count; no new name is on the list.
 
@@ -413,21 +633,23 @@ Texts that describe what the step changes:
 
 | Text | State |
 |---|---|
-| `docs/HELP.md` Usage | rewritten: four lines on Remote Control |
+| `docs/HELP.md` Usage | rewritten: five lines on Remote Control |
 | `docs/HELP.md` Terminal, the line on closing a tab | rewritten: the tab of a Remote Control folder's screen |
 | `docs/HELP.md` Processes, the other Terminal lines | still true |
-| `docs/apps.md` `usage` row | rewritten: "and its Remote Control folders" |
-| `docs/apps.md` `sessions` row and both payload rows (`{ records, workspaces, terminals? }`, `{ accounts, days, builtAt }`) | still true |
+| `docs/apps.md` `usage` channel row | rewritten: "and its Remote Control folders" |
+| `docs/apps.md` `usage` payload row | rewritten: the field `remote` |
+| `docs/apps.md` `sessions` rows | still true |
 | `docs/data-map.md` | still true: it lists the hub's files and no file of `~/.oculus` |
 | `README.md` | still true: it names no part of this |
 | heads of `refresh.ts`, `accounts.ts`, `watch.ts`, `usage/routes.ts`, `FloatWindow.svelte`, `desktop-windows.svelte.ts`, `page-state.svelte.ts`, `usage-refresh.svelte.ts`, `Account.svelte`, `Usage.svelte`, `pane-fold.ts`, `Terminal.svelte`, `terminal-list.ts`, `state-server.ts` | rewritten where the step made them false |
-| `src/desktop/windows/windows.ts:15`, `transcripts/names.ts:9` | still true |
+| comments on `LIST_FORMAT` and `parseTerminals` | rewritten in this round |
+| comment on `serverPid`, head of `pollers.ts`, `src/desktop/windows/windows.ts:15`, `transcripts/names.ts:9` | still true |
 
-No process of mine runs, and the scratch files are removed. For a time I kept copies of the case programs and their output in the session scratchpad, outside the worktree, which `spec.md` line 34 does not allow; they are removed.
+No process of mine runs, and the scratch files are removed. In the first build I kept copies of the case programs in the session scratchpad for a time, which `spec.md` line 34 does not allow; they are removed. In this round the programs were taken out of this report into `.agents/scratch/` and the report's quoted outputs and sources were put back by shell redirection, not by Edit or Write.
 
 ## The case-run programs
 
-They lived in `.agents/scratch/`; to run them again, put them there. They need a folder of the worktree and Node 24.
+They lived in `.agents/scratch/`; to run them again, put them there, with a folder `tmp` in it as `TMPDIR`. They need a folder of the worktree and Node 24. They are given as they ran on the finished source. For the first run of the round's cases `round-cases.ts` held cases 1 to 7 alone and called the keeper as it then was, `renew(account)` and `disconnect(account, folder)`; the lines quoted for cases 9 and 11 came from a program of the same calls over `watchUsageRefresh`, `remote(label, folder, connect)`, which is not kept.
 
 `usage-start.ts` (cases 1 and 2):
 
@@ -450,7 +672,7 @@ for (const [index, account] of accounts.entries()) {
 }
 ```
 
-`fake-tmux.ts`, the stand-in the next two use:
+`fake-tmux.ts`, the stand-in the next three use:
 
 ```ts
 // A tmux stand-in for the case runs: it holds the sessions it is told to start, reads the shell
@@ -460,7 +682,9 @@ import { chmodSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export type Held = { line: string; dead: boolean; status: string; mark: string; screen: string; name: string };
+export type Held = {
+    line: string; dead: boolean; status: string; mark: string; screen: string; history: string; name: string;
+};
 
 export const SERVED = 'Remote Control\n  Capacity: 0/32\n';
 
@@ -483,7 +707,14 @@ export function stubClaude(folder: string): string {
 export function fakeTmux() {
     const sessions = new Map<string, Held>();
     const calls: string[] = [];
-    const at = { killFails: false, ctrlC: (one: Held): void => void (one.dead = true) };
+    const at = {
+        killFails: false,
+        /** How many of the next lists of the sessions fail. */
+        listFails: 0,
+        /** The screen a Claude started again shows. */
+        again: SERVED,
+        ctrlC: (one: Held): void => void (one.dead = true)
+    };
     const value = (args: string[], option: string): string => {
         const found = args.indexOf(option);
         return found === -1 ? '' : args[found + 1];
@@ -500,7 +731,7 @@ export function fakeTmux() {
                 calls.push(`start ${name}`);
                 sessions.set(name, {
                     line, dead: false, status: '', mark: value(args, '@oculus_remote'),
-                    screen: SERVED, name: value(args, '@oculus_name')
+                    screen: SERVED, history: '', name: value(args, '@oculus_name')
                 });
                 return '';
             }
@@ -508,17 +739,26 @@ export function fakeTmux() {
                 const held = sessions.get(target);
                 if (held === undefined || !held.dead) throw new Error('pane still active');
                 calls.push(`again ${target}`);
-                Object.assign(held, { dead: false, status: '', screen: SERVED, line: args.at(-1) });
+                // tmux clears the screen of the pane and keeps its history, which a clear-history
+                // after the start in the same call empties.
+                const rest = args.indexOf(';');
+                const line = args[rest === -1 ? args.length - 1 : rest - 1];
+                const history = rest !== -1 && args[rest + 1] === 'clear-history' ? '' : held.history;
+                Object.assign(held, { dead: false, status: '', screen: at.again, history, line });
                 return '';
             }
             case 'list-sessions':
+                if (at.listFails > 0) {
+                    at.listFails -= 1;
+                    throw new Error('lost server');
+                }
                 if (sessions.size === 0) throw new Error('no server running on /tmp/fake');
                 return [...sessions].map(([name, one]) =>
                     [name, one.dead ? '1' : '0', one.status, one.mark].join('\t')).join('\n');
             case 'capture-pane': {
                 const held = sessions.get(target);
                 if (held === undefined) throw new Error(`can't find pane: ${target}`);
-                return held.screen;
+                return value(args, '-S') === '-' ? held.history + held.screen : held.screen;
             }
             case 'send-keys': {
                 calls.push(`keys ${target} ${args.at(-1) ?? ''}`);
@@ -559,6 +799,278 @@ export function settle(poll = false): Promise<void> {
 }
 ```
 
+`round-cases.ts` (round cases 1 to 7, 9 and 11):
+
+```ts
+// Cases 1 to 7, 9 and 11 of repair round 1, over the keeper, the usage refresher, the screen's
+// reading and the terminals' list.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { hostname } from 'node:os';
+import { join } from 'node:path';
+import { remoteOption } from '../../src/lib/server/machine/pty/start/remote-mark.ts';
+import { LIST_FORMAT, parseTerminals } from '../../src/lib/server/machine/pty/sessions.ts';
+import { watchUsageRefresh } from '../../src/lib/server/machine/usage/refresh.ts';
+import { remoteFolders } from '../../src/lib/server/machine/usage/remote/keeper.ts';
+import { endedState, runningState } from '../../src/lib/server/machine/usage/remote/screen.ts';
+import { remoteAgainArgs, remoteId } from '../../src/lib/server/machine/usage/remote/sessions.ts';
+import { clock, fakeTmux, scratch, settle, stubClaude } from './fake-tmux.ts';
+
+type Accounts = Parameters<typeof remoteFolders>[0]['accounts'];
+const roots: string[] = [];
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+/** The clock of the machine, for the cases that race the keeper's waits with the lock's. */
+const real = () => ({ now: () => Date.now(), pause: wait });
+const say = (...words: unknown[]): void =>
+    console.log(...words.map((one) => (typeof one === 'string' ? one : JSON.stringify(one))));
+
+/** Disconnect a folder of an account, by the id of its terminal as the page does. */
+const drop = (keeper: ReturnType<typeof remoteFolders>, account: Accounts[number], folder: string) =>
+    keeper.disconnect(remoteId(account.dir, folder));
+
+function place() {
+    const root = scratch();
+    roots.push(root);
+    const folder = (name: string): string => {
+        mkdirSync(join(root, name), { recursive: true });
+        return join(root, name);
+    };
+    const accounts = ['gmail', 'work'].map((label) => ({
+        tool: 'claude', label, dir: folder(`acc-${label}`)
+    })) as never as Accounts;
+    const state = folder('state');
+    const record = join(state, 'remote-control.json');
+    const tmux = fakeTmux();
+    const keeper = (of: Accounts = accounts, time = clock()) =>
+        remoteFolders({
+            accounts: of, stateFolder: state, claudeBin: stubClaude(root), run: tmux.run, ...time,
+            onChange: () => undefined
+        });
+    const lines = (): string[] =>
+        JSON.parse(readFileSync(record, 'utf8')).folders.map((one: { folder: string }) => one.folder.replace(`${root}/`, ''));
+    return { root, state, folder, accounts, record, tmux, keeper, lines, short: (text: string) => text.replaceAll(root, '<root>') };
+}
+
+for (const [name, fails] of [['== case 1', 0], ['== case 2', 1]] as const) {
+    say(name);
+    const at = place();
+    const [gmail, work] = at.accounts;
+    const first = at.keeper();
+    await settle();
+    await first.connect(gmail, at.folder('one'));
+    await first.connect(work, at.folder('two'));
+    first.close();
+    at.tmux.calls.length = 0;
+    at.tmux.at.listFails = fails;
+    const without = at.keeper([gmail]);
+    await settle();
+    await without.renew();
+    await without.renew();
+    say('without work: sessions', at.tmux.sessions.size, 'calls', at.tmux.calls, 'lines', at.lines(),
+        'rows of gmail', without.folders(gmail).map((one) => one.state), 'elsewhere', at.short(JSON.stringify(without.elsewhere())));
+    without.close();
+    const both = at.keeper();
+    await settle();
+    await both.renew();
+    await both.renew();
+    say('with both again: rows', both.folders(gmail).map((one) => one.state), both.folders(work).map((one) => one.state),
+        'elsewhere', both.elsewhere().length, 'calls', at.tmux.calls);
+    both.close();
+}
+
+say('== case 9');
+{
+    const at = place();
+    const [, work] = at.accounts;
+    const first = at.keeper();
+    await settle();
+    await first.connect(work, at.folder('one'));
+    await first.connect(work, at.folder('two'));
+    first.close();
+    at.tmux.sessions.clear();
+    at.tmux.calls.length = 0;
+    const lists = { count: 0 };
+    const refresher = watchUsageRefresh({
+        accounts: [], hub: '/', claudeBin: stubClaude(at.root), model: 'haiku', refreshMin: 60,
+        stateFolder: at.state, ...clock(),
+        run: (args) => {
+            if (args[0] === 'list-sessions') lists.count += 1;
+            return at.tmux.run(args);
+        }
+    });
+    await refresher.ready;
+    await settle();
+    say('built with no Claude account:', at.tmux.calls, at.short(JSON.stringify(refresher.remoteAccounts())));
+    for (const held of at.tmux.sessions.values()) held.dead = true;
+    at.tmux.calls.length = 0;
+    await refresher.refreshAll();
+    await settle();
+    say('ended, at the next refresh:', at.tmux.calls, refresher.remoteAccounts().map((one) => one.folders.map((folder) => folder.state)));
+    refresher.close();
+
+    // Both accounts refreshed together take one turn, and a new label reaches the record.
+    const [gmail] = at.accounts;
+    const named = [gmail, { ...work, label: 'office' }];
+    for (const held of at.tmux.sessions.values()) held.dead = true;
+    at.tmux.calls.length = 0;
+    // A turn lists the sessions once while it holds the lock, so this counts the turns.
+    let turns = 0;
+    const two = watchUsageRefresh({
+        accounts: named, hub: '/', claudeBin: stubClaude(at.root), model: 'haiku', refreshMin: 60,
+        stateFolder: at.state, ...clock(),
+        run: (args) => {
+            if (args[0] === 'list-sessions' && existsSync(`${at.record}.lock`)) turns += 1;
+            return at.tmux.run(args);
+        }
+    });
+    await two.ready;
+    await settle();
+    say('two accounts refreshed together:', at.tmux.calls.filter((call) => !call.includes('usage')), 'turns', turns);
+    say('the label of the settings in the record:', JSON.parse(readFileSync(at.record, 'utf8')).folders.map((one: { label: string }) => one.label));
+    for (const held of at.tmux.sessions.values()) held.dead = true;
+    at.tmux.calls.length = 0;
+    await two.refresh('gmail');
+    await settle();
+    say('Refresh on gmail starts the folders of the other:', at.tmux.calls.filter((call) => !call.includes('usage')));
+    two.close();
+}
+
+say('== case 11, the server');
+{
+    const at = place();
+    const mine = { tool: 'claude', label: 'gmail', dir: at.folder('acc-here') } as Accounts[number];
+    const other = { tool: 'claude', label: 'gmail', dir: at.folder('acc-there') } as Accounts[number];
+    const hub = at.folder('hub');
+    const there = at.keeper([other]);
+    await settle();
+    await there.connect(other, hub);
+    there.close();
+    const here = at.keeper([mine]);
+    await settle();
+    await here.connect(mine, hub);
+    say('mine', here.folders(mine).length, 'elsewhere', at.short(JSON.stringify(here.elsewhere())));
+    say('Disconnect on the other:', await here.disconnect(here.elsewhere()[0].folders[0].terminal), 'left',
+        JSON.parse(readFileSync(at.record, 'utf8')).folders.map((one: { account: string }) => at.short(one.account)),
+        'sessions', [...at.tmux.sessions.keys()], 'mine is', `oculus-${remoteId(mine.dir, hub)}`, 'elsewhere', here.elsewhere());
+    say('an id of no remote folder:', await here.disconnect('123456-shell'), await here.disconnect(''));
+    here.close();
+}
+
+say('== case 3');
+{
+    const at = place();
+    const [gmail] = at.accounts;
+    const names = ['a', 'b', 'c', 'd'];
+    const keeper = at.keeper(at.accounts, real());
+    for (const name of names) await keeper.connect(gmail, at.folder(name));
+    at.tmux.at.ctrlC = () => undefined;
+    const from = Date.now();
+    const told = (name: string, answer: unknown): void =>
+        say(name, 'after', Math.round((Date.now() - from) / 1000), 's', answer as object);
+    const asked = names.map((name) => drop(keeper, gmail,at.folder(name)).then((answer) => told(`Disconnect ${name}`, answer)));
+    asked.push(keeper.connect(gmail, at.folder('e')).then((answer) => told('Add e', answer)));
+    await Promise.all(asked);
+    say('sessions', at.tmux.sessions.size, 'lines', at.lines());
+    keeper.close();
+}
+
+say('== case 4');
+{
+    const at = place();
+    const [gmail] = at.accounts;
+    const lock = `${at.record}.lock`;
+    const keeper = at.keeper();
+    await settle();
+    await keeper.connect(gmail, at.folder('one'));
+    const holder = spawn('sh', ['-c', 'printf "%s %s" "$1" "$$" > "$2"; sleep 30; rm "$2"', 'sh', hostname(), lock]);
+    while (!existsSync(lock) || readFileSync(lock, 'utf8') === '') await wait(20);
+    const from = Date.now();
+    say('held 30 s by another process:', await drop(keeper, gmail,at.folder('one')), 'after', Math.round((Date.now() - from) / 1000), 's, sessions', at.tmux.sessions.size);
+    if (holder.exitCode === null) await new Promise((resolve) => holder.once('exit', resolve));
+    await keeper.connect(gmail, at.folder('one'));
+    writeFileSync(lock, `${hostname()} ${String(holder.pid)}`);
+    say('left by a process that ended:', await drop(keeper, gmail,at.folder('one')), 'sessions', at.tmux.sessions.size);
+
+    // Closed while a press and a turn wait: the press is carried out, the turn does nothing.
+    const again = at.keeper();
+    await settle();
+    await again.connect(gmail, at.folder('two'));
+    for (const held of at.tmux.sessions.values()) held.dead = true;
+    at.tmux.calls.length = 0;
+    writeFileSync(lock, `${hostname()} ${String(process.ppid)}`);
+    const turn = again.renew();
+    const press = again.connect(gmail, at.folder('three'));
+    await wait(200);
+    again.close();
+    rmSync(lock);
+    await turn;
+    say('closed while they wait: the press', await press, at.tmux.calls.map((call) => call.split(' ')[0]), 'lines', at.lines());
+
+    // A lock that names another machine, as one left when this one was renamed since does.
+    writeFileSync(lock, `another-name ${String(holder.pid)}`);
+    const answer = keeper.connect(gmail, at.folder('four'));
+    say('a lock of another machine name, after 25 s:', await Promise.race([answer, wait(25_000).then(() => 'waits')]));
+    if (existsSync(lock)) rmSync(lock);
+    await answer;
+    keeper.close();
+}
+
+say('== case 5');
+{
+    const at = place();
+    const [gmail] = at.accounts;
+    const keeper = at.keeper();
+    await settle();
+    await keeper.connect(gmail, at.folder('one'));
+    const [held] = [...at.tmux.sessions.values()];
+    held.history = 'Ready\n    Capacity: 2/32\n';
+    held.screen = '    a session\n    another session\n';
+    await keeper.renew();
+    say('in the history', keeper.folders(gmail).map(({ folder, terminal, ...state }) => state));
+    held.dead = true;
+    at.tmux.at.again = '';
+    await keeper.renew();
+    say('started again', keeper.folders(gmail).map(({ folder, terminal, ...state }) => state));
+    held.screen = '    Capacity: 0/32\n';
+    await keeper.renew();
+    say('the new one served', keeper.folders(gmail).map(({ folder, terminal, ...state }) => state));
+    say('arguments', remoteAgainArgs({ record: '/r', account: gmail.dir, label: 'gmail', folder: '/w' }, 'claude').map(at.short));
+    keeper.close();
+}
+
+say('== case 6');
+{
+    const real = 'Enable Remote Control? (y/n) y\n\n\u00b7\u2714\u00b7 Ready \u00b7 research-hub \u00b7 main\n    Capacity: 0/32 \u00b7 New sessions will be created in the current directory\n';
+    say('capacity, then a line with the question in it', runningState('    Capacity: 1/32\n    Trust this folder? review\n'));
+    say('question, then a path with the capacity in it', runningState('Trust this folder?\n /w/Capacity: 1/32 notes\n'));
+    say('the real lines', runningState(real));
+    say('the first-time question last', runningState('Enable Remote Control? (y/n) \n'));
+    say('the trust question behind a mark', runningState(' \u001b[33m?\u001b[0m Trust this folder? \n  1. Yes\n'));
+    say('ended, the login text inside a line', endedState('Serving /w/You must be logged in to use Remote Control\nbye now\n', 0));
+    say('ended, the login error', endedState('\u001b[31mError: You must be logged in to use Remote Control.\u001b[0m\nUse /login\n', 1));
+}
+
+say('== case 7');
+{
+    const row = (folder: string, marked: boolean): string => {
+        const mark = { record: '/s/remote-control.json', account: '/a', label: 'gmail', folder };
+        const values: Record<string, string> = {
+            '#{session_name}': `oculus-${remoteId('/a', folder)}`, '#{pane_dead}': '0', '#{pid}': '9', '#{pane_pid}': '100',
+            '#{?pane_current_path,#{pane_current_path},#{session_path}}': folder,
+            ...(marked ? { '#{@oculus_remote}': remoteOption(mark) } : {})
+        };
+        return LIST_FORMAT.split('\t').map((field) => values[field] ?? '').join('\t');
+    };
+    for (const folder of ['/w/hub', '/w/a\tb/hub', '/w/a\nb/hub']) {
+        for (const marked of [true, false]) {
+            const rows = parseTerminals([row('/w/first', false), row(folder, marked), row('/w/last', false), `mine${'\t'.repeat(16)}9`].join('\n'));
+            say(folder, marked ? 'marked' : 'not marked', rows.map((one) => one.remote ?? false));
+        }
+    }
+}
+for (const root of roots) rmSync(root, { recursive: true });
+```
+
 `keeper-cases.ts` (cases 18 to 23):
 
 ```ts
@@ -567,9 +1079,13 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { remoteFolders } from '../../src/lib/server/machine/usage/remote/keeper.ts';
 import { endedState, runningState } from '../../src/lib/server/machine/usage/remote/screen.ts';
+import { remoteId } from '../../src/lib/server/machine/usage/remote/sessions.ts';
 import { watchUsageRefresh } from '../../src/lib/server/machine/usage/refresh.ts';
 import { clock, fakeTmux, scratch, SERVED, settle, stubClaude } from './fake-tmux.ts';
 
+/** Disconnect a folder of an account, by the id of its terminal as the page does. */
+const drop = (keeper: ReturnType<typeof remoteFolders>, account: { dir: string }, folder: string) =>
+    keeper.disconnect(remoteId(account.dir, folder));
 const roots: string[] = [];
 function place() {
     const root = scratch();
@@ -689,7 +1205,7 @@ say('== case 21');
     say('after a poll', keeper.folders(gmail).map(({ folder, terminal, ...state }) => state), 'published', at.changes() - before);
     await settle(true);
     say('after another', at.tmux.calls, 'published', at.changes() - before);
-    await keeper.renew(gmail);
+    await keeper.renew();
     say('at the refresh', at.tmux.calls.slice(2), keeper.folders(gmail).map((one) => one.state));
     keeper.close();
 }
@@ -709,14 +1225,14 @@ say('== case 22');
     const keeper = at.keeper(run);
     await settle();
     await keeper.connect(gmail, one);
-    say('answer', await keeper.disconnect(gmail, one), seen, 'rows', keeper.folders(gmail).length, 'sessions', at.tmux.sessions.size);
+    say('answer', await drop(keeper, gmail,one), seen, 'rows', keeper.folders(gmail).length, 'sessions', at.tmux.sessions.size);
 
     await keeper.connect(gmail, one);
     at.tmux.at.killFails = true;
     at.tmux.at.ctrlC = () => undefined;
-    say('the stop fails', await keeper.disconnect(gmail, one), 'rows', at.short(JSON.stringify(keeper.folders(gmail))));
+    say('the stop fails', await drop(keeper, gmail,one), 'rows', at.short(JSON.stringify(keeper.folders(gmail))));
     at.tmux.at.killFails = false;
-    say('pressed again', await keeper.disconnect(gmail, one), 'rows', keeper.folders(gmail).length, 'sessions', at.tmux.sessions.size);
+    say('pressed again', await drop(keeper, gmail,one), 'rows', keeper.folders(gmail).length, 'sessions', at.tmux.sessions.size);
 
     // Another server's keeper takes its turn while Claude is still going.
     const other = at.keeper();
@@ -724,16 +1240,16 @@ say('== case 22');
     await keeper.connect(gmail, one);
     at.tmux.calls.length = 0;
     at.tmux.at.ctrlC = (held) => void setTimeout(() => (held.dead = true), 30);
-    const answers = await Promise.all([keeper.disconnect(gmail, one), other.renew(gmail)]);
-    await other.renew(gmail);
-    await keeper.renew(gmail);
+    const answers = await Promise.all([drop(keeper, gmail,one), other.renew()]);
+    await other.renew();
+    await keeper.renew();
     say('beside another turn', answers[0], at.tmux.calls, 'sessions', at.tmux.sessions.size, 'rows', keeper.folders(gmail).length, other.folders(gmail).length);
 
     // The other way round: the other keeper holds the lock at the press.
     await keeper.connect(gmail, one);
     for (const held of at.tmux.sessions.values()) held.dead = true;
     at.tmux.calls.length = 0;
-    const [, answer] = await Promise.all([other.renew(gmail), keeper.disconnect(gmail, one)]);
+    const [, answer] = await Promise.all([other.renew(), drop(keeper, gmail,one)]);
     say('after its turn began', answer, at.tmux.calls, 'sessions', at.tmux.sessions.size);
     keeper.close();
     other.close();
@@ -744,7 +1260,7 @@ for (const [name, text] of [['missing', null], ['not JSON', '{"folders": ['], ['
     const at = place();
     if (text !== null) writeFileSync(at.record, text);
     const keeper = at.keeper();
-    await keeper.renew(at.accounts[0]);
+    await keeper.renew();
     const rows = keeper.folders(at.accounts[0]).length;
     const none = at.tmux.sessions.size;
     const answer = await keeper.connect(at.accounts[0], at.folder('one'));
@@ -764,9 +1280,9 @@ for (const [name, text] of [['missing', null], ['not JSON', '{"folders": ['], ['
     at.tmux.sessions.clear();
     at.tmux.calls.length = 0;
     const keeper = at.keeper();
-    await keeper.renew(gmail);
+    await keeper.renew();
     say('deleted since', at.short(JSON.stringify(keeper.folders(gmail))), 'calls', at.tmux.calls);
-    say('Disconnect', await keeper.disconnect(gmail, gone), 'rows', keeper.folders(gmail).length, 'file', readFileSync(at.record, 'utf8').replace(/\s+/g, ''));
+    say('Disconnect', await drop(keeper, gmail,gone), 'rows', keeper.folders(gmail).length, 'file', readFileSync(at.record, 'utf8').replace(/\s+/g, ''));
     keeper.close();
 }
 void SERVED;
@@ -818,7 +1334,8 @@ const post = async (name: string, body: unknown, token = 'right'): Promise<void>
     });
     const answer = await handleUsageRemote(request, {
         token: 'right',
-        remote: (label, folder, connect) => watcher.remote(label, folder, connect)
+        connect: (label, folder) => watcher.connectRemote(label, folder),
+        disconnect: (terminal) => watcher.disconnectRemote(terminal)
     });
     const held = existsSync(record) ? JSON.parse(readFileSync(record, 'utf8')).folders.length : 'none';
     console.log(name, answer.status, (await answer.text()).replaceAll(root, '<root>'), 'lines', held, 'starts', tmux.calls.filter((call) => call.startsWith('start')).length);
@@ -835,13 +1352,17 @@ await post('no verb', { account: 'gmail', folder: one });
 await post('added', { account: 'gmail', folder: one, connect: true });
 await post('added twice', { account: 'gmail', folder: one, connect: true });
 await post('added with a slash', { account: 'gmail', folder: `${one}/`, connect: true });
-await post('disconnected', { account: 'gmail', folder: one, connect: false });
-await post('disconnected again', { account: 'gmail', folder: one, connect: false });
+const terminal = remoteId(join(root, 'acc'), one);
+await post('Disconnect with no id', { connect: false });
+await post('Disconnect of a shell', { terminal: 'aaaaaa-shell', connect: false });
+await post('Disconnect, no token', { terminal, connect: false }, '');
+await post('disconnected', { terminal, connect: false });
+await post('disconnected again', { terminal, connect: false });
 console.log('to apps', writeAccess('usage/remote'));
 watcher.close();
 
 console.log('== case 25');
-const mark = { record, account: join(root, 'acc'), folder: one };
+const mark = { record, account: join(root, 'acc'), label: 'gmail', folder: one };
 const server = `oculus-${remoteId(mark.account, mark.folder)}`;
 const fields = (values: Record<string, string>): string =>
     LIST_FORMAT.split('\t').map((field) => values[field] ?? '').join('\t');
@@ -878,7 +1399,7 @@ for (const row of read.rows) console.log('process', row.pid, row.command, 'termi
 rmSync(root, { recursive: true });
 ```
 
-`o239-run.client.test.ts` (the page's part of 25, and 26), run from `tests/shell/panes/floats/`:
+`o239-run.client.test.ts` (the page's part of 25, 26, and round cases 10, 11 and 12), run from `tests/shell/panes/floats/`:
 
 ```ts
 // @vitest-environment jsdom
@@ -888,9 +1409,11 @@ import { flushSync, mount, unmount } from 'svelte';
 import { expect, it, vi } from 'vitest';
 import { engineDir, glyphCatalog, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
 import { createClientState } from '../../../../src/lib/state/client/context.ts';
-import { STATE_KEY } from '../../../../src/lib/state/client/use.ts';
+import { INSTANCE_KEY } from '../../../../src/lib/state/client/instance-context.ts';
+import { STATE_KEY }from '../../../../src/lib/state/client/use.ts';
 import { setCatalog, setGlyphs } from '../../../../src/lib/state/shared/words/text.ts';
-import Usage from '../../../../src/lib/views/system/machine/usage/Usage.svelte';
+import { statusWords } from '../../../../src/lib/state/workbench/navigation/status.ts';
+import Usage from'../../../../src/lib/views/system/machine/usage/Usage.svelte';
 import { createTipIds, TIP_KEY } from '../../../../src/lib/ui/menu/tip-ids.ts';
 
 const { config } = loadConfig(engineDir());
@@ -934,16 +1457,17 @@ it('prints the section', async () => {
         tool, label, dir: `/${label}`, tier: '', tierLabel: 'Max', email: '', organisation: '', hub: '', billing: '',
         windows: [], live: [], ...(remote === undefined ? {} : { remote })
     });
-    const usage = async (remote: unknown[]): Promise<void> => {
+    const payload = async (accounts: unknown[], remote: unknown[]): Promise<void> => {
         version += 1;
-        client.entities.receive({ channel: 'usage', version, payload: {
-            accounts: [account('claude', 'gmail', remote), account('codex', 'codex')], days: [], builtAt: '2026-01-01T00:00:00Z' } });
+        client.entities.receive({ channel: 'usage', version, payload: { accounts, days: [], remote, builtAt: '2026-01-01T00:00:00Z' } as never });
         await wait();
     };
+    const usage = (remote: unknown[]): Promise<void> =>
+        payload([account('claude', 'gmail', remote), account('codex', 'codex')], []);
     const drawn = mount(Usage, {
         target: document.body,
         props: { instance: { id: 'u', view: 'usage', state: {} } } as never,
-        context: new Map<unknown, unknown>([[STATE_KEY, client], [TIP_KEY, createTipIds()]])
+        context: new Map<unknown, unknown>([[STATE_KEY, client], [TIP_KEY, createTipIds()], [INSTANCE_KEY, () => 'u']])
     });
     const tree = (): void => {
         const box = document.querySelector('[data-remote]');
@@ -1034,6 +1558,77 @@ it('prints the section', async () => {
     items[0].click(); await wait(); await wait();
     say(' other', posts, 'said', document.querySelector('[data-remote] .said')?.textContent ?? 'nothing');
 
+    /** Every section of the view in its order: its heading, its rows and the buttons of each. */
+    const sections = (): void => {
+        const empty = [...document.querySelectorAll('.usage > *')].filter((one) => one.tagName !== 'SECTION').map((one) => one.textContent.trim());
+        if (empty.length > 0) say('  beside the sections', empty);
+        for (const section of document.querySelectorAll<HTMLElement>('.usage > section')) {
+            say('  section', section.getAttribute('aria-label') ?? '', [...section.querySelectorAll('[role=treeitem]')].map((row) =>
+                [row.getAttribute('aria-label') ?? row.textContent.trim(), row.getAttribute('aria-expanded') ?? '',
+                    ...[...row.querySelectorAll('button[aria-label]')].map((one) => `[${one.getAttribute('aria-label') ?? ''}]`)].join(' ').trim()));
+        }
+    };
+    const section = (dir: string): HTMLElement => {
+        const found = document.querySelector<HTMLElement>(`[data-account$="${dir}"]`);
+        if (found === null) throw new Error(`no section ${dir}`);
+        return found;
+    };
+    const work = (folders: unknown[]) => ({ label: 'work', dir: '/acc/work', folders });
+    const away = { folder: '/w/away', terminal: '111111-claude', state: 'connected', sessions: 2 };
+    say('case 10');
+    await payload([account('claude', 'gmail', [hub])], [work([away, { ...asks, terminal: '222222-claude' }])]); sections();
+    say(' its last folder disconnected'); await payload([account('claude', 'gmail', [hub])], []); sections();
+    say(' no account in the workspace'); await payload([], [work([away])]); sections();
+    say(' none at all'); await payload([], []); sections();
+    if (document.querySelector('[data-account$="/acc/work"]') === null) {
+        await payload([account('claude', 'gmail', [hub])], [work([away])]);
+        say(' a heading for work:', document.querySelector('[data-account$="/acc/work"]') !== null);
+    }
+    if (document.querySelector('[data-account$="/acc/work"]') !== null) {
+        await payload([account('claude', 'gmail', [hub])], [work([away, { ...asks, terminal: '222222-claude' }])]);
+        const box = section('/acc/work');
+        const at = (name: string): HTMLElement => {
+            const found = [...box.querySelectorAll<HTMLElement>('[role=treeitem]')].find((one) => (one.getAttribute('aria-label') ?? one.textContent).trim().startsWith(name));
+            if (found === undefined) throw new Error(`no row ${name}`);
+            return found;
+        };
+        at('cathedra').querySelector<HTMLElement>('button')?.click(); await wait();
+        say(' a press on the asking row:', client.terminals.focusAsked());
+        button(at('away'), 'Disconnect').click(); await wait();
+        const dialog = document.querySelector('[role=alertdialog], [role=dialog]');
+        say(' question', dialog?.textContent.replace(/\s+/g, ' ').trim() ?? 'none');
+        button(dialog ?? document, 'Cancel').click(); await wait();
+        at('work').querySelector<HTMLElement>('button')?.click(); await wait();
+        say(' its heading folded'); sections();
+        say(' kept in the pane as', client.ui.instanceState('u'));
+        at('work').querySelector<HTMLElement>('button')?.click(); await wait();
+
+        say('case 11');
+        const same = (terminal: string) => ({ folder: '/w/hub', terminal, state: 'connected', sessions: 0 });
+        await payload([account('claude', 'gmail', [same('aaaaaa-claude')])], [{ label: 'gmail', dir: '/acc/there', folders: [same('bbbbbb-claude')] }]);
+        sections();
+        const said = (): void => {
+            for (const found of document.querySelectorAll<HTMLElement>('[data-account]')) {
+                const line = found.querySelector<HTMLElement>('[data-remote-folder] [role=treeitem]');
+                if (line !== null) say('  ', found.dataset.account ?? '', line.getAttribute('aria-label') ?? '', 'waits', button(line, 'Disconnect').getAttribute('aria-disabled') ?? 'false');
+            }
+        };
+        posts.length = 0;
+        release = null;
+        answer = { status: 409, body: { error: 'not stopped', said: '' } };
+        button(section('/acc/there'), 'Disconnect').click(); await wait();
+        say(' Disconnect on the one of the record alone', posts); said();
+        (release as (() => void) | null)?.(); await wait();
+        say(' refused'); said();
+    }
+
+    say('case 12');
+    const words = (usage: object): string => JSON.stringify(statusWords('open', usage as never, null, null, {
+        host: null, findings: 0, findingsSection: true, problems: { errors: 0, warnings: 0, infos: 0 }, repo: null, choices: [] }));
+    const plain = { accounts: [{ ...account('claude', 'gmail', [hub]), refresher: { state: 'running', since: '', reason: '', lastRefresh: '', renewed: true } }], days: [], builtAt: '' };
+    const down = [work([{ ...away, state: 'ended', why: 'login', said: '' }])];
+    say(' the status bar with remote, as without:', words(plain) === words({ ...plain, remote: down }));
+
     say('case 25, the page');
     const terminal = (id: string, extra: object) => ({ id, name: id, title: '', icon: '', color: '', kind: 'claude', cwd: '/w', created: '', attached: false,
         command: 'claude', pid: 1, resumes: null, task: false, exit: null, app: '', job: null, agent: null, ...extra });
@@ -1048,3 +1643,4 @@ it('prints the section', async () => {
     expect(out).not.toEqual([]);
 }, 60000);
 ```
+

@@ -130,7 +130,10 @@ type HeldCalls = SessionOpening & LatexCalls & TerminalPosts;
 
 /** The terminals one client owns, and the actions it runs on them. */
 export type TerminalsStore = HeldCalls & {
+    /** The reader's terminals, which every list and count is made of. */
     terminals: () => Terminal[];
+    /** Those and the servers of the remote folders, which a Terminal tab can show too. */
+    listedTerminals: () => Terminal[];
     terminalById: (id: string | null) => Terminal | null;
     /** The strip mark of a tab: its shown terminal's icon and colour token, for a Terminal tab. */
     tabMark: (instance: { view: string; state: unknown }) => { glyph?: string; token?: string };
@@ -314,7 +317,8 @@ export function createTerminals(
 
     entities.afterReceive((message) => {
         if (message.channel !== 'sessions') return;
-        const list = readTerminals(entities.payloadOf(message, 'sessions')?.terminals);
+        const read = readTerminals(entities.payloadOf(message, 'sessions')?.terminals);
+        const list = read?.listed ?? null;
         // A message with no list says nothing about any terminal, so it is not the first one.
         if (list === null) return;
         const first = !heard;
@@ -404,15 +408,20 @@ export function createTerminals(
         return terminalById(id) ?? (id === null ? null : (started.get(id) ?? null));
     }
 
-    /** Every terminal Oculus owns, as the last `sessions` payload reported them. */
+    /** The terminals of the last `sessions` payload, but for the servers of the remote folders. */
     function terminals(): Terminal[] {
-        return readTerminals(entities.sessions()?.terminals) ?? [];
+        return readTerminals(entities.sessions()?.terminals)?.terminals ?? [];
+    }
+
+    /** Every terminal of the last `sessions` payload, the ones a Terminal tab can show. */
+    function listedTerminals(): Terminal[] {
+        return readTerminals(entities.sessions()?.terminals)?.listed ?? [];
     }
 
     /** One terminal by id, or null when the payload does not hold it. */
     function terminalById(id: string | null): Terminal | null {
         if (id === null || id === '') return null;
-        return terminals().find((one) => one.id === id) ?? null;
+        return listedTerminals().find((one) => one.id === id) ?? null;
     }
 
     function post(body: unknown): Promise<TerminalAnswer> {
@@ -645,12 +654,17 @@ export function createTerminals(
         return !heard || terminalById(id) !== null || started.has(id);
     }
 
-    /** The running terminals the Terminal tabs among these instances list. */
+    /**
+     * The running terminals the Terminal tabs among these instances list, which end with them. The
+     * server of a remote folder is none of them: only the Usage view ends it.
+     */
     function runningOf(instances: readonly { view: string; state?: unknown }[]): string[] {
         const ids = instances
             .filter((one) => one.view === TERMINAL_VIEW)
             .flatMap((one) => readTab(one.state).terminals);
-        return [...new Set(ids)].filter((id) => isOwnTerminal(id) && running(id));
+        return [...new Set(ids)].filter(
+            (id) => isOwnTerminal(id) && running(id) && terminalById(id)?.remote !== true
+        );
     }
 
     /**
@@ -698,6 +712,7 @@ export function createTerminals(
 
     return {
         terminals,
+        listedTerminals,
         terminalById,
         tabMark: (instance) => tabMarkOf(instance, terminalById),
         ...posts,

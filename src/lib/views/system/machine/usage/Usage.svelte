@@ -16,10 +16,17 @@
 </script>
 
 <script lang="ts">
-    // Layer 3, view. Show each configured Claude or Codex subscription, its current windows, live
-    // Claude sessions and seven-day token totals, drawn as Live HPC draws its clusters: each
-    // account a section with the explorer heading (Account.svelte), and the last seven days a
-    // section of the same kind under them, holding the table of the day rows and their total.
+    // Layer 3, view. Show each configured Claude or Codex subscription, its current windows, the
+    // folders a Claude one serves to Remote Control, live Claude sessions and seven-day token
+    // totals, drawn as Live HPC draws its clusters: each account a section with the explorer
+    // heading (Account.svelte), and the last seven days a section of the same kind under them,
+    // holding the table of the day rows and their total.
+    //
+    // A folder stays connected to Remote Control whichever workspace is open, so between the two
+    // stands a section for each account the workspace does not have while it has a connected
+    // folder: the same heading, and under it those folders alone, with no Add folder, since a
+    // folder is connected by the label of an account the settings hold. Such an account may have
+    // the label of one of the workspace, so its folds are kept by its label and its folder.
     //
     // What an account's refresher last said is read here, with the refusal of the reader's last
     // press of its Refresh: a healthy refresher's words name its last refresh and its next one, the
@@ -38,6 +45,8 @@
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import type { Column } from '$lib/ui/display/table/table-rows';
     import Account from './Account.svelte';
+    import AccountSection from './AccountSection.svelte';
+    import RemoteFolders from './RemoteFolders.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { refreshCadence, usageRows } from '$lib/state/system/machine/usage/usage';
     import { refresherWords } from '$lib/state/system/machine/usage/usage-words';
@@ -71,7 +80,7 @@
 
 <Pane title={t('views.usage')} tinted>
     <div class="usage" data-instance={instance.id}>
-        {#if data?.accounts.length}
+        {#if data}
             {#each data.accounts as account (`${account.tool}:${account.label}`)}
                 <Account
                     {account}
@@ -83,10 +92,22 @@
                     {fold}
                 />
             {/each}
-        {:else if data}
-            <Empty message={t('usage.no_accounts')} glyph="circle_empty" />
-        {/if}
-        {#if data}
+            {#each data.remote as account (account.dir)}
+                {@const key = `claude:${account.label}:${account.dir}`}
+                <AccountSection {key} label={account.label} {fold}>
+                    <li role="none" data-remote>
+                        <RemoteFolders
+                            {account}
+                            folders={account.folders}
+                            open={fold.open(`remote:${key}`)}
+                            ontoggle={() => fold.toggle(`remote:${key}`)}
+                        />
+                    </li>
+                </AccountSection>
+            {/each}
+            {#if data.accounts.length === 0 && data.remote.length === 0}
+                <Empty message={t('usage.no_accounts')} glyph="circle_empty" />
+            {/if}
             <section class="history" data-history aria-label={t('usage.history')}>
                 <TreeSection
                     label={t('usage.history')}

@@ -169,6 +169,11 @@ export type LayoutStorage = {
      */
     writeFor: (identity: string, next: Pages, call?: string) => void;
     /**
+     * Answer once every change is saved, one held while the workspace is presumed included: whether
+     * the server holds the arrangement as the page shows it (`saved` of the page state store).
+     */
+    saved: () => Promise<boolean>;
+    /**
      * Call `changed` whenever the arrangement of the selected workspace changed under the page: a
      * save of another page, or a save of this page the server refused. `again` is true when the
      * page's last saving operation is to run again on the envelope now held, which it also is when
@@ -197,6 +202,17 @@ export function createStorage(
     /** The pages of the last change made while presumed, written when the answer confirms it. */
     let held: { next: Pages; call: string } | null = null;
 
+    /** What waits for the pages held to be written or dropped. */
+    const waiting: (() => void)[] = [];
+
+    /** Hold no pages any more, and answer the ones held. */
+    function letGo(): { next: Pages; call: string } | null {
+        const were = held;
+        held = null;
+        for (const tell of waiting.splice(0)) tell();
+        return were;
+    }
+
     function writeFor(identity: string, next: Pages, call = ''): void {
         if (!attached) return;
         const envelope = JSON.parse(serialiseLayout(next)) as Record<string, unknown>;
@@ -216,8 +232,8 @@ export function createStorage(
             attached = true;
         },
         select: (identity) => {
-            const confirmed = presumed && selected === identity ? held : null;
-            held = null;
+            const were = letGo();
+            const confirmed = presumed && selected === identity ? were : null;
             selected = identity;
             presumed = false;
             memory.write(WORKSPACE_KEY, identity);
@@ -230,7 +246,7 @@ export function createStorage(
         presume: (identity) => {
             selected = identity;
             presumed = true;
-            held = null;
+            letGo();
         },
         identity: () => selected,
         presumed: () => presumed,
@@ -245,11 +261,15 @@ export function createStorage(
             else writeFor(selected, next, call);
         },
         writeFor,
+        saved: async () => {
+            while (held !== null) await new Promise<void>((resolve) => waiting.push(resolve));
+            return state.saved();
+        },
         follow: (changed) =>
             state.onLayout((identity, again) => {
                 if (identity !== selected) return;
                 const unsent = presumed && held !== null;
-                if (presumed) held = null;
+                if (presumed) letGo();
                 changed(again || unsent);
             })
     };

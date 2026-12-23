@@ -29,7 +29,7 @@ export const TMUX = 'tmux';
 
 /**
  * How long a tmux command may take before it is killed, in milliseconds; the read of a pane's
- * history (`readsHistory`) takes as long as it needs.
+ * history (`readsHistory`) takes as long as it needs, unless its caller bounds it (`boundHistory`).
  */
 export const TIMEOUT_MS = 5000;
 
@@ -41,6 +41,8 @@ export type TmuxOptions = {
     socket?: string;
     /** The binary, for a test that wants a stub. Defaults to TMUX. */
     binary?: string;
+    /** End a read of a pane's history at the timeout as well. */
+    boundHistory?: boolean;
 };
 
 /**
@@ -120,11 +122,11 @@ function readsHistory(args: string[]): boolean {
 /**
  * One tmux command, answered whole however long its answer. The arguments are a list, so nothing
  * here is ever parsed by a shell, and the timeout is what stops a hung tmux from hanging a watcher;
- * the read of a pane's history has none, since a long history takes the time it takes. A non-zero
- * exit rejects with tmux's own stderr, whose first line the terminal endpoint quotes inside the
- * catalogue's sentence for a terminal that did not start (`tmuxFailureWords`); a call killed at its
- * timeout, or one that failed with nothing on stderr, rejects as a TmuxSilence, which the page is
- * told in the catalogue's words.
+ * the read of a pane's history has none unless `boundHistory` asks for it, since a long history
+ * takes the time it takes. A non-zero exit rejects with tmux's own stderr, whose first line the
+ * terminal endpoint quotes inside the catalogue's sentence for a terminal that did not start
+ * (`tmuxFailureWords`); a call killed at its timeout, or one that failed with nothing on stderr,
+ * rejects as a TmuxSilence, which the page is told in the catalogue's words.
  */
 export function run(
     args: string[],
@@ -139,7 +141,7 @@ export function run(
             argv,
             {
                 // Node reads 0 as no time limit.
-                timeout: readsHistory(args) ? 0 : timeout,
+                timeout: readsHistory(args) && options.boundHistory !== true ? 0 : timeout,
                 encoding: 'utf8',
                 maxBuffer: Number.POSITIVE_INFINITY
             },

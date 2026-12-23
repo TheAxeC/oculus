@@ -1,18 +1,25 @@
 // Layer 2, server. One short-lived tmux session per Claude account and per refresh asks Claude Code
 // for its usage figures: started, sent /usage, read and killed, so nothing stays resident between
 // ticks. A serialized queue per account keeps a route request and a scheduled tick from
-// overlapping.
+// overlapping. The keeper of the remote folders (remote/keeper.ts) is built and closed here. The
+// refresh at the start and each one after it has the keeper start the folders whose server has
+// ended, once for every account together, and also when the settings hold no Claude account.
 
 import { setTimeout as delay } from 'node:timers/promises';
 import { stripVTControlCharacters } from 'node:util';
-import type { UsageAccountConfig, UsageRefresher } from '../../../data/model/index.ts';
+import type {
+    RemoteAccount,
+    RemoteFolder,
+    UsageAccountConfig,
+    UsageRefresher
+} from '../../../data/model/index.ts';
 import { usageAccountLabel } from '../../../data/sources/config.ts';
-import { isDefaultClaudeDir } from '../../transcripts/account-file.ts';
 import { USAGE_PREFIX } from '../../transcripts/names.ts';
 import { sendKeysArgs, startArgs, type Runner } from '../pty/sessions.ts';
-import { shellWord } from '../pty/shell-word.ts';
 import { run } from '../pty/tmux.ts';
 import { claudeUsageFetchedAt } from './accounts.ts';
+import { accountCommand } from './command.ts';
+import { remoteFolders, type RemoteAnswer } from './remote/keeper.ts';
 
 export const USAGE_WAIT_MS = 15_000;
 export const USAGE_POLL_MS = 250;
@@ -40,10 +47,14 @@ export type UsageRefreshOptions = {
     claudeBin: string;
     model: string;
     refreshMin: number;
+    /** The folder the record of the remote folders lies in. */
+    stateFolder: string;
     run?: Runner;
     now?: () => number;
     pause?: (milliseconds: number) => Promise<void>;
     onChange?: () => void;
+    /** Called when the remote folders changed. */
+    onRemote?: () => void;
 };
 
 export type UsageRefreshWatcher = {
@@ -58,6 +69,20 @@ export type UsageRefreshWatcher = {
      */
     set(settings: { refreshMin: number; model: string }): void;
     state: (account: UsageAccountConfig) => UsageRefresher;
+    /** The folders the reader connected to Remote Control for an account, as last read. */
+    remoteFolders: (account: UsageAccountConfig) => RemoteFolder[];
+    /** The accounts with a connected folder that the settings do not hold, as last read. */
+    remoteAccounts: () => RemoteAccount[];
+    /**
+     * Connect a folder of the one Claude account of a label to Remote Control; null when the label
+     * is of no such account.
+     */
+    connectRemote(label: string, folder: string): Promise<RemoteAnswer | null>;
+    /**
+     * Disconnect the folder whose server runs in the terminal of this id, whichever account it is
+     * of; a label would not name it, since two accounts may have one label in two workspaces.
+     */
+    disconnectRemote(terminal: string): Promise<RemoteAnswer>;
     close(): void;
 };
 
@@ -72,6 +97,13 @@ export function usageSessionName(account: UsageAccountConfig): string {
     return `${USAGE_PREFIX}${usageAccountLabel(account.label)}`;
 }
 
+/**
+ * The settings a usage session is started with, over those of the reader's own files: Remote
+ * Control stays off, since a session linked to it is listed among the reader's own sessions in
+ * Claude's apps, and a usage session is none of theirs.
+ */
+const USAGE_SETTINGS = JSON.stringify({ remoteControlAtStartup: false });
+
 /** The exact detached tmux command that starts one account's Claude process. */
 export function usageStartArgs(
     account: UsageAccountConfig,
@@ -80,21 +112,14 @@ export function usageStartArgs(
     model: string
 ): string[] {
     const id = `usage-${usageAccountLabel(account.label)}`;
-    // Claude Code reads the default folder's account file from the home folder only when the
-    // variable is unset; naming that folder through it starts first-run onboarding instead.
-    const environment = isDefaultClaudeDir(account.dir)
-        ? ['env', '-u', 'CLAUDE_CONFIG_DIR']
-        : ['env', `CLAUDE_CONFIG_DIR=${account.dir}`];
-    const command = [
-        ...environment,
-        claudeBin,
+    const command = accountCommand(account.dir, claudeBin, [
+        '--settings',
+        USAGE_SETTINGS,
         '--model',
         model,
         '--name',
         usageSessionName(account)
-    ]
-        .map(shellWord)
-        .join(' ');
+    ]);
     return startArgs(id, { kind: 'claude', cwd: hub, cols: COLS, rows: ROWS }, command);
 }
 
@@ -157,11 +182,26 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
     const exec = options.run ?? run;
     const now = options.now ?? Date.now;
     const pause = options.pause ?? delay;
-    const onChange =
-        options.onChange ??
-        (() => {
-            // A caller that wants no notice of a state change passes no onChange.
-        });
+    const noNotice = (): void => {
+        // A caller that wants no notice of a change passes no function for it.
+    };
+    const onChange = options.onChange ?? noNotice;
+    const served = remoteFolders({
+        accounts,
+        stateFolder: options.stateFolder,
+        claudeBin: options.claudeBin,
+        run: exec,
+        now,
+        pause: async (milliseconds) => {
+            await pause(milliseconds);
+        },
+        onChange: options.onRemote ?? noNotice
+    });
+    /** The one Claude account of a label, or undefined when none or more than one has it. */
+    const labelled = (label: string): UsageAccountConfig | undefined => {
+        const matches = accounts.filter((account) => account.label === label);
+        return matches.length === 1 ? matches[0] : undefined;
+    };
     const held = new Map<string, UsageRefresher>();
     /**
      * The state each account has been down or logged out in since a tick last ran well, and since
@@ -327,9 +367,15 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
         return next;
     };
 
-    const refreshAll = async (): Promise<void> => {
-        await Promise.all(accounts.map(enqueue));
+    /**
+     * Refresh the figures of `some` accounts and have the remote folders started. The figures do
+     * not wait for the folders, whose turn may wait on another Oculus.
+     */
+    const refreshOf = async (some: readonly UsageAccountConfig[]): Promise<void> => {
+        void served.renew();
+        await Promise.all(some.map(enqueue));
     };
+    const refreshAll = (): Promise<void> => refreshOf(accounts);
 
     /** The refresh waiting, one at a time, and when it runs. */
     let clock: ReturnType<typeof setTimeout> | null = null;
@@ -352,9 +398,9 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
     return {
         ready,
         async refresh(label: string): Promise<boolean> {
-            const matches = accounts.filter((account) => account.label === label);
-            if (matches.length !== 1) return false;
-            await enqueue(matches[0]);
+            const account = labelled(label);
+            if (account === undefined) return false;
+            await refreshOf([account]);
             return true;
         },
         refreshAll,
@@ -377,8 +423,16 @@ export function watchUsageRefresh(options: UsageRefreshOptions): UsageRefreshWat
             }
             return { ...state };
         },
+        remoteFolders: served.folders,
+        remoteAccounts: served.elsewhere,
+        async connectRemote(label, folder): Promise<RemoteAnswer | null> {
+            const account = labelled(label);
+            return account === undefined ? null : served.connect(account, folder);
+        },
+        disconnectRemote: (terminal) => served.disconnect(terminal),
         close(): void {
             closed = true;
+            served.close();
             if (clock !== null) clearTimeout(clock);
             clock = null;
         }

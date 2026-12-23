@@ -23,8 +23,8 @@
 // grid's menu, which xterm would otherwise send to the shell (`holdMenuKeys`). Every label is
 // `t(...)` of a catalog key, except a terminal's own name in Join Terminals and Attach to Session,
 // which is passed through as the list hands it. The grid's menu and a row's leave out Kill, Rename,
-// Change Icon, Change Color and Clear for a by-hand terminal, whose tmux session Oculus does not
-// write to.
+// Change Icon, Change Color and Clear for a terminal no tab ends or marks (`byHand` of
+// state/sessions/folds.ts `TerminalChoice`).
 
 import type { ISearchOptions } from '@xterm/addon-search';
 import { FILE_DRAG } from '$lib/state/sources/fs';
@@ -446,7 +446,7 @@ function styleItems(t: Words): MenuItem[] {
 /**
  * The grid's items: Copy and Copy as HTML while it holds a selection, Paste, Select All, Clear,
  * then Split (for a terminal whose folder Oculus knows), Rename, Change Icon, Change Color and
- * Kill, Kill with its armed label while the grid's terminal is armed. A by-hand terminal has no
+ * Kill, Kill with its armed label while the grid's terminal is armed. A `byHand` terminal has no
  * Clear, no style items and no Kill.
  */
 export function gridMenu(
@@ -495,7 +495,7 @@ function inShownRow(tab: TerminalTabState, terminal: string): boolean {
  * Terminal (for a terminal whose folder Oculus knows) and Kill Terminal, Kill with its armed label
  * while the row's terminal is armed; Rename, Change Icon, Change Color and Clear; then Unsplit
  * Terminal on a terminal of the row the tab shows, and Join Terminals, a submenu of the terminals
- * other Terminal tabs own, each by the name it is handed. A by-hand terminal has no Kill, no style
+ * other Terminal tabs own, each by the name it is handed. A `byHand` terminal has no Kill, no style
  * items and no Clear.
  */
 export function terminalRowMenu(

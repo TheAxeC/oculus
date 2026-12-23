@@ -8,10 +8,12 @@
     // FloatLayer draws it, so its splits, its strips, the menus, the keyboard and the drops work as
     // a page's do. A browser tab opened for the float draws no strip, as no page in a browser does,
     // and its float fills the tab. The float's window is closed when the float stops being one
-    // placed in a window: it was returned to a page, made a page, docked, freed or closed
-    // elsewhere. In the app the host closes it; a browser tab opened for the float closes itself.
-    // Either goes once the saves of this window are answered, since a press in the window is often
-    // the change that ends it, and a save still on its way would go with it.
+    // placed in a window: it was returned to a page, made a page, docked, freed (as it is when the
+    // reader closes the app's window) or closed elsewhere. In the app the host closes it; a browser
+    // tab opened for the float closes itself. Either goes once the saves of this window are
+    // answered, since a press in the window is often the change that ends it, and a save still on
+    // its way would go with it. A window whose save the server refuses stays: its arrangement goes
+    // back to the one the server holds, in which the float is placed in this window.
 
     import { useState } from '$lib/state/client/use';
     import TitleBar from '$lib/shell/titlebar/TitleBar.svelte';
@@ -41,8 +43,9 @@
     $effect(() => {
         if (float?.place.kind === 'window') return;
         let back = false;
-        void saved().then(() => {
-            if (back) return;
+        void saved().then((kept) => {
+            // The answer may come ahead of the effect's own run on the float that is back.
+            if (back || !kept || float?.place.kind === 'window') return;
             if (client.desktop === undefined) window.close();
             else client.desktop.bridge.closeSelf();
         });

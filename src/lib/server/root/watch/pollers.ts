@@ -177,7 +177,7 @@ export function startPollers(
 /** What the usage starters read of the context's late-bound holder. */
 type UsageHolder = {
     live?: Pick<LiveSettings, 'held'>;
-    parts?: { usage: Pick<UsageWatcher, 'refresh'> };
+    parts?: { usage: Pick<UsageWatcher, 'refresh' | 'rejoin'> };
 };
 
 /**
@@ -189,14 +189,18 @@ export function usageStarters(
     make: Pick<PollerBuilders, 'watchUsageRefresh' | 'watchUsage'>,
     hub: Hub,
     local: LocalConfig,
-    start: { refresh: { refreshMin: number; model: string }; tiers: Record<string, string> },
+    start: {
+        refresh: { refreshMin: number; model: string };
+        tiers: Record<string, string>;
+        stateFolder: string;
+    },
     holder: UsageHolder,
     cwd: () => string
 ): {
     startUsageRefresh: () => UsageRefreshWatcher;
     startUsage: (from: {
         sessions: Pick<SessionsWatcher, 'onChange'>;
-        usageRefresh: Pick<UsageRefreshWatcher, 'state'>;
+        usageRefresh: Pick<UsageRefreshWatcher, 'state' | 'remoteFolders' | 'remoteAccounts'>;
     }) => UsageWatcher;
 } {
     return {
@@ -205,14 +209,18 @@ export function usageStarters(
                 accounts: local.accounts,
                 hub: cwd(),
                 claudeBin: local.claudeBin,
+                stateFolder: start.stateFolder,
                 ...(holder.live?.held().refresh ?? start.refresh),
-                onChange: () => void holder.parts?.usage.refresh()
+                onChange: () => void holder.parts?.usage.refresh(),
+                onRemote: () => holder.parts?.usage.rejoin()
             }),
         startUsage: (from) =>
             make.watchUsage(hub, {
                 accounts: local.accounts,
                 tiers: holder.live?.held().tiers ?? start.tiers,
                 refresherFor: from.usageRefresh.state,
+                remoteFor: from.usageRefresh.remoteFolders,
+                remoteElsewhere: from.usageRefresh.remoteAccounts,
                 onSessionsChange: from.sessions.onChange
             })
     };

@@ -5,37 +5,23 @@
 // press's own answer (the route answers once the refresh has run, or with its refusal), so the
 // account's refresh control turns while it runs. A refresh the server runs on its own cadence is
 // no press of the reader's and is held by nothing.
+//
+// The presses of the view's Remote Control section are a store of their own
+// (remote-folders.svelte.ts), made here and handed on as `remote`.
 
-import { z } from 'zod';
 import type { UsagePayload } from '../../../../data/model/index.ts';
 import { byKey } from '../../../../data/helpers/guards.ts';
-import { optionalTextShape, readAs, readJson } from '../../../../data/shapes/shapes.ts';
+import { readJson } from '../../../../data/shapes/shapes.ts';
 import type { EntitiesStore, WritesStore } from '../../../shared/stores/shapes.ts';
 import { createWaiting } from '../../../shared/stores/waiting.svelte.ts';
 import { t } from '../../../shared/words/text.ts';
+import { createRemoteFolders, type RemoteFoldersStore } from './remote-folders.svelte.ts';
+import { refusalText } from './usage-refusal.ts';
 
-/** What the route answers a refusal with: the words of its error, absent when it is no text. */
-const refusalShape = z.object({ error: optionalTextShape });
-
-/**
- * The route's error words, each answered by a catalog string; anything else is the request failing.
- */
-function refusalText(body: unknown): string {
-    switch (readAs(refusalShape, body)?.error) {
-        case 'forbidden':
-            return t('usage.refusal_forbidden');
-        case 'bad body':
-        case 'bad account':
-            return t('usage.refusal_bad_request');
-        case 'account not found':
-            return t('usage.refusal_not_found');
-        default:
-            return t('usage.refusal_failed');
-    }
-}
-
-/** Refresh refusals of the usage view, and the refreshes the reader pressed, for one client. */
+/** The presses of the usage view and why the last ones were refused, for one client. */
 export type UsageRefreshStore = {
+    /** The folders the reader connects to Remote Control and disconnects. */
+    remote: RemoteFoldersStore;
     refreshRefusal: (label: string) => string;
     /** Whether a refresh of the account the reader pressed is still waiting for its answer. */
     refreshing: (label: string) => boolean;
@@ -83,6 +69,7 @@ export function createUsageRefresh(
     }
 
     return {
+        remote: createRemoteFolders(entities, writes),
         refreshRefusal,
         refreshing: (label) => pressed.count(label) > 0,
         refreshUsageAccount

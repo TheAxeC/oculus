@@ -17,8 +17,8 @@
 // the name of the machine and the id of the process that took it, linked to the lock's path, which
 // the operating system does for one caller only. A lock whose process on this machine has ended is
 // taken over at once by one of the processes that find it, and, where the waits give an age, any
-// other lock older than it. The schedule record and the generation of SvelteKit's types in
-// vite.config.ts take it, each with its own waits.
+// other lock older than it. The schedule record, the record of the remote folders and the
+// generation of SvelteKit's types in vite.config.ts take it, each with its own waits.
 
 import { randomUUID } from 'node:crypto';
 import {
@@ -29,6 +29,7 @@ import {
     existsSync,
     fstatSync,
     linkSync,
+    lstatSync,
     mkdirSync,
     openSync,
     readFileSync,
@@ -36,6 +37,7 @@ import {
     renameSync,
     statSync,
     unlinkSync,
+    utimesSync,
     writeFileSync
 } from 'node:fs';
 import { hostname } from 'node:os';
@@ -194,12 +196,16 @@ export function chained<T>(writes: FsWrites, work: () => T | Promise<T>): Promis
  * How a lock file is waited on: the wait between two tries, the longest total wait, the age past
  * which a lock whose process is not known to have ended is taken over (null: never, the lock is
  * waited on while that process runs), and whether a start that waits says once whom it waits for.
+ * With `renewed`, every holder renews the lock's time while it holds it (`renewLock`), and the age
+ * is how long this wait has seen that time stand still, so a holder that runs is not taken over
+ * after the machine slept.
  */
 export type LockWaits = {
     retryMs: number;
     waitMs: number;
     staleMs: number | null;
     tellWait: boolean;
+    renewed?: boolean;
 };
 
 /**
@@ -222,9 +228,15 @@ function pause(ms: number): Promise<void> {
     });
 }
 
+/**
+ * The machine's name, read once, so a lock this process took stays its own when the name changes
+ * while it runs.
+ */
+const HOST = hostname();
+
 /** What a lock file holds: the machine's name and the id of the process that took it. */
 function lockText(): string {
-    return `${hostname()} ${String(process.pid)}`;
+    return `${HOST} ${String(process.pid)}`;
 }
 
 /**
@@ -240,6 +252,16 @@ export function processRuns(pid: number): boolean {
     }
 }
 
+/** What stands at a lock's path and cannot be read, which names no process; null for nothing. */
+function unreadHolder(path: string): Holder | null {
+    try {
+        const { ino, mtimeMs } = lstatSync(path);
+        return { ino, mtimeMs, host: '', pid: Number.NaN };
+    } catch {
+        return null;
+    }
+}
+
 /**
  * The lock file at `path` as one open file reads it, so the inode and the process it names are of
  * the same file; null when there is none.
@@ -249,14 +271,14 @@ function holderOf(path: string): Holder | null {
     try {
         file = openSync(path, 'r');
     } catch {
-        return null;
+        return unreadHolder(path);
     }
     try {
         const { ino, mtimeMs } = fstatSync(file);
         const [host = '', pid = ''] = readFileSync(file, 'utf8').trim().split(' ');
         return { ino, mtimeMs, host, pid: Number(pid) };
     } catch {
-        return null;
+        return unreadHolder(path);
     } finally {
         closeSync(file);
     }
@@ -265,7 +287,7 @@ function holderOf(path: string): Holder | null {
 /** Whether a holder is a process of this machine that has ended. */
 function ended(holder: Holder): boolean {
     const { host, pid } = holder;
-    return host === hostname() && Number.isInteger(pid) && pid > 0 && !processRuns(pid);
+    return host === HOST && Number.isInteger(pid) && pid > 0 && !processRuns(pid);
 }
 
 /** Whether `now` is the very file `seen` described: the same inode written at the same time. */
@@ -388,11 +410,12 @@ function earlierWaiter(lock: string, fresh: string): boolean {
  * Take the lock file, waiting while its process runs. The lock is a file that names this process,
  * linked to the lock's path, so no process ever finds the lock empty. A lock left by a process of
  * this machine that has ended is taken over at once, and, when `staleMs` is a number, any other
- * lock older than it; of two processes that take over one lock, one holds it (`replaceLeft`). A
- * takeover writes one stderr line that starts with `owner`, and the answer says it took over, since
- * the work the process that left it was doing may be half done. A folder the lock cannot be made in
- * is a change that cannot happen, not a lock that is held. The files an ended process left beside
- * the lock are removed first (`dropLeftFiles`).
+ * lock older than it, one that cannot be read among them; of two processes that take over one
+ * lock, one holds it (`replaceLeft`). A takeover writes one stderr line that starts with
+ * `owner`, and the answer says it took over, since the work the process that left it was doing
+ * may be half done. A folder the lock cannot be made in is a change that cannot happen, not a
+ * lock that is held. The files an ended process left beside the lock are removed first
+ * (`dropLeftFiles`).
  */
 export async function takeLock(lock: string, waits: LockWaits, owner: string): Promise<LockTaken> {
     let fresh: string;
@@ -404,17 +427,25 @@ export async function takeLock(lock: string, waits: LockWaits, owner: string): P
     }
     try {
         let told = false;
+        let still: { lock: Holder; since: number } | null = null;
         for (let waited = 0; waited <= waits.waitMs; waited += waits.retryMs) {
             if (linkOnce(fresh, lock)) return { ok: true, tookOver: false };
             const held = holderOf(lock);
-            if (held === null) continue;
-            const age = Date.now() - held.mtimeMs;
+            if (held === null) {
+                await pause(waits.retryMs);
+                continue;
+            }
+            if (still === null || !sameFile(still.lock, held)) {
+                still = { lock: held, since: waited };
+            }
+            const renewed = waits.renewed === true;
+            const age = renewed ? waited - still.since : Date.now() - held.mtimeMs;
             const left = ended(held);
             if (left || (waits.staleMs !== null && age > waits.staleMs)) {
                 if (replaceLeft(lock, held, fresh)) {
-                    const why = left
-                        ? 'whose process has ended'
-                        : `which was ${String(age)} ms old`;
+                    const old = `${String(age)} ms`;
+                    const aged = renewed ? `not renewed for ${old}` : `which was ${old} old`;
+                    const why = left ? 'whose process has ended' : aged;
                     console.error(`${owner}: took over ${lock}, ${why}`);
                     return { ok: true, tookOver: true };
                 }
@@ -437,10 +468,25 @@ export async function takeLock(lock: string, waits: LockWaits, owner: string): P
 }
 
 /**
- * Remove the lock file this process took, and only while it names this process: a lock another
- * process has taken over since is that process's.
+ * Whether a lock file names this process: a lock another process has taken over since this one took
+ * it is that process's.
  */
-export function dropLock(lock: string): void {
+function isOurs(lock: string): boolean {
     const held = holderOf(lock);
-    if (held?.host === hostname() && held.pid === process.pid) removeFile(lock);
+    return held?.host === HOST && held.pid === process.pid;
+}
+
+/** Set the time of the lock file this process holds to now, for the waits that are `renewed`. */
+export function renewLock(lock: string): void {
+    const now = new Date();
+    try {
+        if (isOurs(lock)) utimesSync(lock, now, now);
+    } catch {
+        // The next renewal tries again.
+    }
+}
+
+/** Remove the lock file this process took, and only while it names this process. */
+export function dropLock(lock: string): void {
+    if (isOurs(lock)) removeFile(lock);
 }

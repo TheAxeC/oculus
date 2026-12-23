@@ -10,6 +10,7 @@ import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sou
 import { paneReason, watchUsageRefresh } from '../../../../src/lib/server/machine/usage/refresh.ts';
 import { setCatalog } from '../../../../src/lib/state/shared/words/text.ts';
 import { statusWords } from '../../../../src/lib/state/workbench/navigation/status.ts';
+import { scratchDir } from '../../../fixtures/scratch.ts';
 
 setCatalog(textCatalog(loadConfig(engineDir()).config));
 
@@ -38,7 +39,10 @@ const ACCOUNT = {
     label: 'backup'
 };
 
-/** A tmux stand-in: the screen each capture shows, and every command it was given. */
+/**
+ * A tmux stand-in: the screen each capture shows, and every command of the usage sessions it was
+ * given. The keeper of the remote folders asks beside them which sessions there are: none.
+ */
 function tmux(screen: () => string): {
     sent: string[][];
     run: (args: string[]) => Promise<string>;
@@ -47,7 +51,7 @@ function tmux(screen: () => string): {
     return {
         sent,
         run: (args) => {
-            sent.push(args);
+            if (args[0] !== 'list-sessions') sent.push(args);
             return Promise.resolve(args.includes('capture-pane') ? screen() : '');
         }
     };
@@ -75,6 +79,7 @@ describe('a logged-out usage refresher (G170)', () => {
             claudeBin: 'claude',
             model: 'haiku',
             refreshMin: 60,
+            stateFolder: scratchDir('oculus-logged-out-'),
             run: fake.run,
             now: () => (clock += 100),
             pause: () => Promise.resolve()
@@ -107,6 +112,7 @@ describe('a logged-out usage refresher (G170)', () => {
             claudeBin: 'claude',
             model: 'haiku',
             refreshMin: 60,
+            stateFolder: scratchDir('oculus-logged-out-'),
             run,
             now: () => (clock += 100),
             pause: () => Promise.resolve()
@@ -155,6 +161,7 @@ describe('a logged-out usage refresher (G170)', () => {
             claudeBin: 'claude',
             model: 'haiku',
             refreshMin: 60,
+            stateFolder: scratchDir('oculus-logged-out-'),
             run,
             now: () => (clock += 100),
             pause: () => Promise.resolve()

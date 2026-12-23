@@ -8,7 +8,10 @@ import type { SessionRecord } from '../model-sessions.ts';
 import type { Terminal } from './model-machine.ts';
 
 /** What the rules read of a terminal. */
-export type LinkTerminal = Pick<Terminal, 'id' | 'foreign' | 'resumes' | 'pid' | 'cwd' | 'agent'>;
+export type LinkTerminal = Pick<
+    Terminal,
+    'id' | 'foreign' | 'remote' | 'resumes' | 'pid' | 'cwd' | 'agent'
+>;
 
 /** What the rules read of a session's record. */
 export type LinkRecord = Pick<SessionRecord, 'id' | 'pid' | 'tool' | 'cwd' | 'live'>;
@@ -39,7 +42,8 @@ function codexTerminal<T extends LinkTerminal>(
 /**
  * The terminal a session runs in: the one that resumed it, the one whose pane process is the
  * session's own, since tmux runs an agent's argv directly, the one whose detected agent is, or
- * `codexTerminal`'s. Null for a session that runs in a terminal of its own.
+ * `codexTerminal`'s. Null for a session that runs in a terminal of its own, and for one a remote
+ * folder's server started, whose terminal shows the server's screen and not the session.
  */
 export function sessionTerminal<T extends LinkTerminal>(
     terminals: readonly T[],
@@ -47,7 +51,7 @@ export function sessionTerminal<T extends LinkTerminal>(
     records: readonly LinkRecord[]
 ): T | null {
     if (record === null) return null;
-    const all = terminals.filter((one) => one.foreign !== true);
+    const all = terminals.filter((one) => one.foreign !== true && one.remote !== true);
     const { pid } = record;
     return (
         all.find((one) => one.resumes?.id === record.id) ??

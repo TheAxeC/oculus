@@ -46,6 +46,7 @@ import { TASK_OPTION, jobOption, parseJob, quietEndArgs, taskArgs } from './pane
 import { sessionName, targetOf } from './panes/target.ts';
 import { TerminalRefused } from './refusal.ts';
 import { inputChunks, run, type KeyChunk, type TmuxOptions } from './tmux.ts';
+import { REMOTE_OPTION, parseRemoteMark } from './start/remote-mark.ts';
 import { rendererCommand, rendererEnv, type ClaudeRenderer } from './start/renderer.ts';
 
 /** The things a terminal runs: the two agents and a shell, and a program an app started. */
@@ -72,7 +73,7 @@ export function isGeometry(value: unknown): value is number {
 /**
  * The name a terminal gets when the starter named nothing is its id, so the field is never empty.
  */
-const NAME_OPTION = '@oculus_name';
+export const NAME_OPTION = '@oculus_name';
 
 /**
  * Which session a terminal continues, kept as a tmux user option beside the name so tmux stays the
@@ -113,9 +114,11 @@ export function isSessionId(id: unknown): id is string {
  * tmux user option so tmux stays the only store. The twelfth is the task mark, the thirteenth
  * whether the pane's process has ended (`remain-on-exit` holds a task's pane until the server that
  * started it ends the session, panes/ended.ts) and the fourteenth the status it ended with. The
- * fifteenth is the view id of the app whose host made the terminal. The sixteenth and last is the
- * pid of the tmux server that answered, the same on every row, which names that server to whoever
- * cannot reach it by its socket later (see serverPid).
+ * fifteenth is the view id of the app whose host made the terminal, and the sixteenth the mark of a
+ * remote folder's server. The seventeenth and last is the pid of the tmux server that answered,
+ * the same on every row, which names that server to whoever cannot reach it by its socket later
+ * (see serverPid). These two are read from the end of the row, since neither can hold a tab, which
+ * a folder can.
  */
 export const LIST_FORMAT = [
     '#{session_name}',
@@ -133,6 +136,7 @@ export const LIST_FORMAT = [
     '#{pane_dead}',
     '#{pane_dead_status}',
     `#{${APP_OPTION}}`,
+    `#{${REMOTE_OPTION}}`,
     '#{pid}'
 ].join('\t');
 
@@ -386,6 +390,7 @@ export function parseTerminal(line: string): Terminal | null {
         // A session named by hand under the prefix is listed and flagged: the page can say why its
         // controls are refused instead of offering a stop that cannot be built.
         foreign: !isOwnTerminal(id),
+        ...(parseRemoteMark(fields.at(-2) ?? '') === null ? {} : { remote: true }),
         agent: null,
         id,
         name: named === '' ? id : named,
@@ -402,13 +407,21 @@ export function parseTerminal(line: string): Terminal | null {
     };
 }
 
-/** Every Oculus session, newest last, as the list reported them. */
+/**
+ * Every Oculus session, newest last, as the list reported them. A folder or a title may hold a
+ * newline, which cuts its row into lines; every row ends with the server's pid, so the lines of one
+ * are taken together up to it.
+ */
 export function parseTerminals(text: string): Terminal[] {
     const found: Terminal[] = [];
+    const pid = serverPid(text);
+    let row = '';
     for (const line of text.split('\n')) {
-        if (line === '') continue;
-        const terminal = parseTerminal(line);
+        row = row === '' ? line : `${row}\n${line}`;
+        if (row === '' || (pid !== null && !row.endsWith(`\t${String(pid)}`))) continue;
+        const terminal = parseTerminal(row);
         if (terminal !== null) found.push(terminal);
+        row = '';
     }
     return found;
 }

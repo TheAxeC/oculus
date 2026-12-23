@@ -20,7 +20,8 @@
     // ended terminal out of its tab, closing a tab left with none unless it is pinned, shows the
     // composer or reads that terminal's session. Closing the tab, its pane or its page ends the
     // terminals Oculus started that it owns (the layout asks the ui store, which asks the terminals
-    // store); moving the tab ends none.
+    // store), but not the server of a remote folder, which the Usage view ends; moving the tab ends
+    // none.
     //
     // A tab reads a session as well: the session of the terminal it shows, or one it holds with no
     // terminal (`transcript`, state/sessions/terminal/session/open-session.ts). While it has one,
@@ -62,9 +63,9 @@
     // its folder's name for a shell, else a task's or an app's words), kept in its state as a
     // terminal is renamed or runs another process.
     // Rename opens an inline field on the row, or on the bar's title while no list or a narrow one
-    // is drawn, and a by-hand terminal is not renamed; Change Icon opens the glyph list
-    // (ui/forms/choice/GlyphDialog.svelte) and Change Color takes the picked colour; Clear empties
-    // the grid and the terminal's history.
+    // is drawn, and neither a by-hand terminal nor the server of a remote folder is renamed; Change
+    // Icon opens the glyph list (ui/forms/choice/GlyphDialog.svelte) and Change Color takes the
+    // picked colour; Clear empties the grid and the terminal's history.
     //
     // The grid's, the list's and the bar's right-click menus act through this tab (a right-click on
     // the bar's name of a sole terminal opens a list row's menu, and `routePick` sends a pick of
@@ -127,12 +128,12 @@
         selectors: { sessionsByWorkspace },
         terminals: {
             attachable,
+            listedTerminals,
             moveTerminal,
             refusal,
             say,
             stopTerminal,
-            terminalById,
-            terminals
+            terminalById
         },
         ui: { instanceState, setInstanceState }
     } = useState();
@@ -162,7 +163,7 @@
     /** The list's rows: the tab's own terminals, in the tab's own order. */
     const rows = $derived(
         tabRows(
-            terminalChoices(terminals(), sessionRows(sessionsByWorkspace(true)), appTitle),
+            terminalChoices(listedTerminals(), sessionRows(sessionsByWorkspace(true)), appTitle),
             tab.terminals
         )
     );

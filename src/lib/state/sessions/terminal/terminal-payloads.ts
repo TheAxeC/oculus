@@ -70,6 +70,7 @@ export const terminalShape = z.object({
         })
         .nullable(),
     foreign: z.boolean().optional(),
+    remote: z.boolean().optional(),
     agent: z.object({ tool: z.enum(['claude', 'codex']), pid: z.number() }).nullable(),
     byHand: z.object({ session: z.string(), cols: z.number(), rows: z.number() }).optional()
 }) satisfies z.ZodType<Terminal>;
@@ -81,19 +82,29 @@ export const terminalShape = z.object({
 const terminalsShape = survivorsShape(terminalShape);
 
 /**
+ * The terminals of a `sessions` payload: every one `listed`, and the reader's own, `terminals`,
+ * which leave out the servers of the remote folders.
+ */
+type ReadTerminals = { listed: Terminal[]; terminals: Terminal[] };
+
+/**
  * A reader of the `sessions` payload's terminals that reads a list once. The terminals are asked
  * for by id on every render, so the answer for a list is held until another list is handed in.
  * It answers null for a value that is no list.
  */
-export function terminalsReader(): (list: unknown) => Terminal[] | null {
+export function terminalsReader(): (list: unknown) => ReadTerminals | null {
     let heard = false;
     let from: unknown;
-    let read: Terminal[] | null = null;
+    let read: ReadTerminals | null = null;
     return (list) => {
         if (heard && list === from) return read;
         heard = true;
         from = list;
-        read = readAs(terminalsShape, list);
+        const listed = readAs(terminalsShape, list);
+        read =
+            listed === null
+                ? null
+                : { listed, terminals: listed.filter((one) => one.remote !== true) };
         return read;
     };
 }

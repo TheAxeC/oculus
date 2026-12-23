@@ -1,6 +1,7 @@
 // Layer 1, data. The usage records of the agent accounts, carried by the `usage` channel: each
 // account a hub's `local.yml` names, its rate-limit windows, the live sessions it runs, the
-// refresher that keeps its file current, and the tokens spent per day and model.
+// refresher that keeps its file current, the folders it serves to Remote Control, and the tokens
+// spent per day and model.
 //
 // It is a concern module of its own in the accounts folder, reached through the index.ts facade
 // alone, because usage changes for the accounts' reasons and not for the sessions'.
@@ -45,6 +46,31 @@ export type UsageRefresher = {
      */
     renewed: boolean;
 };
+/**
+ * Why a folder is not connected: Claude has no login, the folder is gone, Claude did not start,
+ * nothing runs for the folder and nothing says why, or `said`, the last line Claude printed.
+ */
+type RemoteWhy = 'login' | 'folder_gone' | 'not_started' | 'not_running' | 'said';
+/**
+ * How a folder stands on this computer. `asking` is a question of Claude's own, which the reader
+ * answers on Claude's screen; `said` holds Claude's words for the reason of that name, and is empty
+ * for any other.
+ */
+export type RemoteState =
+    | { state: 'connected'; sessions: number }
+    | { state: 'connecting' }
+    | { state: 'asking' }
+    | { state: 'ended'; why: RemoteWhy; said: string };
+/**
+ * A folder the reader connected to Remote Control, as an absolute path, in which Claude's apps can
+ * start sessions of the account; `terminal` is the id of the terminal its server runs in.
+ */
+export type RemoteFolder = { folder: string; terminal: string } & RemoteState;
+/**
+ * The folders connected to Remote Control for a Claude account the open workspace does not have,
+ * `label` the name the settings gave the account when they last held it and `dir` its folder.
+ */
+export type RemoteAccount = { label: string; dir: string; folders: RemoteFolder[] };
 export type UsageAccount = {
     tool: UsageTool;
     label: string;
@@ -60,6 +86,8 @@ export type UsageAccount = {
     windows: UsageWindow[];
     live: UsageLiveSession[];
     refresher?: UsageRefresher;
+    /** The folders the reader connected to Remote Control for a Claude account, in their order. */
+    remote?: RemoteFolder[];
 };
 export type UsageDay = {
     tool: UsageTool;
@@ -71,4 +99,14 @@ export type UsageDay = {
     cacheRead: number;
     cacheCreation: number;
 };
-export type UsagePayload = { accounts: UsageAccount[]; days: UsageDay[]; builtAt: string };
+/**
+ * The `usage` channel's payload. `remote` holds the accounts with a connected folder that are not
+ * among `accounts`, which are those of the open workspace: a folder stays connected whichever
+ * workspace is open, and these have no figures.
+ */
+export type UsagePayload = {
+    accounts: UsageAccount[];
+    days: UsageDay[];
+    remote: RemoteAccount[];
+    builtAt: string;
+};

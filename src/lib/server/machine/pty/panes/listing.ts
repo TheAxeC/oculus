@@ -15,6 +15,7 @@ import { USAGE_PREFIX } from '../../../transcripts/names.ts';
 import { paneAgent, childrenOf, withAgents } from '../../processes/agents.ts';
 import type { Entry } from '../../processes/table.ts';
 import { listArgs, parseTerminals, terminalId, type RunOptions } from '../sessions.ts';
+import { REMOTE_OPTION } from '../start/remote-mark.ts';
 import { run } from '../tmux.ts';
 
 /** The fields of a pane row; the pid of the tmux server is the last, as in a session row. */
@@ -155,12 +156,18 @@ export type Pane = {
     terminal: string | null;
     /** True for a hidden usage session. */
     usage: boolean;
+    /** True for the server of a remote folder. */
+    remote?: boolean;
     pid: number;
 };
 
-/** The arguments of the pane list: every pane of every session, with its session and pane pid. */
+/**
+ * The arguments of the pane list: every pane of every session, with its session and pane pid, and
+ * the word `remote` after them for the server of a remote folder.
+ */
 function paneArgs(): string[] {
-    return ['list-panes', '-a', '-F', '#{session_name} #{pane_pid}'];
+    const mark = `#{?${REMOTE_OPTION}, remote,}`;
+    return ['list-panes', '-a', '-F', `#{session_name} #{pane_pid}${mark}`];
 }
 
 /**
@@ -171,17 +178,19 @@ function paneArgs(): string[] {
 function parsePanes(text: string): Pane[] {
     const panes: Pane[] = [];
     for (const line of text.split('\n')) {
-        const cut = line.lastIndexOf(' ');
-        const field = line.slice(cut + 1);
-        if (cut < 0 || !/^\d+$/.test(field) || Number(field) === 0) continue;
-        const session = line.slice(0, cut);
-        const pid = Number(field);
+        const found = /^(.*) (\d+)(?: remote)?$/.exec(line);
+        const pid = Number(found?.[2] ?? 0);
+        if (found === null || pid === 0) continue;
+        const session = found[1];
         if (session.startsWith(USAGE_PREFIX)) {
             panes.push({ session, terminal: null, usage: true, pid });
             continue;
         }
         const id = terminalId(session);
-        if (isOwnTerminal(id)) panes.push({ session, terminal: id, usage: false, pid });
+        const remote = line.endsWith(' remote') ? { remote: true } : {};
+        if (isOwnTerminal(id)) {
+            panes.push({ session, terminal: id, usage: false, ...remote, pid });
+        }
     }
     return panes;
 }

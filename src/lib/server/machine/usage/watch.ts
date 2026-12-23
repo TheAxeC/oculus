@@ -7,15 +7,18 @@
 // the rebuild and returns at once, since lodash does not wait on a promise. A rebuild runs in a
 // worker thread held here (machine/threads/held.ts): the thread folds the transcripts and then
 // reads every file behind the accounts' rows. When it has answered, the server's thread joins that
-// answer with the plan labels and the refresher's state, which live here and read no file, and
-// publishes the payload. At most one rebuild runs and one waits, which every refresh in that time
-// joins, so a fold slower than the maximum wait under steady writes leaves one rebuild queued,
+// answer with the plan labels, the refresher's state and the remote folders, which live here and
+// read no file, and publishes the payload; a change of the remote folders joins and publishes the
+// last answer again (`rejoin`). At most one rebuild runs and one waits, which every refresh in that
+// time joins, so a fold slower than the maximum wait under steady writes leaves one rebuild queued,
 // built from what is on disk when it starts, not one per maximum wait.
 
 import { mkdirSync, watch } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { debounce as debounced } from 'lodash-es';
 import type {
+    RemoteAccount,
+    RemoteFolder,
     UsageAccountConfig,
     UsagePayload,
     UsageRefresher
@@ -49,6 +52,10 @@ export type UsageWatchOptions = {
     now?: () => number;
     /** The hidden Claude session state attached to each Claude account in the payload. */
     refresherFor?: (account: UsageAccountConfig) => UsageRefresher;
+    /** The remote folders of each Claude account in the payload. */
+    remoteFor?: (account: UsageAccountConfig) => RemoteFolder[];
+    /** The accounts with a remote folder that are not among `accounts`. */
+    remoteElsewhere?: () => RemoteAccount[];
     /** Milliseconds between clock-driven rebuilds; the debounce coalesces one with a file event. */
     interval?: number;
     /** Folder watcher override for tests; production uses node:fs watch. */
@@ -61,6 +68,8 @@ export type UsageWatchOptions = {
 };
 export type UsageWatcher = {
     refresh(): Promise<void>;
+    /** Publish what the last rebuild read again, joined with what the server holds now. */
+    rejoin(): void;
     /** Take new plan labels; a changed map publishes the usage again with them. */
     setTiers(tiers: Record<string, string>): void;
     close(): void;
@@ -97,6 +106,25 @@ export function watchUsage(hub: Hub, options: UsageWatchOptions): UsageWatcher {
      * pair with them in order.
      */
     let asked: FoldAsk = { accounts: [], now: 0, usageRoot };
+    /** The last rebuild's answer and what it was asked; null until one has answered. */
+    let last: { answer: FoldAnswer; asked: FoldAsk } | null = null;
+
+    const rejoin = (): void => {
+        if (closed || last === null) return;
+        const payload: UsagePayload = {
+            accounts: joinUsageAccounts(
+                last.answer.accounts,
+                last.asked.accounts,
+                tiers,
+                options.refresherFor,
+                options.remoteFor
+            ),
+            days: last.answer.fold.rows,
+            remote: options.remoteElsewhere?.() ?? [],
+            builtAt: new Date(last.asked.now).toISOString()
+        };
+        hub.publish('usage', payload);
+    };
 
     const folds = new HeldWorker<'fold', FoldAsk, FoldAnswer>({
         file: join(ownFolder(), 'src/lib/server/machine/usage/fold-worker.ts'),
@@ -106,17 +134,8 @@ export function watchUsage(hub: Hub, options: UsageWatchOptions): UsageWatcher {
         },
         join: (waiting) => waiting,
         answered: (answer) => {
-            const payload: UsagePayload = {
-                accounts: joinUsageAccounts(
-                    answer.accounts,
-                    asked.accounts,
-                    tiers,
-                    options.refresherFor
-                ),
-                days: answer.fold.rows,
-                builtAt: new Date(asked.now).toISOString()
-            };
-            hub.publish('usage', payload);
+            last = { answer, asked };
+            rejoin();
         },
         failed: (why) => console.error(`usage watch: cannot rebuild: ${why}`)
     });
@@ -179,6 +198,7 @@ export function watchUsage(hub: Hub, options: UsageWatchOptions): UsageWatcher {
     void refresh();
     return {
         refresh,
+        rejoin,
         setTiers(next): void {
             if (closed || sameTiers(tiers, next)) return;
             tiers = { ...next };

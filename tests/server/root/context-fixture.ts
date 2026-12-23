@@ -153,7 +153,7 @@ export function contextFixture(overrides: Partial<ServerContext> = {}): ServerCo
             setProviders: noop,
             close: noop
         },
-        usage: { refresh: () => Promise.resolve(), setTiers: noop, close: noop },
+        usage: { refresh: () => Promise.resolve(), rejoin: noop, setTiers: noop, close: noop },
         usageRefresh: {
             ready: Promise.resolve(),
             refresh: () => Promise.resolve(true),
@@ -166,6 +166,10 @@ export function contextFixture(overrides: Partial<ServerContext> = {}): ServerCo
                 lastRefresh: '',
                 renewed: true
             }),
+            remoteFolders: () => [],
+            remoteAccounts: () => [],
+            connectRemote: () => Promise.resolve(null),
+            disconnectRemote: () => Promise.resolve({ ok: true }),
             close: noop
         },
         apps: {

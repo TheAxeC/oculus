@@ -24,19 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O239
-  executor: agent
-  worker: claude:opus
-  session_id: "a23b75182e372ef96 (claude-opus-5-6)"
-  launched: 2026-12-23
-  base: 437d455f3
-  worktree: .agents/worktrees/migration-O239
-  report: agents/reviews/O239-report.md
-  builder_usage: "228424 tokens, 449 tool uses, 52 min 18 s"
-  reviewer_report: "agents/reviews/O239-refuter.md (a9249ea9373eff964, claude-opus-5-6, 355844 tokens, 57 tool uses, 8 min 26 s)"
-  brief_check: "agents/reviews/O239-brief-check.md (a0f6b56ab3b01e626, claude-opus-5-6, 281911 tokens, 53 tool uses, 7 min 40 s)"
-  round: 1
-  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
@@ -201,6 +188,11 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
 
+- 1008 (2026-12-23, O239's look; the code is main's own, from before O239). In a workspace without a hub the usage figures are never renewed: the usage check starts Claude in the home folder (`primaryDir ?? homedir()`, `src/lib/server/root/context.ts:447`), where Claude asks "Trust this folder?" and says "This is your home folder, so Yes lasts for this session only", so the account reads "down". Which folder does the check use when no hub is open?
+  (a) The first folder of the open workspace the account already trusts, read from the account file the usage figures come from; with none, the account says "Claude asks a question" and a press opens Claude's screen, as a Remote Control row does. Pro: works with no press wherever the reader already uses Claude, and with one press elsewhere. Con: the list of trusted folders is not documented by Claude, so a change of it leads to the question.
+  (b) One folder of Oculus's own, which the reader trusts once per account by the same press. Pro: the same in every workspace, and nothing undocumented is read. Con: every reader answers a question for each account before the first figures. The lazy option.
+  Recommendation: (a), since the figures then come without a question for a reader who uses Claude in the workspace's folders.
+
 ## Closed items
 
 - 1007 (2026-12-23, O239, connecting an account remotely from the Usage view). Axel asked for a button per account that does what `claude rc` does, a way to add which folder is connected, and a status of the devices connected to the account. What the tree and Claude show: `claude remote-control` serves the one folder it is started in and runs until it is stopped; idle it takes about 90 MB and no processor time (`ps -axo rss,%cpu`); its screen says Ready and how many sessions run, "Capacity: 0/32"; Claude documents no way to read an account's other computers or whether a phone is connected, so the status covers this Mac: each connected folder, its state and its sessions. Two choices are open.
@@ -208,7 +200,7 @@ An entry leaves this list for the closed log the moment Axel rules on it. What a
   Q2, after Oculus or the Mac restarts. (a) A folder stays connected until Disconnect is pressed: closing Oculus leaves it connected, and after a restart of the Mac Oculus connects it again when it opens. Pro: the Mac is reachable without thinking of it. Con: a program keeps running while Oculus is closed. (b) After a restart of the Mac the folders are listed as not connected, each with a Connect button. Pro: nothing connects without a press. Con: the Mac cannot be reached from the phone until someone presses at the Mac. Recommended: (a), since the use is reaching the Mac while away from it; (b) is the lazy option.
   Ruled 2026-12-23: Q1 (a), a foldable Remote Control section under each Claude account; Q2 (a), a folder stays connected until Disconnect is pressed, and Oculus connects it again when it opens after a restart of the Mac.
 
-- 1006 (2026-12-23, after O236 and O237), tests for two behaviours whose failure loses something: a rename in Oculus only adds its two name lines at the end of Claude's own session file and changes nothing before them; a change made in a float's own window is saved before that window closes. Ruled 2026-12-23: (a), an entry of `agents/guarded.md` and a test for both (the user). Not written yet.
+- 1006 (2026-12-23, after O236 and O237), tests for two behaviours whose failure loses something: a rename in Oculus only adds its two name lines at the end of Claude's own session file and changes nothing before them; a change made in a float's own window is saved before that window closes. Ruled 2026-12-23: (a), an entry of `agents/guarded.md` and a test for both (the user). Written in O239: G183 and G184.
 - 1005 (2026-12-22, O237 at /spec), three visible parts of O237: where Float this page and Make this a page are picked, where Workbenches shows a floated workbench, how the settings file writes a float. Ruled 2026-12-22: Q1 (b), Q2 (a), Q3 (a) (plan.md Rulings "O237 action places", "O237 floated workbench", "O237 float settings") (the user).
 - 1004 (2026-12-22, at O235's landing), the 32 test files of O235 that no entry of `agents/guarded.md` named. Ruled 2026-12-22: (a), each group gets an entry; written as G173 to G182, `comment-thread.test.ts` added to G71 (the user).
 - 1003 (2026-12-22, O235 at its review over round 6), how a hover text longer than the window is read. Ruled 2026-12-22: (a), the hover bubble stops at the window's height, stays open while the pointer is on it and scrolls by the wheel and the keys; made at O235's landing (the user).
@@ -1230,6 +1222,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-23 (O239 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O239, usage sessions out of Claude's list, two guards, and connecting an account remotely. Next: no step is queued. O239 landed on main from base 437d455f3 with the fixes at landing its booking lists (`plan.md` under the O239 line, `agents/reviews/O239-landing.md`). `~/Applications/oculus.app` is still the build of 6a5d32171; its replacement waits for Axel's word, and at it the two `claude rc` sessions of `tmux -L claude-rc` (`rc`, `rc-default`) are ended and research-hub is connected for gmail and backup in the Usage view. Open items: 1008.
 - 2026-12-23 (O237 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O237, floats with a page's layout. Next: no step is queued. O237 landed on main from base dd8fc72d0 with the fixes at landing its booking lists (`plan.md` under the O237 line, `agents/reviews/O237-landing.md`). `~/Applications/oculus.app` is the build of 6a5d32171 (the build before it in the Trash as `oculus-before-O236.app`), with the `UserPromptSubmit` hook in `~/.claude/settings.json` and `~/.oculus/layouts.json` changed once to version 8 (the file before it kept as `layouts.json.before-O237`). Owed: the two entries of `agents/guarded.md` and their tests that open item 1006 (a) rules, not written yet; O239 builds them, with the usage sessions out of Claude's list and connecting an account remotely from the Usage view. Its brief check ran before the last part was added (`agents/reviews/O239-brief-check.md`); 1007 is ruled, (a) and (a). In flight: O239, its builder on repair round 1 (`agents/briefs/O239-round1.md`). Open items: none.
 - 2026-12-23 (O237 round 1 sent). Roadmap entry O (the cockpit-to-oculus migration). Plan step O237, floats with a page's layout. Next: O237's landing, the last step in flight. Its review (`agents/reviews/O237-refuter.md`) found ten points, all sent to its builder in `agents/briefs/O237-round1.md`; then a review over the round, then the landing, where `docs/HELP.md`'s float lines are made true. Owed at the app's replacement, which waits for Axel's word: the `UserPromptSubmit` hook in `~/.claude/settings.json` and `~/.oculus/layouts.json` changed once. In flight (1 of 6): O237 (round 1). Open items: none.
 - 2026-12-23 (O238 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O238, the usage and HPC items of the status bar. Next: step O237, floats with a page's layout. O238 landed on main from base 5f3595bbd with the fixes at landing its booking lists (`plan.md` under the O238 line, `agents/reviews/O238-landing.md`). O237 is built, its report saved and its whole diff read; its review is next, then its landing on the head this one leaves, with `StatusBar.svelte`, `bar-entries.svelte.ts` and `src/lib/data/model/index.ts` merged by hand and the diagrams made again. Owed at the app's replacement, which waits for Axel's word: the `UserPromptSubmit` hook added to `~/.claude/settings.json` right after it, and `~/.oculus/layouts.json` changed once if O237 is in the build. In flight (1 of 6): O237 (built). Open items: none.

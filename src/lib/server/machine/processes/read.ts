@@ -12,6 +12,7 @@ import { deepestHolding } from '../../../data/helpers/files/paths.ts';
 import { programOf } from '../../../data/helpers/run/program.ts';
 import { realPath } from '../../core/paths.ts';
 import type { Pane } from '../pty/panes/listing.ts';
+import { paneAgent } from './agents.ts';
 import { agentOf, matches } from './match.ts';
 import { ReadFailure } from './failure.ts';
 import { isShell, type Entry } from './table.ts';
@@ -79,11 +80,12 @@ export async function readProcesses(
     }
 
     // Oculus's own: the trees under the panes of its terminal sessions, each process to the first
-    // pane that reaches it. The hidden usage sessions' trees are kept apart and are not own.
+    // pane that reaches it. The hidden usage sessions' trees are kept apart and are not own, and
+    // neither are those of the remote folders' servers, which the Usage view starts and ends.
     const owned = new Set<number>();
     const byTerminal = new Map<string, number[]>();
     for (const pane of panes) {
-        if (pane.usage || pane.terminal === null) continue;
+        if (pane.usage || pane.remote === true || pane.terminal === null) continue;
         const found = tree(pane.pid, children, owned);
         byTerminal.set(pane.terminal, [...(byTerminal.get(pane.terminal) ?? []), ...found]);
     }
@@ -100,12 +102,18 @@ export async function readProcesses(
         .sort((a, b) => b.cpu - a.cpu || a.pid - b.pid);
 
     // The agents of the whole table; a process whose parent runs the same program is not counted
-    // again.
+    // again. The server of a remote folder is no agent of the reader's, and each session it starts,
+    // a child that runs the same program, is one.
+    const servers = new Set(
+        panes.flatMap((pane) =>
+            pane.remote === true ? (paneAgent(pane.pid, table, children)?.pid ?? []) : []
+        )
+    );
     const agents = table.filter((entry) => {
         const agent = agentOf(entry.command);
-        if (agent === null || usage.has(entry.pid)) return false;
+        if (agent === null || usage.has(entry.pid) || servers.has(entry.pid)) return false;
         const parent = entry.ppid === entry.pid ? undefined : byPid.get(entry.ppid);
-        return parent === undefined || agentOf(parent.command) !== agent;
+        return parent === undefined || servers.has(parent.pid) || agentOf(parent.command) !== agent;
     });
 
     const asked = [

@@ -3,12 +3,12 @@
 // (applyStateWrite of server/files/workspace/page-state/writes.ts) and read by its own read, and
 // the `state` channel, whose message each page hears through its entities store as the socket
 // hands it. Each page is a client of its own over a transport into the stand-in, as every browser
-// tab and app window is a page of one server.
+// tab and app window is a page of one server, the page of a float's own window included.
 //
 // The writes a page sends are applied as they are sent, or, once `hold` was called, kept until
 // `deliver` applies them in the order a case names, which is how two saves that cross on their way
-// to the server are made. A file that uses the stand-in takes `it` from scratch.ts, which sweeps
-// the state folder.
+// to the server are made, or `refuse` answers them and applies none. A file that uses the stand-in
+// takes `it` from scratch.ts, which sweeps the state folder.
 
 import type {
     PageStateAnswer,
@@ -23,6 +23,7 @@ import {
 } from '../../src/lib/server/files/workspace/page-state/files.ts';
 import { applyStateWrite } from '../../src/lib/server/files/workspace/page-state/writes.ts';
 import { createClientState, type ClientState } from '../../src/lib/state/client/context.ts';
+import type { Desktop } from '../../src/lib/state/shared/stores/desktop.ts';
 import type { StateTransport } from '../../src/lib/state/shared/stores/page-state.svelte.ts';
 import type { TabMemory } from '../../src/lib/state/workbench/layout/index.ts';
 import { scratchDir } from './scratch.ts';
@@ -30,14 +31,18 @@ import { scratchDir } from './scratch.ts';
 /** One write sent and not yet applied, with the call that answers its page. */
 type Pending = { write: PageStateWrite; answer: (answer: PageStateAnswer) => void };
 
+/** The window a page is in: the app's bridge, none in a browser, and the float it draws alone. */
+type PageWindow = { desktop?: Desktop; float: string };
+
 export type StateServer = {
     /** The state folder the files are in. */
     folder: string;
     /**
      * A new page of the server, its page state read from the files as a page's load reads it, and
-     * `memory` the browser tab's session storage, none unless the case hands its own.
+     * `memory` the browser tab's session storage, none unless the case hands its own. It is a main
+     * page in a browser, or the page of a float's own window when `own` names one.
      */
-    page: (memory?: TabMemory) => ClientState;
+    page: (memory?: TabMemory, own?: PageWindow) => ClientState;
     /** The page state as GET /api/state answers it. */
     read: () => PageStateRead;
     /** The top map of one file of the state folder. */
@@ -46,7 +51,7 @@ export type StateServer = {
     seed: (identity: string, held: { envelope?: unknown; unread?: unknown }) => void;
     /** Every write a page sent, in the order sent. */
     sent: () => PageStateWrite[];
-    /** Keep each write sent from now on until `deliver` applies it. */
+    /** Keep each write sent from now on until `deliver` applies it or `refuse` answers it. */
     hold: () => void;
     /**
      * Apply the writes kept, the one sent `order[0]`-th first, then every write a page sends while
@@ -54,6 +59,11 @@ export type StateServer = {
      * message before the next write is applied.
      */
     deliver: (order: number[]) => Promise<void>;
+    /**
+     * Answer the writes kept and apply none: refused with the sentence `error`, or, for an empty
+     * one, as a page's transport answers a write that did not reach the server.
+     */
+    refuse: (error: string) => Promise<void>;
 };
 
 /** Let the answers and messages a write gave land in the pages. */
@@ -107,8 +117,15 @@ export function stateServer(): StateServer {
 
     return {
         folder,
-        page: (memory) => {
-            const client = createClientState(undefined, null, 'main', null, transport, memory);
+        page: (memory, own) => {
+            const client = createClientState(
+                own?.desktop,
+                own?.float ?? null,
+                own?.float ?? 'main',
+                null,
+                transport,
+                memory
+            );
             client.pageState.install(read());
             pages.push(client);
             return client;
@@ -134,6 +151,10 @@ export function stateServer(): StateServer {
                 apply(next);
                 await settle();
             }
+        },
+        refuse: async (error) => {
+            for (const { answer } of kept.splice(0)) answer({ ok: false, error });
+            await settle();
         }
     };
 }
