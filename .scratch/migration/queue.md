@@ -1,10 +1,11 @@
 In flight (0 of 6 slots in use): nothing.
 
-Queued, in order: nothing.
+Queued, in order: O239 (usage sessions out of Claude's list, two guards of the reader's work, connecting an account remotely from the Usage view), waiting for open item 1007.
 
 Owed looks: none.
 
 Landed, newest first:
+- `~/Applications/oculus.app` replaced by the build of main with O236, O238 and O237 landed (6a5d32171), 2026-12-23, no release; the build before it in the Trash as `oculus-before-O236.app`; the `UserPromptSubmit` hook added to `~/.claude/settings.json`, `~/.oculus/layouts.json` changed once to version 8.
 - O237 (floats with a page's layout, Float this page and Make this a page, the shipped float with Live HPC above Usage, the hovers of the row buttons), 2026-12-23; `agents/reviews/O237-landing.md`. `~/Applications/oculus.app` not replaced; `~/.oculus/layouts.json` is changed once when it is.
 - O238 (usage and HPC each an item of its own in the status bar, the machine and the server one item, the Connections group gone, their buttons out of Focus's command center, Focus's findings flowing over both columns and found by a record's name), 2026-12-23; `agents/reviews/O238-landing.md`. `~/Applications/oculus.app` not replaced.
 - O236 (session names the same in Oculus and in Claude, the names already given copied over once, the third hook in the Status page's block; in Processes, an ended process saying what it waits for, each command one line that opens whole on a press), 2026-12-23; `agents/reviews/O236-landing.md`. `~/Applications/oculus.app` not replaced; the hook goes into `~/.claude/settings.json` right after it is.
