@@ -3,7 +3,6 @@ text:
     statusbar:
         label: Status bar
         hide_menu: Status bar items
-        item_host: Machine
         item_repository: Repository
         item_branch: Branch
         item_sync: Sync
@@ -30,7 +29,8 @@ text:
         item_bell: Notifications
         item_app: '{0} ({1})'
         app_progress_cancel: 'Cancel {0}'
-        group_label: '{0}: {1}'
+        name_and_state: '{0}: {1}'
+        words_apart: ', '
         group_tip: 'The items of {0}. Open the list.'
         group_alert: '{0}: {1}'
         group_row: '{0}: {1}'
@@ -39,8 +39,6 @@ text:
         group_repository_join: ': '
         group_state_join: ', '
         attention_usage: 'usage {0}'
-        attention_server: 'server {0}'
-        attention_hpc: 'HPC {0}'
         attention_sync: fetch failed
         attention_compile_database: compile database findings
         attention_latex: LaTeX build waits
@@ -50,10 +48,6 @@ text:
         press_sync: sync
         press_push: push
         press_language: change language mode
-        host_row: '{0}, served at {1}'
-        host_waiting: waiting
-        host_tip: Oculus runs on {0} and is served at {1}. Open Status.
-        host_waiting_tip: The server has not said which machine it runs on yet. Open Status.
         repository_menu: 'Repository {0}'
         repository_tip: 'Repository {0}, at {1}. {2} Choose another.'
         repository_why_file: It holds the file of the tab on screen.
@@ -93,8 +87,12 @@ text:
         findings_tip: '{0} Open the findings section of Focus.'
         findings_off: "{0} Focus's findings section is turned off in focus.sections."
         hpc_cluster: '{0}: {1}'
+        hpc_words: 'HPC {0}'
         hpc_polling: polling
-        hpc_live: '{0} running, {1} pending'
+        hpc_idle: no jobs
+        hpc_running: '{0} running'
+        hpc_pending: '{0} pending'
+        hpc_join: ', '
         hpc_tip: '{0}. Open Live HPC.'
         hpc_tip_ended: '{0} Open Live HPC.'
         usage_ok: ok
@@ -105,10 +103,16 @@ text:
         usage_tip: 'Usage refreshers: {0}. Open Usage.'
         usage_tip_logged_out: 'Usage refreshers: {0}. Logged out: {1}. Open Usage.'
         usage_join: ', '
-        server_open: up
+        server_words: 'server {0}'
+        server_open: connected
         server_closed: down
         server_connecting: waiting
+        server_row: '{0}, {1}, served at {2}'
         server_tip: 'Connection to the server: {0}. Open Status.'
+        server_tip_open: Connected to {0}, served at {1}. Open Status.
+        server_tip_closed: The connection to the server at {1} on {0} is down. Open Status.
+        server_tip_connecting: The connection to the server at {1} on {0} is being made. Open Status.
+        server_tip_unnamed: The server has not said which machine it runs on yet. Open Status.
         latex_label: Build
         latex_label_clean: Clean
         latex_label_checkcites: checkcites

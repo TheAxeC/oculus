@@ -34,10 +34,9 @@ export const LEFT_ITEMS = [
     'problems',
     'findings',
     'debug',
-    'host',
+    'server',
     'hpc',
     'usage',
-    'server',
     'latex'
 ] as const;
 

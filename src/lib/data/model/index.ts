@@ -318,7 +318,7 @@ export type Unsubscription = {
 
 /**
  * The machine the server runs on: its name, as the operating system gives it, and the address the
- * server listens at. The status bar's first item draws the one and says the other.
+ * server listens at. The hover of the status bar's server item says both.
  */
 export type HostInfo = { name: string; address: string };
 

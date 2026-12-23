@@ -6,22 +6,23 @@
 //
 // The order is VS Code's: on the left the repository with its branch and how far it is from its
 // upstream, the problems, the findings and the debug item, then what the window is connected to
-// (the machine, the HPC poll, the usage refreshers, the server connection) and the LaTeX build
-// item; on the right the editor's own items for the source tab on screen (the caret line's blame in
-// a file of a repository, then the caret and the text's own items, then the items of a language
-// server: its state, the Python interpreter, the compile database and the Svelte configuration,
-// each made only for the language it belongs to, then the linters of the file, before the language
-// itself), then the live sessions and the unsaved tabs, and the bell last.
+// (the server with its machine, the HPC poll and the usage accounts) and the LaTeX build item; on
+// the right the editor's own items for the source tab on screen (the caret line's blame in a file
+// of a repository, then the caret and the text's own items, then the items of a language server:
+// its state, the Python interpreter, the compile database and the Svelte configuration, each made
+// only for the language it belongs to, then the linters of the file, before the language itself),
+// then the live sessions and the unsaved tabs, and the bell last.
 //
-// The host item is the server's `os.hostname()` on the `config` channel's `ConfigPayload.host`,
-// with its address. The repository item names the repository the bar follows and lists the
-// repositories of the Files view; branch and sync are that repository's. The repository is the one
-// holding the active tab's file, else the one holding the folder of the workbench on screen, else
-// the one last chosen in the repository item, else the hub's (`repoStatus`). The branch picker
-// switches through `switchBranch`, and the sync item pushes through `push` when the branch is only
-// ahead and otherwise pulls and then pushes through `sync`, each asking a confirm that names the
-// upstream or the remote before git runs, and a write git refuses opens the Repositories view on
-// the repository, whose line says why. A branch with no upstream draws Publish Branch in the sync
+// The server item is the connection to the server, and its hover names the machine the server runs
+// on, its `os.hostname()` on the `config` channel's `ConfigPayload.host`, with its address. The
+// repository item names the repository the bar follows and lists the repositories of the Files
+// view; branch and sync are that repository's. The repository is the one holding the active tab's
+// file, else the one holding the folder of the workbench on screen, else the one last chosen in the
+// repository item, else the hub's (`repoStatus`). The branch picker switches through
+// `switchBranch`, and the sync item pushes through `push` when the branch is only ahead and
+// otherwise pulls and then pushes through `sync`, each asking a confirm that names the upstream or
+// the remote before git runs, and a write git refuses opens the Repositories view on the
+// repository, whose line says why. A branch with no upstream draws Publish Branch in the sync
 // item's place. The blame item shows for a source tab over a file of a repository whether or not
 // the tab draws blame in its gutter, worded as VS Code's `git.blame.statusBarItem.template` default
 // `${authorName} (${authorDateAgo})`, or Not Committed Yet, and a tab over a file at HEAD or in the
@@ -49,8 +50,6 @@ export function packNumber(count: number): string {
 /** The name an item is listed under in the right-click menu and in its group's menu. */
 export function itemName(item: StatusItem): string {
     switch (item) {
-        case 'host':
-            return t('statusbar.item_host');
         case 'repository':
             return t('statusbar.item_repository');
         case 'branch':

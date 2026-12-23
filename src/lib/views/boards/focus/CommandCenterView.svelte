@@ -9,23 +9,15 @@
     // the fold control of the lines of Needs attention and At a glance that fold, the chevron after
     // its words (ui/controls/heads/FoldControl.svelte). The rows of Needs attention and At a glance
     // are handed in already ordered (CommandCenter.svelte). The heading row ends with how many rows
-    // the Focus filter hides, when it hides any, one button per usage account with a window read,
-    // and the live HPC pill, the usage buttons drawn as the pill is.
+    // the Focus filter hides, when it hides any, and draws nothing at its end otherwise.
 
     import TickerGroup, { box } from '$lib/ui/display/ticker/TickerGroup.svelte';
     import { rowWords, type TickerRow } from '$lib/ui/display/ticker/ticker-rows';
     import RootChip from '$lib/views/shared/card/RootChip.svelte';
-    import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { hasCommandRows } from '$lib/state/boards/ticker';
     import { t } from '$lib/state/shared/words/text';
-    import { useState } from '$lib/state/client/use';
     import FoldControl from '$lib/ui/controls/heads/FoldControl.svelte';
     import FoldHead from '$lib/ui/controls/heads/FoldHead.svelte';
-
-    const {
-        layout: { openView },
-        hpc: { pillText }
-    } = useState();
 
     type ViewRows = {
         overdue: TickerRow[];
@@ -47,8 +39,6 @@
         glanceRows: TickerRow[];
         /** The press of the fold control of a line of Needs attention or At a glance. */
         onfold: (id: string) => void;
-        /** The buttons of the usage accounts, each by its id with its words. */
-        usageRow: { id: string; label: string }[];
         refreshRows: TickerRow[];
         onpick: (id: string) => void;
         onaction: (id: string, action: string) => void | Promise<void>;
@@ -64,7 +54,6 @@
         attentionRows,
         glanceRows,
         onfold,
-        usageRow,
         refreshRows,
         onpick,
         onaction,
@@ -87,9 +76,6 @@
                 refresh: refreshRows
             })
     );
-
-    /** Whether the heading row draws anything at its end. */
-    const ended = $derived(usageRow.length > 0 || pillText() !== '' || hidden > 0);
 </script>
 
 {#snippet marked(text: string)}
@@ -106,19 +92,7 @@
 {/snippet}
 
 {#snippet end()}
-    {#if hidden > 0}
-        <span class="hidden">{t('focus.hidden', hidden)}</span>
-    {/if}
-    {#each usageRow as one (one.id)}
-        <ToolButton
-            label={one.label}
-            glyph={t('views.usage_glyph')}
-            onclick={() => openView('usage')}
-        />
-    {/each}
-    {#if pillText() !== ''}
-        <ToolButton label={pillText()} glyph="hpc" onclick={() => openView('hpc')} />
-    {/if}
+    <span class="hidden">{t('focus.hidden', hidden)}</span>
 {/snippet}
 
 {#snippet group(label: string, glyph: string, rows: TickerRow[])}
@@ -149,7 +123,7 @@
         name={t('focus.command.command_center')}
         {open}
         {ontoggle}
-        end={ended ? end : undefined}
+        end={hidden > 0 ? end : undefined}
     />
     {#if open}
         <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->

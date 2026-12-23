@@ -63,13 +63,15 @@ export type StatusEntry = {
     warning?: boolean;
     /** The glyph alone, the label its accessible name. */
     compact?: boolean;
+    /** Drawn as wide as its words, for an item whose cut words would hide what they list. */
+    whole?: boolean;
     inert?: boolean;
     disabled?: boolean;
     waiting?: boolean;
     expanded?: boolean;
     /**
-     * The words the Connections group says the item by while it needs attention ("usage down"),
-     * null while it needs none.
+     * The words a group says the item by while it needs attention ("usage down"), null while it
+     * needs none.
      */
     attention: string | null;
     /** The words a group's hover names the item by while it needs attention. */
@@ -84,6 +86,29 @@ export type StatusEntry = {
     list?: EntryList;
     each?: EntryButton[];
 };
+
+/**
+ * An item's words as one text, for an accessible name or a row of a menu: its texts in their order,
+ * a comma where a gap sets them apart, its glyphs left out.
+ */
+export function spoken(words: MenuWords): string {
+    if (typeof words === 'string') return words;
+    const runs: string[][] = [[]];
+    for (const part of words) {
+        const text = typeof part === 'string' ? part : 'text' in part ? part.text : '';
+        if (typeof part === 'object' && 'gap' in part) runs.push([]);
+        else if (text !== '') runs.at(-1)?.push(text);
+    }
+    return runs
+        .filter((run) => run.length > 0)
+        .map((run) => run.join(' '))
+        .join(t('statusbar.words_apart'));
+}
+
+/** An item's or a group's name with what it says after it, the name alone while it says nothing. */
+export function nameAndState(name: string, state: string): string {
+    return state === '' ? name : t('statusbar.name_and_state', name, state);
+}
 
 /** A list's choices with each id, the ids of their own choices too, under the member's id. */
 function under(member: string, items: readonly MenuItem[]): MenuItem[] {

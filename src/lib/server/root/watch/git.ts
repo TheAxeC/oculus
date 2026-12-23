@@ -90,9 +90,10 @@
 // write that is not news.
 //
 // A read in which a git command ran out of time is asked for again when the root's throttle window
-// ends, as an event would ask for it, and so on until a read finishes: a root git is slow over for
-// a while (a large worktree while the machine is busy) is shown unreadable only for that while, and
-// nothing else would read it again, since a root nobody writes in sends no event.
+// ends, as an event would ask for it, and so on until a read finishes, since a root nobody writes
+// in sends no event. Until then a root that was read before keeps the state of that read, so a
+// root git is slow over for a while (a large worktree while the machine is busy) stays on the
+// page; a root with no such state is shown unreadable for that while.
 
 import { existsSync, watch } from 'node:fs';
 import type { FSWatcher } from 'node:fs';
@@ -395,7 +396,6 @@ export function watchGit(hub: Hub, options: GitWatchOptions): GitWatcher {
         const read = await readState(options.credentials, root, text, worktrees, timeout);
         if (!stillOpen(root, born)) return;
         const failure = options.fetchFailures?.get(root);
-        const next = failure === undefined ? read.state : { ...read.state, fetchFailure: failure };
         answered(root, began, read);
         if (first) last.set(root, Date.now());
         // No event comes for a root nobody writes in, so the watcher asks for the next read itself.
@@ -404,6 +404,8 @@ export function watchGit(hub: Hub, options: GitWatchOptions): GitWatcher {
             touch(root);
         }
         const held = byKey(state, root);
+        const kept = !read.finished && held?.error === null;
+        const next = { ...(kept ? held : read.state), fetchFailure: failure };
         if (held === undefined || JSON.stringify(held) !== JSON.stringify(next)) {
             state[root] = next;
             changed = true;

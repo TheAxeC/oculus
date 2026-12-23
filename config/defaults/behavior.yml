@@ -1024,7 +1024,6 @@ status_bar:
 # The groups of the bar's items, each drawn as one item that opens a menu of its members, in this order in the bar's right-click menu: its name, the glyph its item draws and its members by their ids, in the order its menu lists them. A group stands in the bar at the place of its first member, and an item in no group keeps its own place.
 status_groups:
   - { name: Repository, glyph: repositories, members: [repository, branch, sync] }
-  - { name: Connections, glyph: server, members: [host, hpc, usage, server] }
   - { name: File, glyph: language, members: [indent, encoding, line_ending, language_server, interpreter, compile_database, svelte_config, linter, language] }
 
 # The values of the settings that apps declare under `contributes.configuration`, as a map from the setting's whole key (`notes.width` is one key) to its value. The map is kept in a hub's own .oculus/config.yml, where `app_settings` is a key of the hub list; the apps read the map of the primary hub's .oculus/config.yml, and the Settings view writes into that file. A value outside its setting's type, `enum` or bounds, and a key no approved app declares, is a finding and the app reads its default. This file sets no map.

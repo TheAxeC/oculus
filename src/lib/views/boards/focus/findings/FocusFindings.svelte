@@ -3,19 +3,19 @@
     // command center is (CommandCenterView.svelte): the same box with a red left edge
     // (ui/display/ticker/TickerGroup.svelte `box`), the same heading row (FoldHead.svelte) of the
     // fold control, the glyph the status bar's findings item draws and the word "Findings", with
-    // the search box at its right end where the command center puts its buttons, as high as they
-    // are and bordered as they are, and the same two columns of ticker lines under captions of
-    // small accent capitals. The search keeps the findings whose place, key or message holds the
-    // words, case aside.
+    // the search box at its right end, bordered as a button is, and the same two columns of ticker
+    // lines under captions of small accent capitals. The search keeps the findings whose place, key
+    // or message holds the words, case aside, and every finding of a group whose name holds them.
     //
     // The groups are every finding the page knows of (state/system/findings/findings.svelte.ts) in
     // the order state/system/findings/groups.ts gives, each one ticker line that folds open to its
     // findings, as the command center's "repositories with work not pushed" folds open to the
-    // repositories (finding-lines.ts beside this file says the words of each line). The left column
-    // holds the record groups under "Records"; the right holds the hub, Workspace, Oculus and
-    // folder groups under "Hubs and folders", then the muted group; with no record group the left
-    // column stays empty. A group with no finding the search leaves is not drawn. The Focus filter
-    // line narrows the record groups as it narrows the lanes and leaves every other group whole.
+    // repositories (finding-lines.ts beside this file says the words of each line). The record
+    // groups stand under "Records", then the hub, Workspace, Oculus and folder groups under "Hubs
+    // and folders", the muted group last. Both flow over the two columns, which the browser evens
+    // out, a column ending only between two groups, so the findings open under a group's line stay
+    // in its column. A group with no finding the search leaves is not drawn. The Focus filter line
+    // narrows the record groups as it narrows the lanes and leaves every other group whole.
     //
     // A press on a group's line or on its chevron opens or closes it, the fold kept in the tab's
     // state; a record's name opens the record's page, as a lane card's title does. A finding's
@@ -38,11 +38,16 @@
     import TickerGroup, { box } from '$lib/ui/display/ticker/TickerGroup.svelte';
     import { rowWords, type TickerRow } from '$lib/ui/display/ticker/ticker-rows';
     import KeyChoice from './KeyChoice.svelte';
-    import { findingLines, foldOf, type ShownGroup } from './finding-lines';
+    import {
+        findingLines,
+        foldOf,
+        searchedRows,
+        type FindingLines,
+        type ShownGroup
+    } from './finding-lines';
     import { openFinding } from '$lib/views/shared/card/record/findings/open-finding';
     import { postState } from '$lib/views/shared/card/feed/post-card';
     import { entryPage, entryPageState } from '$lib/state/forms/page-entry';
-    import { findingSearch } from '$lib/state/system/findings/audit';
     import {
         findingGroups,
         recordShown,
@@ -127,7 +132,7 @@
     /** Each group with the rows the search leaves; a group the search empties is not drawn. */
     const shown = $derived(
         groups
-            .map((group): ShownGroup => ({ group, rows: findingSearch(group.rows, search) }))
+            .map((group): ShownGroup => ({ group, rows: searchedRows(group, search) }))
             .filter((one) => one.rows.length > 0)
     );
 
@@ -239,12 +244,13 @@
     {/if}
 {/snippet}
 
-{#snippet column(label: string, glyph: string, runs: { key: string; rows: TickerRow[] }[])}
+{#snippet captioned(label: string, glyph: string, runs: FindingLines['records'])}
     {#if runs.length > 0}
         <TickerGroup
             {label}
             {glyph}
             {runs}
+            split
             onpick={picked}
             onlink={linked}
             onaction={acted}
@@ -272,16 +278,13 @@
             <p class="none">{t('focus.findings.none_match')}</p>
         {:else}
             <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-            {@render column(
+            {@render captioned(
                 t('focus.findings.records_label'),
                 t('focus.findings.records_glyph'),
                 lines.records
             )}
-            {#if lines.records.length === 0}
-                <div class="no-records"></div>
-            {/if}
             <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-            {@render column(
+            {@render captioned(
                 t('focus.findings.places_label'),
                 t('focus.findings.places_glyph'),
                 lines.places
@@ -296,8 +299,8 @@
 </div>
 
 <style>
-    /* The search box stands where the command center's buttons stand, with their height, border,
-       ground and words, so the heading row reads as the command center's. */
+    /* The search box at the end of the heading row, with a tool button's ground and small words, on
+       the box's chip ground. */
     .search {
         display: inline-flex;
         min-width: 0;
@@ -307,12 +310,6 @@
     .search :global(input) {
         background: var(--panel);
         font-size: var(--fs-sm);
-    }
-
-    /* With no record group, an empty first column, so "Hubs and folders" keeps the right one. */
-    .no-records {
-        height: 0;
-        break-after: column;
     }
 
     /* A sentence in place of the columns, in a ticker line's size and the muted colour. */

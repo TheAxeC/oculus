@@ -1877,7 +1877,7 @@ options:
     status_bar.hidden:
         heading: appearance
         section: Status bar
-        help: "The status bar items hidden from the bar, each by the id the bar gives it, and the groups of status_groups hidden, each as group:<name> (group:Connections). The bar's right-click menu hides an item or a group and shows it again; a member of a group hidden by its own id is left out of the group's menu and its words."
+        help: "The status bar items hidden from the bar, each by the id the bar gives it, and the groups of status_groups hidden, each as group:<name> (group:File). The bar's right-click menu hides an item or a group and shows it again; a member of a group hidden by its own id is left out of the group's menu and its words."
         control: list
     status_bar.quiet:
         heading: appearance
@@ -1904,7 +1904,7 @@ options:
                 control: text
                 empty: true
             members:
-                help: 'the ids of the items the group holds, in the order its menu lists them: repository, branch, sync, problems, findings, debug, host, hpc, usage, server, latex, blame, caret, indent, encoding, line_ending, language_server, interpreter, compile_database, svelte_config, linter, language, sessions, unsaved and bell'
+                help: 'the ids of the items the group holds, in the order its menu lists them: repository, branch, sync, problems, findings, debug, server, hpc, usage, latex, blame, caret, indent, encoding, line_ending, language_server, interpreter, compile_database, svelte_config, linter, language, sessions, unsaved and bell'
                 control: list
 descriptions:
     reader_value:

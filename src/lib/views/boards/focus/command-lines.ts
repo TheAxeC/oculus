@@ -1,6 +1,5 @@
 // Layer 3, view helper of views/boards/focus/CommandCenter.svelte. The lines of the command
-// center's groups Needs attention and At a glance as ticker rows, with what a press on each opens;
-// and the words of the buttons the command center's heading row draws for the usage accounts.
+// center's groups Needs attention and At a glance as ticker rows, with what a press on each opens.
 //
 // Both groups draw the lines each view of their list hands the board through its registration's
 // `attention` hook (state/workbench/navigation/registry.ts `AttentionLine`), in the list's order
@@ -20,12 +19,6 @@ import type {
     BadgeClient,
     RegistryStore
 } from '$lib/state/workbench/navigation/registry';
-import {
-    orderedWindows,
-    type UsageAccount,
-    type UsageWindow
-} from '$lib/state/system/machine/usage/usage';
-import { t } from '$lib/state/shared/words/text';
 
 /**
  * The rows of a run of lines, what a press on each opens by the row's id, and the fold key of each
@@ -82,45 +75,4 @@ function lineRow(id: string, line: AttentionLine): TickerRow {
         ...(line.tone === undefined ? {} : { tone: line.tone }),
         ...(line.whole === undefined ? {} : { whole: line.whole })
     };
-}
-
-/** The words of one window on a usage button: "5h 34%", "week 82%". */
-function windowWords(window: UsageWindow): string {
-    const used = Math.round(window.usedPercent);
-    if (window.name === 'five_hour') return t('usage.button_five_hour', used);
-    if (window.name === 'seven_day') return t('usage.button_seven_day', used);
-    if (window.name === 'primary') return t('usage.button_primary', used);
-    return t('usage.button_secondary', used);
-}
-
-/**
- * Whether a window is read and is of the kinds a usage button names: the five-hour and seven-day
- * windows of a Claude account and the primary and secondary of a Codex account. The five-hour row
- * the server sends while no five-hour window is open (no observation, no reset) is not read.
- */
-function named(account: UsageAccount, window: UsageWindow): boolean {
-    if (window.name === 'five_hour' && window.observedAt === '' && window.resetsAt === 0) {
-        return false;
-    }
-    const kinds = account.tool === 'claude' ? ['five_hour', 'seven_day'] : ['primary', 'secondary'];
-    return kinds.includes(window.name);
-}
-
-/**
- * One button per usage account that has a window read, by the account's tool and label, with its
- * words: the label, then each window it names with its use rounded ("University: 5h 34%, week
- * 82%").
- */
-export function usageButtons(accounts: readonly UsageAccount[]): { id: string; label: string }[] {
-    return accounts.flatMap((account) => {
-        const windows = orderedWindows(account.windows).filter((window) => named(account, window));
-        if (windows.length === 0) return [];
-        const words = windows.map(windowWords).join(t('usage.button_join'));
-        return [
-            {
-                id: `${account.tool}:${account.label}`,
-                label: t('usage.button', account.label, words)
-            }
-        ];
-    });
 }

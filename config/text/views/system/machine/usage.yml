@@ -1,12 +1,9 @@
-# Oculus text owned by the usage view.
+# Oculus text owned by the usage view, and by the status bar's usage item for the figures it draws and lists in its hover.
 text:
     usage:
-        button: '{0}: {1}'
-        button_five_hour: 5h {0}%
-        button_join: ', '
-        button_primary: primary {0}%
-        button_secondary: secondary {0}%
-        button_seven_day: week {0}%
+        bar_more: '{0},'
+        bar_pair: 5h / week
+        bar_pair_join: /
         col_account: Account
         col_cache_creation: Cache creation
         col_cache_read: Cache read
@@ -31,6 +28,14 @@ text:
         fact_tool: Tool
         five_hour: 5 hour
         history: Last seven days
+        hover_account: '{0}: {1}'
+        hover_join: ', '
+        hover_unopened: '{0} {1} (no 5-hour window is open)'
+        hover_window: '{0} {1}'
+        hover_window_resets: '{0} {1} (resets in {2})'
+        length_five_hours: 5h
+        length_month: month
+        length_week: week
         live: Live sessions
         no_accounts: No usage accounts are configured.
         no_data: No current rate-limit data was found.

@@ -1,6 +1,6 @@
 // Layer 2, client state. The clusters of the `hpc` channel, the queue counts summed over every
-// cluster whose queue is current (the Command Center pill, the rail badge and the status bar read
-// those), and the commands that reach the Live HPC endpoint, each naming the cluster it acts on.
+// cluster whose queue is current (the rail badge reads those), and the commands that reach the Live
+// HPC endpoint, each naming the cluster it acts on.
 //
 // The store also holds the clusters whose Refresh now the reader pressed, from the press until that
 // press's own answer (the route answers once the cluster's poll has run, and at once when it
@@ -12,7 +12,6 @@
 import { fields, text as textOf } from '../../../../data/helpers/guards.ts';
 import type { ClusterSetup, HpcPayload, SubmitPlan } from '../../../../data/model/index.ts';
 import { setupOf, stepOf, type StepAnswer } from './setup.ts';
-import { plural, t } from '../../../shared/words/text.ts';
 import type { EntitiesStore, WritesStore } from '../../../shared/stores/shapes.ts';
 import { createWaiting } from '../../../shared/stores/waiting.svelte.ts';
 import { clustersOf, summedCounts } from './hpc.ts';
@@ -34,7 +33,6 @@ export type HpcStore = {
     /** Whether the channel has said anything yet. */
     heard: () => boolean;
     counts: () => { running: number; pending: number };
-    pillText: () => string;
     badgeText: () => string;
     command: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
     /** Ask the cluster `resource` for a poll now, unless a press of it waits for its answer. */
@@ -69,14 +67,6 @@ export function createHpc(entities: EntitiesStore, writes: WritesStore): HpcStor
     function counts(): { running: number; pending: number } {
         const { running, pending } = summedCounts(clusters());
         return { running, pending };
-    }
-
-    function pillText(): string {
-        const sum = summedCounts(clusters());
-        return sum.total > 0
-            ? plural('hpc.pill_running', sum.running, sum.running) +
-                  (sum.pending ? t('hpc.pill_pending', sum.pending) : '')
-            : '';
     }
 
     function badgeText(): string {
@@ -165,7 +155,6 @@ export function createHpc(entities: EntitiesStore, writes: WritesStore): HpcStor
         hint: () => entities.hpc()?.hint ?? '',
         heard: () => entities.hpc() !== null,
         counts,
-        pillText,
         badgeText,
         command,
         refresh,

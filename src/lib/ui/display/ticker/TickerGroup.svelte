@@ -10,9 +10,12 @@
     // a form that belongs to the run's last row, then an optional note line under the runs and
     // whatever the caller draws after them. The ticker's props are passed through as the caller
     // gives them. Two more forms are drawn: `split`, where each run is a block of its own that does
-    // not break, the heading inside the first, so a long group runs on into the second column a run
-    // at a time and its heading never stands alone at a column's foot; and `folded`, a group closed
-    // by default whose heading is the control that opens it.
+    // not break, the heading inside the first, so a long group runs on into the second column a
+    // block at a time and its heading never stands alone at a column's foot; and `folded`, a group
+    // closed by default whose heading is the control that opens it. Runs next to each other that
+    // name the same `block` make one block of a split group, so a line and the lists that belong to
+    // it stay in one column while each list keeps its own key. The lines of two lists, in one block
+    // or in two, stand 2px apart as two lines of one list do.
     //
     // The box is the snippet `box`, exported here so its rules are written in this file: a section
     // with the box's padding, borders and radius, a left edge in the colour the caller names (a
@@ -31,8 +34,11 @@
     import Ticker from './Ticker.svelte';
     import type { TickerRow } from './ticker-rows';
 
-    /** One run of a group: a note line over it, if any, and its rows. */
-    type Run = { key: string; note?: string; rows: TickerRow[] };
+    /**
+     * One run of a group: a note line over it, if any, and its rows. `block` names the block of a
+     * split group the run stands in, the run's own block when it is absent.
+     */
+    type Run = { key: string; note?: string; rows: TickerRow[]; block?: string };
 
     /** The ticker's own props but its rows, passed to every run as the caller gives them. */
     type TickerProps = Omit<ComponentProps<typeof Ticker>, 'rows'>;
@@ -48,7 +54,7 @@
         after?: Snippet;
         /** What the caller draws at the end of each run, given the run's key. */
         runEnd?: Snippet<[string]>;
-        /** Each run its own block that does not break, the heading inside the first. */
+        /** The runs in blocks that do not break, the heading inside the first. */
         split?: boolean;
         /** Closed by default, the heading the control that opens it. */
         folded?: boolean;
@@ -65,6 +71,18 @@
         folded = false,
         ...ticker
     }: Props = $props();
+
+    /** The blocks of a split group: the runs next to each other that stand in one block. */
+    const blocks = $derived.by(() => {
+        const made: { key: string; runs: Run[] }[] = [];
+        for (const one of runs) {
+            const key = one.block ?? one.key;
+            const last = made.at(-1);
+            if (last?.key === key) last.runs.push(one);
+            else made.push({ key, runs: [one] });
+        }
+        return made;
+    });
 </script>
 
 {#snippet box(edge: string, content: Snippet)}
@@ -112,14 +130,16 @@
     </details>
 {:else if split}
     <div class="grp split">
-        {#each runs as one, at (one.key)}
-            <div class="category">
+        {#each blocks as block, at (block.key)}
+            <div class="block">
                 {#if at === 0}
                     <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
                     {@render heading()}
                 {/if}
-                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                {@render run(one)}
+                {#each block.runs as one (one.key)}
+                    <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
+                    {@render run(one)}
+                {/each}
             </div>
         {/each}
     </div>
@@ -162,8 +182,16 @@
         break-inside: auto;
     }
 
-    .category {
+    .block {
         break-inside: avoid;
+    }
+
+    /* The gap a ticker leaves between two of its lines, kept between the lines of two lists. A
+       block that opens with a note line has the note's wider room instead, the two margins being
+       one. */
+    .block + .block,
+    .block > :global(.ticker + .ticker) {
+        margin-top: 2px;
     }
 
     .lbl {

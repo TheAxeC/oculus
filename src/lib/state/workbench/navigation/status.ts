@@ -1,8 +1,10 @@
 // Layer 2, client state. The words of the status bar: what the page makes for the items whose
-// stores the shell's row of the boundary table does not name (the machine, the socket, the usage
-// refreshers, the HPC poll, the live sessions, the findings, the problems and the repository the
-// bar follows), and the words the bar draws for the source tab's items, the caret, the indentation
-// and the language, from what the source tab publishes.
+// stores the shell's row of the boundary table does not name (the connection to the server with the
+// machine it runs on, the HPC poll, the usage accounts and their refreshers, the live sessions, the
+// findings, the problems and the repository the bar follows), and the words the bar draws for the
+// source tab's items, the caret, the indentation and the language, from what the source tab
+// publishes. The server and the HPC item draw their glyph alone while there is nothing to say, and
+// the figures the usage item draws are state/system/machine/usage/usage-bar.ts's.
 //
 // The unsaved tabs are counted by the shell itself from the layout and ui stores it does read. The
 // repository the branch, sync and repository items follow is `repoStatus`'s, in one order: the
@@ -66,6 +68,7 @@ import {
     queueIsCurrent,
     summedCounts
 } from '../../system/machine/hpc/hpc.ts';
+import { usageFigures, usageLines, type UsageWord } from '../../system/machine/usage/usage-bar.ts';
 import { PLAIN, registered } from '../../shared/words/languages.ts';
 import { plural, t } from '../../shared/words/text.ts';
 import { byScore, fuzzyMatches, textParts, type TextPart } from '../../shared/words/fuzzy.ts';
@@ -168,19 +171,40 @@ export const NO_GIT: StatusGit = {
 };
 
 /**
- * The HPC item's label, its tooltip's lines, whether it is in the warning tone, and how many jobs
- * run on the clusters whose queue is current, which the Connections group names.
+ * The HPC item: its state in few words, which it draws after its glyph unless `alone` says the
+ * glyph stands alone, its tooltip's lines, whether it is in the warning tone, and how many jobs run
+ * on the clusters whose queue is current, which a group the item is in names.
  */
-export type HpcWords = { short: string; long: string; warning: boolean; running: number };
+type HpcWords = {
+    short: string;
+    alone: boolean;
+    long: string;
+    warning: boolean;
+    running: number;
+};
+
+/**
+ * The server item, the connection to the server and the machine it runs on: the connection's state
+ * in one word, the empty text before the page has handed one; whether the glyph stands alone, which
+ * it does while there is nothing to say; the item's hover; the state with the machine and its
+ * address when they are known, as the item's row in a group's menu says it; and whether the
+ * connection is down, which is when the item needs attention.
+ */
+type ServerWords = {
+    short: string;
+    alone: boolean;
+    tip: string;
+    row: string;
+    down: boolean;
+};
 
 /** What the page hands the status bar. */
 export type StatusWords = {
-    /** The machine the server runs on, or null before the first config push. */
-    host: HostInfo | null;
-    socket: string;
-    /** Whether the socket is closed, which is when the server item needs attention. */
-    socketClosed: boolean;
+    server: ServerWords;
+    /** The usage refreshers' state in words (`usageWords`). */
     usage: string;
+    /** The figures the usage item draws after its glyph, none for its glyph alone. */
+    usageFigures: UsageWord[];
     /** Whether a usage refresher is down, which is when the usage item needs attention. */
     usageDown: boolean;
     /** The usage item's hover (`usageTip`). */
@@ -203,13 +227,12 @@ export type StatusWords = {
 
 /** The bar's words before the page has handed it any. */
 export const NO_STATUS: StatusWords = {
-    host: null,
-    socket: '',
-    socketClosed: false,
+    server: { short: '', alone: true, tip: '', row: '', down: false },
     usage: '',
+    usageFigures: [],
     usageDown: false,
     usageTip: '',
-    hpc: { short: '', long: '', warning: false, running: 0 },
+    hpc: { short: '', alone: true, long: '', warning: false, running: 0 },
     live: 0,
     findings: 0,
     findingsSection: false,
@@ -254,10 +277,38 @@ export function findingsTip(count: number, section: boolean): string {
 }
 
 /** The socket's state in the bar's own short words. */
-export function socketWords(state: SocketState): string {
+function socketWords(state: SocketState): string {
     if (state === 'connecting') return t('statusbar.server_connecting');
     if (state === 'open') return t('statusbar.server_open');
     return t('statusbar.server_closed');
+}
+
+/**
+ * The server item's hover: what the connection is, to which machine and at which address, and that
+ * a press opens Status. `host` is null before the first config push has named the machine, and the
+ * hover then says the state alone, or, once connected, that the machine is not named yet.
+ */
+function serverTip(state: SocketState, host: HostInfo | null): string {
+    if (host === null) {
+        return state === 'open'
+            ? t('statusbar.server_tip_unnamed')
+            : t('statusbar.server_tip', socketWords(state));
+    }
+    if (state === 'open') return t('statusbar.server_tip_open', host.name, host.address);
+    if (state === 'closed') return t('statusbar.server_tip_closed', host.name, host.address);
+    return t('statusbar.server_tip_connecting', host.name, host.address);
+}
+
+/** The server item over the socket's state and the machine the server runs on. */
+function serverWords(state: SocketState, host: HostInfo | null): ServerWords {
+    const short = socketWords(state);
+    return {
+        short,
+        alone: state === 'open',
+        tip: serverTip(state, host),
+        row: host === null ? short : t('statusbar.server_row', short, host.name, host.address),
+        down: state === 'closed'
+    };
 }
 
 /**
@@ -266,7 +317,7 @@ export function socketWords(state: SocketState): string {
  * one runs, ok when every one ran, logged out when every refresher is, and none when no account
  * has one.
  */
-export function usageWords(usage: UsagePayload | null): string {
+function usageWords(usage: UsagePayload | null): string {
     switch (usageState(usage)) {
         case 'none':
             return t('statusbar.usage_none');
@@ -297,17 +348,20 @@ function usageState(
 }
 
 /**
- * The usage item's hover: the refreshers' word, the accounts whose refresher is logged out by
- * label when there are any, and where a press goes.
+ * The usage item's hover: a line per account with its limits (`usageLines`), then the refreshers'
+ * word, the accounts whose refresher is logged out by label when there are any, and where a press
+ * goes.
  */
 function usageTip(usage: UsagePayload | null): string {
     const out = (usage?.accounts ?? [])
         .filter((account) => account.refresher?.state === 'logged_out')
         .map((account) => account.label);
     const word = usageWords(usage);
-    return out.length === 0
-        ? t('statusbar.usage_tip', word)
-        : t('statusbar.usage_tip_logged_out', word, out.join(t('statusbar.usage_join')));
+    const last =
+        out.length === 0
+            ? t('statusbar.usage_tip', word)
+            : t('statusbar.usage_tip_logged_out', word, out.join(t('statusbar.usage_join')));
+    return [...usageLines(usage), last].join('\n');
 }
 
 /**
@@ -329,33 +383,34 @@ function clusterLine(one: HpcPayload): string {
 }
 
 /**
- * The Live HPC item over every cluster of `slurm.resource`: the running and pending counts summed
- * over the clusters whose queue is current, and the tooltip one line per cluster (clusterLine).
- * While no cluster's queue is current the item says the first failed cluster's failure word, and
- * while every cluster starts it says it is polling. A hub that names no cluster shows its sentence
- * in the tooltip, with no failure word. The item is in the warning tone while any cluster's poll
- * failed. The jobs running are counted over the clusters whose queue is current, none while no
- * queue is.
+ * The Live HPC item over every cluster of `slurm.resource`: the running and the pending count, each
+ * when it is not zero, summed over the clusters whose queue is current, and the tooltip one line
+ * per cluster (clusterLine). While any cluster's poll failed the item is in the warning tone and
+ * says the first failed cluster's failure word before the counts, so the colour has its word. With
+ * nothing to say the glyph stands alone: with no job, while every cluster is polled for the first
+ * time, and in a hub that names no cluster, whose sentence is the tooltip.
  */
-export function hpcWords(message: HpcMessage | null): HpcWords {
+function hpcWords(message: HpcMessage | null): HpcWords {
+    const polling = t('statusbar.hpc_polling');
+    const quiet = { alone: true, warning: false, running: 0 };
+    if (message === null) return { ...quiet, short: polling, long: t('hpc.polling') };
     const clusters = clustersOf(message);
-    if (message === null) {
-        const short = t('statusbar.hpc_polling');
-        return { short, long: t('hpc.polling'), warning: false, running: 0 };
-    }
     if (clusters.length === 0) {
-        const short = t('hpc.unconfigured');
-        return { short, long: message.hint ?? '', warning: false, running: 0 };
+        return { ...quiet, short: t('hpc.unconfigured'), long: message.hint ?? '' };
     }
-    const warning = clusters.some(failed);
     const long = clusters.map(clusterLine).join('\n');
-    if (clusters.some((one) => queueIsCurrent(one))) {
-        const sum = summedCounts(clusters);
-        const short = t('statusbar.hpc_live', sum.running, sum.pending);
-        return { short, long, warning, running: sum.running };
+    const { running, pending } = summedCounts(clusters);
+    const said = [
+        clusters.map(failureWords).find((one) => one !== null)?.word ?? '',
+        running > 0 ? t('statusbar.hpc_running', running) : '',
+        pending > 0 ? t('statusbar.hpc_pending', pending) : ''
+    ].filter((one) => one !== '');
+    if (said.length === 0) {
+        const read = clusters.some((one) => queueIsCurrent(one));
+        return { ...quiet, short: read ? t('statusbar.hpc_idle') : polling, long };
     }
-    const first = clusters.map(failureWords).find((one) => one !== null);
-    return { short: first?.word ?? t('statusbar.hpc_polling'), long, warning, running: 0 };
+    const short = said.join(t('statusbar.hpc_join'));
+    return { short, alone: false, long, warning: clusters.some(failed), running };
 }
 
 /**
@@ -595,12 +650,15 @@ export function statusWords(
         choices: RepoChoice[];
     }
 ): StatusWords {
+    const usageDown = usageState(usage) === 'down';
     return {
-        host: held.host,
-        socket: socketWords(state),
-        socketClosed: state === 'closed',
+        server: serverWords(state, held.host),
         usage: usageWords(usage),
-        usageDown: usageState(usage) === 'down',
+        usageFigures: usageFigures(
+            usage,
+            usageDown ? t('statusbar.attention_usage', usageWords(usage)) : ''
+        ),
+        usageDown,
         usageTip: usageTip(usage),
         hpc: hpcWords(hpc),
         live: liveCount(sessions),

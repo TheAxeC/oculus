@@ -27,12 +27,6 @@
     // pushed) folds open to them, closed until the reader opens it, the fold kept in the tab's
     // state by the board; a thread's sender and subject are drawn as the characters they hold,
     // since a mail header is not Markdown.
-    //
-    // The right of the heading row holds one button per usage account with a window read, its label
-    // and its windows' use (command-lines.ts `usageButtons`), a click on it opening the Usage view;
-    // then the live HPC pill: the running and pending counts from
-    // state/system/machine/hpc/hpc.svelte.ts, summed over the clusters whose queue is current and
-    // drawn only while that sum is not empty, and a click on it opens the Live HPC view.
 
     import type { TickerRow } from '$lib/ui/display/ticker/ticker-rows';
     import {
@@ -46,7 +40,7 @@
     import { instanceMap, recordField } from '$lib/state/workbench/layout';
     import { act, fileBlock, openLine, rowMaker, type SectionProps } from './rows';
     import type { AttentionPress } from '$lib/state/workbench/navigation/registry';
-    import { attentionRun, usageButtons } from './command-lines';
+    import { attentionRun } from './command-lines';
     import CommandCenterView from './CommandCenterView.svelte';
     import { useState } from '$lib/state/client/use';
     import { vocabOf } from '$lib/state/shared/words/tones';
@@ -54,7 +48,6 @@
     const client = useState();
 
     const {
-        entities: { usage },
         inbox: { state: inboxState },
         layout: { openView },
         registry,
@@ -177,9 +170,6 @@
         return attention?.needs.presses.get(id) ?? attention?.glance.presses.get(id);
     }
 
-    /** The buttons of the heading row for the usage accounts, by account. */
-    const usageRow = $derived(usageButtons(usage()?.accounts ?? []));
-
     /**
      * The "refresh live data" rows: what is stale, how stale, and the command that refreshes it.
      */
@@ -280,7 +270,6 @@
     attentionRows={attention?.needs.rows ?? []}
     glanceRows={attention?.glance.rows ?? []}
     onfold={foldAttention}
-    {usageRow}
     refreshRows={refreshView.rows}
     onpick={pick}
     onaction={run}

@@ -86,11 +86,23 @@ export type MenuItem = {
 };
 
 /**
- * The words an opener draws: one text, or texts and glyphs in their order, for words that hold
- * icons of their own, such as a count after the glyph that names it. A glyph may turn, for words
- * that say an action is under way.
+ * One part of the words an item draws. A plain text takes the item's own colour. A text with a
+ * `tone`, a hue name from state/shared/words/tones.ts, takes that tone's text colour, as a ticker
+ * line's tail does, and one marked `muted` the muted colour. A glyph may turn, for words that say
+ * an action is under way. A `gap` sets what follows apart from what stands before it by the room an
+ * item of the status bar has at its sides, for words that hold several things of their own.
  */
-export type MenuWords = string | readonly (string | { glyph: string; turning?: boolean })[];
+type MenuWord =
+    | string
+    | { text: string; tone?: string; muted?: boolean }
+    | { glyph: string; turning?: boolean }
+    | { gap: true };
+
+/**
+ * The words an opener draws: one text, or parts in their order, for words that hold icons or
+ * colours of their own, such as a count after the glyph that names it.
+ */
+export type MenuWords = string | readonly MenuWord[];
 
 /** Whether one item carries a mark, drawn as a dot on its glyph or picture. */
 export function marked(item: MenuItem): boolean {

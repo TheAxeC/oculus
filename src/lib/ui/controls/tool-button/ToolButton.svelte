@@ -161,7 +161,7 @@
         line-height: 1;
     }
 
-    .tool.compact:not(.active):hover:not(:disabled) {
+    .tool.compact:not(.active, .status):hover:not(:disabled) {
         background: var(--chip);
         color: var(--ink-txt, var(--ink));
     }
@@ -266,21 +266,25 @@
     }
 
     .tool.status:hover:not(:disabled),
-    .tool.status[aria-expanded='true'] {
+    .tool.status[aria-expanded='true'],
+    :global(body.rice) .tool.status[aria-expanded='true'] {
         background: var(--status-hover, var(--chip));
     }
 
-    .tool.status.warning {
+    .tool.status.warning,
+    :global(body.rice) .tool.status.warning {
         color: var(--status-warning, var(--c-amber-txt));
         font-weight: var(--status-warning-weight, normal);
     }
 
-    .tool.status.fill-warning {
+    .tool.status.fill-warning,
+    :global(body.rice) .tool.status.fill-warning {
         background: var(--c-amber-bg);
         color: var(--c-amber);
     }
 
-    .tool.status.fill-error {
+    .tool.status.fill-error,
+    :global(body.rice) .tool.status.fill-error {
         background: var(--c-red-bg);
         color: var(--c-red-d);
     }

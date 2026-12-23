@@ -32,23 +32,10 @@ dispatch:           # steps in flight, up to six (Z632)
   launched: 2026-12-22
   session_id: "a95df8e20ba00e7c8 (claude-opus-5-6)"
   report: .scratch/migration/agents/reviews/O237-report.md
+  builder_usage: "325750 tokens, 911 tool uses, 93.9 minutes"
   round: 0
   shared_paths: "docs/diagrams/ with migration O236: generated, so the later landing runs npm run diagrams again"
   brief_check: "agents/reviews/O237-brief-check.md (a58832e04fd680b98, claude-opus-5-6, 222273 tokens, 77 tool uses, 7.5 minutes)"
-  landing: not-started
-- step: O238
-  base: 5f3595bbd
-  worktree: .agents/worktrees/migration-O238
-  executor: agent
-  worker: claude:opus
-  launched: 2026-12-22
-  session_id: "afa33d0301a8a3c41 (claude-opus-5-6)"
-  report: .scratch/migration/agents/reviews/O238-report.md
-  builder_usage: "321587 tokens, 208 tool uses, 27.2 minutes"
-  round: 0
-  shared_paths: "src/lib/shell/status/entries/bar-entries.svelte.ts with migration O237: that step changes only openUnsaved there, a hand merge of one named function; src/lib/data/model/index.ts with migration O237: this step changes one comment, of HostInfo; docs/diagrams/ with migration O236 and O237: generated, so the later landing runs npm run diagrams again"
-  reviewer_report: "agents/reviews/O238-refuter.md (a734aeecd290054bd, claude-opus-5-6, 296226 tokens, 40 tool uses, 9.5 minutes)"
-  brief_check: "agents/reviews/O238-brief-check.md (a269423ddf5eda3a1, claude-opus-5-6, 321434 tokens, 59 tool uses, 7.9 minutes)"
   landing: not-started
 ```
 
@@ -1237,6 +1224,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-23 (O238 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O238, the usage and HPC items of the status bar. Next: step O237, floats with a page's layout. O238 landed on main from base 5f3595bbd with the fixes at landing its booking lists (`plan.md` under the O238 line, `agents/reviews/O238-landing.md`). O237 is built, its report saved and its whole diff read; its review is next, then its landing on the head this one leaves, with `StatusBar.svelte`, `bar-entries.svelte.ts` and `src/lib/data/model/index.ts` merged by hand and the diagrams made again. Owed at the app's replacement, which waits for Axel's word: the `UserPromptSubmit` hook added to `~/.claude/settings.json` right after it, and `~/.oculus/layouts.json` changed once if O237 is in the build. In flight (1 of 6): O237 (built). Open items: none.
 - 2026-12-23 (O236 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O236, session names shared with Claude and the Processes view's rows. Next: step O238, the usage and HPC items of the status bar. O236 landed on main from base 99ba1c047 with the fixes at landing its booking lists (`plan.md` under the O236 line, `agents/reviews/O236-landing.md`). Owed at the app's replacement, which waits for Axel's word: the `UserPromptSubmit` hook added to `~/.claude/settings.json` right after it. O238 is built and reviewed, its findings closed for landing in `agents/reviews/O238-refuter.md`; its landing rewords G170 in `guarded.md` and makes the comment of `src/lib/shell/Workbench.svelte:134` true. O237's builder a95df8e20ba00e7c8 runs; its `~/.oculus/layouts.json` change is made once at the app's replacement. In flight (2 of 6): O237 (building), O238 (reviewed). Open items: none.
 - 2026-12-22 (O236 prepared). Roadmap entry O (the cockpit-to-oculus migration). Plan step O236: session names shared with Claude, and the Processes view's ended processes and long lines (rulings "O236 session names" and "O236 process lines"). The brief is checked (`agents/reviews/O236-brief-check.md`), every finding closed in it. At its landing the orchestrator adds the `UserPromptSubmit` hook to `~/.claude/settings.json`, copies the names already given over once as waiting names with the name each replaces, and gives `guarded.md` the new path of `overrides.ts`. Its builder runs on Opus 5.6. Next: its report, read with the whole diff, then /refute. O237 (float layouts, ruling "O237 float layouts") is a new step, can run beside O236, and waits for Axel's go. In flight (1 of 6): O236. Open items: none.
 - 2026-12-22 (fixes after O235; paused). Roadmap entry O (the cockpit-to-oculus migration). The fixes Axel reported after O235's landing are on main, inline and no step (`plan.md` Rulings, "Fixes after O235's landing" and "Workbenches names"). Next: PAUSED, O236 is not started, not even `/spec`, until Axel says so. In flight: none. Open items: none.

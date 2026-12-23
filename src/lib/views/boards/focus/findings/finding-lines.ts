@@ -11,24 +11,28 @@
 // colour, then its place as a link that opens the file at the finding's line, or as muted words
 // for a file no served root holds, and its mute control as the row's one button.
 //
-// The record groups make the left column and every other group the right one, the muted group
-// last. A column's lines are cut into runs after each finding that offers the choice of a primary
-// key, so the choice is drawn under its finding's line at the end of the run.
+// The record groups stand under one caption and every other group under another, the muted group
+// last. Each group is one block, which the section keeps in one column: its line is a run of its
+// own, and the findings open under it follow as runs that end after each finding that offers the
+// choice of a primary key, so the choice is drawn under its finding's line. A block is keyed by its
+// group and a run by its group or its finding, so a group that goes, opens or closes leaves the
+// lines and the choices of the others as they are, with the keyboard's place and a picked field.
 
 import type { TickerRow } from '$lib/ui/display/ticker/ticker-rows';
 import type { FoldKey } from '$lib/state/boards/focus';
+import { findingSearch } from '$lib/state/system/findings/audit';
 import type { FindingGroup } from '$lib/state/system/findings/groups';
 import type { FindingRow } from '$lib/state/system/findings/findings.svelte';
 import type { KeyChoice } from '$lib/state/system/findings/key-choice';
 import { plural, t } from '$lib/state/shared/words/text';
 
-/** One run of a column: its key and its lines. */
-type FindingRun = { key: string; rows: TickerRow[] };
+/** One run of a caption's lines: its key, the block of the group it belongs to, and its lines. */
+type FindingRun = { key: string; block: string; rows: TickerRow[] };
 
 /** A group with the findings the search leaves in it. */
 export type ShownGroup = { group: FindingGroup; rows: FindingRow[] };
 
-/** The section's two columns, and what each line is about, by the line's id. */
+/** The lines under the section's two captions, and what each line is about, by the line's id. */
 export type FindingLines = {
     records: FindingRun[];
     places: FindingRun[];
@@ -61,6 +65,15 @@ function nameOf(group: FindingGroup): string {
     if (group.kind === 'workspace') return t('focus.findings.group_workspace');
     if (group.kind === 'oculus') return t('focus.findings.group_oculus');
     return group.label;
+}
+
+/**
+ * The findings a search keeps of a group: all of them when the name its line says holds the words,
+ * case aside, else the ones that hold the words themselves (`findingSearch`).
+ */
+export function searchedRows(group: FindingGroup, search: string): FindingRow[] {
+    const named = nameOf(group).toLowerCase().includes(search.trim().toLowerCase());
+    return named ? [...group.rows] : findingSearch(group.rows, search);
 }
 
 /** A group's line, with how many findings the search leaves in it and whether it is open. */
@@ -132,37 +145,33 @@ export function findingLines(
         findings: new Map(),
         choices: new Map()
     };
-    const held: Record<'records' | 'places', TickerRow[]> = { records: [], places: [] };
-    /** End a column's run, the choice of a primary key, if any, drawn after it. */
-    const end = (column: 'records' | 'places', choice?: KeyChoice): void => {
-        if (held[column].length === 0) return;
-        const key = `${column}:${String(lines[column].length)}`;
-        lines[column].push({ key, rows: held[column] });
-        held[column] = [];
-        if (choice !== undefined) lines.choices.set(key, choice);
-    };
     for (const { group, rows } of shown) {
-        const column = group.kind === 'record' ? 'records' : 'places';
+        const runs = group.kind === 'record' ? lines.records : lines.places;
+        const block = group.key;
         const fold = foldOf(group);
         const open = isOpen(fold);
         const line = groupLine(group, rows.length, open);
         lines.folds.set(line.id, fold);
         lines.groups.set(line.id, group);
-        held[column].push(line);
+        runs.push({ key: `line:${block}`, block, rows: [line] });
         if (!open) continue;
+        let held: TickerRow[] = [];
         for (const row of rows) {
             const one = findingLine(row, busy.has(row.signature));
             lines.findings.set(one.id, row);
-            held[column].push(one);
-            if (row.choice !== undefined) end(column, row.choice);
+            held.push(one);
+            if (row.choice === undefined) continue;
+            const key = `choice:${row.id}`;
+            lines.choices.set(key, row.choice);
+            runs.push({ key, block, rows: held });
+            held = [];
         }
+        if (held.length > 0) runs.push({ key: `rest:${block}`, block, rows: held });
     }
     if (!muted) {
-        const label = '';
-        const detail = t('focus.findings.no_muted');
-        held.places.push({ id: '', glyph: t('focus.findings.muted_glyph'), label, detail });
+        const glyph = t('focus.findings.muted_glyph');
+        const line = { id: '', glyph, label: '', detail: t('focus.findings.no_muted') };
+        lines.places.push({ key: 'none', block: 'none', rows: [line] });
     }
-    end('records');
-    end('places');
     return lines;
 }

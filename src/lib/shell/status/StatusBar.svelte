@@ -8,13 +8,13 @@
     // the source tab's (source-entries.svelte.ts), its language server's and linters'
     // (language-entries.svelte.ts) and the LaTeX build's (latex-entry.svelte.ts). What they say
     // comes from three places. The page hands in the words made from stores the shell's row of the
-    // boundary table does not name (state/workbench/navigation/status.ts): the machine, the
-    // repository the bar follows, the findings, the problems, the HPC poll, the usage refreshers,
-    // the server connection and the live sessions, with the git writes the branch and sync items
-    // ask for. The source tab on screen publishes its own items' state to the editor status store,
-    // which the shell reads; while a view tab of another pane is on screen the bar keeps the items
-    // of the source tab on screen last, until that tab closes or is covered. The unsaved tabs and
-    // the notifications are the shell's own, from the layout, ui and notices stores.
+    // boundary table does not name (state/workbench/navigation/status.ts): the repository the bar
+    // follows, the findings, the problems, the server connection with the machine it runs on, the
+    // HPC poll, the usage accounts and the live sessions, with the git writes the branch and sync
+    // items ask for. The source tab on screen publishes its own items' state to the editor status
+    // store, which the shell reads; while a view tab of another pane is on screen the bar keeps the
+    // items of the source tab on screen last, until that tab closes or is covered. The unsaved tabs
+    // and the notifications are the shell's own, from the layout, ui and notices stores.
     //
     // The groups of the `status_groups` setting gather items into one item each, a menu of its
     // members (entries/GroupItem.svelte); where each group and each item stands, what a group says
@@ -41,7 +41,8 @@
     // Both groups are written in the order they are drawn, so the bell stands last at the right end
     // and the Tab key walks the bar from its left end to its right.
     // An item is at most 40 % of the window wide, a longer text ends in an ellipsis, and the
-    // several buttons of the linter item share its width, each ending in an ellipsis.
+    // several buttons of the linter item share its width, each ending in an ellipsis. The usage
+    // item is as wide as its words (entry.ts, `whole`), since a cut would hide an account.
 
     import { tick } from 'svelte';
     import { Portal } from 'bits-ui';
@@ -358,10 +359,12 @@
     /* A session runs or is paused: the whole bar takes the orange and the ink derived for it. A
        hovered or open item takes the fill derived from the orange (themes/derive.ts), and an item
        in the warning tone, whose amber does not read on the orange, takes the bar's ink in bold;
-       the status ToolButton and the status MenuOpener read both from these properties. */
+       the status ToolButton and the status MenuOpener read both from these properties. A word with
+       a colour of its own, a usage figure, takes the bar's ink too (GlyphWords.svelte). */
     .bar.debugging {
         background: var(--c-orange);
         color: var(--on-c-orange);
+        --status-ink: var(--on-c-orange);
         --status-hover: var(--c-orange-hover);
         --status-warning: var(--on-c-orange);
         --status-warning-weight: 600;

@@ -215,10 +215,6 @@ text:
         outcome_timeout: Timeout
         pending_title: Pending
         percent: '{0}%'
-        pill_pending: ' | {0} pending'
-        pill_running:
-            one: '{0} HPC job running'
-            other: '{0} HPC jobs running'
         polling: polling cluster...
         queue_empty: queue empty
         queue_summary: '{0} running | {1} pending | {2} total'

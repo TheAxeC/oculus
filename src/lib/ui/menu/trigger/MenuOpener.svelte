@@ -296,7 +296,9 @@
     }
 
     .opener.status:hover,
-    .opener.status[aria-expanded='true'] {
+    .opener.status[aria-expanded='true'],
+    :global(body.rice) .opener.status:hover,
+    :global(body.rice) .opener.status[aria-expanded='true'] {
         background: var(--status-hover, var(--chip));
     }
 
@@ -306,7 +308,8 @@
 
     /* The warning tone, as the status ToolButton draws it: the bar's warning colour and weight
        where it sets them, the amber otherwise. */
-    .opener.warning {
+    .opener.warning,
+    :global(body.rice) .opener.warning {
         color: var(--status-warning, var(--c-amber-txt));
         font-weight: var(--status-warning-weight, normal);
     }

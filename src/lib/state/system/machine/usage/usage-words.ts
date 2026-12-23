@@ -1,7 +1,8 @@
 // Layer 2, client state. The words and colours of one account of the Usage view: a rate window's
-// name, colour, share and reset, the colour of the refresher's dot and how long it has been down,
-// what the refresher last said, and the account's facts as label and value lines. Chosen here so
-// the view only draws them.
+// name, length, colour, share and reset, the colour of the refresher's dot and how long it has been
+// down, what the refresher last said, and the account's facts as label and value lines. Chosen here
+// so the view only draws them, and so the status bar's usage item (usage-bar.ts beside this file)
+// says a window by the same rules.
 
 import type { UsageAccount, UsageRefresher, UsageWindow } from '../../../../data/model/index.ts';
 import { clock } from '../../../shared/words/format.ts';
@@ -34,23 +35,49 @@ function durationWords(minutes: number): string {
     return t('usage.duration_minutes', minutes);
 }
 
+/** The minutes of a five-hour window, of a week and of a 30-day month, a window's length. */
+export const FIVE_HOURS = 300;
+export const WEEK = 10080;
+const MONTH = 43200;
+
+/** A window's length in one short word, or its span for a length that has none. */
+export function lengthWords(minutes: number): string {
+    if (minutes === FIVE_HOURS) return t('usage.length_five_hours');
+    if (minutes === WEEK) return t('usage.length_week');
+    if (minutes === MONTH) return t('usage.length_month');
+    return durationWords(minutes);
+}
+
+/** Whether a window is a five-hour one that no session has opened, which has no share yet. */
+export function unopened(window: UsageWindow): boolean {
+    return window.name === 'five_hour' && window.observedAt === '' && window.resetsAt === 0;
+}
+
 /**
- * A window's share used and the time until it resets, counted from when the payload was built, in
- * brackets, with the hover words that say what the time is. A window whose reset is not known, or
- * already past, shows no time. A five-hour window that no session has opened shows a dash for its
- * share and no time, and its hover words say no window is open.
+ * The time until a window resets, counted from when the payload was built; the empty text for a
+ * reset that is not known or already past.
+ */
+export function resetTime(window: UsageWindow, builtAt: string): string {
+    const minutes = Math.ceil((window.resetsAt * 1000 - Date.parse(builtAt)) / 60000);
+    return window.resetsAt === 0 || !(minutes > 0) ? '' : durationWords(minutes);
+}
+
+/**
+ * A window's share used and the time until it resets, in brackets, with the hover words that say
+ * what the time is. A window whose reset is not known, or already past, shows no time. A five-hour
+ * window that no session has opened shows a dash for its share and no time, and its hover words say
+ * no window is open.
  */
 export function windowReset(
     window: UsageWindow,
     builtAt: string
 ): { share: string; reset: string; title: string } {
-    if (window.name === 'five_hour' && window.observedAt === '' && window.resetsAt === 0) {
+    if (unopened(window)) {
         return { share: t('usage.no_share'), reset: '', title: t('usage.no_window') };
     }
     const share = t('usage.share', Math.round(window.usedPercent));
-    const minutes = Math.ceil((window.resetsAt * 1000 - Date.parse(builtAt)) / 60000);
-    if (window.resetsAt === 0 || !(minutes > 0)) return { share, reset: '', title: '' };
-    const time = durationWords(minutes);
+    const time = resetTime(window, builtAt);
+    if (time === '') return { share, reset: '', title: '' };
     return { share, reset: t('usage.reset_time', time), title: t('usage.resets_in', time) };
 }
 

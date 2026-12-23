@@ -188,8 +188,10 @@ function usage(...accounts: [string, string][]): UsagePayload {
     return {
         accounts: accounts.map(([label, state]) => ({
             label,
+            windows: [],
             refresher: { state, since: '', reason: '', lastRefresh: '', renewed: false }
-        }))
+        })),
+        builtAt: ''
     } as unknown as UsagePayload;
 }
 

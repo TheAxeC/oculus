@@ -6,6 +6,8 @@
 // out; a type no widget is, a key a row may not hold (`from`) and a `foreign_key` naming no
 // collection or list are the findings any collection file's row gets. Every case plants a hub in
 // a scratch directory.
+//
+// @module-tag slow: each case plants a hub and reads the whole config over it.
 
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';

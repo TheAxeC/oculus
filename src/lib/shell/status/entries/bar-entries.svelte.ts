@@ -1,7 +1,7 @@
-// Layer 3, shell. The bar's own items, those no part of the bar owns: the machine, the problems,
-// the findings, the debug item, the HPC poll, the usage refreshers, the server connection, the
-// live sessions, the unsaved tabs and the bell. What they say comes from the words the page hands
-// the bar (state/workbench/navigation/status.ts) and from the shell's own stores.
+// Layer 3, shell. The bar's own items, those no part of the bar owns: the problems, the findings,
+// the debug item, the server connection, the HPC poll, the usage accounts, the live sessions, the
+// unsaved tabs and the bell. What they say comes from the words the page hands the bar
+// (state/workbench/navigation/status.ts) and from the shell's own stores.
 //
 // The problems item is VS Code's: the error and warning counts after their icons, and the info
 // count when there are infos, packed as `1K` from 1000 and `10K+` from 10000. Its tooltip names the
@@ -16,9 +16,17 @@
 // last configuration with the bug glyph, and a press lists the repository's configurations, whose
 // pick starts it. The repository's launch file is read while the item is shown (`debugShown`).
 //
+// The server item stands for the machine and the connection to it: its glyph alone while connected,
+// "server down" or "server waiting" otherwise. The HPC item says the jobs that run and wait, and
+// its glyph stands alone with none. The usage item says each account's figures, each share in the
+// colour the Usage view gives its bar (state/system/machine/usage/usage-bar.ts), and is drawn
+// whole, since a cut would hide an account; its glyph stands alone with no figure. A glyph alone is
+// named by the item's name and state.
+//
 // The usage item needs attention while a refresher is down, the server item while the socket is
-// closed, and the HPC item while it is in the warning tone; the HPC item is busy while jobs run.
-// The Connections group says them by those words (shell/status/entries/groups.ts).
+// closed, and the HPC item while a cluster's poll fails; each is in the warning tone then, with a
+// word that says why. The HPC item is busy while jobs run. A group a workspace puts them in says
+// them by those words (groups.ts beside this file).
 //
 // The bell counts what the reader has not seen, and a press opens the notification centre
 // (notices/Bell.svelte draws the centre and the toasts).
@@ -35,7 +43,7 @@ import {
 import { plural, t } from '$lib/state/shared/words/text';
 import { useState } from '$lib/state/client/use';
 import { itemName, packNumber } from '../status-items';
-import type { StatusEntry } from './entry';
+import { nameAndState, spoken, type StatusEntry } from './entry';
 
 /** What the bar's own items are made from. */
 type BarInput = {
@@ -125,24 +133,13 @@ export function barEntries(input: () => BarInput): { readonly entries: StatusEnt
                 : quiet === true
                   ? t('statusbar.bell_quiet')
                   : t('statusbar.bell_tip');
-        const host = status.host;
+        const { server, hpc } = status;
+        const serverWords = t('statusbar.server_words', server.short);
+        const hpcWords = t('statusbar.hpc_words', hpc.short);
+        const figures = spoken(status.usageFigures);
+        /** The usage figures as text, the refreshers' state while there is none to say. */
+        const usageState = figures === '' ? status.usage : figures;
         const made: StatusEntry[] = [
-            {
-                id: 'host',
-                name: itemName('host'),
-                glyph: 'host',
-                label: host?.name ?? t('statusbar.host_waiting'),
-                title:
-                    host === null
-                        ? t('statusbar.host_waiting_tip')
-                        : t('statusbar.host_tip', host.name, host.address),
-                attention: null,
-                row:
-                    host === null
-                        ? t('statusbar.host_waiting')
-                        : t('statusbar.host_row', host.name, host.address),
-                act: () => openView('status')
-            },
             {
                 id: 'problems',
                 name: itemName('problems'),
@@ -167,45 +164,46 @@ export function barEntries(input: () => BarInput): { readonly entries: StatusEnt
                 act: () => openFocusFindings(openView, ui)
             },
             {
+                id: 'server',
+                name: itemName('server'),
+                glyph: 'server',
+                compact: server.alone,
+                label: server.alone ? nameAndState(itemName('server'), server.short) : serverWords,
+                title: server.tip,
+                warning: server.down,
+                attention: server.down ? serverWords : null,
+                alert: server.short,
+                row: server.row,
+                act: () => openView('status')
+            },
+            {
                 id: 'hpc',
                 name: itemName('hpc'),
                 glyph: 'hpc',
-                label: status.hpc.short,
-                title: hpcTip(status.hpc.long),
-                warning: status.hpc.warning,
-                attention: status.hpc.warning
-                    ? t('statusbar.attention_hpc', status.hpc.short)
-                    : null,
-                alert: status.hpc.short,
-                ...(status.hpc.running > 0
-                    ? { busy: t('statusbar.busy_hpc', status.hpc.running) }
-                    : {}),
-                row: status.hpc.short,
+                compact: hpc.alone,
+                label: hpc.alone ? nameAndState(itemName('hpc'), hpc.short) : hpcWords,
+                title: hpcTip(hpc.long),
+                warning: hpc.warning,
+                attention: hpc.warning ? hpcWords : null,
+                alert: hpc.short,
+                ...(hpc.running > 0 ? { busy: t('statusbar.busy_hpc', hpc.running) } : {}),
+                row: hpc.short,
                 act: () => openView('hpc')
             },
             {
                 id: 'usage',
                 name: itemName('usage'),
                 glyph: 'usage',
-                label: status.usage,
+                compact: figures === '',
+                words: status.usageFigures,
+                label: nameAndState(itemName('usage'), usageState),
                 title: status.usageTip,
+                warning: status.usageDown,
+                whole: true,
                 attention: status.usageDown ? t('statusbar.attention_usage', status.usage) : null,
                 alert: status.usage,
-                row: status.usage,
+                row: usageState,
                 act: () => openView('usage')
-            },
-            {
-                id: 'server',
-                name: itemName('server'),
-                glyph: 'server',
-                label: status.socket,
-                title: t('statusbar.server_tip', status.socket),
-                attention: status.socketClosed
-                    ? t('statusbar.attention_server', status.socket)
-                    : null,
-                alert: status.socket,
-                row: status.socket,
-                act: () => openView('status')
             },
             {
                 id: 'sessions',

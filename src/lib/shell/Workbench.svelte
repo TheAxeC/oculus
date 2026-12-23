@@ -131,8 +131,8 @@
          */
         directChord?: string;
         /**
-         * The words of the status bar's items whose stores the shell may not read: the machine,
-         * the repository, the findings, the problems, the HPC poll, the usage, the server and the
+         * The words of the status bar's items whose stores the shell may not read: the repository,
+         * the findings, the problems, the server with its machine, the HPC poll, the usage and the
          * live sessions. The page makes them and hands them on.
          */
         status?: StatusWords;

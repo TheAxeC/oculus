@@ -3,7 +3,8 @@
     // a status ToolButton for an item a press acts on, a status Menu for an item that opens a
     // list, and the linter item's buttons side by side, one per linter. The box around it carries
     // the item's `data-status`, its id or the id it stands in for (`publish`), which the tests and
-    // the bar's own focus return find it by.
+    // the bar's own focus return find it by. An item drawn whole sets the bar's cap on an item's
+    // width (`--status-item-max`) to none on its box, which the box and the control in it read.
 
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import Menu from '$lib/ui/menu/Menu.svelte';
@@ -21,7 +22,11 @@
     const list = $derived(entry.list);
 </script>
 
-<span data-status={entry.as ?? entry.id} {...attributes}>
+<span
+    data-status={entry.as ?? entry.id}
+    style:--status-item-max={entry.whole === true ? 'none' : undefined}
+    {...attributes}
+>
     {#if list !== undefined}
         <Menu
             status

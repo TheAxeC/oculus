@@ -9,21 +9,11 @@
     // finds it by to give the keyboard back to it.
 
     import Menu from '$lib/ui/menu/Menu.svelte';
-    import type { MenuWords } from '$lib/ui/menu/menu-items';
-    import { t } from '$lib/state/shared/words/text';
-    import { pickRow, rowOf } from './entry';
+    import { nameAndState, pickRow, rowOf, spoken } from './entry';
     import type { GroupView } from './groups';
 
     let { name, glyph, view }: { name: string; glyph: string; view: GroupView } = $props();
 
-    /** The words as one text, for the opener's accessible name. */
-    function spoken(words: MenuWords): string {
-        const texts =
-            typeof words === 'string' ? [words] : words.filter((one) => typeof one === 'string');
-        return texts.filter((one) => one !== '').join(' ');
-    }
-
-    const said = $derived(spoken(view.words));
     const rows = $derived(view.members.map(rowOf));
 </script>
 
@@ -31,7 +21,7 @@
     <Menu
         status
         placement="above"
-        label={said === '' ? name : t('statusbar.group_label', name, said)}
+        label={nameAndState(name, spoken(view.words))}
         words={view.words}
         glyph={glyph === '' ? undefined : glyph}
         title={view.title}
