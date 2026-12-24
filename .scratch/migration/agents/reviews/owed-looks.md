@@ -11,10 +11,11 @@ Every look below is owed from a landed step and taken while O37 builds, on TEST 
 
 ## Cannot be taken on this hub (each held by its test, named in its landing report)
 
-- O235 (landed 2026-12-22): a file dropped by hand from Finder, which takes Axel's screen; the drop was seen sent by script.
-- O239 (landed 2026-12-23): "Other folder..." of Remote Control, which opens the folder panel of macOS on Axel's screen.
+None.
 
 ## Taken
+
+- The two looks that needed Axel's screen, 2026-12-24, taken by Axel in the installed app, who said: "done". He reported nothing wrong. O235, a file dropped by hand from Finder; O239, "Other folder..." of Remote Control, which opens the folder panel of macOS.
 
 - The looks left from earlier landings, taken 2026-12-23 on main at 5afdfed22, on servers of the session's own from the gate worktree:
   - O209, Publish's confirm line, on a test project in a home folder of its own, the Zenodo buttons made live in the page alone: with no reproduction the question has no line about one; with a commit the deposit lacks, "The commit the reproduction ran on is not found in the code being published."; with an older one, "The reproduction ran on 21da2ea, 2 commits older than the code being published."; Escape closes it. Nothing was sent.

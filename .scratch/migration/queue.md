@@ -1,108 +1,69 @@
 In flight (0 of 6 slots in use): nothing.
 
-Queued, in order: nothing.
+Queued, in order (0 steps): nothing.
 
-The hub changes agreed beside O241 (the word "active", the folders filed by stage) are done and committed in the hub (4e17f0f2a).
-
-Owed looks: none the session can take; two need Axel's screen (`agents/reviews/owed-looks.md`): a file dropped by hand from Finder, and "Other folder..." of Remote Control.
+Owed looks: none.
 
 Landed, newest first:
-- `~/Applications/oculus.app` replaced by the build of main with the target venue and the HPC colours (e0711529e), 2026-12-24, no release; the build before it in the Trash as `oculus-before-target-venue.app`.
-- Target venue on the Focus cards of early projects, and the colours of the status bar's HPC counts, 2026-12-24, inline, no step. Committed as e0711529e.
-- `~/Applications/oculus.app` replaced by the build of main with O241 landed (4147b7077), 2026-12-24, no release; the build before it in the Trash as `oculus-before-O241.app`.
-- O241 (Focus: no empty findings box, hidden tasks as one line of At a glance, short project cards, Quick add in the toolbar, each lane stating its stages or tag), 2026-12-24; `agents/reviews/O241-landing.md`.
-- `~/Applications/oculus.app` replaced by the build of main with the fixes after O240 (1bcc90d2d), 2026-12-24, no release; the build before it in the Trash as `oculus-before-phone-resume.app`.
-- Fixes after O240's landing (six from the looks left from earlier landings, a Remote Control folder that stayed on "connecting", the gap between the sections of Usage and Live HPC, Resume in a terminal for a session Remote Control runs, Resume and Fork under the session's own account), 2026-12-24, inline, no step.
-- `~/Applications/oculus.app` replaced by the build of main with O240 landed (5afdfed22), 2026-12-23, no release; the build before it in the Trash as `oculus-before-O240.app`.
-- O240 (usage figures in a workspace without a hub, "Claude asks a question" in the Usage view and the status bar with its press, a usage session per refresher), 2026-12-23; `agents/reviews/O240-landing.md`.
-- `~/Applications/oculus.app` replaced by the build of main with O239 landed (a5b03affb), 2026-12-23, no release; the build before it in the Trash as `oculus-before-O239.app`; research-hub connected through the Usage view for gmail and backup.
-- O239 (usage sessions out of Claude's list, the guards G183 and G184 with their tests, a Remote Control section per Claude account in the Usage view), 2026-12-23; `agents/reviews/O239-landing.md`. `~/Applications/oculus.app` not replaced.
-- `~/Applications/oculus.app` replaced by the build of main with O236, O238 and O237 landed (6a5d32171), 2026-12-23, no release; the build before it in the Trash as `oculus-before-O236.app`; the `UserPromptSubmit` hook added to `~/.claude/settings.json`, `~/.oculus/layouts.json` changed once to version 8.
-- O237 (floats with a page's layout, Float this page and Make this a page, the shipped float with Live HPC above Usage, the hovers of the row buttons), 2026-12-23; `agents/reviews/O237-landing.md`. `~/Applications/oculus.app` not replaced; `~/.oculus/layouts.json` is changed once when it is.
-- O238 (usage and HPC each an item of its own in the status bar, the machine and the server one item, the Connections group gone, their buttons out of Focus's command center, Focus's findings flowing over both columns and found by a record's name), 2026-12-23; `agents/reviews/O238-landing.md`. `~/Applications/oculus.app` not replaced.
-- O236 (session names the same in Oculus and in Claude, the names already given copied over once, the third hook in the Status page's block; in Processes, an ended process saying what it waits for, each command one line that opens whole on a press), 2026-12-23; `agents/reviews/O236-landing.md`. `~/Applications/oculus.app` not replaced; the hook goes into `~/.claude/settings.json` right after it is.
-- `~/Applications/oculus.app` replaced by the build of main with the folder search on a thread of its own, the scan of changed sessions alone, two findings removed and Workbenches on the System page (87eebe9a4), 2026-12-22, no release; the build before it in the Trash as `oculus-with-fixes-after-O235.app`.
-- Fixes on Axel's reports of 2026-12-22, inline, no step: a session scan opens only the changed transcripts; the search for folders and hubs runs on a worker thread, and again only when a top-level folder comes or goes or a settings file changes; the findings "deposit behind" and "reproduction commits behind" removed, both being lines of At a glance; the Workbenches view a tab of the System page between Pages and Processes.
-- `~/Applications/oculus.app` replaced by the build of main with the fixes after O235 (8af44dfb8), 2026-12-22, no release; the build before it in the Trash as `oculus-with-O235.app`.
-- Fixes after O235's landing (the System view's lag, the Customizations file tab's highlighting and line numbers, the text editor's hover that closed under the pointer, the Workbenches names Saved layouts and Delete layout), 2026-12-22, inline, no step.
-- `~/Applications/oculus.app` replaced by the build of main with O235 landed (18e73e734), 2026-12-22, no release; the build before it in the Trash as `oculus-with-O234.app`.
-- O235 (the status bar's groups Repository, Connections and File; the name Oculus; Collapse All and Folders and primary hub in Settings; sessions kept until archived with Last active and Show older; files dropped from Finder; the limits on what a reader sees or saves removed; each session's account; Focus's To fix group removed and its deposits in At a glance), 2026-12-22; `agents/reviews/O235-landing.md`. `~/Applications/oculus.app` not replaced.
-- `~/Applications/oculus.app` replaced by the build of main with O234 staged, 2026-12-20, no release; the builds before it moved to the Trash at each swap.
-- O234 (headings and narrow rows: Live HPC's sections with the explorer heading, Your jobs with Pending, Running, Finished and Log, a job as one row with its details where a table does not fit, a finished job's start and end, the Files section over ssh, the Login node's own programs and sessions with Stop, the GPU read; Usage drawn as Live HPC; Processes as rows where its table does not fit; Settings' strips and one box per file; collection views grouped by status; the Views catalogue as thin rows; the Apps state line; Debug's buttons and Recover's Log; Focus's command center groups; the deposits line), 2026-12-20; `agents/reviews/O234-landing.md`.
-- `~/Applications/oculus.app` replaced by the build of main with O230 staged, 2026-12-20, no release; the builds before it in the Trash as `oculus-O230-first` to `oculus-O230-ninth`.
-- O230 (hubs as records with their cards and findings, research-hub's hub moved to hubs/main, every settings place as folder and path, a folder's path editable in Settings with Choose, the status bar's repository; the Hubs view pinned on the Registries page, the hub card's projects strip and its counts that open their collections) (rulings 947, 949, 952, 963, 992, 993); landed 2026-12-20 from base cae5cf79f, landing report agents/reviews/O230-landing.md; the research hub's move to hubs/main on disk in the hub, uncommitted.
-- `~/Applications/oculus.app` replaced by the build of main with O232 staged, 2026-12-19, no release; the build before it in the Trash as `oculus-235559.app`.
-- O232 (findings on their records: a card's count chip with each message and its place on hover, a Findings section under a record's card and the Career card, a setting's, an app's and a slide's finding on a line under it, the Findings view replaced by Focus's findings section, the mute control on every finding line, a logged-out usage refresher, every audit and data finding message shortened), 2026-12-20; `agents/reviews/O232-landing.md`.
-- `~/Applications/oculus.app` replaced by the build of main with O229 landed, 2026-12-19, no release; the build before it in the Trash as `oculus-before-O229-fixes.app`.
-- O229 (records and folders: the id in each record's `project.yml`, an entry a row or a folder, one Add with "Give it a folder", the shipped collection schemas, the workspace walk in place of `scan:`, Make Folder for Entry, Attach Folder to Entry... and Detach Folder, Show What Points Here, the section heads by one rule and the Processes view's groups), 2026-12-18; `agents/reviews/O229-landing.md`.
-- `~/Applications/oculus.app` replaced by the build of main with O233 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O233.app`.
-- O233 (Live HPC in a narrow pane: two-line rows for the queue, the finished jobs, the capacity and the Login node, by the pane's width), 2026-12-17; `agents/reviews/O233-landing.md`.
-- `~/Applications/oculus.app` replaced by the build of main with O231 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O231.app`.
-- O231 (Focus's filter line with its five windows and Clear all, each view's Needs attention lines through its own hook, one usage button per account), 2026-12-17; `agents/reviews/O231-landing.md`.
-- `~/Applications/oculus.app` replaced by the build of main with O227 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O227.app`.
-- O227 (the Session view repairs: agents' changes counted as the session's, the repository block as the Repositories view's row and body, the Timeline row, Resume in one press from the menu, update tasks in their own group), 2026-12-17; `agents/reviews/O227-landing.md`.
-- `~/Applications/oculus.app` replaced by the build of main with O228 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O228.app`.
-- O228 (Processes named and folded, Pages in three groups with a last-shown time, the CV ordered by date or by weight, the two schema findings), 2026-12-17; `agents/reviews/O228-landing.md`. The research hub's CV data, rewritten to weights, is uncommitted in the hub.
-- `~/Applications/oculus.app` replaced by the build of main with O226 staged, 2026-12-17, no release; the build before it in the Trash as `oculus-before-O226.app`.
-- O226 (six flaws: a deposit renamed by its first push, the Explorer page error after a publish, Publish Branch and Push with nothing to send, feed files under Group by Owner, a deposit row's name cut to one letter, a deposit made by a push never compared by the deposit check), 2026-12-17; `agents/reviews/O226-landing.md`.
-- `~/Applications/oculus.app` replaced by the build of the O223 gate (035736b8c with O223 and its nine landing fixes), 2026-12-16, no release; the builds before it in the Trash as `oculus-before-O223-sender.app` (O223 without the sender fix) and `oculus-before-O223.app` (before O223).
-- O223 (the Session view's Changes, Timeline and Agents sections, an agent's transcript, the Deposits view's row of commands), 2026-12-16; `agents/reviews/O223-landing.md`.
-- `~/Applications/oculus.app` replaced by the build of the O225 gate (b9b9fc329 with O225 and its landing fixes), 2026-12-16, no release; the build before it in the Trash as `oculus-before-O225.app`.
-- O225 (a folded group head's marks inside its own button, one per kind: blocked, waiting, parked), 2026-12-16; `agents/reviews/O225-landing.md`.
-- `~/Applications/oculus.app` replaced by the build of the O224 gate (02bfa39cb with O224 and its landing fixes), 2026-12-16, no release; the build before it in the Trash as `oculus-before-O224.app`.
-- O224 (a project strip's marks on the project's own button: red for a blocked chip and for waiting-on, muted for a chip flagged parked, each with a tooltip; the group head marked only while folded), 2026-12-16, f2b97bab4; `agents/reviews/O224-landing.md`.
-- O222 (a collection's own data file and a feed's file drawn directly under the collection's group in Changes with Group by Owner, no row named after the file), 2026-12-15; `agents/reviews/O222-landing.md`.
-- O221 (a deposit checked again with no fetch a few seconds after a write in its code folder; New Deposit, Fetch All, Toggle Filters and Show on the DEPOSITS section header, the toolbar the Repositories view's), 2026-12-15; `agents/reviews/O221-landing.md`.
-- O220 (the "runs in" row of a session's details; Inline View drawn at any width and both diff choices kept as two settings every open diff follows; the whitespace toggle; a rename box that saves only on Enter, Tab or a press elsewhere), 2026-12-15; `agents/reviews/O220-landing.md`.
-- O216 (a task terminal never under Terminals in the Sessions view, held with its last output and exit status after it ends, ended by the server that started it), 2026-12-15; `agents/reviews/O216-landing.md`.
-- O219 (a Toggle Filters button for the Deposits filter bar), 2026-12-14; `agents/reviews/O219-landing.md`.
-- O217 (a transcript over the first-read limit folded in pieces in the background after the scan, its session filed where it sits), 2026-12-14, the landing commit of O217.
-- O218 (a stale rename box dropped from the Files view, and closing a folder ends a rename box inside it), 2026-12-14, the landing commit of O218.
-- O214 (the Deposits view drawn as the Repositories view: the project boards' filter bar, Show with the status ticks and Needs attention, the Repositories commit box with Commit and Suggest working on every file of Changes when nothing is staged, Done. after a deposit commit, each deposit row a Repositories row), 2026-12-14, the landing commit of O214.
-- O215 (a terminal's size set by the grid last typed in, clicked, focused or mounted, every other grid drawn at the pane's size, so Claude Code's bottom bar shows once), 2026-12-14, d37b866d2.
-- O213 (the Deposits view's short names, the boards' filter in Show, Set as Reproduced Commit), 2026-12-14, the landing commit of O213.
-- O212 (one icon box for files and folders in every tree row), 2026-12-14, 78a3bfe4b.
-- O210 (new files in Changes, mixed by default, with the setting `git.untracked_changes`), 2026-12-14, d12393181.
-- O211 (folder arrows in the Files view and a fixed order in the Sessions view), 2026-12-14, 33c6660f3.
-- O209 (the Deposits view rebuilt as the Repositories view over each project's code folder), 2026-12-13, bc6ed8bcd.
-- `~/Applications/oculus.app` replaced by the build of 2d43ebec4 (O207, O208 and their help text), 2026-12-13, no release; the three saved workbench tabs of the removed Deposit view rewritten as Deposits tabs in `~/.oculus/layouts.json`.
-- O207 (the Deposits view in place of the per-project Deposit view: rows grouped by hub, the Repositories sections over each mirror, per-file staging in the mirror's index, Take into Code Folder, every commit on a mirror behind the secret scan), 2026-12-13, f4cc49030; its help text (open item 825) in this commit; hub 5897ba1c9.
-- O208 (a workbench's Repositories tab limited to its folder; Group by Owner for the hub's changes), 2026-12-13, f0c669099; its help text (open item 824) in this commit.
-- O206 (`reproduced.commit`; the deposit check against the tree the code folder would ship and the reproduction check against `origin/main`, with their findings, the Deposit view's groups, Check deposits and the card tags), 2026-12-12.
-- `~/Applications/oculus.app` replaced by the build of O205 (3df55247f), 2026-12-07, no release.
-- O205 (one `...` per pane strip holding the view's menu and folded actions, then the pane's items; the strip's buttons on the tab line at every width), 2026-12-07, 3df55247f.
-- `~/Applications/oculus.app` replaced by the build of O204 (0d5fd41de), 2026-12-07, no release.
-- O204 (the Explorer page's split shipped as the explorer and workbench layout with `row_hidden`, the Repositories and Files view fixes, narrow change and terminal rows, commit and Suggest with nothing staged, every opener through one kind check with the source tab's hand-over), 2026-12-07, 0d5fd41de.
-- `~/Applications/oculus.app` replaced by the build of O203 (d26c6fd23), 2026-12-05, no release.
-- O203 (the terminal grid as a Claude session in VS Code's terminal: Shift+Enter, the renderer option shipping fullscreen, file and OSC 8 links, files outside the workspace, focus reports, the waiting count on the browser tab, Open File... of a pasted path, one name per row), 2026-12-05, d26c6fd23.
-- `~/Applications/oculus.app` replaced by the build of a8d23074a (O202 and the slow tags), 2026-11-30, no release.
-- O202 (the editor stops holding the page's main thread: the diff pane's idle write loop, the rail's board joins and the options catalog read on a file open), 2026-11-30, daba91342.
-- `~/Applications/oculus.app` replaced by the build of O201 (195091eeb), 2026-11-29, no release.
-- O201 (a file opened in the editor subscribes to its own channel alone, so the server no longer resends every channel at each open), 2026-11-29, 195091eeb.
-- O200 (an app's source control rooted at a workspace folder gets its root, so its Open Changes and hunk-bar actions show), 2026-11-29, 9fde8730f.
-- O199 (a view's header holds icon actions only: Career, Collection, Person, Refactor Preview and the app headers bare, words and chips in the bar), 2026-11-29, c60f8e96d.
-- O198 (the Claude usage bars rebuilt without holding the server's thread: only the status files of the last week read, all account reads in the usage thread), 2026-11-29, 5bd488146.
-- `~/Applications/oculus.app` replaced by the build of O197 (23e182023), 2026-11-29, no release.
-- O197 (the deposit and reproduction statuses as words of the vocabulary; a filter group that keeps every project left out; the Map's groups judged over its start view), 2026-11-29, 1e87304fd and e43cda87b; hub ffed2d4ef; the oculus manifests of ordo 804eb7a, cathedra d2415c97, game-engine 78a8d8b, scotoma 51140af, officium e9c87b3, youtube-downloader 16cb001, theaxec.github.io 3a1a70e and oculus 23e182023.
-- `~/Applications/oculus.app` replaced by the build of O196 (b03f42f3b), 2026-11-26, no release.
-- O196 (a Save that lands leaves no unsaved change; a card's text field refused at its box), 2026-11-26, b03f42f3b.
-- `~/Applications/oculus.app` replaced by the build of O195 (08bceadcc), 2026-11-26, no release.
+- Fixes after O241 (target venue, HPC colours), 2026-12-24, e0711529e.
+- O241 (shorter Focus boxes and cards), 2026-12-24, 4147b7077.
+- Fixes after O240 (the looks' flaws, Resume), 2026-12-24, 1bcc90d2d.
+- O240 (usage figures without a hub), 2026-12-23, 5afdfed22.
+- O239 (an account connected remotely from Usage), 2026-12-23, a5b03affb.
+- O237 (floats with a page's layout), 2026-12-23, 6a5d32171.
+- O238 (usage and HPC in the status bar), 2026-12-23, eaca43650.
+- O236 (session names shared with Claude), 2026-12-23, e1d561e20.
+- Fixes of 2026-12-22 (folder search, session scan), 2026-12-22, 87eebe9a4.
+- Fixes after O235 (the System view's lag), 2026-12-22, 8af44dfb8.
+- O235 (the status bar's groups, the name Oculus), 2026-12-22, 18e73e734.
+- O234 (headings and narrow rows), 2026-12-20, bd5d9f9fc.
+- O230 (hubs as records), 2026-12-20, df0ca5e61.
+- O232 (findings on their records), 2026-12-20, 9fe4a30bc.
+- O229 (records and folders), 2026-12-19, c96d4c00e.
+- O233 (Live HPC in a narrow pane), 2026-12-17, 7b3637e8b.
+- O231 (Focus's filter line and attention lines), 2026-12-17, 941c83ed4.
+- O227 (the Session view repairs), 2026-12-17, b538b4029.
+- O228 (Processes folded, Pages grouped, the CV order), 2026-12-17, 93609733a.
+- O226 (a deposit after its first push, five more flaws), 2026-12-17, 547bd6b10.
+- O223 (a session's changes, turns and agents), 2026-12-16, d9200c006.
+- O225 (a folded group head's marks), 2026-12-16, aed3d0e30.
+- O224 (a project strip's marks), 2026-12-16, f2b97bab4.
+- O222 (a collection's data file in Changes), 2026-12-15, 4259125b2.
+- O221 (a deposit checked after a write), 2026-12-15, c0097f2ce.
+- O220 (a session's folder, diff choices kept), 2026-12-15, 1f3d51f21.
+- O216 (ended task terminals held), 2026-12-15, b1d8ef83c.
+- O219 (a Toggle Filters button for Deposits), 2026-12-14, 0eb563da6.
+- O217 (an oversized transcript folded in pieces), 2026-12-14, dea599807.
+- O218 (a stale rename box dropped), 2026-12-14, 7da62a451.
+- O214 (Deposits drawn as Repositories), 2026-12-14, 272822c1e.
+- O215 (a terminal's size by the grid last touched), 2026-12-14, d37b866d2.
+- O213 (Deposits' short names and filters), 2026-12-14, 5a3823840.
+- O212 (one icon box in every tree row), 2026-12-14, 78a3bfe4b.
+- O210 (new files in Changes), 2026-12-14, d12393181.
+- O211 (folder arrows in Files, a fixed Sessions order), 2026-12-14, 33c6660f3.
+- O209 (the Deposits view rebuilt on Repositories), 2026-12-13, bc6ed8bcd.
+- O207 (the Deposits view), 2026-12-13, f4cc49030.
+- O208 (a workbench's changes, Group by Owner), 2026-12-13, f0c669099.
+- O206 (the deposit and reproduction checks), 2026-12-12, c8afd6919.
+- O205 (one menu per pane strip), 2026-12-07, 3df55247f.
+- O204 (the Explorer layout shipped as standard), 2026-12-07, 0d5fd41de.
+- O203 (the terminal as VS Code's for Claude), 2026-12-05, d26c6fd23.
+- O202 (the editor off the page's main thread), 2026-11-30, daba91342.
+- O201 (a file subscribed to its own channel), 2026-11-29, 195091eeb.
+- O200 (an app's source control in its root), 2026-11-29, 9fde8730f.
+- O199 (icon actions only in view headers), 2026-11-29, c60f8e96d.
+- O198 (the usage bars off the server's thread), 2026-11-29, 5bd488146.
+- O197 (deposit and reproduced status words), 2026-11-29, 1e87304fd; hub ffed2d4ef.
+- O196 (a Save that leaves no unsaved change), 2026-11-26, b03f42f3b.
 - O195 (no hub's settings in oculus's defaults), 2026-11-26, 08bceadcc.
-- `~/Applications/oculus.app` replaced by the build of O193 (92addae63), 2026-11-26, no release.
 - O193 (three screenshots of the demo hub in the README), 2026-11-26, 92addae63.
-- `~/Applications/oculus.app` replaced by the build of O194 (2645453a2), 2026-11-26, no release.
 - O194 (a card's long text kept inside its card), 2026-11-26, 2645453a2.
-- `~/Applications/oculus.app` replaced by the build of O192 (a2bc3c287), 2026-11-25, no release.
 - O192 (exclude in the board filters), 2026-11-25, a2bc3c287.
-- `~/Applications/oculus.app` replaced by the build of O191 (152af2547), 2026-11-25, no release.
 - O191 (a value for none in the board filters), 2026-11-25, 152af2547.
-- `~/Applications/oculus.app` replaced by the build of O190 (e2825abac), 2026-11-25, no release.
 - O190 (the date a paper was submitted, on its cards), 2026-11-25, e2825abac.
 - O189 (the terminal's locale and its colours; the command center's emails), 2026-11-23, e7df73f49.
-- `~/Applications/oculus.app` replaced by the build of O189 (e7df73f49), 2026-11-23, no release.
-- `~/Applications/oculus.app` replaced by the build of O188 (dce9afce7), 2026-11-22, no release.
-- O188 (the server thread kept free, slides laid out ahead, the command center's emails unfolded), 2026-11-22, dce9afce7.
-- Release v1.1.0, 2026-11-11, made again at 3b45e3893 to carry O187 (before at e34e44fb5 and 24f324bdc), tag v1.1.0, https://github.com/TheAxeC/oculus/releases/tag/v1.1.0.
+- O188 (the server thread kept free), 2026-11-22, dce9afce7.
+- Release v1.1.0, 2026-11-11, 3b45e3893.
 - O187 (a project card draws its repository's address), 2026-11-11, 49523b755.
 - O186 (every file row of Settings opens its file), 2026-11-11, 8996e6843.
 - O185 (the whole suite runs green), 2026-11-11, 7ef6c1421.
