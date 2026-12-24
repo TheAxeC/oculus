@@ -31,7 +31,6 @@ describe('focus.sections', () => {
             'command_center',
             'tasks',
             'findings',
-            'quick_add',
             'awaiting',
             'band',
             'lanes'

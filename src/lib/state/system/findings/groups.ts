@@ -6,9 +6,10 @@
 //
 // The host says of each record whether it is drawn (`RecordShown`): a record the Focus filter
 // line hides draws no group, and its findings are drawn in no other group, as its card is drawn
-// in no lane; a record the portfolio does not hold, deleted after the build that raised its
-// finding, gives its finding to the group of its hub until the next build drops the finding. The
-// hub, workspace, Oculus and folder groups are never narrowed by the filter.
+// in no lane; how many findings that leaves out is `hiddenFindings`. A record the portfolio does
+// not hold, deleted after the build that raised its finding, gives its finding to the group of its
+// hub until the next build drops the finding. The hub, workspace, Oculus and folder groups are
+// never narrowed by the filter.
 
 import {
     PROJECTS_TARGET,
@@ -146,4 +147,18 @@ export function findingGroups(
             place(a) - place(b) ||
             a.label.localeCompare(b.label)
     );
+}
+
+/**
+ * How many of `rows` the Focus filter hides: the findings, none of them muted, of a record the
+ * portfolio holds and the filter line does not keep, which `findingGroups` draws in no group.
+ */
+export function hiddenFindings(
+    rows: readonly FindingRow[],
+    record: (about: FindingRecord) => RecordShown
+): number {
+    return rows.filter((row) => {
+        if (row.muted || row.owner.kind !== 'record') return false;
+        return record(row.owner.record)?.kept === false;
+    }).length;
 }

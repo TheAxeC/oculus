@@ -192,7 +192,8 @@ const formWord = z.strictObject({
 });
 
 /**
- * One chip of `chips`: the words and the glyph it is drawn with, and the two flags the code reads.
+ * One chip of `chips`: the words and the glyph it is drawn with, and the three flags the code
+ * reads.
  */
 const chipWord = z.strictObject({
     label: text.optional().describe('The words the chip is drawn with on a card and in the form.'),
@@ -202,6 +203,9 @@ const chipWord = z.strictObject({
     ),
     parked: flag(
         "A chip that marks the project in a card's project strip with the pause icon, muted, when the project has no chip carrying `blocked` and waits on no one; a project's chips are compared as written."
+    ),
+    focus_icon_only: flag(
+        "A chip a lane card of the Focus board draws as its icon alone, its words the icon's hover; a chip with no `icon`, or one glyphs.yml lacks, keeps its words, and every other card draws the words. A project's chips are compared as written."
     )
 });
 

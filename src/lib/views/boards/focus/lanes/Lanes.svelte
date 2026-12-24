@@ -8,18 +8,19 @@
     // cluster's glyph and the lane's count. Each is the heading every group of cards or tiles is
     // drawn with (ui/controls/heads/GroupHead.svelte) and folds by its control; the fold is the
     // Focus tab's, under the key `groupFold` gives the cluster or the lane, so a reload and a move
-    // of the tab keep it. Folded, a group's lanes are hidden until found and stay mounted, so the
-    // browser's find-in-page searches their cards, and a match inside them unfolds the group. A
-    // lane naming no cluster of the list is drawn in none. A card is lanes/LaneCard.svelte, drawn
-    // from what this module works out for it: its status marks, its facts (state/boards/focus.ts
-    // `laneFacts`), its deadline, the people it waits on or that it is blocked, its move menu, and
-    // the press on its venue, which opens the venue's page (views/shared/card/card.ts
-    // `venueOpener`). The projects on each lane are the ones the Focus filter keeps, which the
-    // board hands it with how many each lane hides. Which lane a card sits on, which marks it draws
-    // there and what a move writes are state/boards/focus.ts's projectLane, laneMarks and
-    // hubMoveOnto, so a drop and the menu write the same fields. The board's lanes are the lanes of
-    // every hub of the workspace; a card sits on, and moves to, the lane of its own hub's lanes
-    // with the same key, read under its own hub's words.
+    // of the tab keep it. Under a lane's label a line says what puts a project on the lane, the
+    // stages or the chips of its row, and then the row's own words. Folded, a group's lanes are
+    // hidden until found and stay mounted, so the browser's find-in-page searches their cards, and
+    // a match inside them unfolds the group. A lane naming no cluster of the list is drawn in none.
+    // A card is lanes/LaneCard.svelte, drawn from what this module works out for it: its status
+    // marks, its facts (state/boards/focus.ts `laneFacts`), its deadline, the people it waits on or
+    // that it is blocked, its move menu, and the press on its venue, which opens the venue's page
+    // (views/shared/card/card.ts `venueOpener`). The projects on each lane are the ones the Focus
+    // filter keeps, which the board hands it with how many each lane hides. Which lane a card sits
+    // on, which marks it draws there and what a move writes are state/boards/focus.ts's
+    // projectLane, laneMarks and hubMoveOnto, so a drop and the menu write the same fields. The
+    // board's lanes are the lanes of every hub of the workspace; a card sits on, and moves to, the
+    // lane of its own hub's lanes with the same key, read under its own hub's words.
     //
     // The drag is the card's own HTML5 events. state/workbench/drag.svelte.ts is the shell's pane
     // drag and a view has no business in it. The move menu stays beside the drag because it
@@ -54,7 +55,7 @@
         type Project,
         type Venue
     } from '$lib/state/boards/focus';
-    import { t } from '$lib/state/shared/words/text';
+    import { plural, t } from '$lib/state/shared/words/text';
     import { vocabOf } from '$lib/state/shared/words/tones';
     import { rootOf } from '$lib/state/shared/page/hubs';
     import { useState } from '$lib/state/client/use';
@@ -112,6 +113,24 @@
     /** The words of the project's own hub. */
     function wordsAt(project: Project): Record<string, unknown> {
         return vocabOf(rootOf(project));
+    }
+
+    /**
+     * The line under a lane's label: what puts a project on the lane, the stages its row lists or
+     * the chips it lists after the word for them, each as the row writes it, then the row's `sub`.
+     * A part the row does not give is left out with its bar.
+     */
+    function laneSub(lane: Lane): string {
+        const join = t('focus.lane_words_join');
+        return [
+            lane.stages.join(join),
+            lane.chips.length === 0
+                ? ''
+                : plural('focus.lane_tags', lane.chips.length, lane.chips.join(join)),
+            lane.sub
+        ]
+            .filter((part) => part !== '')
+            .join(t('focus.lane_parts_join'));
     }
 
     /** The deadline badge of a card: how overdue it is, how long is left, or the date itself. */
@@ -220,7 +239,7 @@
             tone={one.tone}
             hidden={hidden[one.key] ?? 0}
         />
-        <p class="lane-sub">{one.sub}</p>
+        <p class="lane-sub">{laneSub(one)}</p>
         <div
             class="lane-body"
             class:grid

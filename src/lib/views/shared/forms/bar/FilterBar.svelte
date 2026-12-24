@@ -16,14 +16,15 @@
     // draw groups of single choices (`single`: the Focus view's windows), each a button reading the
     // one value in force ("Deadlines: 90 days") whose list ticks that value and closes on a pick,
     // handed back through `onchoose`; and at the line's end its own controls (`end`: the Focus
-    // view's Clear all). Neither ever folds.
+    // view's Clear all and Quick add). Neither ever folds.
     //
     // The line is one line wherever the controls that never fold fit in it: the group buttons that
     // do not fit beside the controls before them and after them go into More, last in, first out,
     // the search keeping `SEARCH_MIN`; More then holds their sections first, and carries the badge
     // and the mark of a group it holds. In a pane too narrow for the search, the toggles, Mine
     // only, More, the single choices and the end together (the Present view beside the editor),
-    // every group is in More and the line wraps (`cramped`), so they stay in reach. The folding is
+    // every group is in More and the line wraps (`cramped`), the run of the single choices and the
+    // end wrapping inside its own width, so each of them stays in reach. The folding is
     // ui/frame/toolbar/FoldRun.svelte's, which line 2 (SliceLine.svelte) folds by too; a render
     // with no layout draws every group button. The project boards, the collection views and the Map
     // give no single choices and no end: their line is the search, the toggles, Mine only, the
@@ -274,5 +275,13 @@
         flex: none;
         align-items: center;
         gap: 6px;
+    }
+
+    /* The single choices and the end wrap once they are wider than the whole line. The box is then
+       as wide as the line, which `room` reads as too wide to stand beside the rest, so a measure of
+       the wrapped line leaves it wrapped. */
+    .line.cramped .after {
+        flex-wrap: wrap;
+        max-width: 100%;
     }
 </style>

@@ -305,7 +305,7 @@ options:
     focus_label_mode:
         heading: boards
         section: Project labels
-        help: How the Focus board's lane cards and the week's ticker lines name a project. short draws the manifest's short name and the full title where there is none, full always draws the full title. Any other value counts as short. The project tab opened from a card and the quick-add picker keep the short name. A lane card shows the full title on hover; a ticker line has no hover title.
+        help: How the Focus board's lane cards and the week's ticker lines name a project. short draws the manifest's short name and the full title where there is none, full always draws the full title. Any other value counts as short. The project tab opened from a card and the quick-add picker keep the short name. The hover of a lane card's name shows the full title, the project's eli5 and its form; the hover of a ticker line holds the line as it is drawn, and only where it is cut.
         control: choice
         options: [short, full]
     map_label_mode:

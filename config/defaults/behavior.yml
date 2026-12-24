@@ -104,8 +104,8 @@ website:
 # === The Focus board =========================================================
 # The sections it draws, its thresholds and its cadence; how far ahead its dated lines reach is each Focus tab's own, picked on its filter line. The statuses its band and its Awaiting box read are the words of catalogs/vocab.yml.
 focus:
-  # The sections the Focus board draws, in drawing order, each one of command_center, tasks, findings, quick_add, awaiting, band and lanes; a section not listed is not drawn. The line saying what a quick add did is drawn after quick_add, or at the top of the board without it, and the message of a board with no project is part of lanes. Without findings the status bar's findings item shows its count and opens nothing.
-  sections: [command_center, tasks, findings, quick_add, awaiting, band, lanes]
+  # The sections the Focus board draws, in drawing order, each one of command_center, tasks, findings, awaiting, band and lanes; a section not listed is not drawn. The message of a board with no project is part of lanes. Without findings the status bar's findings item shows its count and opens nothing.
+  sections: [command_center, tasks, findings, awaiting, band, lanes]
 
   # A manifest is stale when its `updated` date trails the newest project content by this many days.
   stale_lag_days: 1

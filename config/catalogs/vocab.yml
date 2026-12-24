@@ -78,7 +78,7 @@ stages:
   stopped:      { label: "stopped (dropped or abandoned)", icon: trash, color: "#9ca3af", dead: 2, terminal: true, dead_end: true }
 
 
-# The form of a project's output, keyed by the manifest's single `form`, in the order the project form offers them. A form is drawn after the stage on a card, with its `label` and its `icon` (a key of glyphs.yml); a board's `forms:` in layout.yml and a row of `categories:` below may name it, and so may a row of `website.kinds` in the hub's .oculus/config.yml. A software project has no form: its tier says what it is.
+# The form of a project's output, keyed by the manifest's single `form`, in the order the project form offers them. A form is drawn after the stage on a project board's card, with its `label` and its `icon` (a key of glyphs.yml), and is said in the hover of the name on a Focus lane card; a board's `forms:` in layout.yml and a row of `categories:` below may name it, and so may a row of `website.kinds` in the hub's .oculus/config.yml. A software project has no form: its tier says what it is.
 forms:
   journal:     { label: "journal article", icon: journals }
   conference:  { label: "conference paper", icon: conference }
@@ -88,9 +88,10 @@ forms:
   tech-report: { label: "tech report (not peer-reviewed)", icon: paper }
 
 
-# The chips a project's manifest picks for its `status.chips`, the situation of the work, in the order the project form offers them. A chip is drawn on a card after the stage and the form, with its `label` and its `icon` (a key of glyphs.yml); a chip carries no colour. A stage word or a form written as a chip is a finding of the hub check, since each has its own field. The two flags, and a chip without one carries neither:
+# The chips a project's manifest picks for its `status.chips`, the situation of the work, in the order the project form offers them. A chip is drawn on a card after the stage, and after the form where the card draws one, with its `label` and its `icon` (a key of glyphs.yml); a chip carries no colour. A stage word or a form written as a chip is a finding of the hub check, since each has its own field. The three flags, and a chip without one carries none:
 # - `blocked`: a chip the Focus board's awaiting box counts as blocked and a project board counts in the red badge of its Situation button, which the wait line of a board card and of a lane card says, and which marks the project in a card's project strip with the warning icon in red; a project's chips are compared as written (`anyWord`).
 # - `parked`: a chip that marks the project in a card's project strip with the pause icon, muted, when the project has no chip carrying `blocked` and waits on no one; a project's chips are compared as written (`anyWord`).
+# - `focus_icon_only`: a chip a lane card of the Focus board draws as its icon alone, its words the icon's hover; a chip with no `icon`, or one glyphs.yml lacks, keeps its words, and every other card draws the words; a project's chips are compared as written (`hasWord`). No chip of Oculus's carries it.
 chips:
   blocked:          { label: "blocked (external)", icon: purple, blocked: true }
   parked:           { label: "parked (not being worked)", icon: black, parked: true }
@@ -189,7 +190,7 @@ focus_lanes:
   - { key: push,       label: Push,       icon: draft,   sub: "drafting toward first submission",  color: "#2563eb", cluster: now,      stages: [in-prep, submit-ready],  move_writes: { stage: in-prep } }
   - { key: revise,     label: Revise,     icon: edit,    sub: "back from a venue (R&R or reject)",  color: "#b45309", cluster: now,      stages: [revision],               move_writes: { stage: revision } }
   - { key: review,     label: Review,     icon: stale,   sub: "under peer review, hands off",       color: "#475569", cluster: parked,   stages: [submitted],              move_writes: { stage: submitted } }
-  - { key: blocked,    label: Blocked,    icon: overdue, sub: "waiting on you / coauthor",          color: "#dc2626", cluster: parked,   chips: [blocked],                 move_writes: { chip: blocked } }
+  - { key: blocked,    label: Blocked,    icon: overdue, sub: "waiting on you or a coauthor",       color: "#dc2626", cluster: parked,   chips: [blocked],                 move_writes: { chip: blocked } }
   - { key: backburner, label: Backburner, icon: snooze,  sub: "deprioritized, not being worked",    color: "#9ca3af", cluster: parked,   chips: [parked],                  move_writes: { chip: parked } }
   - { key: scope,      label: Scope,      icon: compass, sub: "shaping + novelty check",            color: "#e2374d", cluster: incubate, stages: [scoping],                move_writes: { stage: scoping } }
   - { key: derisk,     label: De-risk,    icon: flag,    sub: "Tier-0 go / no-go pilot",            color: "#f59e0b", cluster: incubate, stages: [de-risking],             move_writes: { stage: de-risking } }

@@ -24,19 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O241
-  executor: agent
-  worker: claude:opus
-  worktree: .agents/worktrees/migration-O241
-  base: 844a29029
-  launched: 2026-12-24
-  session_id: a051be1bac927f695 (claude-opus-5-6)
-  report: .scratch/migration/agents/reviews/O241-report.md
-  builder_usage: 313086 tokens, 330 tool uses, 1983 s
-  reviewer_report: .scratch/migration/agents/reviews/O241-refuter.md (a709d67f312afe4c6, claude-opus-5-6, 356608 tokens, 53 tool uses, 729 s)
-  round: 1
-  brief_check: .scratch/migration/agents/reviews/O241-brief-check.md (a4e20ccc136a1f6a2, claude-opus-5-6, 146991 tokens, 72 tool uses, 396 s)
-  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
@@ -1241,6 +1228,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-24 (O241 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O241, shorter Focus boxes and cards, and Quick add in the toolbar. Next: no step is queued. O241 landed on main from base 844a29029 with the fixes at landing its booking names (`plan.md` under the O241 line, `agents/reviews/O241-landing.md`). `~/Applications/oculus.app` is the build of 1bcc90d2d since 2026-12-24, without O241; replacing it waits for Axel's word, and until then it shows a finding on the hub's `focus_icon_only`, a key it does not know. In flight: none. Open items: none.
 - 2026-12-23 (O240 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O240, usage figures in a workspace without a hub. Next: step O241, Focus, begun 2026-12-24 at Axel's word, its open items 1009 and 1010 ruled the same day, its brief written and checked, built from base 844a29029 and reviewed, its repair round 1 with the builder. O240 landed on main from base 5568b8afe with the fix at landing its booking names (`plan.md` under the O240 line, `agents/reviews/O240-landing.md`). `~/Applications/oculus.app` is the build of 1bcc90d2d since 2026-12-24 (the build before it in the Trash as `oculus-before-phone-resume.app`). The looks left from earlier landings are taken (`agents/reviews/owed-looks.md`); six small fixes from them, two on Axel's reports about Usage, and Resume for a session of Remote Control with the account fix are on main, committed 2026-12-24 at Axel's word (`plan.md` Rulings, "Fixes after O240's landing"). Open items: none.
 - 2026-12-23 (O239 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O239, usage sessions out of Claude's list, two guards, and connecting an account remotely. Next: step O240, built and reviewed, in repair round 1 since 2026-12-23. O239 landed on main from base 437d455f3 with the fixes at landing its booking lists (`plan.md` under the O239 line, `agents/reviews/O239-landing.md`). `~/Applications/oculus.app` is the build of a5b03affb since 2026-12-23 16:18 (the build before it in the Trash as `oculus-before-O239.app`), the two `claude rc` sessions of `tmux -L claude-rc` are ended, and research-hub is connected for gmail and backup in the Usage view. Open items: none; 1008 is ruled (a) and is step O240, built by a builder (Axel, 2026-12-23).
 - 2026-12-23 (O237 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O237, floats with a page's layout. Next: no step is queued. O237 landed on main from base dd8fc72d0 with the fixes at landing its booking lists (`plan.md` under the O237 line, `agents/reviews/O237-landing.md`). `~/Applications/oculus.app` is the build of 6a5d32171 (the build before it in the Trash as `oculus-before-O236.app`), with the `UserPromptSubmit` hook in `~/.claude/settings.json` and `~/.oculus/layouts.json` changed once to version 8 (the file before it kept as `layouts.json.before-O237`). Owed: the two entries of `agents/guarded.md` and their tests that open item 1006 (a) rules, not written yet; O239 builds them, with the usage sessions out of Claude's list and connecting an account remotely from the Usage view. Its brief check ran before the last part was added (`agents/reviews/O239-brief-check.md`); 1007 is ruled, (a) and (a). In flight: O239, its builder on repair round 1 (`agents/briefs/O239-round1.md`). Open items: none.

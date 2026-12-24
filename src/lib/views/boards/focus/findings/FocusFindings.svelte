@@ -17,6 +17,11 @@
     // in its column. A group with no finding the search leaves is not drawn. The Focus filter line
     // narrows the record groups as it narrows the lanes and leaves every other group whole.
     //
+    // With no finding at all, and until the portfolio has arrived, no box is drawn. While the
+    // filter line hides every finding there is, the box is its heading alone, with how many it
+    // hides at the right end in place of the search box, as the tasks section's heading says its
+    // own ("2 hidden").
+    //
     // A press on a group's line or on its chevron opens or closes it, the fold kept in the tab's
     // state; a record's name opens the record's page, as a lane card's title does. A finding's
     // place opens the file at the finding's line (views/shared/card/record/findings/
@@ -30,7 +35,7 @@
     // The section's fold is kept in the tab's state (state/boards/focus/tab.ts), and the search
     // under `findingsSearch` beside it. The status bar's findings item opens the section and asks
     // for it in view (`findingsReveal`), which the section does once it is drawn, opening the group
-    // of its first open finding, and then clears.
+    // of its first open finding, and then clears; with no box to draw it clears the ask alone.
 
     import FoldControl from '$lib/ui/controls/heads/FoldControl.svelte';
     import FoldHead from '$lib/ui/controls/heads/FoldHead.svelte';
@@ -50,6 +55,7 @@
     import { entryPage, entryPageState } from '$lib/state/forms/page-entry';
     import {
         findingGroups,
+        hiddenFindings,
         recordShown,
         type FindingGroup,
         type RecordReader
@@ -63,6 +69,7 @@
         type FoldKey,
         type Snapshot
     } from '$lib/state/boards/focus';
+    import type { FindingRecord } from '$lib/state/system/findings/findings.svelte';
     import { feedEntryId } from '$lib/state/shared/page/idents';
     import { hubId } from '$lib/state/shared/page/hubs';
     import { instanceText, withInstanceKey } from '$lib/state/workbench/layout/instance';
@@ -118,16 +125,30 @@
     /** The folders of the workspace, in the workspace file's order, which orders their groups. */
     const folders = $derived(roots().map((root) => root.key));
 
-    const groups = $derived.by((): FindingGroup[] => {
-        if (whole === null) return [];
+    /**
+     * The groups the section draws and how many findings the Focus filter line hides, or null
+     * while the portfolio has not arrived.
+     */
+    const found = $derived.by((): { groups: FindingGroup[]; hidden: number } | null => {
+        if (whole === null) return null;
         const read: RecordReader = {
             whole,
             kept: kept ?? whole,
             feedTitle,
             projectLabel: labelOf
         };
-        return findingGroups(findings.rows(), (about) => recordShown(about, read), folders);
+        const shownOf = (about: FindingRecord) => recordShown(about, read);
+        return {
+            groups: findingGroups(findings.rows(), shownOf, folders),
+            hidden: hiddenFindings(findings.rows(), shownOf)
+        };
     });
+
+    const groups = $derived(found?.groups ?? []);
+    const hidden = $derived(found?.hidden ?? 0);
+
+    /** Whether there is a finding to draw the box for: one of a group, or one the filter hides. */
+    const drawn = $derived(groups.length > 0 || hidden > 0);
 
     /** Each group with the rows the search leaves; a group the search empties is not drawn. */
     const shown = $derived(
@@ -210,10 +231,16 @@
 
     // The status bar's press asks for the section in view: it is scrolled to once drawn, the group
     // of the first open finding is opened, and the ask is cleared in the same write, so a later
-    // redraw does not scroll again.
+    // redraw does not scroll again. With no box to scroll to the ask is cleared alone, so a finding
+    // that arrives later does not move the page.
     $effect(() => {
         const state = instanceState(instance);
-        if (!findingsReveal(state) || section === null || whole === null) return;
+        if (!findingsReveal(state) || found === null) return;
+        if (!drawn) {
+            setInstanceState(instance, findingsInView(state));
+            return;
+        }
+        if (section === null) return;
         section.scrollIntoView({ block: 'start' });
         const first = groups.find((group) => group.kind !== 'muted');
         const key = first === undefined ? null : foldOf(first);
@@ -226,6 +253,10 @@
     <span class="search">
         <Search value={search} placeholder={t('focus.findings.search')} oninput={typed} />
     </span>
+{/snippet}
+
+{#snippet hiddenCount()}
+    <span class="hidden">{t('focus.hidden', hidden)}</span>
 {/snippet}
 
 {#snippet folder(row: TickerRow)}
@@ -269,12 +300,10 @@
         name={t('focus.findings.heading')}
         {open}
         {ontoggle}
-        end={groups.length > 0 ? searchBox : undefined}
+        end={groups.length > 0 ? searchBox : hiddenCount}
     />
-    {#if open}
-        {#if groups.length === 0}
-            <p class="none">{t('focus.findings.none')}</p>
-        {:else if shown.length === 0}
+    {#if open && groups.length > 0}
+        {#if shown.length === 0}
             <p class="none">{t('focus.findings.none_match')}</p>
         {:else}
             <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
@@ -293,10 +322,12 @@
     {/if}
 {/snippet}
 
-<div data-focus-findings bind:this={section}>
-    <!-- eslint-disable-next-line @typescript-eslint/no-unsafe-call -- svelte-check types the snippet TickerGroup.svelte's module script exports; the lint's parser does not read it -->
-    {@render box('red', content)}
-</div>
+{#if drawn}
+    <div data-focus-findings bind:this={section}>
+        <!-- eslint-disable-next-line @typescript-eslint/no-unsafe-call -- svelte-check types the snippet TickerGroup.svelte's module script exports; the lint's parser does not read it -->
+        {@render box('red', content)}
+    </div>
+{/if}
 
 <style>
     /* The search box at the end of the heading row, with a tool button's ground and small words, on
@@ -310,6 +341,13 @@
     .search :global(input) {
         background: var(--panel);
         font-size: var(--fs-sm);
+    }
+
+    /* How many findings the Focus filter hides, at the end of the heading row in the heading's
+       small muted words, as the tasks section's count. */
+    .hidden {
+        font-size: var(--fs-xs);
+        color: var(--muted-txt, var(--muted));
     }
 
     /* A sentence in place of the columns, in a ticker line's size and the muted colour. */

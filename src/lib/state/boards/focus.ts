@@ -236,6 +236,14 @@ export function isBlocked(
     return anyWord(config, 'chips', 'blocked', project.chips);
 }
 
+/**
+ * Whether a chip's word of `chips` carries `focus_icon_only`, compared as the chip is written: a
+ * lane card draws such a chip as its icon alone.
+ */
+export function drawnAsIcon(chip: string, config: Record<string, unknown>): boolean {
+    return hasWord(config, 'chips', 'focus_icon_only', chip);
+}
+
 /** Whether a status is still live but its own deadline is met, so nagging it is noise. */
 export function deadlineMet(config: Record<string, unknown>, status: string): boolean {
     return statusFlag(config, status, 'deadline_met');
@@ -359,19 +367,19 @@ function laneOf(
 
 /**
  * The status marks a project's card draws on a lane: the words of `projectStatusWords` under the
- * project's hub, each word once in its first place, without the stage when the lane's `stages` is
- * that one stage alone, and without each chip the lane's `chips` holds, since the lane's head
- * already says those. A lane that lists two stages (Push) keeps the stage, which tells its cards
- * apart.
+ * project's hub, each word once in its first place, without the form, which the hover of the card's
+ * name says, without the stage when the lane's `stages` is that one stage alone, and without each
+ * chip the lane's `chips` holds, since the lane's head already says those. A lane that lists two
+ * stages (Push) keeps the stage, which tells its cards apart.
  */
 export function laneMarks(
-    project: Pick<Project, 'stage' | 'form' | 'chips' | 'root'>,
+    project: Pick<Project, 'stage' | 'chips' | 'root'>,
     lane: Pick<Lane, 'stages' | 'chips'>
 ): string[] {
     const said = new Set(lane.chips);
     const stage = project.stage ?? '';
     if (stage !== '' && lane.stages.length === 1 && lane.stages[0] === stage) said.add(stage);
-    const marks = projectStatusWords(project.stage, project.form, project.chips, rootOf(project));
+    const marks = projectStatusWords(project.stage, undefined, project.chips, rootOf(project));
     return [...new Set(marks)].filter((word) => !said.has(word));
 }
 

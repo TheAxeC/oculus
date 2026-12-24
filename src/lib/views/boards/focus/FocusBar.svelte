@@ -6,15 +6,19 @@
     // with the boards' include press and "not" press and their button words ("Tier: not software");
     // then the five windows, each a button reading the choice in force ("Deadlines: 90 days") whose
     // list ticks it and closes on a pick; then Clear all, the boards' button with their words,
-    // drawn while a pick or a window differs from a new tab's start.
+    // drawn while a pick or a window differs from a new tab's start; then Quick add, always drawn
+    // and always last, whose list names what it adds: a follow-up, a subtask or a deadline.
     //
     // It holds no state: the groups and the counts are the board's (state/boards/focus/filter.ts
     // `focusGroups`), the windows' groups and Clear all's rule state/boards/focus/tab.ts's, and
     // every press hands the new picks or windows back to the board, which keeps them in the tab's
-    // instance state.
+    // instance state. A pick of Quick add is handed back too, and the board opens the form.
 
+    import Menu from '$lib/ui/menu/Menu.svelte';
+    import type { MenuItem } from '$lib/ui/menu/menu-items';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import FilterBar from '$lib/views/shared/forms/bar/FilterBar.svelte';
+    import type { DatedKind } from '$lib/views/shared/card/record/record-menu';
     import { withExclude, withPick, type FilterGroup } from '$lib/state/boards/board';
     import {
         tabSet,
@@ -39,20 +43,35 @@
         onfilter: (filter: FocusFilter) => void;
         onwindows: (windows: FocusWindows) => void;
         onclear: () => void;
+        /** Open the form that adds one of a kind. */
+        onadd: (kind: DatedKind) => void;
     };
 
-    let { filter, windows, named, mineHides, groups, onfilter, onwindows, onclear }: Props =
+    let { filter, windows, named, mineHides, groups, onfilter, onwindows, onclear, onadd }: Props =
         $props();
 
     const ids = $derived(groups.map((group) => group.id));
     const single = $derived(windowGroups(windows));
     const set = $derived(tabSet(filter, windows, named, ids));
+
+    /** The kinds Quick add lists, each with its words. */
+    const kinds: (MenuItem & { id: DatedKind })[] = $derived([
+        { id: 'followup', label: t('focus.add_followup') },
+        { id: 'subtask', label: t('focus.add_subtask') },
+        { id: 'deadline', label: t('focus.add_deadline') }
+    ]);
+
+    function add(id: string): void {
+        const picked = kinds.find((one) => one.id === id);
+        if (picked !== undefined) onadd(picked.id);
+    }
 </script>
 
 {#snippet end()}
     {#if set}
         <ToolButton small glyph="clear_all" label={t('board.filter_clear')} onclick={onclear} />
     {/if}
+    <Menu label={t('focus.quick_add')} items={kinds} small placement="down" onpick={add} />
 {/snippet}
 
 <FilterBar

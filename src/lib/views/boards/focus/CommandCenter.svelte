@@ -27,6 +27,11 @@
     // pushed) folds open to them, closed until the reader opens it, the fold kept in the tab's
     // state by the board; a thread's sender and subject are drawn as the characters they hold,
     // since a mail header is not Markdown.
+    //
+    // While the Focus filter hides every task there is, the tasks section draws no box and the
+    // board hands its hidden lines here (`hiddenTasks`): At a glance ends with "All tasks hidden
+    // (3)", which a press on its words or on its chevron folds open to them, and a press on one of
+    // them opens what it names as the tasks section does.
 
     import type { TickerRow } from '$lib/ui/display/ticker/ticker-rows';
     import {
@@ -35,12 +40,13 @@
         type TickerItem
     } from '$lib/state/boards/ticker';
     import { commandCenter, type FoldKey, type Snapshot } from '$lib/state/boards/focus';
+    import { HIDDEN_TASKS } from '$lib/state/boards/focus/tab';
     import { refresh } from '$lib/state/feeds/feeds';
     import { t } from '$lib/state/shared/words/text';
     import { instanceMap, recordField } from '$lib/state/workbench/layout';
     import { act, fileBlock, openLine, rowMaker, type SectionProps } from './rows';
     import type { AttentionPress } from '$lib/state/workbench/navigation/registry';
-    import { attentionRun } from './command-lines';
+    import { attentionRun, hiddenTasksRun } from './command-lines';
     import CommandCenterView from './CommandCenterView.svelte';
     import { useState } from '$lib/state/client/use';
     import { vocabOf } from '$lib/state/shared/words/tones';
@@ -65,13 +71,29 @@
         snapshot: Snapshot | null;
         /** How many rows the Focus filter hides from the command center. */
         hidden: number;
-        /** Whether a fold of a line of Needs attention is open, and the press that turns it. */
+        /**
+         * The task lines to list at the end of At a glance, none unless the Focus filter hides
+         * every task.
+         */
+        hiddenTasks: readonly TickerItem[];
+        /** Whether the fold of a line of the two listed groups is open, and what turns it. */
         isOpen: (key: FoldKey) => boolean;
         onfold: (key: FoldKey) => void;
     };
 
-    let { week, now, open, ontoggle, onproject, onsaid, snapshot, hidden, isOpen, onfold }: Props =
-        $props();
+    let {
+        week,
+        now,
+        open,
+        ontoggle,
+        onproject,
+        onsaid,
+        snapshot,
+        hidden,
+        hiddenTasks,
+        isOpen,
+        onfold
+    }: Props = $props();
 
     const nudges = $derived(
         snapshot === null ? [] : refresh(snapshot, now, inboxState()?.notesRun ?? null, offered())
@@ -165,6 +187,9 @@
         };
     });
 
+    /** The line of the hidden tasks and, while it is open, those tasks. */
+    const tasksHidden = $derived(hiddenTasksRun(hiddenTasks, isOpen));
+
     /** The press of one row of the two listed groups, by the row's id. */
     function pressOf(id: string): AttentionPress | undefined {
         return attention?.needs.presses.get(id) ?? attention?.glance.presses.get(id);
@@ -224,9 +249,19 @@
     /**
      * Open what one line of the command center names: a session in the page's Terminal tab, or a
      * view, opened with the tab state the line gives and with the fields it sets written over the
-     * state of the tab it lands on.
+     * state of the tab it lands on. The line of the hidden tasks names nothing to open, so a press
+     * on it folds it, and a press on one of those tasks opens what the task's line names.
      */
     function pickAttention(id: string): void {
+        if (id === HIDDEN_TASKS) {
+            onfold(HIDDEN_TASKS);
+            return;
+        }
+        const task = tasksHidden.index[id];
+        if (task !== undefined) {
+            openLine(client, task, onproject);
+            return;
+        }
         const press = pressOf(id);
         if (press === undefined) return;
         if ('session' in press) {
@@ -244,9 +279,10 @@
         }
     }
 
-    /** The press of the fold control of a line of Needs attention, by the line's row. */
+    /** The press of the fold control of a line of the two listed groups, by the line's row. */
     function foldAttention(id: string): void {
-        const key = attention?.needs.folds.get(id) ?? attention?.glance.folds.get(id);
+        const listed = attention?.needs.folds.get(id) ?? attention?.glance.folds.get(id);
+        const key = id === HIDDEN_TASKS ? HIDDEN_TASKS : listed;
         if (key !== undefined) onfold(key);
     }
 
@@ -268,7 +304,7 @@
     {hidden}
     {ontoggle}
     attentionRows={attention?.needs.rows ?? []}
-    glanceRows={attention?.glance.rows ?? []}
+    glanceRows={[...(attention?.glance.rows ?? []), ...tasksHidden.rows]}
     onfold={foldAttention}
     refreshRows={refreshView.rows}
     onpick={pick}

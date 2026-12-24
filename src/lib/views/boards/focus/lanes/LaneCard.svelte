@@ -1,20 +1,22 @@
 <script lang="ts">
     // Layer 3, view partial of views/boards/focus/lanes/Lanes.svelte. One card on a lane: its name
-    // alone on the first line with its deadline and the move menu, then its tags, then the
-    // lines saying what it waits on and what is next. It draws what the lanes hand it and reads no
-    // store: the marks, the facts, the deadline, the waiting line and the menu are the lanes'
-    // rules, and every press is handed back. A project of a hub but the primary carries the hub's
-    // chip after its name, as the Command center's rows and the Projects board's cards do.
+    // alone on the first line with its deadline and the move menu, then its tags, then the line
+    // saying what it waits on. It draws what the lanes hand it and reads no store: the marks, the
+    // facts, the deadline, the waiting line and the menu are the lanes' rules, and every press is
+    // handed back. A project of a hub but the primary carries the hub's chip after its name, as the
+    // Command center's rows and the Projects board's cards do. The hover of the name gives the
+    // whole title and, for a project that has them, its `eli5` and its form, each on a line.
     //
     // The tags are drawn as the facts row of a project board card draws its facts
     // (views/shared/card/project/CardFacts.svelte): each a glyph and its words, wrapped in
     // ui/menu/Tooltip.svelte with the words of its kind ("Stage: Submitted", "Venue: Neural
-    // Networks"). They are, in order, the status marks the lanes give (the stage, the form and the
-    // chips each in its word's hue, tones.ts `statusMarkTone`, a chip whose word carries `blocked`
-    // in red), then the facts (the day the paper was submitted with the days since it, at a stage
-    // that carries `pauses_countdown`, in the words card.ts `submittedWords` gives a project board
-    // card too; the year the paper appeared, at a stage that carries both `terminal` and `public`,
-    // with "Year: 2025" in its tip; the user's role; the tier; the venue by its short name with its
+    // Networks"). They are, in order, the status marks the lanes give (the stage and the chips each
+    // in its word's hue, tones.ts `statusMarkTone`, a chip whose word carries `blocked` in red, and
+    // one whose word carries `focus_icon_only` as its icon alone while the word names an icon),
+    // then the facts (the day the paper was submitted with the days since it, at a stage that
+    // carries `pauses_countdown`, in the words card.ts `submittedWords` gives a project board card
+    // too; the year the paper appeared, at a stage that carries both `terminal` and `public`, with
+    // "Year: 2025" in its tip; the user's role; the tier; the venue by its short name with its
     // whole name in the tip). The venue is a press that opens the venue's page in the current pane,
     // the press the lanes hand the card as `onvenue`, drawn in the box
     // views/shared/card/project/PressBox.svelte draws, as a project card's presses are, and its tip
@@ -29,8 +31,7 @@
     // lane card is reachable by key like every card the primitive draws, and Enter on the card
     // under the cursor presses its name, which opens the project.
     //
-    // A web address written in the next line is a link (ui/display/text/LinkedText.svelte); the
-    // waiting line is names and catalog words, drawn in red after the waiting glyph, whether it
+    // The waiting line is names and catalog words, drawn in red after the waiting glyph, whether it
     // names who the project waits on or says Blocked.
 
     import Chip from '$lib/ui/controls/Chip.svelte';
@@ -41,12 +42,11 @@
     import RootChip from '$lib/views/shared/card/RootChip.svelte';
     import PressBox from '$lib/views/shared/card/project/PressBox.svelte';
     import { submittedWords, wordGlyph } from '$lib/views/shared/card/card';
-    import LinkedText from '$lib/ui/display/text/LinkedText.svelte';
+    import { fieldWords } from '$lib/ui/html/field-words';
     import Menu from '$lib/ui/menu/Menu.svelte';
     import type { MenuItem } from '$lib/ui/menu/menu-items';
-    import { firstSentence } from '$lib/state/boards/board';
-    import { isBlocked, type LaneFact, type Project } from '$lib/state/boards/focus';
-    import { t } from '$lib/state/shared/words/text';
+    import { drawnAsIcon, isBlocked, type LaneFact, type Project } from '$lib/state/boards/focus';
+    import { hasGlyph, t } from '$lib/state/shared/words/text';
     import {
         chipGlyphName,
         chipLabel,
@@ -102,9 +102,6 @@
         ondragend
     }: Props = $props();
 
-    /** How much of `next` a card shows. */
-    const CARD_NEXT = 130;
-
     /**
      * How wide a venue tag is drawn before its words are cut with an ellipsis, its whole name in
      * its tip, so a long venue name shortens rather than taking a line of its own; a pressed venue
@@ -114,9 +111,9 @@
 
     /**
      * One tag of the card: its words, its glyph, its tone, the words of its tip, whether it is
-     * drawn as a chip (a form or a chip) or as a tag (the stage and the facts), whether its words
-     * are cut past a bounded width (the venue, whose whole name is in its tip), and what a press on
-     * it does, null for a tag that has no press.
+     * drawn as a chip (a chip of the project) or as a tag (the stage and the facts), whether a chip
+     * is its glyph alone, whether its words are cut past a bounded width (the venue, whose whole
+     * name is in its tip), and what a press on it does, null for a tag that has no press.
      */
     type Tagged = {
         key: string;
@@ -125,6 +122,7 @@
         tone: string | undefined;
         tip: string;
         chip: boolean;
+        iconOnly: boolean;
         cut: boolean;
         press: (() => void) | null;
     };
@@ -157,11 +155,26 @@
 
     const hub = $derived(rootOf(project));
 
+    /**
+     * What the hover of the name says, one line each: the whole title, the project's `eli5` as the
+     * words a reader sees of its Markdown, and its form, the last two where the project has them.
+     */
+    const hover = $derived(
+        [
+            project.title.replace(/\s+/g, ' ').trim(),
+            fieldWords(project.eli5 ?? ''),
+            project.form ? t('project.card.form_tip', chipLabel(project.form, hub)) : ''
+        ]
+            .filter((line) => line !== '')
+            .join('\n')
+    );
+
     /** The tags in the order drawn: the marks, then the facts. */
     const tags: Tagged[] = $derived([
         ...marks.map((word): Tagged => {
             const words = chipLabel(word, hub);
-            const glyph = wordGlyph(chipGlyphName(word, hub));
+            const icon = chipGlyphName(word, hub);
+            const glyph = wordGlyph(icon);
             if (word === project.stage) {
                 const tip = t('project.card.stage_tip', words);
                 const tone = statusMarkTone(word, hub);
@@ -173,19 +186,20 @@
                     tone,
                     tip,
                     chip: false,
+                    iconOnly: false,
                     cut: false,
                     press: null
                 };
             }
-            const form = word === project.form;
-            const blocked = !form && isBlocked({ chips: [word] }, vocabOf(hub));
+            const held = vocabOf(hub);
             return {
                 key: `mark:${word}`,
                 label: words,
                 glyph,
-                tone: blocked ? 'red' : statusMarkTone(word, hub),
-                tip: form ? t('project.card.form_tip', words) : t('project.card.chip_tip', words),
+                tone: isBlocked({ chips: [word] }, held) ? 'red' : statusMarkTone(word, hub),
+                tip: t('project.card.chip_tip', words),
                 chip: true,
+                iconOnly: drawnAsIcon(word, held) && hasGlyph(icon),
                 cut: false,
                 press: null
             };
@@ -197,6 +211,7 @@
             tone: undefined,
             tip: factTip(fact),
             chip: false,
+            iconOnly: false,
             cut: fact.kind === 'venue',
             press: fact.kind === 'venue' ? onvenue : null
         }))
@@ -213,8 +228,8 @@
     {ondragend}
 >
     <div class="card-h">
-        <span class="name" title={project.title}>
-            <ToolButton plain cut dataCardToggle {label} onclick={onopen} />
+        <span class="name">
+            <ToolButton plain cut dataCardToggle {label} title={hover} onclick={onopen} />
         </span>
         <RootChip record={project} />
         {#if due}
@@ -243,7 +258,12 @@
                 {:else}
                     <Tooltip text={one.tip}>
                         {#if one.chip}
-                            <Chip label={one.label} glyph={one.glyph} tone={one.tone} />
+                            <Chip
+                                label={one.label}
+                                glyph={one.glyph}
+                                iconOnly={one.iconOnly}
+                                tone={one.tone}
+                            />
                         {:else if one.cut}
                             <span class="cut" style:max-width={CUT_WIDTH}>
                                 <Tag label={one.label} glyph={one.glyph} tone={one.tone} />
@@ -261,9 +281,6 @@
             <Glyph name={t('project.card.waiting_glyph')} />
             {wait}
         </p>
-    {/if}
-    {#if project.next}
-        <p class="next"><LinkedText text={firstSentence(project.next, CARD_NEXT)} /></p>
     {/if}
 </div>
 
@@ -296,8 +313,8 @@
     }
 
     /* The first line is one row of the tree's height and never wraps: the name takes what the
-       hub chip, the deadline and the move menu leave, and is cut. The waiting and next lines are
-       18 px lines. */
+       hub chip, the deadline and the move menu leave, and is cut. The waiting line's lines are
+       18 px high. */
     .card-h {
         display: flex;
         align-items: center;
@@ -352,19 +369,14 @@
         transition: opacity 120ms ease-out;
     }
 
-    .wait,
-    .next {
-        margin: 0;
-        font-size: var(--fs-sm);
-        line-height: calc(18px * var(--text-scale, 1));
-        color: var(--muted-txt, var(--muted));
-    }
-
     /* The waiting line is red with the waiting glyph before its words, whoever it waits on. */
     .wait {
         display: flex;
         align-items: center;
         gap: 4px;
+        margin: 0;
+        font-size: var(--fs-sm);
+        line-height: calc(18px * var(--text-scale, 1));
         color: var(--c-red-txt);
     }
 </style>

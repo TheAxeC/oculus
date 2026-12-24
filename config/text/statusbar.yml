@@ -85,6 +85,7 @@ text:
             one: '{0} finding: an error in the files or the configuration, or one the audit has open.'
             other: '{0} findings: the errors in the files and the configuration, and what the audit has open.'
         findings_tip: '{0} Open the findings section of Focus.'
+        findings_none_tip: '{0} Open Focus.'
         findings_off: "{0} Focus's findings section is turned off in focus.sections."
         hpc_cluster: '{0}: {1}'
         hpc_words: 'HPC {0}'

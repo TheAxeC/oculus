@@ -28,9 +28,10 @@ import { withoutExcluded } from '../board/state.ts';
 
 /**
  * What of the Focus board folds, by the key its fold is kept under: the command center, the tasks
- * and the findings by their names, a line of Needs attention that folds open to the items it
- * covers as `attention:<view>:<line>`, each group of cards by the key `groupFold` makes for it, and
- * each group of the findings section as `findings:<group>`.
+ * and the findings by their names, a line of Needs attention or At a glance that folds open to the
+ * items it covers as `attention:<view>:<line>`, the line of At a glance that lists the hidden tasks
+ * as `HIDDEN_TASKS`, each group of cards by the key `groupFold` makes for it, and each group of the
+ * findings section as `findings:<group>`.
  */
 export type FoldKey =
     | 'command'
@@ -43,16 +44,22 @@ export type FoldKey =
     | `findings:${string}`;
 
 /**
+ * The fold key of the line that says every task is hidden. It starts closed as every `attention:`
+ * key does, and holds one colon where a view's line holds two, so it is no view's line.
+ */
+export const HIDDEN_TASKS = 'attention:hidden_tasks' satisfies FoldKey;
+
+/**
  * The key of a Focus tab's state that holds `true` while its findings section is to be scrolled
- * into view, which the section clears once it is.
+ * into view, which the section clears once it is or while it has nothing to draw.
  */
 const FINDINGS_REVEAL = 'findingsReveal';
 
 /**
  * The fold key of a group of cards on the Focus board: a `columns` cluster's is `cluster:<key>`, a
  * lane's section of a `full_width` cluster `lane:<lane key>`, and the band's `band`. The prefixes
- * keep a hub's cluster or lane key from naming the command center, the tasks or a line of Needs
- * attention.
+ * keep a hub's cluster or lane key from naming the command center, the tasks or a line of the
+ * command center.
  */
 export function groupFold(kind: 'cluster' | 'lane' | 'band', key = ''): FoldKey {
     return kind === 'band' ? 'band' : `${kind}:${key}`;
@@ -65,16 +72,16 @@ export function groupFold(kind: 'cluster' | 'lane' | 'band', key = ''): FoldKey 
 const foldsShape = z.object({ closed: fieldItemsShape, opened: fieldItemsShape });
 
 /**
- * The list one fold is kept in: `opened` for a line of Needs attention and a group of the findings
- * section, which start closed.
+ * The list one fold is kept in: `opened` for a line of Needs attention or At a glance and a group
+ * of the findings section, which start closed.
  */
 function foldList(key: FoldKey): 'closed' | 'opened' {
     return key.startsWith('attention:') || key.startsWith('findings:') ? 'opened' : 'closed';
 }
 
 /**
- * Whether a fold is open in a Focus tab's state: a line of Needs attention or a group of the
- * findings section while `opened` names it, anything else until `closed` names it.
+ * Whether a fold is open in a Focus tab's state: a line of Needs attention or At a glance or a
+ * group of the findings section while `opened` names it, anything else until `closed` names it.
  */
 export function foldOpen(state: unknown, key: FoldKey): boolean {
     const list = foldList(key);

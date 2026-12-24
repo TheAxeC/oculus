@@ -353,7 +353,7 @@ command_center:
   at_a_glance: [calendar, repositories, deposits, venues]
 
 
-# Project-title label mode of the surfaces that are no board: `short` = a manifest's `short:` if set, else the full title (no id is ever shown); `full` = always the full title. The full title is always on hover. A board's label mode is its `label_mode` in `boards` above.
+# Project-title label mode of the surfaces that are no board: `short` = a manifest's `short:` if set, else the full title (no id is ever shown); `full` = always the full title. The hover of a Focus lane card's name holds the full title, the project's `eli5` and its form; the hover of a ticker line, which it has only where it is cut, and of a Map node names the project as the mode draws it. A board's label mode is its `label_mode` in `boards` above.
 focus_label_mode: short      # Focus board cards and the week's ticker lines
 
 map_label_mode: short        # Map tab nodes

@@ -174,20 +174,7 @@ C15 flagged and blocked, finished: {image: stuck here} Status: stuck here / Bloc
 
 - In "C13 finished" the first "The project one" is the name and the rest, up to the fold control, is the tooltip's copy of the hover, three lines.
 - The project board card of C15, by reading: `CardFacts.svelte` hands `Chip` the words and no `iconOnly`, and the file is unchanged.
-- The function that reads `eli5`, run by itself (`TMPDIR=$PWD/.agents/scratch GIT_CEILING_DIRECTORIES=$PWD/.agents/scratch node .agents/scratch/words.mjs`, a program that prints `fieldWords` of each text):
-
-```
-"A **bold** and *soft* word with `code < x` and a [link](http://x.y)." => "A bold and soft word with code < x and a link."
-"Line one\nline two, with $\\alpha_1$, and $$x^2$$." => "Line one line two, with \\alpha_1, and x^2."
-"$$\n\\frac{a}{b}\n$$\nafter" => "\\frac{a}{b} after"
-"It costs $5 to $6 and a_b_c" => "It costs $5 to $6 and a_b_c"
-"AT&T, R&amp;D, &lt;tag&gt; and ~/data/<data> or <b>bold</b><br>next" => "AT&T, R&D, <tag> and ~/data/<data> or bold next"
-"- one\n- two\n\n## Head\ntext" => "one two Head text"
-"| a | b |\n|---|---|\n| c | d |" => "a b c d"
-"<div>hi</div>\n\nif a<b then c" => "hi if a<b then c"
-"![pic](a.png) \\*star\\* https://a.b/?a=1&b=2" => "pic *star* https://a.b/?a=1&b=2"
-"   " => ""
-```
+- The function that reads `eli5`, `fieldWords`, run by itself: its texts and their words are under "Repair round 1".
 
 ### C17 and C18, the setting
 
@@ -260,7 +247,7 @@ The checks, each run after the last change at `nice -n 10`:
 | Check | State | Output |
 |---|---|---|
 | 1 `npm run diagrams` | done | exit 0; six files of `docs/diagrams/` rewritten: `layer-views`, `layers` and `writes`, `.dot` and `.svg` |
-| 2 the brief's vitest folders | done | exit 1 with `Test Files 10 failed / 149 passed (159)`, `Tests 16 failed / 2636 passed / 9 skipped (2661)`, each of the 16 `Error: Test timed out in 5000ms.`; the ten files run again alone with `--testTimeout 180000 --hookTimeout 180000`: exit 0, `Test Files 10 passed (10)`, `Tests 130 passed (130)` |
+| 2 the brief's vitest folders | done | with `--testTimeout 60000 --hookTimeout 60000`, on the tree of repair round 1: exit 0, `Test Files 159 passed (159)`, `Tests 2652 passed / 9 skipped (2661)` |
 | 3 prettier | done | `All matched files use Prettier code style!` |
 | 4 eslint | done | exit 0, no output |
 | 5 `npm run check` | done | `COMPLETED 5016 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
@@ -269,7 +256,7 @@ The checks, each run after the last change at `nice -n 10`:
 | 8 `quick_add` | done | two hits, both the catalog key of the button's words: `QuickAdd.svelte:70` and `config/text/views/boards/focus.yml:135` |
 | 9 `you / coauthor` | done | nothing printed |
 
-The ten files of check 2 that ran out of time: `tests/checks/diagrams/diagrams.test.ts` and `palette.test.ts`, `tests/checks/imports/cycles.test.ts` and `order.test.ts`, `tests/checks/source/catalog-file-keys.test.ts`, `history.test.ts` and `keys.test.ts`, `tests/checks/tree/boundaries.test.ts`, `tests/data/hubs/hub-portfolio.test.ts` and `self.test.ts`.
+With vitest's own limit of 5000 ms and four workers, tests of check 2 that read the whole tree run out of time on this machine; the raised limits change no assertion.
 
 The three changed tests on the unchanged source (`npx vitest run --maxWorkers=3 --reporter=dot` over the three files): `2 failed | 32 passed | 2 skipped`.
 
@@ -300,15 +287,17 @@ No history words: a search of every added line for before, used to, no longer, s
  528 src/lib/state/shared/words/tones.ts               52 tests/data/sources/config/settings/focus-sections.test.ts
  164 src/lib/state/system/findings/groups.ts          267 tests/server/machine/usage/logged-out.test.ts
  849 src/lib/state/workbench/navigation/status.ts     349 src/lib/ui/controls/Chip.svelte
- 838 src/lib/ui/html/html.ts                          120 src/lib/ui/html/field-words.ts (new)
+ 826 src/lib/ui/html/html.ts                           62 src/lib/ui/html/field-words.ts (new)
+ 368 config/options/layout.yml                        363 config/defaults/layout.yml
 ```
 
 And the six files of `docs/diagrams/`.
 
-Outside the brief's list, both for item 3's hover:
+Outside the brief's list, all for item 3's hover:
 
-- `src/lib/ui/html/field-words.ts`, new: `fieldWords(text)`, a field of Markdown as the words a reader sees. The project had no such function: `plainText` of `data/prose/literature.ts` reads HTML and no Markdown, and `ui/html/html.ts` gives HTML.
-- `src/lib/ui/html/html.ts`: the rule that judges a tag written in a field is lifted into `judgedTags`, which `UNKEPT_TAGS_AS_TEXT` and `fieldWords` both read, and `FIELD_RULE` is exported. What `html.ts` draws is unchanged.
+- `src/lib/ui/html/field-words.ts`, new: `fieldWords(text)`, a short field of Markdown as the words a reader sees. The project had no such function: `plainText` of `data/prose/literature.ts` reads HTML and no Markdown, and `ui/html/html.ts` gives HTML.
+- `src/lib/ui/html/html.ts`: `FIELD_RULE` is exported, and nothing else differs from the base copy (`diff` prints line 549 alone).
+- `config/options/layout.yml` and `config/defaults/layout.yml`: the help of `focus_label_mode` and the comment over it, joined to the step's paths by repair round 1.
 
 In the brief's list and unchanged: `rows.ts`; `RecordPick.svelte`, whose head comment ("Quick add on Focus draws it") is still true; `focus-sections.ts`, whose comments name no `quick_add`.
 
@@ -329,7 +318,7 @@ In the brief's list and unchanged: `rows.ts`; `RecordPick.svelte`, whose head co
 7. The form is scrolled into view on a change of kind as well as on opening.
 8. The Quick add button has no glyph, as the window buttons have none.
 9. The prop of `Chip.svelte` is `iconOnly`. Such a chip has the focus ring of the other chips, 1 px in the accent.
-10. Mathematics in `eli5` is shown as its source without the `$`, as the brief says: `$\alpha_1$` reads `\alpha_1`. An image is shown as its text, and a tag the field's drawing shows as written (`~/data/<data>`) stays as written.
+10. Mathematics in `eli5` is shown as its source without the `$`, as the brief says: `$\alpha_1$` reads `\alpha_1`. HTML in the text, a tag of any name included, stays as written.
 11. The words for the chips are one plural key, `focus.lane_tags` (`one: 'tag: {0}'`, `other: 'tags: {0}'`), with the joins `focus.lane_words_join` and `focus.lane_parts_join`.
 12. A row that wrongly names both stages and chips, which the config check reports, says both, joined by the bar.
 13. A chip of `status.chips` that is spelled as the project's own form is drawn as a chip ("Status: ..."), since the card draws no form; the hub check already reports a form written as a chip.
@@ -351,7 +340,11 @@ All in Focus, except 3.
 10. A lane's sub-line. Before: "drafting toward first submission". After: "in-prep, submit-ready | drafting toward first submission". State: any lane.
 11. The Blocked lane. Before: "waiting on you / coauthor". After: "tag: blocked | waiting on you or a coauthor".
 
-In the Settings view, the chips of the vocabulary have one more toggle, `focus_icon_only`, which the brief's item 4 asks for.
+In the Settings view:
+
+12. The row `focus.sections` (Focus board). Before: it offers `quick_add` among its sections, and its help says "the line saying what a quick add did is drawn after quick_add, or at the top of the board without it". After: it offers command_center, tasks, findings, awaiting, band and lanes, and its help says nothing of a quick add. State: the row open, its choices and its help in view.
+13. The row of the vocabulary's `chips` (Vocabulary). Before: a chip has a key, a label, an icon and the toggles `blocked` and `parked`. After: it has the toggle `focus_icon_only` too, with the help "a chip a Focus lane card draws as its icon alone, with its words on hover; a chip with no icon keeps its words". State: the editor of one chip open.
+14. The help of the row `focus_label_mode` (Project labels). Before: it ends "A lane card shows the full title on hover; a ticker line has no hover title." After: it ends "The hover of a lane card's name shows the full title, the project's eli5 and its form; the hover of a ticker line holds the line as it is drawn, and only where it is cut." State: the row's help in view.
 
 ## Sentences of documents re-read
 
@@ -363,6 +356,7 @@ In the Settings view, the chips of the vocabulary have one more toggle, `focus_i
 - `docs/templates.md`, the chips example: one line added.
 - `README.md:13`, `:38`, `:40`: still true. The picture `docs/images/focus.png` is the orchestrator's at landing.
 - `config/catalogs/vocab.yml`, the comments over `forms:` and `chips:`: rewritten. `config/defaults/behavior.yml`, the comment over `focus.sections`, and its help in `config/options/behavior.yml`: rewritten.
+- `config/options/layout.yml:308`, the help of `focus_label_mode`: its last sentence rewritten. `config/defaults/layout.yml:356`, the comment over it: "The full title is always on hover." rewritten.
 - `src/lib/data/shapes/catalog-files/vocab.ts`, the sentence on `sub`, and `config/options/catalogs/vocab.yml`, the same ("the line drawn under the lane's label"): still true.
 
 ## Anything wrong in the brief
@@ -775,4 +769,68 @@ it('prints the findings of a hub file', () => {
 });
 ```
 
-`.agents/scratch/words.mjs` imports `fieldWords` from `src/lib/ui/html/field-words.ts` and prints `JSON.stringify(text), '=>', JSON.stringify(fieldWords(text))` for each of the ten texts listed under C13 to C16.
+The program that prints `fieldWords` is under "Repair round 1".
+
+## Repair round 1
+
+Not done: nothing. No page was run, so how the hover and the Settings rows look on screen is for the look at landing.
+
+1. `src/lib/ui/html/field-words.ts:1-62`: 120 lines (4853 bytes) before, 62 lines after. One general rule, `wordsOf`, gives the words of the tokens a token holds, else its text. The one rule of its own for a kind of token is mathematics inside a line (`MATHS`, line 17). `judgedTags`, `INSIDE_A_LINE` and the block rule for mathematics are gone. `src/lib/ui/html/html.ts` differs from the base copy in one line, 549: `export const FIELD_RULE`.
+2. The guard of `html.ts`: `tests/ui/html.dom.test.ts`, exit 0, `Test Files 1 passed (1)`, `Tests 15 passed (15)`; `tests/checks/source/html-sites.test.ts`, exit 0, `Test Files 1 passed (1)`, `Tests 19 passed (19)`.
+3. The two sentences on a lane card's hover:
+   - `config/options/layout.yml:308`. Before: "A lane card shows the full title on hover; a ticker line has no hover title." After: "The hover of a lane card's name shows the full title, the project's eli5 and its form; the hover of a ticker line holds the line as it is drawn, and only where it is cut."
+   - `config/defaults/layout.yml:356`. Before: "The full title is always on hover." After: "The hover of a Focus lane card's name holds the full title, the project's `eli5` and its form; the hover of a ticker line, which it has only where it is cut, and of a Map node names the project as the mode draws it."
+   - "Always" was false. A ticker line has hover words only where its name is cut, and they are the line as drawn (`ui/display/ticker/Ticker.svelte:106`, `reveal.svelte.ts:247` and `:254-262`); the comment also covers `map_label_mode`, and a Map node's hover is its label (`views/shared/graph/Nodes.svelte:83`). For the same reason "a ticker line has no hover title" was false of a cut line, so that half is rewritten too.
+4. The Settings rows: lines 12 and 13 of "Every visible change". Line 14 there is the help of item 3, which a reader sees in the same view.
+
+The case of item 1, `.agents/scratch/round1.mjs`, which prints `JSON.stringify(text), '=>', JSON.stringify(fieldWords(text))` for each text, run with `TMPDIR` and `GIT_CEILING_DIRECTORIES` set to `.agents/scratch/`. The first two texts are the round's.
+
+Before the change:
+
+```
+"**Bold** and _it_ with `code`, [a link](https://a.b) and $x_1$; costs $5 and $10; R&amp;D; ~/data/<data>" => "Bold and it with code, a link and $x_1$; costs $5 and $10; R&D; ~/data/<data>"
+"First *paragraph*.\n\n- one **thing**\n- two\n\nLast paragraph." => "First paragraph. one thing two Last paragraph."
+```
+
+After the change:
+
+```
+"**Bold** and _it_ with `code`, [a link](https://a.b) and $x_1$; costs $5 and $10; R&amp;D; ~/data/<data>" => "Bold and it with code, a link and x_1; costs $5 and $10; R&D; ~/data/<data>"
+"First *paragraph*.\n\n- one **thing**\n- two\n\nLast paragraph." => "First paragraph. one thing two Last paragraph."
+"Text\n- one\n  - inner\n- two\n# Head\nafter\n```\ncode\n```\nend" => "Text one inner two Head after code end"
+"> quoted\n\n1. one\n\n2. two\n***\nlast  \nline" => "quoted one two *** last line"
+"With $a_1 * b$, $$x^2$$ and ($y$), $5-$10, \\$5 and 6$, US$5 to CA$6." => "With a_1 * b, x^2 and (y), $5-10, \\$5 and 6, US$5 to CA$6."
+"**a $x_1$ b** ~~gone~~ `$k$ &amp;` &lt;tag&gt; <b>bold</b> _nested **marks**_" => "a x_1 b gone $k$ &amp; <tag> <b>bold</b> nested marks"
+"| a | b |\n|---|---|\n| c | d |\n\n- [ ] do" => "| a | b | |---|---| | c | d | [ ] do"
+"![pic](a.png) and <div>x</div>\n\n<p>R&amp;D</p>\nmore" => "pic and <div>x</div> <p>R&amp;D</p> more"
+"A **bold** idea with $a_1 * b$\nand [a link](https://x.org).\n" => "A bold idea with a_1 * b and a link."
+"see ![pic](a.png)." => "see pic ."
+"costs $5 (US$) each" => "costs 5 (US) each"
+"$$\nx^2\n$$\nafter" => "$$ x^2 $$ after"
+"$k$-means and 3$x$" => "k-means and 3$x$"
+"if a<b then c" => "if a<b then c"
+```
+
+The checks, each after the last change:
+
+| Check | Output |
+|---|---|
+| 1 `npm run diagrams` | exit 0; the files of `docs/diagrams/` are the same before and after the run |
+| 2 the brief's vitest folders, limits 60000 | exit 0, `Test Files 159 passed (159)`, `Tests 2652 passed / 9 skipped (2661)` |
+| 3 prettier | `All matched files use Prettier code style!` |
+| 4 eslint | exit 0, no output |
+| 5 `npm run check` | `COMPLETED 5016 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| 6 the ASCII gate | nothing printed |
+| 7 `sh utils/unused-exports.sh` | `321`; against the base only `rows.ts: RowIndex` is off the list |
+| 8 `quick_add` | `QuickAdd.svelte:70` and `config/text/views/boards/focus.yml:135` |
+| 9 `you / coauthor` | nothing printed |
+
+Files changed in the round: `src/lib/ui/html/field-words.ts`, `src/lib/ui/html/html.ts`, `config/options/layout.yml`, `config/defaults/layout.yml` and this report.
+
+Lines of the report above corrected: the `fieldWords` output under C13 to C16, checks 2 and its note, the line counts, the files outside the brief's list, judgment call 10, the visible changes 12 to 14, the sentences re-read, the closing line on the program. The count of unused exports stays 321.
+
+Judgment calls:
+
+1. What counts as mathematics. The rule by which the card draws formulas takes a closing `$` only before a space, one of `?!.,:` or the end, so it leaves `$x_1$;` as written, which the round asks to read `x_1`. The hover has its own rule: the two signs touch the text between them, the first does not follow a letter or a digit, and no digit follows the last. So `($y$)` and `$k$-means` lose their signs in the hover. A price followed by a bare sign, `$5 (US$)`, is taken for mathematics and loses both.
+2. What the one general rule gives for forms two plain sentences do not hold: a table, a rule across the page and the box of a task item read as written, mathematics alone between two lines of `$` keeps its signs, and an image followed by a full stop has a space before the stop.
+3. An entity is its character in the text of a line. Inside code and inside HTML it stays as written, since code shows it so and HTML stays as written.

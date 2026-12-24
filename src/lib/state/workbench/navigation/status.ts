@@ -216,6 +216,8 @@ export type StatusWords = {
     live: number;
     /** The open findings, the findings store's `openCount`. */
     findings: number;
+    /** Whether there is a finding at all, a muted one included, for Focus's section to draw. */
+    anyFinding: boolean;
     /**
      * Whether `focus.sections` draws Focus's findings section, which the findings item's press
      * opens; with it off the item counts and does not open.
@@ -238,6 +240,7 @@ export const NO_STATUS: StatusWords = {
     hpc: { short: '', alone: true, long: '', warning: false, running: 0 },
     live: 0,
     findings: 0,
+    anyFinding: false,
     findingsSection: false,
     problems: { errors: 0, warnings: 0, infos: 0 },
     repo: null,
@@ -259,7 +262,8 @@ const FOCUS_VIEW = 'focus';
 /**
  * Open Focus at its findings section, the status bar findings item's press: its one tab where it
  * is held, else a new one, with the section unfolded and asked to scroll into view; the section
- * opens the group of its first finding as it scrolls (views/boards/focus/findings).
+ * opens the group of its first finding as it scrolls, and with no finding at all it is not drawn
+ * and the page stays where it is (views/boards/focus/findings).
  */
 export function openFocusFindings(
     openView: (view: string) => string,
@@ -271,12 +275,15 @@ export function openFocusFindings(
 }
 
 /**
- * The findings item's hover: the count sentence, then where a press goes, or, while
- * `focus.sections` draws no findings section, the sentence that says so.
+ * The findings item's hover: the count sentence, then where a press goes, which is Focus alone
+ * while there is no finding at all, muted ones included, since the section then draws nothing.
+ * While `focus.sections` leaves the findings section out, the sentence that says so stands in its
+ * place.
  */
-export function findingsTip(count: number, section: boolean): string {
+export function findingsTip(count: number, section: boolean, any: boolean): string {
     const said = plural('statusbar.findings_count', count, count);
-    return section ? t('statusbar.findings_tip', said) : t('statusbar.findings_off', said);
+    if (!section) return t('statusbar.findings_off', said);
+    return any ? t('statusbar.findings_tip', said) : t('statusbar.findings_none_tip', said);
 }
 
 /** The socket's state in the bar's own short words. */
@@ -657,6 +664,7 @@ export function statusWords(
     held: {
         host: HostInfo | null;
         findings: number;
+        anyFinding: boolean;
         findingsSection: boolean;
         problems: StatusWords['problems'];
         repo: RepoStatus | null;
@@ -673,6 +681,7 @@ export function statusWords(
         hpc: hpcWords(hpc),
         live: liveCount(sessions),
         findings: held.findings,
+        anyFinding: held.anyFinding,
         findingsSection: held.findingsSection,
         problems: held.problems,
         repo: held.repo,

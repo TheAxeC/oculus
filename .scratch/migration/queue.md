@@ -1,4 +1,4 @@
-In flight (1 of 6 slots in use): O241 (Focus: no empty findings box, hidden tasks as one line of At a glance, short project cards, Quick add in the toolbar, each lane stating its stages or tag): built and reviewed, its repair round 1 with the builder; open items 1009 and 1010 are ruled.
+In flight (0 of 6 slots in use): nothing.
 
 Queued, in order: nothing.
 
@@ -7,6 +7,7 @@ The hub changes agreed beside O241 (the word "active", the folders filed by stag
 Owed looks: none the session can take; two need Axel's screen (`agents/reviews/owed-looks.md`): a file dropped by hand from Finder, and "Other folder..." of Remote Control.
 
 Landed, newest first:
+- O241 (Focus: no empty findings box, hidden tasks as one line of At a glance, short project cards, Quick add in the toolbar, each lane stating its stages or tag), 2026-12-24; `agents/reviews/O241-landing.md`. `~/Applications/oculus.app` does not have it yet.
 - `~/Applications/oculus.app` replaced by the build of main with the fixes after O240 (1bcc90d2d), 2026-12-24, no release; the build before it in the Trash as `oculus-before-phone-resume.app`.
 - Fixes after O240's landing (six from the looks left from earlier landings, a Remote Control folder that stayed on "connecting", the gap between the sections of Usage and Live HPC, Resume in a terminal for a session Remote Control runs, Resume and Fork under the session's own account), 2026-12-24, inline, no step.
 - `~/Applications/oculus.app` replaced by the build of main with O240 landed (5afdfed22), 2026-12-23, no release; the build before it in the Trash as `oculus-before-O240.app`.

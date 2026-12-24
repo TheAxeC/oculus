@@ -546,7 +546,7 @@ const UNKEPT_TAGS_AS_TEXT: MarkedExtension = {
 const inlineReader = new Marked(UNKEPT_TAGS_AS_TEXT);
 
 /** The block rule of a long field: a single newline is a line break. */
-const FIELD_RULE: MarkedExtension = { gfm: true, breaks: true };
+export const FIELD_RULE: MarkedExtension = { gfm: true, breaks: true };
 
 /** The block reader of a long field with no formulas, built once. */
 const fieldReader = new Marked(UNKEPT_TAGS_AS_TEXT, FIELD_RULE);

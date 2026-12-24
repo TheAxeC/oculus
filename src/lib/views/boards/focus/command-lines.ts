@@ -9,9 +9,16 @@
 // folds open to them, the items drawn set in under it while its fold is open, and whether it is
 // open is kept in the tab's state under `attention:<view>:<line>` (state/boards/focus/tab.ts
 // `FoldKey`), closed until the reader opens it.
+//
+// At a glance ends with one line that is no view's: while the Focus filter hides every task, the
+// line that says how many, which folds open to them (`hiddenTasksRun`). It is drawn after the lines
+// of the list, since the layout's list orders those alone.
 
 import type { TickerRow } from '$lib/ui/display/ticker/ticker-rows';
 import type { FoldKey } from '$lib/state/boards/focus';
+import { HIDDEN_TASKS } from '$lib/state/boards/focus/tab';
+import { taskGroups, type TickerItem } from '$lib/state/boards/ticker';
+import { t } from '$lib/state/shared/words/text';
 import type {
     AttentionLine,
     AttentionPress,
@@ -19,6 +26,7 @@ import type {
     BadgeClient,
     RegistryStore
 } from '$lib/state/workbench/navigation/registry';
+import { dateTail, rowMaker, type RowIndex } from './rows';
 
 /**
  * The rows of a run of lines, what a press on each opens by the row's id, and the fold key of each
@@ -62,6 +70,40 @@ export function attentionRun(
         })
     );
     return { rows, presses, folds };
+}
+
+/**
+ * The line that says every task is hidden, with the hidden lines set in under it while its fold is
+ * open, and the ticker line each of those rows came from, by the row's id. The lines stand in the
+ * order the tasks section draws its own: the follow-ups, the subtasks, then the tasks, each with
+ * its subtasks after it. A subtask is named by its whole label, which names its record, since no
+ * heading row stands over it. No row has a button. With no line hidden there is no row.
+ */
+export function hiddenTasksRun(
+    hidden: readonly TickerItem[],
+    isOpen: (key: FoldKey) => boolean
+): { rows: TickerRow[]; index: RowIndex } {
+    const { index, row } = rowMaker(`${HIDDEN_TASKS}:`);
+    if (hidden.length === 0) return { rows: [], index };
+    const open = isOpen(HIDDEN_TASKS);
+    const head: TickerRow = {
+        id: HIDDEN_TASKS,
+        glyph: t('focus.tasks.heading_glyph'),
+        label: t('focus.tasks.all_hidden', hidden.length),
+        fold: open
+    };
+    if (!open) return { rows: [head], index };
+    const { followups, subtasks, tasks } = taskGroups(hidden);
+    const lines = [
+        ...followups,
+        ...subtasks,
+        ...tasks.flatMap((one) => [one.line, ...one.subtasks])
+    ];
+    const items = lines.map((line): TickerRow => {
+        const { actions: _actions, ...words } = row(line, dateTail(line));
+        return { ...words, glyph: '', under: true };
+    });
+    return { rows: [head, ...items], index };
 }
 
 /** One line as a ticker row, by its id. */

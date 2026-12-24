@@ -89,6 +89,9 @@ options:
             parked:
                 help: a chip that marks a project in a card's project strip with the pause icon
                 control: toggle
+            focus_icon_only:
+                help: a chip a Focus lane card draws as its icon alone, with its words on hover; a chip with no icon keeps its words
+                control: toggle
     statuses:
         heading: boards
         section: Vocabulary

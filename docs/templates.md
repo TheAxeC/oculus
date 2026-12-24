@@ -667,6 +667,7 @@ Oculus finds the hub's records by walking every folder of the workspace: a folde
 #   example:
 #   chips:
 #     on-hold: { label: on hold, icon: black, blocked: true }
+#     private-data: { label: private data, icon: lock, focus_icon_only: true }
 
 # The statuses of this hub's collection entries, each with its colour and the flags that say what
 # it does.

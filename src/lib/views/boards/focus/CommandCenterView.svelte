@@ -8,8 +8,9 @@
     // ui/display/ticker/TickerGroup.svelte, so their look is written there once; this file keeps
     // the fold control of the lines of Needs attention and At a glance that fold, the chevron after
     // its words (ui/controls/heads/FoldControl.svelte). The rows of Needs attention and At a glance
-    // are handed in already ordered (CommandCenter.svelte). The heading row ends with how many rows
-    // the Focus filter hides, when it hides any, and draws nothing at its end otherwise.
+    // are handed in already ordered (CommandCenter.svelte), the line of the hidden tasks last in At
+    // a glance, whose items carry their hub's mark. The heading row ends with how many rows the
+    // Focus filter hides, when it hides any, and draws nothing at its end otherwise.
 
     import TickerGroup, { box } from '$lib/ui/display/ticker/TickerGroup.svelte';
     import { rowWords, type TickerRow } from '$lib/ui/display/ticker/ticker-rows';
@@ -112,7 +113,14 @@
 
 {#snippet listed(label: string, glyph: string, key: string, rows: TickerRow[])}
     {#if rows.length > 0}
-        <TickerGroup {label} {glyph} runs={[{ key, rows }]} onpick={onattention} {folder} />
+        <TickerGroup
+            {label}
+            {glyph}
+            runs={[{ key, rows }]}
+            onpick={onattention}
+            {folder}
+            {marked}
+        />
     {/if}
 {/snippet}
 

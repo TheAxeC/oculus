@@ -1,92 +1,67 @@
 <script lang="ts">
-    // Layer 3, view partial of views/boards/focus/Focus.svelte. Quick add: a follow-up note, a
-    // subtask or a deadline on a project or an entry of a collection, without opening it first.
+    // Layer 3, view partial of views/boards/focus/Focus.svelte. The form of Quick add: a follow-up
+    // note, a subtask or a deadline on a project or an entry of a collection, without opening it
+    // first.
     //
-    // A press opens the kind and record dropdowns and the add form under them
-    // (views/shared/forms/dated/RecordPick.svelte), which writes through
-    // state/client/writes.svelte.ts like every other write on this board and says the answer on
-    // the board's outcome line; a second press of the same control closes it. The form is inline
-    // rather than a dialog: a dialog over a board whose whole point is one glance costs the glance.
-    // Escape closes it, and acts only while the form is on screen: a pane keeps the view of a tab
-    // it hides mounted, and a key pressed in another tab is not one this form was asked to answer.
+    // The filter line's Quick add button names the kind (FocusBar.svelte), and the board draws this
+    // at the top of its page, right under the bar: the kind and record dropdowns with the add form
+    // under them (views/shared/forms/dated/RecordPick.svelte), which writes through
+    // state/client/writes.svelte.ts like every other write on this board and says the answer on the
+    // board's outcome line. A pick of another kind changes the open form to it. The form is inline
+    // rather than a dialog, so the board stays in reach while it is filled in, and it is brought
+    // into view as it opens, since the button is pressed from any place of the page.
     //
-    // Over a wallpaper the label and the controls are read off a `Surface`.
+    // Cancel, a write that changed a file and Escape close it. Escape acts only while the form is
+    // on screen: a pane keeps the view of a tab it hides mounted, and a key pressed in another tab
+    // is not one this form was asked to answer. An Escape another control has answered (an open
+    // list of the bar, the people search of the form) is that control's alone.
+    //
+    // Over a wallpaper it is read off a `Surface`.
 
     import Surface from '$lib/ui/frame/Surface.svelte';
-    import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import RecordPick from '$lib/views/shared/forms/dated/RecordPick.svelte';
     import type { DatedKind } from '$lib/views/shared/card/record/record-menu';
     import type { Project } from '$lib/state/boards/focus';
-    import { t } from '$lib/state/shared/words/text';
 
     type Props = {
-        /** The projects the form may write to, already filtered to the live ones by the board. */
+        /** What the form adds. */
+        kind: DatedKind;
+        /** The live projects, for the project dropdown. */
         projects: Project[];
         /** What the write answered, for the one outcome line the board holds. */
         onsaid: (said: string) => void;
+        /** Close the form. */
+        onclose: () => void;
     };
 
-    let { projects, onsaid }: Props = $props();
+    let { kind, projects, onsaid, onclose }: Props = $props();
 
-    /** What the open form adds, and nothing when no form is open. */
-    let kind = $state<DatedKind | null>(null);
-    let box: HTMLElement | undefined = $state();
-
-    function toggle(next: DatedKind): void {
-        kind = kind === next ? null : next;
-    }
+    let form = $state<HTMLElement | null>(null);
 
     function keyed(event: KeyboardEvent): void {
-        if (event.key === 'Escape' && kind !== null && box?.checkVisibility() === true) kind = null;
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        if (form?.checkVisibility() === true) onclose();
     }
+
+    /** Bring the form into view for the kind picked, so a pick of another kind does it as well. */
+    function shown(_kind: DatedKind): void {
+        form?.scrollIntoView({ block: 'start' });
+    }
+
+    $effect(() => shown(kind));
 </script>
 
 <svelte:window onkeydown={keyed} />
 
 <Surface>
-    <section class="qa" bind:this={box}>
-        <div class="bar">
-            <span class="lbl">{t('focus.quick_add')}</span>
-            <ToolButton
-                label={t('focus.add_followup')}
-                active={kind === 'followup'}
-                onclick={() => toggle('followup')}
-            />
-            <ToolButton
-                label={t('focus.add_subtask')}
-                active={kind === 'subtask'}
-                onclick={() => toggle('subtask')}
-            />
-            <ToolButton
-                label={t('focus.add_deadline')}
-                active={kind === 'deadline'}
-                onclick={() => toggle('deadline')}
-            />
-        </div>
-
-        {#if kind !== null}
-            <RecordPick {kind} {projects} {onsaid} onclose={() => (kind = null)} />
-        {/if}
+    <section bind:this={form}>
+        <RecordPick {kind} {projects} {onsaid} {onclose} />
     </section>
 </Surface>
 
 <style>
-    .qa {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
-
-    .bar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-    }
-
-    .lbl {
-        font-size: var(--fs-xs);
-        font-weight: 700;
-        color: var(--muted-txt, var(--muted));
+    /* Brought into view it stands under the page's top padding, as the first section does. */
+    section {
+        scroll-margin-top: var(--pane-pad-top);
     }
 </style>

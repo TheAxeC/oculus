@@ -18,12 +18,12 @@
     // of the dates the records hold, the snoozed lines and the attention and refresh lines, `tasks`
     // the tasks section of the work the reader set down (the follow-ups, the subtasks and the
     // entries of the tasks file, dated or not), `findings` the findings section of everything found
-    // wrong, grouped by what each finding is about (findings/FocusFindings.svelte), `quick_add` the
-    // quick add, `awaiting` the box of what is out for an answer, `band` the band of durable work
-    // that is not a project, and `lanes` the lanes each project's stage and chips put it on, with
-    // the message of a board with no project. A section the list leaves out is not drawn. The said
-    // line is drawn after the quick add, and at the top of the board when the list leaves the
-    // quick add out.
+    // wrong, grouped by what each finding is about (findings/FocusFindings.svelte), `awaiting` the
+    // box of what is out for an answer, `band` the band of durable work that is not a project, and
+    // `lanes` the lanes each project's stage and chips put it on, with the message of a board with
+    // no project. A section the list leaves out is not drawn, and neither is one with nothing to
+    // say. While the filter line hides every task, the tasks section draws nothing and the command
+    // center's At a glance ends with the line that lists them.
     //
     // It counts nothing and draws little. The arithmetic is the pure functions of
     // state/boards/focus.ts, state/boards/focus/filter.ts, state/boards/focus/tab.ts,
@@ -37,17 +37,18 @@
     // the same way, each by a control on its heading, and which of them is closed is kept in the
     // tab's instance state under its key (state/boards/focus/tab.ts `FoldKey`), so a reload and a
     // move of the tab keep it; all of them start open but the findings' groups. A line of the
-    // command center's Needs attention that covers several items, and a group of the findings
-    // section, folds by a control on its line and starts closed, and whether it is open is kept
-    // beside the others.
+    // command center's Needs attention or At a glance that covers several items, and a group of the
+    // findings section, folds by a control on its line and starts closed, and whether it is open is
+    // kept beside the others.
     //
     // Under the header is the filter line (FocusBar.svelte): Mine only, the Role, Tier, Pillar and
     // Hub groups as a project board's first line draws them, then the five windows, how far back
-    // and ahead the dated lines reach, and Clear all; the picks and the windows are kept in the
-    // tab's instance state beside the folds (state/boards/focus/tab.ts). The page works the filter
-    // and the windows out once (state/boards/focus/filter.ts) and hands the command center, the
-    // tasks, the findings, the awaiting box, the band and the lanes the records it keeps and how
-    // many rows each hides; the quick add reads the whole portfolio.
+    // and ahead the dated lines reach, Clear all, and Quick add last; the picks and the windows are
+    // kept in the tab's instance state beside the folds (state/boards/focus/tab.ts). The page works
+    // the filter and the windows out once (state/boards/focus/filter.ts) and hands the command
+    // center, the tasks, the findings, the awaiting box, the band and the lanes the records it
+    // keeps and what each hides; the quick add reads the whole portfolio. Its form
+    // (QuickAdd.svelte) opens at the top of the page and scrolls with it, below the said line.
     //
     // Every name of the awaiting box is a button. A name of Applications or Grants opens its
     // entry's page, as a card title of its collection does, and is plain words when its hub holds
@@ -58,7 +59,8 @@
     // its tab state carries; the windows decide no row of the box and are not carried.
     //
     // Over a wallpaper the command center, the tasks, the band's lanes and the lanes are each a
-    // surface of their own; the awaiting box and the said line are read off a `Surface`.
+    // surface of their own; the awaiting box is read off a `Surface`, and what the bar holds off
+    // the bar's own.
 
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Pane from '$lib/ui/frame/Pane.svelte';
@@ -103,6 +105,7 @@
     import { personNames } from '$lib/state/boards/person';
     import { vocabOf } from '$lib/state/shared/words/tones';
     import { t } from '$lib/state/shared/words/text';
+    import type { DatedKind } from '$lib/views/shared/card/record/record-menu';
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
     import { useState } from '$lib/state/client/use';
 
@@ -153,6 +156,18 @@
     );
     const week = $derived(page?.sections.week ?? null);
     const strip = $derived(page?.sections.strip ?? null);
+
+    /** The task lines the filter line hides. */
+    const hiddenTasks = $derived(page?.hidden.tasks ?? []);
+    /**
+     * Whether the command center lists those lines in place of a tasks section with no line left:
+     * while it is on the page and the filter line hides every task.
+     */
+    const tasksListed = $derived(
+        sections.includes('command_center') &&
+            hiddenTasks.length > 0 &&
+            (week?.tasks ?? []).length === 0
+    );
 
     /** What a lane card is read against, from the whole portfolio. */
     const known = $derived({
@@ -266,8 +281,26 @@
               ].filter((row) => row.names.length > 0)
     );
 
-    /** What the last write on this board answered, whichever partial made it. */
-    let said = $state('');
+    /**
+     * What the last write on this board answered, whichever partial made it. Each answer is a new
+     * value, so one that repeats the words of the answer before it is brought into view as well.
+     */
+    let said = $state.raw({ text: '' });
+
+    /** What the open form of Quick add adds, and null while no form is open. */
+    let adding = $state<DatedKind | null>(null);
+
+    /** The line that says it, while there is something to say. */
+    let answer = $state<HTMLElement | null>(null);
+
+    function say(text: string): void {
+        said = { text };
+    }
+
+    // The bar scrolls on its own past half the pane, so a new answer is brought into view in it.
+    $effect(() => {
+        if (said.text !== '') answer?.scrollIntoView({ block: 'nearest' });
+    });
 
     /** Open one project as its own tab, the same tab a click on a board card opens. */
     function openProject(id: Id): void {
@@ -302,19 +335,15 @@
             onfilter={choose}
             onwindows={reach}
             onclear={() => setInstanceState(instance.id, clearedTab(folds))}
+            onadd={(kind: DatedKind) => (adding = kind)}
         />
+        {#if said.text !== ''}
+            <p class="said" bind:this={answer}>{said.text}</p>
+        {/if}
     {/snippet}
     <div class="focus" data-instance={instance.id}>
-        {#snippet saidLine()}
-            {#if said !== ''}
-                <Surface>
-                    <p class="said">{said}</p>
-                </Surface>
-            {/if}
-        {/snippet}
-        {#if !sections.includes('quick_add')}
-            <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-            {@render saidLine()}
+        {#if adding !== null}
+            <QuickAdd kind={adding} projects={live} onsaid={say} onclose={() => (adding = null)} />
         {/if}
         {#each sections as section (section)}
             {#if section === 'command_center'}
@@ -322,23 +351,24 @@
                     {week}
                     snapshot={page?.snapshot ?? null}
                     hidden={page?.hidden.command ?? 0}
+                    hiddenTasks={tasksListed && sections.includes('tasks') ? hiddenTasks : []}
                     {now}
                     open={foldOpen(folds, 'command')}
                     ontoggle={() => fold('command')}
                     isOpen={(key: FoldKey) => foldOpen(folds, key)}
                     onfold={fold}
                     onproject={openProject}
-                    onsaid={(text: string) => (said = text)}
+                    onsaid={say}
                 />
             {:else if section === 'tasks'}
                 <Tasks
                     {week}
-                    hidden={page?.hidden.tasks ?? 0}
+                    hidden={tasksListed ? 0 : hiddenTasks.length}
                     {now}
                     open={foldOpen(folds, 'tasks')}
                     ontoggle={() => fold('tasks')}
                     onproject={openProject}
-                    onsaid={(text: string) => (said = text)}
+                    onsaid={say}
                 />
             {:else if section === 'findings'}
                 <FocusFindings
@@ -350,12 +380,8 @@
                     isOpen={(key: FoldKey) => foldOpen(folds, key)}
                     onfold={fold}
                     onproject={openProject}
-                    onsaid={(text: string) => (said = text)}
+                    onsaid={say}
                 />
-            {:else if section === 'quick_add'}
-                <QuickAdd projects={live} onsaid={(text: string) => (said = text)} />
-                <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-                {@render saidLine()}
             {:else if section === 'awaiting'}
                 {#if awaiting.length > 0 || (page?.hidden.awaiting ?? 0) > 0}
                     <Surface fitted>
@@ -407,7 +433,7 @@
                     hidden={page?.hidden.lanes ?? {}}
                     {known}
                     onproject={openProject}
-                    onsaid={(text: string) => (said = text)}
+                    onsaid={say}
                     isOpen={(key: FoldKey) => foldOpen(folds, key)}
                     ontoggle={fold}
                 />
@@ -424,8 +450,12 @@
         min-width: 0;
     }
 
+    /* A line of its own in the bar, whose surface it is read off. */
     .said {
+        flex: 1 0 100%;
+        min-width: 0;
         margin: 0;
+        overflow-wrap: anywhere;
         font-size: var(--fs-md);
         color: var(--accent-txt, var(--accent));
     }

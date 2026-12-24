@@ -102,7 +102,7 @@ The status bar, along the window's foot, follows the repository and the file of 
 
 The deadlines, follow-ups and tasks across the portfolio, the projects waiting on someone, and the projects on their lanes.
 
-- Its sections, and their order, are `focus.sections` of `config/defaults/behavior.yml`: the command center, the tasks, the quick add, the Awaiting box, the band and the lanes.
+- Its sections, and their order, are `focus.sections` of `config/defaults/behavior.yml`: the command center, the tasks, the findings, the Awaiting box, the band and the lanes. Quick add is the last button of the filter line.
 - A project sits on the lane of `focus_lanes` whose `stages` holds its `stage`, or on Blocked or Backburner when its `status.chips` carry `blocked` or `parked`. Dropping a card on a lane writes what the lane's `move_writes` names: the stage, or the chip.
 - A lane's cards go by deadline, then by the manifest's `submitted` day, the oldest first, then by title; a cluster with `sort: title` orders them by title alone. A card at a stage that carries `pauses_countdown` (submitted) draws its `submitted` day with the days since it.
 - The command center, at the top, lists the dates of the records while they lie within the Deadlines window of the filter line, a project's deadline until its stage carries `deadline_met`, and the feed lines: what the Lit Watch, Inbox and Scout feeds say needs doing, and the nudges to refresh a stale feed.

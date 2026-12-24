@@ -246,6 +246,7 @@
         statusWords(socketStatus(), usage(), hpc(), sessions(), {
             host: config()?.host ?? null,
             findings: client.findings.openCount(),
+            anyFinding: client.findings.rows().length > 0,
             findingsSection: drawnSections(merged ?? {}).includes(FINDINGS_SECTION),
             problems: problems.total(),
             repo: repoStatus(

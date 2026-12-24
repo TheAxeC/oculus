@@ -1,9 +1,9 @@
 # Oculus text owned by the focus view.
 text:
     focus:
-        add_deadline: + deadline
-        add_followup: + follow-up
-        add_subtask: + subtask
+        add_deadline: Deadline
+        add_followup: Follow-up
+        add_subtask: Subtask
         awaiting_response: Awaiting a response
         cards_group: Funding | positions | teaching
         cluster_incubate: 'Incubation: idea to project'
@@ -103,7 +103,6 @@ text:
             muted_glyph: bell_quiet
             group_workspace: Workspace
             group_oculus: Oculus
-            none: 'No findings: every id resolves, every status is in the vocabulary, and the audit has nothing open.'
             none_match: No finding matches the search.
             record_tip: 'Open the page of {0}'
             key_pick: Primary key
@@ -120,6 +119,11 @@ text:
         jobs_glyph: scout
         jobs_lane: Job applications
         jobs_sub: job applications
+        lane_parts_join: ' | '
+        lane_tags:
+            one: 'tag: {0}'
+            other: 'tags: {0}'
+        lane_words_join: ', '
         move_to: Move to
         none: '- none -'
         now_glyph: now
@@ -128,8 +132,9 @@ text:
         qa_no_record: There is no record of this kind to write to.
         qa_project: Project
         qa_record: Record
-        quick_add: 'Quick add:'
+        quick_add: Quick add
         tasks:
+            all_hidden: All tasks hidden ({0})
             grp_followups_label: Follow-ups
             grp_subtasks_label: Subtasks
             grp_tasks_label: Tasks

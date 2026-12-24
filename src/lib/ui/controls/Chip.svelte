@@ -21,6 +21,12 @@
     // an `onremove` instead, it carries a remove control after its label: a button of its own,
     // which Tab reaches, named and titled by `removeLabel`. A toggle never carries one, so no
     // button is drawn inside another.
+    //
+    // A mark given `iconOnly` is drawn as its glyph alone in the same capsule, height and hue as
+    // the chips beside it, its words being those of the tooltip its caller wraps it in. It takes a
+    // tab stop, since words on content that is no control are reached by keyboard only through
+    // one, and the stop is an image named by the chip's words, since the glyph itself is hidden
+    // from a screen reader, as the glyph of a ui/controls/Tag.svelte with words of its own is.
 
     import Glyph from '../display/Glyph.svelte';
     import Tooltip from '../menu/Tooltip.svelte';
@@ -35,6 +41,11 @@
          * A name in `glyphs:`, drawn before the label. Empty draws none, as an unlisted chip's is.
          */
         glyph?: string;
+        /**
+         * Draw the glyph without the words, for a chip that is a mark (no `onclick` and no
+         * `onremove`), carries a glyph and stands in its caller's tooltip, which gives the words.
+         */
+        iconOnly?: boolean;
         /** Fill the chip with its hue instead of tinting the text. */
         filled?: boolean;
         /**
@@ -74,6 +85,7 @@
         label,
         tone,
         glyph,
+        iconOnly = false,
         filled = false,
         outlined = false,
         onclick,
@@ -100,7 +112,22 @@
     const bracketed = $derived(glyph !== undefined && glyph !== '' && bracketedGlyph(glyph));
 </script>
 
-{#if onclick === undefined}
+{#if iconOnly && glyph !== undefined && glyph !== ''}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <span
+        class="chip"
+        class:toned={tone !== undefined}
+        class:filled={solid}
+        class:outlined
+        class:bracketed
+        {style}
+        tabindex="0"
+        role="img"
+        aria-label={label}
+    >
+        <span class="mark"><Glyph name={glyph} /></span>
+    </span>
+{:else if onclick === undefined}
     <span
         class="chip"
         class:toned={tone !== undefined}
@@ -267,7 +294,8 @@
         color: var(--ink-txt, var(--ink));
     }
 
-    .chip.pressable:focus-visible {
+    .chip.pressable:focus-visible,
+    .chip[role='img']:focus-visible {
         outline: 1px solid var(--accent);
         outline-offset: -1px;
     }

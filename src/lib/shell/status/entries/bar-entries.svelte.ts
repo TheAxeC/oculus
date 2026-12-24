@@ -8,9 +8,10 @@
 // severities that have problems, and a press shows the Problems view or hides it.
 //
 // The findings item counts the open findings under the flag glyph, and a press opens Focus, its
-// one tab, at its findings section, unfolded and scrolled into view. While `focus.sections` draws
-// no findings section the item shows its count, takes no press, and its tooltip says the section is
-// off.
+// one tab, at its findings section, unfolded and scrolled into view. With no finding at all there
+// is no section to go to, so the press opens Focus alone and the tooltip says so. While
+// `focus.sections` draws no findings section the item shows its count, takes no press, and its
+// tooltip says the section is off.
 //
 // The debug item is made once a debug session has run since the server started: the name of the
 // last configuration with the bug glyph, and a press lists the repository's configurations, whose
@@ -160,7 +161,7 @@ export function barEntries(input: () => BarInput): { readonly entries: StatusEnt
                 glyph: 'flag',
                 words: [String(status.findings)],
                 label: findings,
-                title: findingsTip(status.findings, status.findingsSection),
+                title: findingsTip(status.findings, status.findingsSection, status.anyFinding),
                 inert: !status.findingsSection,
                 attention: null,
                 row: findings,

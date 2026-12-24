@@ -397,10 +397,13 @@ type FocusSections = {
     lanes: Record<string, Project[]>;
 };
 
-/** How many rows each section hides: the command center, the tasks, the awaiting box, each lane. */
+/**
+ * What each section hides: how many rows of the command center, the awaiting box, each lane and
+ * each column of the band, and the task lines themselves, in the ticker's order.
+ */
 type FocusHidden = {
     command: number;
-    tasks: number;
+    tasks: TickerItem[];
     awaiting: number;
     lanes: Record<string, number>;
     band: { funding: number; jobs: number; teaching: number };
@@ -491,10 +494,10 @@ function matcher<T>(kept: readonly T[], key: (one: T) => string): (one: T) => bo
     };
 }
 
-/** How many lines of `whole` have no line of `kept` to match, each kept line matching one. */
-function missing<T>(whole: readonly T[], kept: readonly T[], key: (one: T) => string): number {
+/** The lines of `whole` with no line of `kept` to match, each kept line matching one. */
+function missing<T>(whole: readonly T[], kept: readonly T[], key: (one: T) => string): T[] {
     const matched = matcher(kept, key);
-    return whole.filter((one) => !matched(one)).length;
+    return whole.filter((one) => !matched(one));
 }
 
 /**
@@ -555,18 +558,20 @@ function awaitingTotal(strip: Waiting): number {
 }
 
 /**
- * How many rows the kept sections lack against the whole ones. The command center counts its
- * overdue, dated and snoozed lines and its venue-load rows; the tasks section its lines, dated or
- * not; the awaiting box the names it lists; each lane and each column of the band its cards.
+ * What the kept sections lack against the whole ones. The command center counts its overdue, dated
+ * and snoozed lines and its venue-load rows; the tasks section gives its lines, dated or not, since
+ * the command center lists them while the filter hides every one; the awaiting box counts the names
+ * it lists; each lane and each column of the band its cards.
  */
 function hiddenOf(whole: FocusSections, kept: FocusSections): FocusHidden {
-    const lines = (pick: (week: Ticker) => TickerItem[]): number =>
+    const lines = (pick: (week: Ticker) => TickerItem[]): TickerItem[] =>
         missing(pick(whole.week), pick(kept.week), lineKey);
+    const load = missing(whole.week.venueLoad, kept.week.venueLoad, (one) => one.id ?? one.label);
     const command =
-        lines((week) => week.overdue) +
-        lines((week) => week.deadlines) +
-        lines((week) => week.snoozed) +
-        missing(whole.week.venueLoad, kept.week.venueLoad, (one) => one.id ?? one.label);
+        lines((week) => week.overdue).length +
+        lines((week) => week.deadlines).length +
+        lines((week) => week.snoozed).length +
+        load.length;
     const laneHidden = Object.fromEntries(
         Object.entries(whole.lanes).map(([key, held]) => [
             key,

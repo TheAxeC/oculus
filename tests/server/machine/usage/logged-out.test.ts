@@ -220,6 +220,7 @@ function barWords(payload: UsagePayload): { usage: string; usageTip: string } {
     return statusWords('open', payload, null, null, {
         host: null,
         findings: 0,
+        anyFinding: false,
         findingsSection: true,
         problems: { errors: 0, warnings: 0, infos: 0 },
         repo: null,

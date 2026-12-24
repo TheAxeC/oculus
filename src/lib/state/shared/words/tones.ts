@@ -472,9 +472,9 @@ export function checkedTip(
 /**
  * The words of a project's status marks, in order: its stage when the stage's word of `stages` has
  * a glyph, then its form and its chips. The board's list names them all, and a lane card those its
- * lane does not say (state/boards/focus.ts `laneMarks`). Every stage of Oculus's own vocab.yml has
- * a glyph; a stage without one, in a hub that names such a stage, gives no mark. A board card draws
- * every stage as its filled chip. `hub` is the project's hub.
+ * lane does not say, the form left out (state/boards/focus.ts `laneMarks`). Every stage of Oculus's
+ * own vocab.yml has a glyph; a stage without one, in a hub that names such a stage, gives no mark.
+ * A board card draws every stage as its filled chip. `hub` is the project's hub.
  */
 export function projectStatusWords(
     stage: string | undefined,
