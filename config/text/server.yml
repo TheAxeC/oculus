@@ -447,6 +447,7 @@ text:
             checked_out_kept: The branch {0} is checked out, so it is kept
             checked_out_merge: The branch {0} is checked out, so there is nothing to merge
             claude_failed: The claude command failed
+            claude_no_answer: 'claude gave no answer in {0} s'
             commit_needs_message: A commit needs a message
             commit_not_in_history: That commit is not in the history
             confirm_needed: This action needs the page to confirm it

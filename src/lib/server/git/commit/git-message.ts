@@ -19,9 +19,15 @@
 // CLAUDE_CONFIG_DIR` in front of the program for the default folder and for no account. No shell
 // runs, so a label reaches nothing but the lookup.
 //
+// A diff the CLI gives no message for, one longer than the model reads or one it does not answer in
+// time, is asked about once more as the list of the changed files with each one's added and removed
+// lines (`changeList`), so a commit of any size gets a message. When that fails too, the reason the
+// CLI gave is the answer: what it wrote on its error stream, or on its output, where it writes the
+// reasons of the service.
+//
 // The diff and the subprocess are both options with real defaults.
 
-import { execFile } from 'node:child_process';
+import { execFile, type ExecFileException } from 'node:child_process';
 import { z } from 'zod';
 import type { AgentAccount } from '../../../data/model/index.ts';
 import { usageAccountLabel, type LocalConfig } from '../../../data/sources/config.ts';
@@ -128,9 +134,54 @@ export async function suggestMessage(
             error: words(text, 'server.git.no_message_instruction')
         };
     }
-    const answer = await asked(prompt, options.model ?? '', diff.output);
+    const model = options.model ?? '';
+    const whole = await asked(prompt, model, diff.output);
+    const answer = whole.ok ? whole : await asked(prompt, model, changeList(diff.output));
     if (!answer.ok) return answer;
     return { ok: true, output: answer.output.trim(), error: '' };
+}
+
+/**
+ * A diff without its lines: the head of each file, which names it and says whether it is new,
+ * deleted or renamed, and under it how many lines it adds and removes, as `git diff --stat` words
+ * the two counts.
+ */
+export function changeList(diff: string): string {
+    const out: string[] = [];
+    let added = 0;
+    let removed = 0;
+    let inLines = false;
+    const close = (): void => {
+        if (inLines) out.push(`${added} insertions(+), ${removed} deletions(-)`);
+        added = 0;
+        removed = 0;
+        inLines = false;
+    };
+    for (const line of diff.split('\n')) {
+        if (line.startsWith('diff --git ')) close();
+        if (line.startsWith('@@ ')) inLines = true;
+        else if (!inLines) out.push(line);
+        else if (line.startsWith('+')) added += 1;
+        else if (line.startsWith('-')) removed += 1;
+    }
+    close();
+    return out.join('\n');
+}
+
+/** The first line of the reason a failed run gave, never the command line it was started with. */
+function reasonOf(
+    error: ExecFileException,
+    stdout: string,
+    stderr: string,
+    text: Record<string, string>
+): string {
+    const said = stderr.trim() || stdout.trim();
+    if (said !== '') return said.split('\n')[0];
+    if (error.killed === true) {
+        return words(text, 'server.git.claude_no_answer', String(TIMEOUT_MS / 1000));
+    }
+    if (typeof error.code === 'number') return words(text, 'server.git.claude_failed');
+    return error.message.split('\n')[0];
 }
 
 /**
@@ -162,17 +213,16 @@ function run(
             },
             (error, stdout, stderr) => {
                 if (error !== null) {
-                    const first = (stderr || error.message).trim().split('\n')[0];
-                    settle({
-                        ok: false,
-                        output: '',
-                        error: first || words(text, 'server.git.claude_failed')
-                    });
+                    const reason = reasonOf(error, stdout, stderr, text);
+                    settle({ ok: false, output: '', error: reason });
                     return;
                 }
-                settle({ ok: true, output: typeof stdout === 'string' ? stdout : '', error: '' });
+                settle({ ok: true, output: stdout, error: '' });
             }
         );
+        // A CLI that ends before it read the whole diff closes the pipe under the write; its exit,
+        // answered above, says why.
+        child.stdin?.on('error', () => undefined);
         child.stdin?.end(input);
     });
 }

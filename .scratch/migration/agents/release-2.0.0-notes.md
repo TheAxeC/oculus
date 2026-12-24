@@ -27,6 +27,7 @@ Code and deposits:
 - The Deposits view replaces the Deposit view: every project's code deposit in one list, each with its changes, commit box, graph, stashes, tags and branches, as the Repositories view shows a repository.
 - Oculus says when a deposit is behind its code folder, and when a reproduction was run on an older version of it.
 - Changes can be grouped by the project or entry they belong to, a workbench shows and commits only its own folder's changes, and new files are listed as VS Code lists them.
+- Suggest writes a commit message for a change of any size.
 
 Sessions and terminals:
 
