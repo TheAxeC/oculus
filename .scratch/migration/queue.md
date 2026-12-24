@@ -1,4 +1,4 @@
-In flight (1 of 6 slots in use): O241 (Focus: no empty findings box, hidden tasks as one line of At a glance, short project cards, Quick add in the toolbar, each lane stating its stages or tag): prepared, its builder starts next; open items 1009 and 1010 are ruled.
+In flight (1 of 6 slots in use): O241 (Focus: no empty findings box, hidden tasks as one line of At a glance, short project cards, Quick add in the toolbar, each lane stating its stages or tag): its builder at work since 2026-12-24; open items 1009 and 1010 are ruled.
 
 Queued, in order: nothing.
 
