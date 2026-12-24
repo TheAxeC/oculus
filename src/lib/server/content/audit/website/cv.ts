@@ -34,13 +34,13 @@
 // key: a period needing a word the setting does not hold prints without it and is one problem
 // naming the key, however many periods need it.
 //
-// The collections and the manifests are those of every hub of the workspace, the primary hub's
-// first; the career file is the primary hub's. A record is named by its key: a collection entry's
-// key, a manifest's folder name, a career row's `record_key` field. A key, a record's or a
-// person's, is looked up in the hub of the row that names it first, and in the other hubs only when
-// that hub holds none. A key two records of that lookup hold names neither: a row that names it
-// takes nothing from either and is a problem naming the key, both places and the row. A place in a
-// hub other than the primary is named with its hub.
+// The collections' entries and the manifests are those of every hub of the workspace that name the
+// user (yours.ts), the primary hub's first; the career file is the primary hub's. A record is named
+// by its key: a collection entry's key, a manifest's folder name, a career row's `record_key`
+// field. A key, a record's or a person's, is looked up in the hub of the row that names it first,
+// and in the other hubs only when that hub holds none. A key two records of that lookup hold names
+// neither: a row that names it takes nothing from either and is a problem naming the key, both
+// places and the row. A place in a hub other than the primary is named with its hub.
 
 import { z } from 'zod';
 import { OPEN_END, readPeriod, type PeriodPoint } from '../../../../data/helpers/dates.ts';
@@ -62,6 +62,7 @@ import type {
     CvWords
 } from '../../../../data/sources/config/settings/files.ts';
 import type { Problem, ProblemKey } from './site.ts';
+import type { Yours } from './yours.ts';
 
 /** What the CV and the employer CVs are built from. */
 export type CvInput = {
@@ -72,6 +73,8 @@ export type CvInput = {
     people: readonly Person[];
     career: Career | null;
     self: ReadonlySet<Id>;
+    /** Which entries and manifests are the user's. */
+    yours: Yours;
     /** The CV's sections, in the file's order: the rows of `website.cv_sections`. */
     cvSections: readonly CvSection[];
     /** The career file's lists of CV rows: the rows of `website.cv_lists`. */
@@ -431,8 +434,19 @@ class Cv {
     }
 
     /**
-     * The rows of the collections' entries that name a CV section; a supervision entry gives a row
-     * per student in place of its own, whether or not it names a section.
+     * Whether the record at `place` of the hub `hub` gives a row, which it does when it names the
+     * user (`named`); one that does not is a problem naming it in a hub of the user's own.
+     */
+    private isYours(named: boolean, hub: string, place: string): boolean {
+        if (!named && this.input.yours.hub(hub)) {
+            this.problems.push({ about: null, key: 'audit.msg_cv_no_self', args: [place] });
+        }
+        return named;
+    }
+
+    /**
+     * The rows of the collections' entries that name the user and a CV section; a supervision entry
+     * gives a row per student in place of its own, whether or not it names a section.
      */
     collections(): void {
         const { words } = this;
@@ -445,6 +459,7 @@ class Cv {
                 const section = held(entry.fields, words.section);
                 const students = held(entry.fields, words.students);
                 if (typeof section !== 'string' && !Array.isArray(students)) continue;
+                if (!this.isYours(this.input.yours.entry(entry), hub, place)) continue;
                 const weighed = held(entry.fields, words.weight);
                 const weight = this.weightOf(weighed, place, words.weight);
                 if (Array.isArray(students)) {
@@ -568,6 +583,7 @@ class Cv {
             const place = this.placeIn(hub, `${section}.${bareId(project)}`);
             this.hold(bareId(project), hub, place, fields);
             if (section === '') continue;
+            if (!this.isYours(this.input.yours.project(project), hub, place)) continue;
             const weight = this.weightOf(record.weight, place, MANIFEST_WEIGHT);
             const placed = { weight, when: held(fields, words.period) };
             this.add(section, placed, place, () => this.withPeriod(section, fields, true));

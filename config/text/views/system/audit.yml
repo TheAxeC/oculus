@@ -60,6 +60,7 @@ text:
         msg_site_no_self: 'you are not among the authors'
         msg_site_program: 'line {0} not on the website'
         msg_site_no_word: '{0}: word missing'
+        msg_cv_no_self: 'row {0}: you are not named in it'
         msg_cv_unknown_person: 'row {0}: {1} not in people'
         msg_cv_unknown_record: 'row {0}: {1} not a record'
         msg_cv_key_twice: 'row {3}: {0} held by {1} and {2}'

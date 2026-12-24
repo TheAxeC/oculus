@@ -1332,7 +1332,8 @@ stage: nascent          # nascent, scoping, umbrella, de-risking, exploring, in-
 # doi: ""
 
 # --- Website
-# publication:          # the paper's entry in the website's publications; the rows of
+# publication:          # the paper's entry in the website's publications, written when the
+                        # manifest names you as lead, supervisor or collaborator; the rows of
                         # website.paper_fields say which of its fields an entry writes and which
                         # value comes from the rest of the manifest (a key not below is held too,
                         # and needs a row in the schema: of the hub's projects file, since the

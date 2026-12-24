@@ -643,6 +643,7 @@ export function websiteWorld(others: Record<string, Record<string, string>> = {}
             people,
             career: entities.career,
             self: new Set(people.filter((one) => one.self === true).map((one) => one.id)),
+            roles: auditRules(config).roles,
             ...setting,
             rulesOf: () => auditRules(config),
             site: readSite(parse(SITE), setting.files.site, setting.sitePrograms),

@@ -35,6 +35,7 @@ export type ProblemKey =
     | 'audit.msg_cv_unknown_person'
     | 'audit.msg_cv_unknown_record'
     | 'audit.msg_cv_self_names'
+    | 'audit.msg_cv_no_self'
     | 'audit.msg_cv_key_twice'
     | 'audit.msg_cv_empty_key'
     | 'audit.msg_cv_unknown_section'

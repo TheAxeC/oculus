@@ -160,6 +160,7 @@ export function publications(input: AuditInput, add: (f: Raised) => void): void 
         people: check.people,
         career: check.career,
         self: input.self,
+        roles: input.rules.roles,
         kinds: check.setting.kinds,
         cvSections: check.setting.cvSections,
         cvLists: check.setting.cvLists,

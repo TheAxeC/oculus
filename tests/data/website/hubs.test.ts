@@ -1,15 +1,16 @@
 // Layer 2, data test. The website's files built over a workspace of several hubs: the projects of
 // every hub are listed, the primary hub's first among equals, a key a career row names is looked up
-// in the primary hub first and in the others after it, and the audit compares the files on disk
+// in the primary hub first and in the others after it, the records of a hub of someone else that do
+// not name the user are left out, and the audit compares the files on disk
 // with the same files, naming the hub of a manifest it has a finding about.
 //
 // The primary hub is the copy of the demo hub tests/fixtures/hubs/website-hub.ts builds. The hubs
-// `lab` and `annex` hold the manifests given here and Oculus's own settings alone.
+// `lab`, `annex` and `student` hold the manifests given here and Oculus's own settings alone.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { beforeAll, describe, expect } from 'vitest';
-import type { AuditFinding } from '../../../src/lib/data/model/index.ts';
+import type { AuditFinding, Collection } from '../../../src/lib/data/model/index.ts';
 import { it } from '../../fixtures/scratch.ts';
 import {
     build,
@@ -47,6 +48,61 @@ const LAB = {
 };
 const ANNEX = { 'shared-tool': tool('shared-tool', 'The shared tool of the annex', '2014') };
 
+/** A hub of someone else: a paper the user supervises, and a paper and a tool without the user. */
+const STUDENT = {
+    supervised: manifest(
+        'supervised',
+        'published',
+        'journal',
+        'dana-example',
+        'supervisors: [rivera-lab]\npublication:\n  authors: Student\n'
+    ),
+    alone: manifest(
+        'alone',
+        'published',
+        'conference',
+        'dana-example',
+        'publication:\n  authors: Student\n'
+    ),
+    'alone-stopped': manifest(
+        'alone-stopped',
+        'stopped',
+        'journal',
+        'dana-example',
+        'publication:\n  authors: Student\n'
+    ),
+    'alone-tool': tool('alone-tool', 'A tool of the student', '2013').replace(
+        'rivera-lab',
+        'dana-example'
+    )
+};
+
+/** The titles of the papers of a section of the publications. */
+function papersOf(from: Built, key: string): string[] {
+    const { papers } = from.files[PAPERS_PATH][key] as { papers: { title: string }[] };
+    return papers.map((one) => one.title);
+}
+
+/** The files with two talks, one led by the user and one by `other`, in a collection of `hub`. */
+function withTalks(hub: string, other: string): Built {
+    const talk = (key: string, lead: string): Collection['entries'][number] => ({
+        id: `${hub}:${key}`,
+        root: hub,
+        title: key,
+        file: '',
+        index: 0,
+        fields: { title: key, cv_section: 'academic', lead: [lead] }
+    });
+    const talks = {
+        id: `${hub}:talks`,
+        root: hub,
+        title: 'Talks',
+        file: '',
+        entries: [talk('talk-mine', 'rivera-lab'), talk('talk-other', other)]
+    } as unknown as Collection;
+    return build({ ...world.input, collections: [talks] });
+}
+
 let world: ReturnType<typeof websiteWorld>;
 let built: Built;
 
@@ -77,7 +133,7 @@ function namedRow(from: Built): Record<string, unknown> {
 }
 
 beforeAll(() => {
-    world = websiteWorld({ lab: LAB, annex: ANNEX });
+    world = websiteWorld({ lab: LAB, annex: ANNEX, student: STUDENT });
     built = build(world.input);
 });
 
@@ -90,6 +146,33 @@ describe('the website of a workspace of several hubs', () => {
         ]);
         const { papers } = built.files[PAPERS_PATH].conference as { papers: { title: string }[] };
         expect(papers.map((one) => one.title)).toContain('The paper lab-paper');
+    });
+
+    it('takes from a hub of someone else the records that name the user alone, with no finding', () => {
+        expect(papersOf(built, 'journal')).toContain('The paper supervised');
+        expect(papersOf(built, 'conference')).not.toContain('The paper alone');
+        expect(rowsOf(built, 'projects').map((one) => one.title)).not.toContain(
+            'A tool of the student'
+        );
+        expect(built.problems.filter((one) => one[0].startsWith('student:'))).toEqual([]);
+        expect(saying(built, 'audit.msg_cv_no_self')).toEqual([]);
+    });
+
+    it('leaves an entry that does not name the user off the CV, a finding in the primary hub', () => {
+        const own = withTalks('hub', 'dana-example');
+        expect(rowsOf(own, 'academic').map((one) => one.title)).toEqual(['talk-mine']);
+        expect(saying(own, 'audit.msg_cv_no_self')).toEqual([['talks.talk-other']]);
+    });
+
+    it('reports a record that forgets the user in another hub that holds one the user leads', () => {
+        const from = withTalks('student', 'dana-example');
+        expect(rowsOf(from, 'academic').map((one) => one.title)).toEqual(['talk-mine']);
+        expect(saying(from, 'audit.msg_cv_no_self')).toEqual([
+            ['talks.talk-other (student)'],
+            ['projects.alone-tool (student)']
+        ]);
+        const papers = from.problems.filter((one) => one[1] === 'audit.msg_site_no_self');
+        expect(papers.map((one) => one[0])).toContain('student:alone');
     });
 
     it("keeps the primary hub's entries before those of the hubs listed before it", () => {

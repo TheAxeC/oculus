@@ -1,16 +1,16 @@
 // Layer 2, server. The website's publications file built from the manifests of every hub of the
-// workspace: one entry per manifest that carries a `publication:` record, whose stage is read by
-// the words of its own hub, in the section of the first row of the primary hub's `website.kinds`
-// whose stages and forms hold the manifest's, sections in the rows' order, the entries of a section
-// by the record's `rank`, each section's list under `website.paper_list`. An entry's fields are the
-// rows of `website.paper_fields` in their order: a row with no `from` takes the record's own field
-// of its key, as it holds it, and a row with a `from` takes that word's value out of the manifest,
-// the kinds row or the settings. The code link's name, the statuses it links by and the address of
-// a DOI are the settings' too, so no field name or word of the file stands here. A manifest the
-// website cannot list is no entry and a problem naming it, which the audit words as a finding
-// (../publications.ts), and a word a setting does not hold is left out with one problem per setting
-// key per build. The headings of the sections are the website's, which its templates read from its
-// own file.
+// workspace: one entry per manifest that names the user (yours.ts) and carries a `publication:`
+// record, whose stage is read by the words of its own hub, in the section of the first row of the
+// primary hub's `website.kinds` whose stages and forms hold the manifest's, sections in the rows'
+// order, the entries of a section by the record's `rank`, each section's list under
+// `website.paper_list`. An entry's fields are the rows of `website.paper_fields` in their order: a
+// row with no `from` takes the record's own field of its key, as it holds it, and a row with a
+// `from` takes that word's value out of the manifest, the kinds row or the settings. The code
+// link's name, the statuses it links by and the address of a DOI are the settings' too, so no field
+// name or word of the file stands here. A manifest the website cannot list is no entry and a
+// problem naming it, which the audit words as a finding (../publications.ts), and a word a setting
+// does not hold is left out with one problem per setting key per build. The headings of the
+// sections are the website's, which its templates read from its own file.
 
 import { byKey } from '../../../../data/helpers/guards.ts';
 import { rootOf } from '../../../../data/helpers/hub-names.ts';
@@ -24,6 +24,7 @@ import type {
 } from '../../../../data/sources/config/settings/files.ts';
 import type { AuditRules } from '../rules.ts';
 import type { Problem, SiteFile } from './site.ts';
+import type { Yours } from './yours.ts';
 
 /** What a hub's settings say of its stage words that decides whether a manifest is listed. */
 export type StageRules = Pick<
@@ -35,6 +36,8 @@ export type StageRules = Pick<
 export type PapersInput = {
     projects: readonly Project[];
     self: ReadonlySet<Id>;
+    /** Which manifests are the user's. */
+    yours: Yours;
     kinds: readonly WebsiteKind[];
     /** The rows of `website.paper_fields`, in the file's order. */
     paperFields: readonly PaperField[];
@@ -207,7 +210,7 @@ function refusal(project: Project, input: PapersInput): Problem | undefined {
             args: [stage, project.form ?? '']
         };
     }
-    if (kind.order === true && placeOf(project, input.self) === undefined) {
+    if (!input.yours.project(project)) {
         return { about: project, key: 'audit.msg_site_no_self', args: [] };
     }
     return undefined;
@@ -243,6 +246,7 @@ export function papersFile(input: PapersInput): {
     const sections = new Map<string, Section>(input.kinds.map((row) => [row.kind, []]));
     for (const project of input.projects) {
         if (project.publication === undefined) continue;
+        if (!input.yours.project(project) && !input.yours.hub(rootOf(project))) continue;
         if (input.sitePrograms !== '') problems.push(...programProblems(project, input.site));
         else if (project.publication.program?.length) noWord(SITE_PROGRAMS_KEY);
         const refused = refusal(project, input);

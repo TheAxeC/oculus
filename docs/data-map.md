@@ -390,7 +390,7 @@ Oculus reads these fields of the collection files by name:
 
 ## The career file
 
-The career file, at `career_file`, is one map: the goal, the next milestone with its day and the order of work, and the positions, degrees, awards, references and employer CV profiles the website's CV is written from, together with the projects and the collection entries of every hub of the workspace. The Career view draws it. A record or a person it names by key is the primary hub's when that hub holds the key, and otherwise the one of the other hub that holds it.
+The career file, at `career_file`, is one map: the goal, the next milestone with its day and the order of work, and the positions, degrees, awards, references and employer CV profiles the website's CV is written from, together with the projects and the collection entries of every hub of the workspace that name you in `lead:`, `supervisors:` or `collaborators:`. The Career view draws it. A record or a person it names by key is the primary hub's when that hub holds the key, and otherwise the one of the other hub that holds it.
 
 ## Project manifests
 

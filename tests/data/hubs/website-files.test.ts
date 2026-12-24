@@ -125,13 +125,17 @@ function withWords(words: Partial<CvWords>): Built {
     return withCareer({ positions: DATED }, { cvWords: { ...WORDS, ...words } });
 }
 
-/** The entry of a collection a row names a section with: `fields` under the key `an-entry`. */
+/**
+ * The entry of a collection a row names a section with: `fields` under the key `an-entry`, led by
+ * the user unless they say otherwise.
+ */
 function withEntry(fields: Record<string, unknown>): {
     collections: Collection[];
     place: string;
 } {
     const [first, ...others] = input.collections;
-    const entry = { ...first.entries[0], id: 'hub:an-entry', title: 'An entry', fields };
+    const mine = { lead: ['rivera-lab'], ...fields };
+    const entry = { ...first.entries[0], id: 'hub:an-entry', title: 'An entry', fields: mine };
     return {
         collections: [{ ...first, entries: [entry] }, ...others],
         place: `${bareId(first)}.an-entry`

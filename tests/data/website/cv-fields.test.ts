@@ -65,6 +65,7 @@ const COLLECTION = {
         {
             id: 'talk-one',
             fields: {
+                lead: ['rivera-lab'],
                 'x-cv_section': 'talks',
                 heading: 'Its own heading',
                 site_heading: 'The heading shown',
@@ -73,7 +74,10 @@ const COLLECTION = {
                 'x-when': '2021'
             }
         },
-        { id: 'talk-two', fields: { 'x-cv_section': 'talks', site_state: 'shown' } },
+        {
+            id: 'talk-two',
+            fields: { lead: ['rivera-lab'], 'x-cv_section': 'talks', site_state: 'shown' }
+        },
         {
             id: 'grant-one',
             fields: { 'x-title': 'A grant', 'x-location': 'A town', 'x-about': 'What it paid' }
@@ -81,6 +85,7 @@ const COLLECTION = {
         {
             id: 'supervised',
             fields: {
+                lead: ['rivera-lab'],
                 'x-cv_section': 'x-students',
                 'x-students': [
                     {
@@ -537,7 +542,7 @@ function withEntries(byKey: Record<string, Record<string, unknown>>): {
         ...first.entries[0],
         id: `hub:${key}`,
         title: 'An entry',
-        fields: byKey[key]
+        fields: { lead: ['rivera-lab'], ...byKey[key] }
     }));
     return {
         collections: [{ ...first, entries }, ...others],

@@ -430,6 +430,7 @@ describe('the website of the audit', () => {
             people: [me],
             career: null,
             self,
+            roles: auditRules(config).roles,
             kinds,
             cvSections,
             cvWords,
@@ -523,7 +524,7 @@ describe('the website of the audit', () => {
                     title: 'A talk',
                     file: '',
                     index: 0,
-                    fields: { cv_section: 'nowhere' }
+                    fields: { lead: ['me'], cv_section: 'nowhere' }
                 }
             ]
         } as Collection;

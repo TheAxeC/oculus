@@ -26,7 +26,7 @@ import { inside, realPath } from '../../core/paths.ts';
 import { tokenedBody } from '../../core/auth.ts';
 import type { Snapshot, Terminal, WebsiteRefusal } from '../../../data/model/index.ts';
 import { cvSettingsHeld, websiteSettings } from '../../../data/sources/config/settings/files.ts';
-import { selfOf } from '../../../data/shapes/boards/roles.ts';
+import { rolesOf, selfOf } from '../../../data/shapes/boards/roles.ts';
 import { chainLines, chainText, defaultApprovalsPath, isApproved } from '../approvals/approvals.ts';
 import {
     listTerminals,
@@ -171,6 +171,7 @@ function builtFiles(
         people,
         career: entities.career,
         self,
+        roles: rolesOf(config),
         kinds: setting.kinds,
         cvSections: setting.cvSections,
         cvLists: setting.cvLists,

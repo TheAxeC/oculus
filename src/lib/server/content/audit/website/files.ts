@@ -21,6 +21,7 @@ import type { PaperField, WebsiteFiles } from '../../../../data/sources/config/s
 import { built, cvFile, industryFile, type CvInput } from './cv.ts';
 import { papersFile, type PapersInput } from './papers.ts';
 import type { Problem } from './site.ts';
+import { yours, type YoursInput } from './yours.ts';
 
 /** The tag of a YAML 1.1 timestamp, left out of the quoting so an award's day is written plain. */
 const TIMESTAMP = 'tag:yaml.org,2002:timestamp';
@@ -35,7 +36,8 @@ const COMPAT = new Schema({ schema: 'yaml-1.1' }).tags.filter((tag) => tag.tag !
  * What the three files are built from, the paths `website.files` writes them at and the comment
  * line `website.file_header` opens each with.
  */
-export type WebsiteInput = PapersInput & CvInput & { paths: WebsiteFiles; fileHeader: string };
+export type WebsiteInput = Omit<PapersInput & CvInput, 'yours'> &
+    YoursInput & { paths: WebsiteFiles; fileHeader: string };
 
 /** One generated file: its path in the website's folder and its text. */
 export type GeneratedFile = { name: string; text: string };
@@ -58,8 +60,9 @@ function ownFirst<T extends Rooted>(records: readonly T[], own: string): T[] {
  * known, since the CV and the authors' places are the user's.
  */
 export function websiteFiles(given: WebsiteInput): { files: GeneratedFile[]; problems: Problem[] } {
-    const input: WebsiteInput = {
+    const input = {
         ...given,
+        yours: yours(given),
         projects: ownFirst(given.projects, given.primary),
         collections: ownFirst(given.collections, given.primary)
     };
