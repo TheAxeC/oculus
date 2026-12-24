@@ -14,10 +14,10 @@ import { readOtherHub } from '../../../src/lib/data/index.ts';
 import { findingText } from '../../../src/lib/data/helpers/findings/finding-text.ts';
 import { buildHubs } from '../../../src/lib/server/root/watch/build.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
-import { createChecker } from '../../../src/lib/data/snapshot/schema/check.ts';
+import { checkDocument, createChecker } from '../../../src/lib/data/snapshot/schema/check.ts';
 import { folderGlobs } from '../../../src/lib/data/sources/documents/folder-globs.ts';
 import type { Snapshot } from '../../../src/lib/data/model/index.ts';
-import type { SchemaSet } from '../../../src/lib/data/snapshot/schema/set.ts';
+import { schemaFor, type SchemaSet } from '../../../src/lib/data/snapshot/schema/set.ts';
 import { primaryConfig } from '../../../src/lib/server/files/roots.ts';
 import type { OpenWorkspace } from '../../../src/lib/server/files/workspace/open.ts';
 import { workspaceFindings } from '../../../src/lib/server/files/workspace/words.ts';
@@ -306,5 +306,70 @@ describe('a folder of the workspace that holds a project manifest', () => {
         expect(idsOf(got)).toEqual(['hub:site', 'hub:spark', 'lab:kit']);
         expect(got.snapshot.entities.projects['lab:kit'].workspaceFolder).toBeUndefined();
         expect(findingsIn(got, dir)).toEqual([]);
+    });
+});
+
+describe('the rules a folder file is checked by', () => {
+    /** The keys the editor marks in the file `path` of the hub when it holds `text`. */
+    const marked = (got: Read, path: string, text: string): string[] => {
+        const name = schemaFor(got.schemas, 'hub', path) ?? '';
+        const doc = { name, file: path, text };
+        expect(Object.keys(got.schemas.texts)).toContain(name);
+        return checkDocument(doc, got.schemas.texts, createChecker(), CATALOG).map(
+            (one) => one.key
+        );
+    };
+    const got = (): Read => read(plantedHub(), []);
+
+    it.each([
+        {
+            row: 'a hub, with its repository',
+            text:
+                'collection: hubs\nid: hub\ntitle: Hub\nnote: Mine\n' +
+                'repository: { url: https://a.org/b, visibility: private, topics: [x] }\n',
+            keys: []
+        },
+        {
+            row: 'a hub with a key of a project',
+            text: 'collection: hubs\nid: hub\ntitle: Hub\nstage: idea\n',
+            keys: ['stage']
+        },
+        {
+            row: 'an entry of a registry, keyed by id',
+            text: 'collection: organisations\nid: ut\nname: UT\nkind: university\nhub: hub\n',
+            keys: []
+        },
+        {
+            row: 'an entry that leaves out a field its collection requires',
+            text: 'collection: organisations\nid: ut\nname: UT\n',
+            keys: ['kind']
+        },
+        {
+            row: 'a project that names its collection',
+            text: `collection: projects\n${manifest('p', 'P', 'research')}`,
+            keys: []
+        },
+        {
+            row: 'a project that names none and has no stage',
+            text: 'id: p\ntitle: P\ntier: research\n',
+            keys: ['stage']
+        },
+        {
+            row: 'a collection the hub does not list',
+            text: 'collection: nowhere\nid: p\n',
+            keys: ['collection']
+        }
+    ])('are those of the record it says it is: $row', ({ text, keys }) => {
+        expect(marked(got(), 'any/project.yml', text)).toEqual(keys);
+    });
+
+    it('reach an entry of the hub whose folder lies outside the hub', () => {
+        const folder = plantScratch('oculus-workspace-entry-', {
+            'ut/project.yml': 'collection: organisations\nid: ut\nname: UT\n'
+        });
+        const held = read(plantedHub(), [{ name: 'network', dir: folder }]);
+        expect(schemaFor(held.schemas, 'network', 'ut/project.yml')).toBe('manifest');
+        const found = held.snapshot.findings.filter((one) => one.file.startsWith(folder));
+        expect(found.map((one) => one.key)).toEqual(['kind']);
     });
 });

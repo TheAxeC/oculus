@@ -97,9 +97,21 @@
          * and draws every field.
          */
         column?: 'left' | 'right';
+        /** The fields the card draws itself, which are not drawn here. */
+        without?: readonly string[];
     };
 
-    let { entry, collection, schema, root, onsaid, more, onmore, column }: Props = $props();
+    let {
+        entry,
+        collection,
+        schema,
+        root,
+        onsaid,
+        more,
+        onmore,
+        column,
+        without = []
+    }: Props = $props();
 
     /** The moment the deadline's countdown is measured from. */
     const now = Date.now();
@@ -170,6 +182,7 @@
 
     /** Whether a field is drawn here: every field on a card, its column's share on the page. */
     function drawnHere(drawn: Drawn): boolean {
+        if (without.includes(drawn.field)) return false;
         if (column === undefined) return true;
         const prose =
             PROSE.includes(drawn.kind) &&

@@ -16,7 +16,7 @@ A finding is a fault in a hub's files that Oculus reports in the Findings view, 
 
 | File | What it holds | Moved by |
 |---|---|---|
-| `project.yml` | the hub's record: `collection: hubs`, its key as `id:`, its `title:` | |
+| `project.yml` | the hub's record: `collection: hubs`, its key as `id:`, its `title:`, its `note:`, and under `repository:` where it is kept on its remote | |
 | `.oculus/config.yml` | the hub's settings | |
 | `.oculus/local.yml` | this machine's values, kept out of git | |
 | `.oculus/workspaces/<name>.yml` | one workspace: its folders, its primary hub and its settings | |

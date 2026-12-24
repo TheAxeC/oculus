@@ -1,11 +1,12 @@
 // Layer 2, client state, pure. What the card and the page of a hub show beside its fields, a hub
 // being a record of the hubs collection: the count of the records it holds in each of its
-// collections, and which findings are its own. A collection with no record is left out of the
-// counts, and so is the hubs collection, which holds the hub's own record alone. A finding is the
-// hub's when its file is the hub's settings file `.oculus/config.yml`, its `.oculus/local.yml`, a
-// file its `collections:` list reads, wherever its place puts it, or, for the primary hub, which
-// alone builds the website, one of the website's files its `website.files` names in the folder its
-// `website.folder` names (`hubOwnRows`); another file of that folder is the website's own.
+// collections, the repositories its `repository:` names, and which findings are its own. A
+// collection with no record is left out of the counts, and so is the hubs collection, which holds
+// the hub's own record alone. A finding is the hub's when its file is the hub's settings file
+// `.oculus/config.yml`, its `.oculus/local.yml`, a file its `collections:` list reads, wherever its
+// place puts it, or, for the primary hub, which alone builds the website, one of the website's
+// files its `website.files` names in the folder its `website.folder` names (`hubOwnRows`); another
+// file of that folder is the website's own.
 
 import { foldedPath, joinPath, type RootFolder } from '../../../data/helpers/files/paths.ts';
 import {
@@ -17,14 +18,47 @@ import {
     rootOf
 } from '../../../data/helpers/hub-names.ts';
 import { placeName, type SettingPlace } from '../../../data/helpers/keys/setting-place.ts';
+import { isMap, scalar } from '../../../data/helpers/guards.ts';
 import type { Collection, ListedCollection, Project } from '../../../data/model/index.ts';
 import { websiteSettings } from '../../../data/sources/config/settings/files.ts';
+import { listWords } from './index.ts';
 
 /**
  * One collection of a hub on its card: its key, the number of records the hub holds in it, and
  * whether it is a collection view the count opens; the projects are opened by the card's strip.
  */
 export type HubCount = { key: string; count: number; opens: boolean };
+
+/** One repository a hub is kept in on its remote, each part empty where the record has none. */
+export type HubRepository = {
+    url: string;
+    visibility: string;
+    description: string;
+    homepage: string;
+    date: string;
+    topics: string[];
+};
+
+/**
+ * The repositories a hub's `repository:` holds, one record or a list of them, in their order; a
+ * value that is no record is left out.
+ */
+export function hubRepositories(value: unknown): HubRepository[] {
+    return [value].flat().flatMap((one: unknown) => {
+        if (!isMap(one)) return [];
+        const words = (name: string): string => scalar(one[name]).trim();
+        return [
+            {
+                url: words('url'),
+                visibility: words('visibility'),
+                description: words('description'),
+                homepage: words('homepage'),
+                date: words('date'),
+                topics: listWords(one.topics)
+            }
+        ];
+    });
+}
 
 /** A hub as the workspace serves it: its key and its place in a workspace folder. */
 export type HubAt = { key: string; root: string; path: string };

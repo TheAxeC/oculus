@@ -27,7 +27,7 @@ import {
 import type { ViewSource } from '$lib/state/sessions/view-source';
 import { t } from '$lib/state/shared/words/text';
 import { openSourceFile } from '../links/source-file';
-import { bareId } from '$lib/state/shared/page/hubs';
+import { bareId, fileUnder } from '$lib/state/shared/page/hubs';
 
 /** The file's tab opened without a place, kept, and its draft read; '' when none was opened. */
 async function openedDraft(
@@ -125,8 +125,23 @@ function entryTarget(
 }
 
 /**
+ * The file an entry is written in: its own `project.yml` for an entry with a folder of its own, and
+ * `listed`, the file of its collection, for a row of that file.
+ */
+export function entryFile(
+    client: Pick<ClientState, 'fs'>,
+    entry: Pick<Entry, 'file' | 'folder'> | null | undefined,
+    listed: ViewSource | null
+): ViewSource | null {
+    return entry?.folder === undefined
+        ? listed
+        : fileUnder(entry.file, client.fs.roots(), client.fs.primaryHub());
+}
+
+/**
  * Edit in File for one card: the file opened at the entry, the sentence of a refusal said through
- * the card's `onsaid`.
+ * the card's `onsaid`. An entry with a folder of its own is the whole of its file, which is opened
+ * with no place in it.
  */
 export async function openEntry(
     client: ClientState,
@@ -137,6 +152,10 @@ export async function openEntry(
     onsaid: (said: string) => void
 ): Promise<void> {
     if (file === null) return;
+    if (entry.folder !== undefined) {
+        openSourceFile(client, file);
+        return;
+    }
     const at = entryTarget(entry, schema, fault);
     const sentence = await openFound(client, file, (tab) => findEntry(client.source, tab, at));
     if (sentence !== '') onsaid(sentence);

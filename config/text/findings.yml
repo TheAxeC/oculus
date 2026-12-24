@@ -411,6 +411,9 @@ text:
             is_number: a number
             is_flag: true or false
             or: or
+            collection_help: The collection the folder is a record of; a file without it is a project's.
+            id_help: The record's key in its collection.
+            hub_help: The hub the record belongs to, by its key; left out, the hub its folder lies in.
             snooze_help: A day, or true, until which the entry is kept off the ticker; Oculus writes it when an entry is snoozed.
             subtasks_help: A checklist of lines, each with what to do, a deadline, whether it is done, a snooze day and the people it names as lead, supervisors and collaborators, each a person key or a list of keys; Oculus writes it from the card.
             followup_help: Follow-up notes, each with what to do, the day before which it stays off the Focus board, whether it is done and the people it names as lead, supervisors and collaborators, each a person key or a list of keys; Oculus writes them from the card.

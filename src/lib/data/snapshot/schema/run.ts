@@ -10,10 +10,12 @@
 // `schema:` block that does not read, a file of entries whose primary key is missing, doubled or
 // does not read, a `display:` rank that does not read or orders two fields, a file a `foreign_key:`
 // names whose schema ranks no field by `display:`, and a field the file's `collections:` entry
-// sorts its cards by that its schema does not name. The documents checked are the project manifests
-// and the hub's data files. The other schemas serve the editor alone: the readers of their files
-// report their own findings. The texts of the manifests and hub data files the run read come back
-// with it, so the reference index (snapshot/references/) scans them without reading a file again.
+// sorts its cards by that its schema does not name. The documents checked are the project
+// manifests, the hub's data files, and the `project.yml` of each entry with a folder of its own, by
+// the fields of the collection it names (folder-file.ts). The other schemas serve the editor alone:
+// the readers of their files report their own findings. The texts of the manifests and hub data
+// files the run read come back with it, so the reference index (snapshot/references/) scans them
+// without reading a file again.
 //
 // Server side only: it reads the files it checks.
 
@@ -48,6 +50,7 @@ import { isMap } from '../../helpers/guards.ts';
 import { hubRelative } from '../../helpers/keys/setting-place.ts';
 import { projectRecord } from '../validate.ts';
 import { checkDocument, type Checker, type DocOwner, type SchemaDoc } from './check.ts';
+import { folderFileSchema, type FolderCollection } from './folder-file.ts';
 import { entriesSchema, fileSchema, writtenFields, type FileKind } from './hub.ts';
 import { schemaText, type JsonSchema } from './json.ts';
 import { hubLists, joinedLists, listsOf, targetLists, vocabLists, withHubs } from './lists.ts';
@@ -513,6 +516,45 @@ function hubNames(config: PortfolioConfig): string[] {
     return own === null || named.includes(own) ? named : [own, ...named];
 }
 
+/** Where a record's own folder lies: the workspace folder holding it, its path there, its place. */
+type FolderAt = { root?: string; path?: string; dir: string };
+
+/** The records of the collections that are read from their own folders, by their folder files. */
+function folderEntries(
+    raw: RawPortfolio
+): { collection: string; id: string; file: string; at: FolderAt }[] {
+    return Object.values(raw.collections).flatMap((collection) =>
+        collection.entries.flatMap((entry) => {
+            const { file, folder } = entry.provenance;
+            if (folder === undefined) return [];
+            const id = entryIdOf(
+                entry,
+                primaryKeyOf(keyedSchema(collection.meta.schema), collection.primary_key)
+            );
+            return [{ collection: collection.key, id, file, at: folder }];
+        })
+    );
+}
+
+/**
+ * The collections a folder file may name, each with the fields of its entries: those of its file's
+ * schema as it was read (`files`), else those Oculus ships for its registry word.
+ */
+function folderCollections(
+    config: PortfolioConfig,
+    files: readonly { path: string; data?: Record<string, unknown> }[]
+): FolderCollection[] {
+    return config.collections.map((one) => {
+        const held = files.find((file) => file.path === one.file && one.file !== '')?.data?.schema;
+        const schema = held ?? shippedSchema(config.merged, one.registry)?.schema;
+        return {
+            key: one.key,
+            primaryKey: primaryKeyOf(keyedSchema(schema), one.primary_key),
+            fields: fieldsOf(schema)
+        };
+    });
+}
+
 /**
  * Generate the schemas of one build and check the hub against them. `checker` holds the validators
  * compiled so far, so a build whose schemas did not change compiles nothing. `unread` names the
@@ -577,23 +619,28 @@ export function runSchemas(
         rules.push({ name, ...rule });
     };
 
-    // Every `project.yml` of the hub is a record's folder file, and so is the file of each project
-    // the hub reads outside its folder, by its path in the workspace folder that holds it. The
-    // project form is the schema of the projects' own; a record of another collection is checked by
-    // the reader of its collection.
+    // Every `project.yml` of the hub is a record's folder file, and so is the file of each record
+    // the hub reads outside its folder, by its path in the workspace folder that holds it. The file
+    // says which record it is (schema/folder-file.ts).
     const manifest = context('');
     if (config.schema !== undefined) {
         const outside: Record<string, string[]> = {};
+        const reach = (at: FolderAt | undefined, file: string): void => {
+            if (at?.root === undefined) return;
+            const own = relative(at.dir, file).split(sep).join('/');
+            const path = (at.path ?? '') === '' ? own : `${at.path}/${own}`;
+            outside[at.root] = [...(outside[at.root] ?? []), path];
+        };
+        const records = folderEntries(raw);
         for (const one of raw.manifests) {
-            const at = one.workspaceFolder;
-            if (at === undefined || one.row !== undefined) continue;
-            const own = relative(at.dir, one.file).split(sep).join('/');
-            outside[at.root] = [
-                ...(outside[at.root] ?? []),
-                at.path === '' ? own : `${at.path}/${own}`
-            ];
+            if (one.row === undefined) reach(one.workspaceFolder, one.file);
         }
-        add('manifest', manifestSchema(config.schema, manifest, config.merged.groups), {
+        for (const one of records) reach(one.at, one.file);
+        const project = manifestSchema(config.schema, manifest, config.merged.groups);
+        const named = folderCollections(config, files);
+        const projects = config.collections.find((one) => one.registry === PROJECTS_TARGET)?.key;
+        const schema = folderFileSchema(project, projects, named, context(''), config.text);
+        add('manifest', schema, {
             hub: [`**/${MANIFEST}`, `**/${ROOT_FOLDER}/${MANIFEST}`],
             every: [MANIFEST, `${ROOT_FOLDER}/${MANIFEST}`],
             ...(Object.keys(outside).length === 0 ? {} : { roots: outside })
@@ -601,6 +648,10 @@ export function runSchemas(
         for (const one of raw.manifests) {
             if (one.row !== undefined) continue;
             const owner = (): FindingRecord => projectRecord(one);
+            docs.push({ name: 'manifest', file: one.file, text: '', owner });
+        }
+        for (const one of records) {
+            const owner = (): FindingRecord => recordAbout(one.collection, one.id);
             docs.push({ name: 'manifest', file: one.file, text: '', owner });
         }
     }

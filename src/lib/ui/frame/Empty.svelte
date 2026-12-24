@@ -12,6 +12,9 @@
     // and the message on one line, left aligned, and the action on the line under it; an empty
     // state with a glyph draws its glyph where the `# ` would stand, and an error box draws none.
     //
+    // Inside a section of a list (a `li` of the role `none`) an empty state has no room of its own
+    // above or below, so the next heading follows it as it follows a row.
+    //
     // Over a wallpaper an empty state is read off a `Surface`, which paints nothing inside a card,
     // a lane or a tinted box. The error box is one layer of its own: its red tint is opaque, so it
     // takes no surface under it.
@@ -123,6 +126,12 @@
     :global(body.rice) .empty.error {
         padding: 0.4em;
         font-size: var(--fs-sm);
+    }
+
+    /* In a section of a list the message is a row, with the next heading right under it, so it adds
+       no room of its own above or below; the row that holds it has the list's spacing. */
+    :global(li[role='none']) .empty:not(.error) {
+        padding-block: 0;
     }
 
     /* The shell comment's mark stands where a glyph would, so it is drawn only before an empty

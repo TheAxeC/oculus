@@ -7,6 +7,7 @@
 // schema and identities; Add writes the primary's.
 
 import type { ClientState } from '$lib/state/client/context';
+import { entryFile } from '../entry-file';
 import { fileUnder, rootOf } from '$lib/state/shared/page/hubs';
 import {
     entryById,
@@ -36,7 +37,10 @@ export type RegistryFile = {
     entryOf: (id: string) => Entry | null;
     /** The schema of the registry file that holds the entry of the id. */
     schemaOf: (id: string) => SchemaField[] | undefined;
-    /** The registry file that holds the entry of the id; the primary hub's when none does. */
+    /**
+     * The file that holds the entry of the id: its own `project.yml` when it has a folder of its
+     * own, else its registry file; the primary hub's registry file when none holds it.
+     */
     sourceOf: (id: string) => ViewSource | null;
     /** Why a write cannot address the entry, from the identities of the file that holds it. */
     faultOf: (id: string) => IdentityFault | undefined;
@@ -92,7 +96,10 @@ export function registryFile(client: ClientState, kind: RegistryKind): RegistryF
         },
         entryOf: (id) => entryById(partOf(id)?.collection, id),
         schemaOf: (id) => partOf(id)?.collection.schema,
-        sourceOf: (id) => partOf(id)?.file ?? source,
+        sourceOf: (id) => {
+            const part = partOf(id);
+            return entryFile(client, entryById(part?.collection, id), part?.file ?? source);
+        },
         faultOf: (id) => {
             const part = partOf(id);
             const entry = entryById(part?.collection, id);

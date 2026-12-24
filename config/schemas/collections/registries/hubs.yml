@@ -1,6 +1,6 @@
 # ===========================================================================
 # schemas/collections/registries/hubs.yml
-# Oculus's own configuration, the schema of the hubs collection, whose collections: entry carries `registry: hubs`. Every hub is a record of it, read from the folder whose project.yml says `collection: hubs`: its `id` is the hub's key, which the workspace's `primary:` and every internal id `<hub key>:<record key>` name it by, and its `title` is the hub's name on its card. The card adds what the hub holds: the primary mark, the key, the folder, the count of records of each of its collections and its findings.
+# Oculus's own configuration, the schema of the hubs collection, whose collections: entry carries `registry: hubs`. Every hub is a record of it, read from the folder whose project.yml says `collection: hubs`: its `id` is the hub's key, which the workspace's `primary:` and every internal id `<hub key>:<record key>` name it by, and its `title` is the hub's name on its card. `repository` is where the hub's folder is kept on its remote, one record or a list of them. The card shows its address and its visibility, and the hub's page the rest. The card adds what the hub holds: the primary mark, the key, the folder, the count of records of each of its collections and its findings.
 # ===========================================================================
 
 hubs:
@@ -8,3 +8,14 @@ hubs:
     - { field: id,    type: text,     primary_key: true, required: true, section: Core, help: "The hub's key, which holds no slash and no colon." }
     - { field: title, type: text,     display: 1, required: true, section: Core, help: "The hub's name." }
     - { field: note,  type: textarea, section: Content, help: "What the hub holds." }
+    - field: repository
+      type: records
+      section: Repository
+      help: "Where the hub is kept on its remote."
+      fields:
+        - { field: url,         type: text,     label: "Address", help: "The address of the repository on its remote." }
+        - { field: visibility,  type: select,   label: "Visibility", options: [public, private], help: "Whether the repository on the remote is public or private." }
+        - { field: description, type: textarea, label: "Description", help: "The description of the repository on the remote." }
+        - { field: homepage,    type: text,     label: "Homepage", help: "The web address the repository on the remote points to as its homepage." }
+        - { field: topics,      type: tags,     label: "Topics", help: "The topics of the repository on the remote, one per entry." }
+        - { field: date,        type: date,     label: "Created", help: "The date the repository was created on the remote." }

@@ -61,6 +61,12 @@ text:
         hub_folder_path: '{0} / {1}'
         hub_key: Key
         hub_primary: primary
+        hub_repository: Repository
+        hub_repository_date: Repository created
+        hub_repository_description: Repository description
+        hub_repository_homepage: Homepage
+        hub_repository_private_glyph: lock
+        hub_repository_topics: Topics
         hub_primary_tip: The workspace's primary hub
         slices: Collection slices
         title_column: Title

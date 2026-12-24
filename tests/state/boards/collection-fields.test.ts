@@ -5,6 +5,7 @@
 // the hub (`namesHubFile`, `linkHrefOf`), whatever it reads like; a `link` holding a path is the
 // hub file.
 
+import { hubRepositories } from '../../../src/lib/state/boards/collection/hub-card.ts';
 import { describe, expect } from 'vitest';
 import {
     drawnFields,
@@ -72,5 +73,23 @@ describe('a url is a web address only', () => {
         ]);
         expect(linkHrefOf('link', 'calls/nwo.html', 'hub')).not.toMatch(/^https:/);
         expect(linkHrefOf('url', 'https://nwo.nl/calls', 'hub')).toBe('https://nwo.nl/calls');
+    });
+});
+
+describe('the repositories of a hub', () => {
+    const none = { url: '', visibility: '', description: '', homepage: '', date: '', topics: [] };
+
+    it('are its one record or each record of its list, the parts it leaves out empty', () => {
+        const one = { url: 'https://a.org/b', visibility: 'private', topics: ['x', 'y'] };
+        expect(hubRepositories(one)).toEqual([{ ...none, ...one }]);
+        expect(hubRepositories([one, { url: 'c' }])).toEqual([
+            { ...none, ...one },
+            { ...none, url: 'c' }
+        ]);
+    });
+
+    it('are none for no value and for a value that is no record', () => {
+        expect(hubRepositories(undefined)).toEqual([]);
+        expect(hubRepositories('https://a.org/b')).toEqual([]);
     });
 });

@@ -1370,6 +1370,13 @@ collection: hubs
 id: main
 title: Research hub
 # note: ""
+# repository:           # where the hub is kept on its remote
+#   url: ""
+#   visibility: private # public or private
+#   description: ""
+#   homepage: ""
+#   topics: []
+#   date: ""            # when it was created there
 ```
 
 ## settings.yml

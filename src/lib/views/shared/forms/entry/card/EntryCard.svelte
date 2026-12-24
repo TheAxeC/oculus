@@ -46,8 +46,8 @@
     // where the collection draws the roles (`lead`). A hub, an entry of the hubs collection,
     // carries the primary mark first in its meta row when it is the workspace's primary, counts
     // its own findings, those of its files (hub-read.ts), in the record's findings mark beside the
-    // findings about its record, and draws its key, its folder and its counts under its fields
-    // (HubLines.svelte).
+    // findings about its record, and draws its repository, its key, its folder and its counts
+    // under its fields (HubRepository.svelte, HubLines.svelte).
 
     import { answerWords } from '../../answer-words';
     import type { WriteAnswer } from '$lib/state/client/writes.svelte';
@@ -63,12 +63,13 @@
         ownWorkbench,
         showActions
     } from '../entry-actions';
-    import { blockedBy, fileNameOf, openEntry } from '../../entry-file';
+    import { blockedBy, entryFile, fileNameOf, openEntry } from '../../entry-file';
     import EntryFields from './EntryFields.svelte';
     import FolderMoveAsk from '../FolderMoveAsk.svelte';
     import type { FolderMoveOf } from '../entry-folder';
     import NamedBy from './NamedBy.svelte';
     import HubLines from './HubLines.svelte';
+    import HubRepository from './HubRepository.svelte';
     import { hubRead } from './hub-read';
     import type { Referrer } from '$lib/state/forms/referrers';
     import {
@@ -123,7 +124,8 @@
          */
         statuses: string[];
         /**
-         * The collection file, which Edit in File opens; null when the configuration names none.
+         * The collection file, which Edit in File opens for a row of it, an entry with a folder of
+         * its own being in its own file; null when the configuration names none.
          */
         file: ViewSource | null;
         /** Why a write cannot address this entry, when the file's identities say so. */
@@ -158,7 +160,7 @@
         schema,
         projects,
         statuses,
-        file,
+        file: listed,
         fault,
         onsaid,
         more,
@@ -177,6 +179,9 @@
 
     /** A card carries its writing actions only where the file has a schema to write by. */
     const addressable = $derived(schema !== undefined);
+
+    /** The file the entry is written in: its own when it has a folder, else its collection's. */
+    const file = $derived(entryFile(client, entry, listed));
 
     /** Why the actions that write are disabled, '' when they are not. */
     const blocked = $derived(
@@ -218,6 +223,17 @@
     );
     /** Whether the entry is a hub, a record of the hubs collection, whose card says more. */
     const hub = $derived(held?.registry === HUBS_REGISTRY);
+    /** What the card's fields are drawn from; a hub's repository is drawn by HubRepository. */
+    const fields = $derived({
+        entry,
+        collection,
+        schema,
+        root,
+        onsaid,
+        more,
+        onmore,
+        without: hub ? ['repository'] : []
+    });
     const people = $derived(Object.values(portfolio()?.entities.people ?? {}));
     /** The names the strips' `waiting-on:` values are read against, once per snapshot. */
     const names = $derived(stripNames(portfolio(), client.entities.reads));
@@ -338,19 +354,24 @@
 {/snippet}
 
 {#snippet lines()}
-    <EntryFields {entry} {collection} {schema} {root} {onsaid} {more} {onmore} />
+    <EntryFields {...fields} />
     {#if hub}
+        <HubRepository {entry} />
         <HubLines {entry} />
     {/if}
 {/snippet}
 
 {#snippet left()}
-    <EntryFields {entry} {collection} {schema} {root} {onsaid} {more} {onmore} column="left" />
+    <EntryFields {...fields} column="left" />
+    {#if hub}
+        <HubRepository {entry} column="left" />
+    {/if}
 {/snippet}
 
 {#snippet right()}
-    <EntryFields {entry} {collection} {schema} {root} {onsaid} {more} {onmore} column="right" />
+    <EntryFields {...fields} column="right" />
     {#if hub}
+        <HubRepository {entry} column="right" />
         <HubLines {entry} page />
     {/if}
     <NamedBy {named} />

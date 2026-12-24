@@ -14,6 +14,7 @@ import { feedSchemaOf, isPageFeed, type PageEntry } from '$lib/state/forms/page-
 import { fileUnder, hubFileName, keyOf } from '$lib/state/shared/page/hubs';
 import { feedIdCount } from '$lib/state/shared/page/idents';
 import { viewSourceFile, type ViewSource } from '$lib/state/sessions/view-source';
+import { entryFile } from '../../entry-file';
 
 /** The file of the feed `kind` in the hub `root`, the primary hub's named by the configuration. */
 function feedFile(client: ClientState, kind: 'leads' | 'radar', root: string): ViewSource | null {
@@ -49,9 +50,10 @@ export function keylessFeedEntry(
 }
 
 /**
- * The file the page's entry is in: the career file, the feed file of the entry's hub, or the file
- * of the collection in the hub the entry is of, the primary hub's named by the configuration. Null
- * while the configuration names none.
+ * The file the page's entry is in: the career file, the feed file of the entry's hub, the entry's
+ * own `project.yml` when it has a folder of its own, or the file of the collection in the hub the
+ * entry is of, the primary hub's named by the configuration. Null while the configuration names
+ * none.
  */
 export function pageFile(client: ClientState, page: PageEntry): ViewSource | null {
     const { configMap, collectionsOfKey } = client.selectors;
@@ -61,12 +63,16 @@ export function pageFile(client: ClientState, page: PageEntry): ViewSource | nul
     if (page.kind === 'feed') {
         return isPageFeed(page.collection) ? feedFile(client, page.collection, page.root) : null;
     }
+    const held = collectionsOfKey(page.collection).find((one) => entryById(one, page.key) !== null);
+    const entry = held === undefined ? null : entryById(held, page.key);
     if (page.root === primary) {
         const reads = client.entities.reads;
-        return viewSourceFile('collection', configMap(), hub, page.collection, reads);
+        const listed = viewSourceFile('collection', configMap(), hub, page.collection, reads);
+        return entryFile(client, entry, listed);
     }
-    const held = collectionsOfKey(page.collection).find((one) => entryById(one, page.key) !== null);
-    return held === undefined ? null : fileUnder(held.file, client.fs.roots(), hub);
+    return held === undefined
+        ? null
+        : entryFile(client, entry, fileUnder(held.file, client.fs.roots(), hub));
 }
 
 /**

@@ -44,7 +44,7 @@ import { viewSourceFile, type ViewSource } from '$lib/state/sessions/view-source
 import { fileUnder, rootOf } from '$lib/state/shared/page/hubs';
 import { vocabOf } from '$lib/state/shared/words/tones';
 import { tickedStatus } from '$lib/state/boards/focus';
-import { blockedBy } from '$lib/views/shared/forms/entry-file';
+import { blockedBy, entryFile } from '$lib/views/shared/forms/entry-file';
 
 /** What the command center and the tasks section are each given by the board that draws them. */
 export type SectionProps = {
@@ -133,8 +133,9 @@ function collectionOf(target: TickerTarget): string | undefined {
 }
 
 /**
- * The file a line of the collection `key` is written in: the primary hub's file the configuration
- * names, or the file of the hub that holds the entry `id` when that is another hub.
+ * The file a line of the collection `key` is written in: the own `project.yml` of an entry with a
+ * folder of its own, else the primary hub's file the configuration names, or the file of the hub
+ * that holds the entry `id` when that is another hub.
  */
 function collectionFile(
     client: Pick<ClientState, 'selectors' | 'fs'>,
@@ -144,10 +145,15 @@ function collectionFile(
     const parts = client.selectors.collectionsOfKey(key);
     const held = parts.find((one) => one.entries.some((entry) => entry.id === id));
     const hub = client.fs.primaryHub();
-    if (held === undefined || rootOf(held) === client.fs.primary()) {
-        return viewSourceFile('collection', client.selectors.configMap(), hub, key);
-    }
-    return fileUnder(held.file, client.fs.roots(), hub);
+    const listed =
+        held === undefined || rootOf(held) === client.fs.primary()
+            ? viewSourceFile('collection', client.selectors.configMap(), hub, key)
+            : fileUnder(held.file, client.fs.roots(), hub);
+    return entryFile(
+        client,
+        held?.entries.find((entry) => entry.id === id),
+        listed
+    );
 }
 
 /**
