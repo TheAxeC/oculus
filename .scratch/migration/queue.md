@@ -1,6 +1,6 @@
-In flight (0 of 6 slots in use): nothing.
+In flight (1 of 6 slots in use): O241 (Focus: no empty findings box, hidden tasks as one line of At a glance, short project cards, Quick add in the toolbar, each lane stating its stages or tag): prepared, its builder starts next; open items 1009 and 1010 are ruled.
 
-Queued, in order: O241 (Focus: no empty findings box, hidden tasks as one line of At a glance, short project cards, Quick add in the toolbar, each lane stating its stages or tag). Begun at Axel's word and stopped at `/spec` before its brief: it waits for his ruling on open item 1009 (the lock, Quick add in the toolbar, a press on the hidden tasks line).
+Queued, in order: nothing.
 
 The hub changes agreed beside O241 (the word "active", the folders filed by stage) are done and committed in the hub (4e17f0f2a).
 
