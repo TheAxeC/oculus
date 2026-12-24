@@ -4,9 +4,10 @@ Queued, in order (0 steps): nothing.
 
 Owed looks: none.
 
-Release: 2.0.0 published, 2026-12-24, 0df386278.
+Release: 2.0.0 published, 2026-12-24, 5724e6182.
 
 Landed, newest first:
+- Fixes in 2.0.0 (terminals apart, the website over every hub, Suggest), 2026-12-24, 3cb827c1f.
 - Fixes after O241 (target venue, HPC colours), 2026-12-24, e0711529e.
 - O241 (shorter Focus boxes and cards), 2026-12-24, 4147b7077.
 - Fixes after O240 (the looks' flaws, Resume), 2026-12-24, 1bcc90d2d.
