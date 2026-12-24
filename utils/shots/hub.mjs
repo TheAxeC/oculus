@@ -4,13 +4,13 @@
 // section draws no warning; a short made-up manuscript in place of the fixture's one-line one,
 // built to `main.pdf` with latexmk and cleaned of what the build left beside it; the workspace file
 // `.oculus/workspaces/shots.yml`, whose one folder is the copy and whose settings draw a dark UI
-// theme and code theme and a narrower left pane of the Explorer, keep notifications quiet and hide
-// the status bar items that would draw this machine, its user or the day of the run; a git
-// repository of one commit over all of it; one sentence added to the manuscript after that commit,
-// so Source Control lists one changed file; the time of every `project.yml` of the copy set to the
-// time of the run after that sentence, so no manifest is behind its documents whatever the age of
-// the checkout the copy was made from; and the state file `$HOME/.oculus/workspace.json` of
-// the scratch HOME, which opens that workspace.
+// theme and code theme, a narrower left pane of the Explorer and the floats without the Usage view,
+// keep notifications quiet and hide the status bar items that would draw this machine, its user or
+// the day of the run; a git repository of one commit over all of it; one sentence added to the
+// manuscript after that commit, so Source Control lists one changed file; the time of every
+// `project.yml` of the copy set to the time of the run after that sentence, so no manifest is
+// behind its documents whatever the age of the checkout the copy was made from; and the state file
+// `$HOME/.oculus/workspace.json` of the scratch HOME, which opens that workspace.
 //
 // Every file it writes is read back and compared with what was asked, and a file that does not
 // read as asked stops the command: the config must parse to the fixture's config without `slurm`,
@@ -236,6 +236,42 @@ function narrowExplorer(root) {
     return narrowed;
 }
 
+/**
+ * The default floats of config/defaults/layout.yml without the Usage view, for the workspace
+ * file's `floats:`, which overrides a float by its name: the view draws the agents' usage
+ * accounts, and the check of each fails on the stand-in of utils/shots/scratch.mjs. A split left
+ * with one part becomes that part, and every float still draws a view.
+ */
+function floatsWithoutUsage(root) {
+    const pruned = (node) => {
+        if (node.kind !== 'split') {
+            const view = node.view.filter((one) => one.view !== 'usage');
+            return view.length === 0 ? null : { ...node, view };
+        }
+        const parts = node.children
+            .map((child, at) => ({ child: pruned(child), size: node.sizes[at] }))
+            .filter((part) => part.child !== null);
+        if (parts.length <= 1) return parts[0]?.child ?? null;
+        const total = parts.reduce((sum, part) => sum + part.size, 0);
+        return {
+            ...node,
+            sizes: parts.map((part) => part.size / total),
+            children: parts.map((part) => part.child)
+        };
+    };
+    const floats = loadConfig(root).config.floats;
+    if (!Array.isArray(floats)) {
+        throw new Refusal('config/defaults/layout.yml holds no list of floats.');
+    }
+    return floats.map((float) => {
+        const tree = pruned(structuredClone(float.root));
+        if (tree === null) {
+            throw new Refusal(`The float ${float.name} of layout.yml holds no view but Usage.`);
+        }
+        return { ...float, root: tree };
+    });
+}
+
 /** Write the manuscript, build its PDF and remove what the build left beside it. */
 async function buildManuscript(hub, env, signal) {
     const path = join(hub, TEX);
@@ -347,7 +383,8 @@ export async function prepareHub(scratch, env, signal, root) {
             theme: THEME,
             code_theme: CODE_THEME,
             status_bar: { hidden: HIDDEN_ITEMS, quiet: QUIET },
-            arrangements: { explorer: narrowExplorer(root) }
+            arrangements: { explorer: narrowExplorer(root) },
+            floats: floatsWithoutUsage(root)
         }
     };
     writeChecked(

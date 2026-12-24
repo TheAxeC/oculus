@@ -23,7 +23,10 @@ function standIns(): string {
     const folder = mkdtempSync(join(tmpdir(), 'oculus-login-stop-'));
     writeFileSync(join(folder, 'timeout'), '#!/bin/sh\nshift\nexec "$@"\n');
     for (const name of ['tmux', 'screen']) {
-        writeFileSync(join(folder, name), `#!/bin/sh\necho ${name}\nfor a in "$@"; do echo "$a"; done\n`);
+        writeFileSync(
+            join(folder, name),
+            `#!/bin/sh\necho ${name}\nfor a in "$@"; do echo "$a"; done\n`
+        );
     }
     for (const name of ['timeout', 'tmux', 'screen']) chmodSync(join(folder, name), 0o755);
     return folder;

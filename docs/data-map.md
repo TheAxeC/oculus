@@ -25,7 +25,7 @@ A finding is a fault in a hub's files that Oculus reports in the Findings view, 
 | `.oculus/tasks/<task>.md` | the steps of one update task (`litwatch`, `scout`, `linkedin`, `inbox`), which a Claude session follows | |
 | `.oculus/data/<kind>/<file>.yml` | the data file of one collection, at Oculus's default path | `collections` |
 | `.oculus/data/academic/career.yml` | the career file | `career_file` |
-| `<folder>/project.yml` or `<folder>/.oculus/project.yml` | the manifest of one project | `scan` |
+| `<folder>/project.yml` or `<folder>/.oculus/project.yml` | the manifest of one project | |
 | `deck/` | the hub's own deck, a `present.yml` and its slide files ([Decks guide](decks.md)) | `portfolio_deck` |
 | `.oculus/notes/` | the notes, one Markdown file each, and `order.json`, their order in the Notes list | |
 | `.oculus/memories/` | the pictures of the Memories view | `memories_dir` |
@@ -289,7 +289,7 @@ A registry is a data file whose entries other records name by key, such as the p
 Each data file is named by an entry of `collections:` in `.oculus/config.yml`, which holds these fields:
 
 - `key` and `file`: the collection's key, and its file, a place `{ root, path }`. The entry of the `hubs` collection names no file: every hub is a record of it, read from its folder.
-- `registry:` the registry or feed the file is: `datasets`, `venues`, `pillars`, `domains`, `funding`, `people`, `organisations`, `resources`, `literature`, `leads` or `radar`.
+- `registry:` the registry or feed the file is: `datasets`, `venues`, `pillars`, `domains`, `statements`, `people`, `organisations`, `resources`, `funding`, `events`, `education`, `applications`, `tasks`, `literature`, `projects`, `hubs`, `leads` or `radar`.
 - the flags, each `true` or absent:
   - `band_positions` and `band_teaching` stack the file's entries in the Focus band's positions and teaching columns;
   - `awaiting` lists its entries in the Awaiting box;
@@ -310,18 +310,19 @@ The table gives Oculus's own list of collections (`config/defaults/sources.yml`)
 | `venues` | `venues` | `.oculus/data/research/venues.yml` | a journal or conference | `id` | Venues |
 | `pillars` | `pillars` | `.oculus/data/pillars/pillars.yml` | a research line | `key` | Pillars, Map |
 | `domains` | `domains` | `.oculus/data/pillars/domains.yml` | an application domain | `key` | Domains |
-| `statements` | none | `.oculus/data/research/statements.yml` | a reusable manuscript statement | `key` | Statements |
+| `statements` | `statements` | `.oculus/data/research/statements.yml` | a reusable manuscript statement | `key` | Statements |
 | `people` | `people` | `.oculus/data/people/people.yml` | a person | `key` | People, Person |
 | `organisations` | `organisations` | `.oculus/data/people/organisations.yml` | a university, hospital, funder or company | `key` | Organisations |
 | `resources` | `resources` | `.oculus/data/research/resources.yml` | a cluster, machine or storage | `key` | Resources, Live HPC |
 | `funding` | `funding` | `.oculus/data/academic/funding.yml` | a grant application or programme | `key` | Funding |
-| `events` | none | `.oculus/data/academic/events.yml` | a talk, visit or conference | `key` | Talks & Events |
-| `education` | none | `.oculus/data/academic/education.yml` | a course, supervision or service role | `key` | Education & Service |
-| `applications` | none | `.oculus/data/academic/applications.yml` | a position application | `key` | Applications |
-| `tasks` | none | `.oculus/data/academic/tasks.yml` | a task | `key` | Tasks |
+| `events` | `events` | `.oculus/data/academic/events.yml` | a talk, visit or conference | `key` | Talks & Events |
+| `education` | `education` | `.oculus/data/academic/education.yml` | a course, supervision or service role | `key` | Education & Service |
+| `applications` | `applications` | `.oculus/data/academic/applications.yml` | a position application | `key` | Applications |
+| `tasks` | `tasks` | `.oculus/data/academic/tasks.yml` | a task | `key` | Tasks |
 | `literature` | `literature` | `.oculus/data/literature/literature.yml` | a paper kept for reading and citing, keyed by its citation key | `key` | Literature |
 | `leads` | `leads` | `.oculus/data/academic/leads.yml` | an opening the scout found | `title` | Position Leads |
 | `radar` | `radar` | `.oculus/data/literature/radar.yml` | a paper the literature scout found | `title` | Lit Watch |
+| `projects` | `projects` | `.oculus/data/projects/projects.yml` | a project with no folder of its own | `id` | the project boards |
 | `hubs` | `hubs` | none, read from each hub's folder | a hub | `id` | Hubs |
 
 Each file lists its entries under `entries:` (the `data` file under `datasets:`) and opens with a `schema:` block that declares every field and flags its primary key with `primary_key: true`. The file's keys are the fields its schema declares. Oculus writes `snooze`, `subtasks` and `followup` into any entry, whatever its schema.

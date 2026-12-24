@@ -8,7 +8,7 @@ Oculus runs on your own machine, in a browser tab or in its own window, on macOS
 
 A researcher's work is spread over many places: manuscripts in LaTeX, code and data in repositories, grant deadlines in a spreadsheet, follow-ups in mail, papers to read in a reference manager. Oculus keeps all of it in one folder of plain text files that you own and can keep in git, and shows it in one window.
 
-![The Projects board in Oculus's Dark Modern theme, showing the research projects of the made-up demo hub as cards, each with its stage, venue and next action.](docs/images/projects-board.png)
+![The Projects board in Oculus's Dark Modern theme, showing the research projects of the made-up demo hub as cards, each with its stage, its venue, its team and a plain summary.](docs/images/projects-board.png)
 
 - The Focus page lists what wants attention today: deadlines, the follow-ups that have come due, tasks, and the projects in each lane.
 - Each project is a card with its stage, venue and next action on the project boards, and it opens a page beside the board with its status, results, subtasks and documents, and the project's folder, manuscript and repository.
@@ -54,8 +54,8 @@ Each button on the rail at the left opens a page:
 
 Download the archive for your machine from the [releases page](https://github.com/TheAxeC/oculus/releases):
 
-- `oculus-1.1.0-darwin-arm64.zip` is the macOS app for Apple silicon. Unzip it and open `oculus.app`. The app is signed ad hoc and not notarized, so macOS refuses to open it the first time: open System Settings, Privacy and Security, and choose Open Anyway beside the message about Oculus.
-- `oculus-1.1.0-linux-x64.tar.gz` and `oculus-1.1.0-linux-arm64.tar.gz` are the Linux app. Unpack the archive and run the `oculus` program in the folder `oculus-linux-<arch>`.
+- `oculus-2.0.0-darwin-arm64.zip` is the macOS app for Apple silicon. Unzip it and open `oculus.app`. The app is signed ad hoc and not notarized, so macOS refuses to open it the first time: open System Settings, Privacy and Security, and choose Open Anyway beside the message about Oculus.
+- `oculus-2.0.0-linux-x64.tar.gz` and `oculus-2.0.0-linux-arm64.tar.gz` are the Linux app. Unpack the archive and run the `oculus` program in the folder `oculus-linux-<arch>`.
 
 The app carries its own runtime, so it needs no Node. It uses these programs when they are on the PATH:
 

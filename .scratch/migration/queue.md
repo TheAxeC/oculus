@@ -4,6 +4,8 @@ Queued, in order (0 steps): nothing.
 
 Owed looks: none.
 
+Release: 2.0.0 prepared, 2026-12-24, not published.
+
 Landed, newest first:
 - Fixes after O241 (target venue, HPC colours), 2026-12-24, e0711529e.
 - O241 (shorter Focus boxes and cards), 2026-12-24, 4147b7077.

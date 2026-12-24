@@ -68,8 +68,8 @@ Oculus finds the hub's records by walking every folder of the workspace: a folde
 
 # The hub's data files, one entry each, a `key` and a `file`, and fields that say what the file is
 # and which features read it, so a hub keys its files as it likes: `registry:` the registry or feed
-# it is (datasets, venues, pillars, domains, funding, people, organisations, resources, literature,
-# leads, radar); the flags `band_positions`, `band_teaching`, `awaiting`, `open_badge`,
+# it is (datasets, venues, pillars, domains, statements, people, organisations, resources, funding,
+# events, education, applications, tasks, literature, projects, hubs, leads, radar); the flags `band_positions`, `band_teaching`, `awaiting`, `open_badge`,
 # `lead_applications`, `dissemination` (with `dissemination_skip:`) and `tasks`; `ticker:` the word
 # of `ticker_categories` its lines carry, naming the command center group of its dated lines, with
 # `undated: true` for open work with no date (the lines of the file flagged `tasks` are Tasks lines,
