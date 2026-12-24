@@ -128,18 +128,19 @@ export function sessionRowWords(row: GroupedSession, state: ListStateKey): strin
     return `${row.hook?.message ?? t('sessions.state_input')}\n${facts}`;
 }
 
-export type SessionRow = { id: string; live: boolean };
+export type SessionRow = { id: string; live: boolean; remote: boolean };
 
 /** What the row menu knows of the row beyond the row itself: its two marks. */
 export type RowMarks = { top: boolean; archived: boolean };
 
 /**
  * The actions in a session row's menu: pin to the top of its group, rename, fork, export, the
- * pinned pane and the transcript every row has, and archive and resume for a session that has
- * ended. A running session is never archived, since the server shows it whatever the overrides file
- * says. There is no delete: the transcript is the agent's own file, to which Oculus adds the name
- * a rename gives and nothing else. Resume in a terminal resumes on its pick and always says the
- * same words.
+ * pinned pane and the transcript every row has, archive for a session that has ended, and resume
+ * for that one and for one that Remote Control runs with no terminal. A running session is never
+ * archived, since the server shows it whatever the overrides file says. There is no delete: the
+ * transcript is the agent's own file, to which Oculus adds the name a rename gives and nothing
+ * else. Resume in a terminal always says the same words and resumes on its pick, a session of
+ * Remote Control after a question.
  */
 export function sessionRowItems(row: SessionRow, marks: RowMarks): MenuItem[] {
     const items: MenuItem[] = [
@@ -173,6 +174,8 @@ export function sessionRowItems(row: SessionRow, marks: RowMarks): MenuItem[] {
             label: marks.archived ? t('sessions.unarchive') : t('sessions.archive'),
             glyph: marks.archived ? t('sessions.restore_glyph') : 'archived'
         });
+    }
+    if (!row.live || row.remote) {
         items.push({
             id: 'resume',
             label: t('sessions.resume'),

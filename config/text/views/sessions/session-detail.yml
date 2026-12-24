@@ -37,6 +37,10 @@ text:
         resume_confirm: Press again to run the agent again in {0}
         resume_glyph: goto
         resume_live: This session is still running. It can be resumed once it has ended.
+        resume_not_ended: Claude did not end the session in time, so it was not resumed.
+        resume_remote: Resume {0} in a terminal? Claude runs it for your phone or claude.ai now. That program ends, and the conversation goes on in the terminal.
+        resume_remote_entry: Your phone and claude.ai then list it as a new entry. Use that one, not the old one.
+        resume_remote_working: Claude is working in it now, and that work stops. Your phone and claude.ai then list it as a new entry. Use that one, not the old one.
         resume_unknown: The snapshot no longer holds this session.
         runs_outside: Outside Oculus
         section_details: Details

@@ -524,6 +524,7 @@ export function finish(acc: Acc, state: string): SessionRecord {
         liveStatus: null,
         pid: null,
         registryName: null,
+        remote: false,
         hidden: false,
         prompts: acc.prompts,
         messages: acc.messages,

@@ -520,7 +520,7 @@ export function createReader(context: DeckContext): DeckReader {
                 project: doc.project,
                 figures: resolve,
                 image: resolve,
-                raise
+                raise: raiseHere
             };
             const built = buildSlide(filled, number, kind);
             if (built === null) continue;

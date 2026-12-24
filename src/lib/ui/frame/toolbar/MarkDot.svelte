@@ -7,7 +7,8 @@
     // The dot is placed against the nearest positioned box around it, which the caller makes the
     // box of the glyph or picture it marks. It is 6 px, scaled with the text, in the accent colour,
     // ringed by 1 px of the panel's colour so it stands apart from the glyph and from a pressed
-    // fill, and takes no pointer.
+    // fill, and takes no pointer. A terminal palette's glyph is text that fills its box to the
+    // edge, so there the dot stands just outside the box and covers no character.
 </script>
 
 <span class="dot" aria-hidden="true"></span>
@@ -24,5 +25,9 @@
         background: var(--accent);
         box-shadow: 0 0 0 1px var(--panel);
         pointer-events: none;
+    }
+
+    :global(body.rice) .dot {
+        right: calc(-6px * var(--text-scale, 1));
     }
 </style>

@@ -237,6 +237,7 @@ The agent sessions on this machine and Oculus's terminals. The sections of the p
 - The sessions are grouped by workspace, in the order of the workspace's folders, other groups after them by name; inside a group pinned first, then by start time, newest first.
 - The sessions an update task started are taken out of their workspaces into the group Update tasks, drawn after the workspaces' groups and closed until you open it, each named as the update tray names its task. The session picker of a session view keeps them under their workspace.
 - A press shows the session's terminal, or its transcript, in the page's Terminal tab.
+- Resume in a terminal, in a session's menu and in Details, continues a session that has ended. It also takes over a session you started from your phone or claude.ai: after your yes, the program that runs it there ends and the conversation goes on in a terminal, with Remote Control on. Your phone then lists it as a new entry.
 
 ### Search
 
@@ -461,7 +462,7 @@ The datasets of the `data` file, with their provenance and the sources each come
 
 ### Person
 
-The page of a person, laid out as a project's page. The row counts the projects whose `lead:`, `collaborators:` or `supervisors:` name them, then "<n> waiting on <name>" for the projects whose `waiting-on:` names them.
+The page of a person, laid out as a project's page. The row counts the projects whose `lead:`, `collaborators:` or `supervisors:` name them, then `<n> waiting on <name>` for the projects whose `waiting-on:` names them.
 
 ### Recover
 
@@ -562,7 +563,7 @@ The writes Oculus made on this machine, newest first, each with Undo.
 
 The terminals, the processes matching `processes.patterns` and the app programs, the program of each app whose `app.yml` names a `host`.
 
-- App programs come first, then one group per terminal, its head "<terminal> | <n> processes" with Stop, then Other processes. Each group has its own table and sort, and folds; a fold is kept per tab.
+- App programs come first, then one group per terminal, its head `<terminal> | <n> processes` with Stop, then Other processes. Each group has its own table and sort, and folds; a fold is kept per tab.
 
 ### Live HPC
 

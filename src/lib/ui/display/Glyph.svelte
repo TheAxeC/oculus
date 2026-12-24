@@ -97,8 +97,11 @@
     /* A terminal palette draws the ASCII stand-in of config/catalogs/glyphs.yml instead of the
        icon, in the text size of the parent, and a stand-in is at most three characters wide,
        which tests/checks/config/config-folder.test.ts holds, so the box holds three of the
-       theme's own face. */
+       theme's own face. The letters stand unspaced on one line, whatever the words beside them
+       are spaced at, since a spaced stand-in is wider than its box and would break in two. */
     :global(body.rice) .glyph {
         width: 3ch;
+        letter-spacing: normal;
+        white-space: nowrap;
     }
 </style>

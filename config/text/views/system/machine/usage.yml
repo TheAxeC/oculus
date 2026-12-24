@@ -75,6 +75,7 @@ text:
         remote_connected:
             one: connected, {0} session
             other: connected, {0} sessions
+        remote_connected_uncounted: connected
         remote_connecting: connecting
         remote_disconnect: Disconnect
         remote_ended: 'not connected: {0}'
@@ -84,6 +85,7 @@ text:
         remote_question:
             one: Disconnect {1}? This ends {0} running session.
             other: Disconnect {1}? This ends {0} running sessions.
+        remote_question_uncounted: Disconnect {0}? This ends any session that runs in it.
         remote_why_folder_gone: the folder is not there
         remote_why_login: Claude Code needs a login
         remote_why_not_running: Claude Code is not running

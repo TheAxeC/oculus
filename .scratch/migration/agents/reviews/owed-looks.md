@@ -11,10 +11,18 @@ Every look below is owed from a landed step and taken while O37 builds, on TEST 
 
 ## Cannot be taken on this hub (each held by its test, named in its landing report)
 
-- O209 (landed 2026-12-13): Publish's confirm line, which needs a Zenodo token this machine does not hold (`O209-landing.md:15`); held by the G160 and G161 test rows.
-- O219 (landed 2026-12-14): the terminal-palette theme the brief named, which the theme list does not hold (`O219-landing.md:16`); Dark Modern and Light were looked at.
+- O235 (landed 2026-12-22): a file dropped by hand from Finder, which takes Axel's screen; the drop was seen sent by script.
+- O239 (landed 2026-12-23): "Other folder..." of Remote Control, which opens the folder panel of macOS on Axel's screen.
 
 ## Taken
+
+- The looks left from earlier landings, taken 2026-12-23 on main at 5afdfed22, on servers of the session's own from the gate worktree:
+  - O209, Publish's confirm line, on a test project in a home folder of its own, the Zenodo buttons made live in the page alone: with no reproduction the question has no line about one; with a commit the deposit lacks, "The commit the reproduction ran on is not found in the code being published."; with an older one, "The reproduction ran on 21da2ea, 2 commits older than the code being published."; Escape closes it. Nothing was sent.
+  - O219, the filter dot in a terminal theme (Gruvbox): drawn on the button, over the corner of its bracket (fixed).
+  - O223, a press on a Timeline row while another session's terminal is in front: the pressed session's transcript opens at that turn.
+  - O235, a finding and a slide deck of a project outside the hub: both links open the right file; an app's write question: its whole content, a long one scrolling with Cancel and Confirm in view, Cancel answering "Refused: declined".
+  - O240, the three Usage lines of Help, whole; the amber dot and "Claude asks a question" in a terminal theme, in Usage and in the status bar, and their press opening the question.
+  - Flaws seen in them, all from before O240 and fixed together (`plan.md` Rulings, "Fixes after O240's landing"): a finding about one slide named `present.yml` in place of the slide file; two Help lines lost their `<...>` words; the marks of Findings' headings broke over two lines in a terminal theme; the filter dot covered the glyph; a tab reading a session kept the session's old name after a rename; a long path left a finding's words cut to one letter in a narrow pane.
 
 - The nine looks that could not be taken on this hub, 2026-12-07, taken by Axel himself, who said: "they are done by me". Nothing was reported wrong. The looks, as they were listed:
   - O64, the Calendar Refresh turning: a press makes the server fetch the ICS calendar address, which the session never fetches; `Calendar.svelte:199` hands its head `refreshing={refreshing()}` as `Inbox.svelte:125` does, and the Inbox's turning was seen.

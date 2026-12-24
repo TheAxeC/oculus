@@ -34,6 +34,7 @@
     import { terminalLabel } from '$lib/state/sessions/terminals.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
+    import ResumeQuestion from '../ResumeQuestion.svelte';
     import { escapeCloses, titleToWrite, type TitleField } from '../title-field';
     import {
         DETAIL_GROUPS,
@@ -82,6 +83,9 @@
      */
     let armed = $state('');
 
+    /** The session of Remote Control whose resume the reader is asked about, or null. */
+    let moving = $state.raw<GroupedSession | null>(null);
+
     /** The time the started row is measured from, read when the body is drawn. */
     const now = Date.now();
 
@@ -114,15 +118,21 @@
      * the server reads the directory and the title off the record, so only the tool and the id go
      * out. On success the new terminal becomes the selection and is shown in the Terminal tab of
      * the page on screen, or a new one, since the pane it starts in would otherwise be nowhere.
+     * A session of Remote Control is asked about in a dialog instead (`moving`), since its program
+     * ends for it; `end` is the reader's yes.
      */
-    async function resume(): Promise<void> {
-        if (armed !== record.id) {
+    async function resume(end = false): Promise<void> {
+        if (record.remote && !end) {
+            moving = record;
+            return;
+        }
+        if (!end && armed !== record.id) {
             armed = record.id;
             return;
         }
         armed = '';
         outcome = '';
-        const answer = await resumeTerminal(record.tool, record.id);
+        const answer = await resumeTerminal(record.tool, record.id, end);
         if (!answer.ok) {
             outcome = answer.error;
             return;
@@ -141,7 +151,7 @@
                 setField({ where: 'details', session: record.id });
             },
             pin: (area: string) => void write({ area }),
-            resume
+            resume: () => resume()
         });
         return () => {
             onactions(null);
@@ -248,6 +258,15 @@
         {/each}
     {/if}
 {/each}
+
+<ResumeQuestion
+    session={moving}
+    onconfirm={() => {
+        moving = null;
+        void resume(true);
+    }}
+    oncancel={() => (moving = null)}
+/>
 
 <style>
     /* The value stands at the row's right edge in the row's own ink, cut at its end when the pane

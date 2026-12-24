@@ -93,11 +93,9 @@
     .hpc {
         display: flex;
         flex-direction: column;
-        gap: 18px;
         min-width: 0;
     }
-    /* The measure of 1em in the view's text: out of the flow, so it takes no gap, and drawn
-       nowhere. */
+    /* The measure of 1em in the view's text: out of the flow, and drawn nowhere. */
     .em {
         position: absolute;
         width: 1em;

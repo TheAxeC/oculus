@@ -476,6 +476,7 @@ export function codexLive(
         nameSource: '',
         kind: 'codex',
         entrypoint: '',
+        remote: false,
         cwd: '',
         startedAt: 0
     };

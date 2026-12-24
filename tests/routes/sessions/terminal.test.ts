@@ -152,6 +152,51 @@ describe('POST /api/terminal, the resume action', () => {
         expect(driver.calls.filter((args) => args[0] === 'set-option')).toEqual([]);
     });
 
+    it('takes a session of Remote Control over only with the yes, under its own account', async () => {
+        const driver = tmux();
+        const phone = record(SESSION, { live: true, remote: true, cwd: HERE, account: 'second' });
+        const asked: string[] = [];
+        let ends: 'ended' | 'stayed' = 'stayed';
+        const accounts = ['first', 'second'].map((label) => ({
+            tool: 'claude' as const,
+            label,
+            dir: `/accounts/${label}`
+        }));
+        const send = (body: object, from = phone) =>
+            handleTerminal(
+                request({ action: 'resume', tool: 'claude', id: SESSION, ...body }),
+                TOKEN,
+                {
+                    ...worldOf(),
+                    localFor: () => ({ ...localDefaults(), accounts }),
+                    engine: task.engine,
+                    configFor: configOf(task.engine),
+                    run: driver.run,
+                    recordFor: source(from),
+                    endRemote: (id) => {
+                        asked.push(id);
+                        return Promise.resolve(ends);
+                    }
+                }
+            );
+        const starts = () => driver.calls.filter((args) => args[0] === 'new-session');
+        expect((await answer(await send({}))).error).toBe('session-live');
+        const inTerminal = { ...phone, remote: false };
+        expect((await answer(await send({ end: true }, inTerminal))).error).toBe('session-live');
+        expect(asked).toEqual([]);
+        expect((await answer(await send({ end: true }))).error).toBe('session-not-ended');
+        expect(starts()).toEqual([]);
+        ends = 'ended';
+        expect((await send({ end: true, cols: 80, rows: 24 })).status).toBe(200);
+        expect(lineOf(starts()[0]).slice(-4)).toEqual([
+            'claude',
+            '--resume',
+            SESSION,
+            '--remote-control'
+        ]);
+        expect(starts()[0]).toContain('CLAUDE_CONFIG_DIR=/accounts/second');
+    });
+
     it('refuses a request without the write token, before reading any record', async () => {
         const driver = tmux();
         const response = await handleTerminal(

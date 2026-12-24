@@ -9,7 +9,8 @@
 // came from (`nameSource`), which says whether a person gave it (names/name-rule.ts).
 //
 // The only thing sent to any pid here is signal 0, which asks the kernel whether the process
-// exists and delivers nothing. No pid found in the registry is ever signalled for real.
+// exists and delivers nothing. machine/usage/remote/session-end.ts alone ends a program
+// found here, at a reader's yes.
 
 import { readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -45,10 +46,12 @@ export type Probe = {
  * One registry file, reduced to what a record needs, plus the two fields only the check uses and
  * the registry folder it is in, which says whose account runs the session.
  */
-export type Candidate = LiveEntry & {
+export type Candidate = Omit<LiveEntry, 'remote'> & {
     sessionId: string;
     pid: number;
     procStart: string;
+    /** The id Claude's apps know the session by, '' while it is not connected to them. */
+    bridgeSessionId: string;
     registry: string;
 };
 
@@ -137,8 +140,12 @@ const candidateShape = z.object({
     entrypoint: z.string().catch(''),
     cwd: z.string().catch(''),
     startedAt: wholeShape,
-    procStart: z.string().catch('')
+    procStart: z.string().catch(''),
+    bridgeSessionId: z.string().catch('')
 }) satisfies z.ZodType<Omit<Candidate, 'registry'>>;
+
+/** The registry's word for a session that runs with no terminal, driven by another program. */
+const NO_TERMINAL = 'sdk-cli';
 
 /**
  * A pid can be reused by an unrelated process, so the registry's `procStart` must agree with the
@@ -236,6 +243,7 @@ export function liveFrom(
             nameSource: one.nameSource,
             kind: one.kind,
             entrypoint: one.entrypoint,
+            remote: one.entrypoint === NO_TERMINAL && one.bridgeSessionId !== '',
             cwd: one.cwd,
             startedAt: one.startedAt
         };
@@ -259,6 +267,7 @@ export function mergeLive(
         record.liveStatus = null;
         record.pid = null;
         record.registryName = null;
+        record.remote = false;
         record.state = 'ended';
         record.hidden = dismissed.has(record.id);
         return;
@@ -269,6 +278,7 @@ export function mergeLive(
     record.liveStatus = entry.status || null;
     record.pid = entry.pid;
     record.registryName = entry.name || null;
+    record.remote = entry.remote;
     record.hidden = false;
     const state = REGISTRY_STATES[entry.status] ?? entry.status;
     if (state) record.state = state;

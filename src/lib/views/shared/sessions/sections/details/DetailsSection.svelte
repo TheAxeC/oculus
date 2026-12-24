@@ -123,7 +123,7 @@
     }
 
     const resumeWords = $derived.by(() => {
-        if (record.live) return t('sessions.resume_live');
+        if (record.live && !record.remote) return t('sessions.resume_live');
         if (armed) return t('sessions.resume_confirm', record.cwd ?? '');
         return t('sessions.resume');
     });
@@ -158,7 +158,7 @@
         compact
         tabindex={reach}
         active={armed}
-        disabled={record.live}
+        disabled={record.live && !record.remote}
         onclick={() => void act((body) => void body.resume())}
     />
     <ToolButton

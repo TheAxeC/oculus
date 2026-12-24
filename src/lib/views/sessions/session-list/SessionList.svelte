@@ -111,6 +111,7 @@
     import Customizations from './Customizations.svelte';
     import SessionWorkspace from './SessionWorkspace.svelte';
     import TerminalRows from './TerminalRows.svelte';
+    import ResumeQuestion from '$lib/views/shared/sessions/sections/ResumeQuestion.svelte';
     import {
         LIST_FOLD,
         OLDER_ROW,
@@ -294,9 +295,17 @@
         if (!answer.ok) failure = answer.error;
     }
 
-    async function resume(row: GroupedSession): Promise<void> {
+    /** The session of Remote Control whose resume the reader is asked about, or null. */
+    let moving = $state.raw<GroupedSession | null>(null);
+
+    /** Resume a session, `end` once the reader agreed that Remote Control's program ends. */
+    async function resume(row: GroupedSession, end = false): Promise<void> {
         failure = '';
-        const answer = await resumeTerminal(row.tool, row.id);
+        if (row.remote && !end) {
+            moving = row;
+            return;
+        }
+        const answer = await resumeTerminal(row.tool, row.id, end);
         if (!answer.ok) {
             failure = answer.error;
             return;
@@ -478,6 +487,16 @@
         {/if}
     </div>
 </Pane>
+
+<ResumeQuestion
+    session={moving}
+    onconfirm={() => {
+        const row = moving;
+        moving = null;
+        if (row !== null) void resume(row, true);
+    }}
+    oncancel={() => (moving = null)}
+/>
 
 <style>
     /* The pane scrolls the fold, the sections and Customizations together. */

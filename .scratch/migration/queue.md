@@ -2,10 +2,12 @@ In flight (0 of 6 slots in use): nothing.
 
 Queued, in order: nothing.
 
-Owed looks: none.
+Owed looks: none the session can take; two need Axel's screen (`agents/reviews/owed-looks.md`): a file dropped by hand from Finder, and "Other folder..." of Remote Control.
 
 Landed, newest first:
-- O240 (usage figures in a workspace without a hub, "Claude asks a question" in the Usage view and the status bar with its press, a usage session per refresher), 2026-12-23; `agents/reviews/O240-landing.md`. `~/Applications/oculus.app` not replaced.
+- Fixes after O240's landing (six from the looks left from earlier landings, a Remote Control folder that stayed on "connecting", the gap between the sections of Usage and Live HPC, Resume in a terminal for a session Remote Control runs, Resume and Fork under the session's own account), 2026-12-24, inline, no step.
+- `~/Applications/oculus.app` replaced by the build of main with O240 landed (5afdfed22), 2026-12-23, no release; the build before it in the Trash as `oculus-before-O240.app`.
+- O240 (usage figures in a workspace without a hub, "Claude asks a question" in the Usage view and the status bar with its press, a usage session per refresher), 2026-12-23; `agents/reviews/O240-landing.md`.
 - `~/Applications/oculus.app` replaced by the build of main with O239 landed (a5b03affb), 2026-12-23, no release; the build before it in the Trash as `oculus-before-O239.app`; research-hub connected through the Usage view for gmail and backup.
 - O239 (usage sessions out of Claude's list, the guards G183 and G184 with their tests, a Remote Control section per Claude account in the Usage view), 2026-12-23; `agents/reviews/O239-landing.md`. `~/Applications/oculus.app` not replaced.
 - `~/Applications/oculus.app` replaced by the build of main with O236, O238 and O237 landed (6a5d32171), 2026-12-23, no release; the build before it in the Trash as `oculus-before-O236.app`; the `UserPromptSubmit` hook added to `~/.claude/settings.json`, `~/.oculus/layouts.json` changed once to version 8.

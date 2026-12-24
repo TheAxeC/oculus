@@ -32,6 +32,7 @@ export type TerminalPosts = {
     resumeTerminal: (
         tool: TerminalResume['tool'],
         id: string,
+        end?: boolean,
         cols?: number,
         rows?: number
     ) => Promise<TerminalAnswer>;
@@ -109,14 +110,16 @@ export function terminalPosts(post: (body: unknown) => Promise<TerminalAnswer>):
      * Continue an observed session in a terminal: the one explicit migration, which runs
      * `claude --resume <id>` or `codex resume <id>` in the session's own directory. The server
      * reads the directory off the record, so nothing about where it starts travels from the page.
+     * `end` says the reader agreed that the program Remote Control runs it in ends first.
      */
     async function resumeTerminal(
         tool: TerminalResume['tool'],
         id: string,
+        end = false,
         cols: number = COLS,
         rows: number = ROWS
     ): Promise<TerminalAnswer> {
-        return post({ action: 'resume', tool, id, cols, rows });
+        return post({ action: 'resume', tool, id, end, cols, rows });
     }
 
     /** Stop one terminal. Its tmux session ends, and with it everything running inside it. */

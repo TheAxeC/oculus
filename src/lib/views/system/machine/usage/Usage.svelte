@@ -146,7 +146,6 @@
         );
         display: flex;
         flex-direction: column;
-        gap: 18px;
         min-width: 0;
     }
 

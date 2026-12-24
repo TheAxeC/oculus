@@ -12,7 +12,7 @@ The runner lists no running agent of O240: the builder, the brief check and the 
 
 ## Not done
 
-- `~/Applications/oculus.app` is not replaced; that waits for Axel's word.
+Nothing. `~/Applications/oculus.app` is the build of 5afdfed22 since 2026-12-23; the build before it is in the Trash as `oculus-before-O240.app`.
 
 ## What landed
 
@@ -45,7 +45,7 @@ The full gate `npm run diagrams && npm run docs:palette && npm run test:quick` i
 
 ## The look
 
-With real Claude and real tmux, the build run from the gate worktree on port 8795 with its page state apart from Axel's; his app was not touched. Seen: the workspace of oculus and officium without a hub, green with its figures; youtube-downloader, which gmail does not trust, "Trust this folder?", the amber dot and words with the account open and folded, their hover, the focus ring by Tab, Enter opening the question in a tab with the keyboard in it and the account left folded; the status bar's words and hover; No, the tab closed, "down 0m" and the Refresher line whole on its hover; Refresh asking again and ending the session of a second server that was killed; two servers side by side, a session each; a folder inside that repository, "Trust this repository?", for the usage check and for a Remote Control folder, the row disconnected again; the words, the question and the status bar in the dark theme; a question about an MCP server in a trusted folder, answered with "Continue without using this MCP server": `/usage` ran in the tab, the account went green and the tab closed; the research hub with gmail, backup and uhasselt; the two help texts in Settings. No question of trust was answered with yes.
+With real Claude and real tmux, the build run from the gate worktree on port 8795 with its page state apart from Axel's; his app was not touched. Seen: the workspace of oculus and officium without a hub, green with its figures; youtube-downloader, which gmail does not trust, "Trust this folder?", the amber dot and words with the account open and folded, their hover, the focus ring by Tab, Enter opening the question in a tab with the keyboard in it and the account left folded; the status bar's words and hover; No, the tab closed, "down 0m" and the Refresher line whole on its hover; Refresh asking again and ending the session of a second server that was killed; two servers side by side, a session each; a folder inside that repository, "Trust this repository?", for the usage check and for a Remote Control folder, the row disconnected again; the words, the question and the status bar in the dark theme; a question about an MCP server in a trusted folder, answered with "Continue without using this MCP server": `/usage` ran in the tab, the account went green and the tab closed; the research hub with gmail, backup and uhasselt; the two help texts in Settings; the three Usage lines of Help. No question of trust was answered with yes.
 
 ## Agents
 

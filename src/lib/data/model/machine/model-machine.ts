@@ -312,6 +312,7 @@ export const TERMINAL_REFUSALS = [
     'not-a-session',
     'session-unknown',
     'session-live',
+    'session-not-ended',
     'bad-terminal',
     'terminal-ended',
     'terminal-failed',

@@ -72,6 +72,7 @@ import { instanceMap, isInstanceOf, stateId, tabsOf } from '../workbench/layout/
 import { fileOfTab } from '../workbench/navigation/pages.ts';
 import { readsAsText, tabForFile, type TabMemory } from '../workbench/layout/index.ts';
 import { terminalHost } from '../workbench/layout/tabs/terminal-host.ts';
+import { renamedTabs } from '../workbench/layout/tabs/tab-names.ts';
 import { pageOpen } from '../workbench/layout/saved/storage.ts';
 import { createLatexActions } from '../sessions/latex/actions.ts';
 import { createLatex, type LatexStore } from '../sessions/latex/latex.svelte.ts';
@@ -275,6 +276,15 @@ export function createClientState(
         pageFolder: (page) => {
             const folder = layout.pageOf(page)?.folder;
             return folder === undefined ? null : limitDir(fs.roots(), folder);
+        }
+    });
+    // A tab that reads a session follows the session's name. The main window's page writes it for
+    // the tabs of every page and float.
+    entities.afterReceive((message) => {
+        if (message.channel !== 'sessions' || float !== null) return;
+        const records = entities.payloadOf(message, 'sessions')?.records ?? [];
+        for (const { id, state } of renamedTabs(openTabs(), records)) {
+            layout.restateInstance(id, state);
         }
     });
     // A closed Terminal tab, pane or page, and a page reset that removes a tab, end the running

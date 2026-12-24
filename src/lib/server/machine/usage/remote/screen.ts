@@ -15,6 +15,15 @@ import type { RemoteState } from '../../../../data/model/index.ts';
  */
 const CAPACITY = /^\s*Capacity: (\d+)\/\d+/;
 
+/**
+ * Claude's: the line it writes once its lost connection is back. It draws the capacity line again
+ * only after some of them, so the folder counts as served from this line on.
+ */
+const RECONNECTED = /^\s*\[[\d:]+\] Reconnected after /;
+
+/** Claude's: the status it draws while its connection is lost, behind a mark that turns. */
+const RECONNECTING = /^[^\p{L}\p{N}]*Reconnecting\b/u;
+
 /** Claude's: the line it draws above a question, and above and below its prompt. */
 const RULE = /^\s*\u2500|\u2500\s*$/;
 
@@ -45,10 +54,10 @@ const NO_PROGRAM = [126, 127];
 /**
  * How a Claude that runs stands: it serves its folder, it takes a prompt, it asks a question, of
  * which `trust` says whether it is the one about trusting the folder, or its screen says none of
- * these yet.
+ * these yet. `sessions` is null while the screen does not say how many run.
  */
 export type Standing =
-    | { state: 'served'; sessions: number }
+    | { state: 'served'; sessions: number | null }
     | { state: 'ready' }
     | { state: 'asking'; trust: boolean }
     | { state: 'starting' };
@@ -78,6 +87,11 @@ export function standing(screen: string): Standing {
         } else if (capacity !== null) {
             last = { state: 'served', sessions: Number(capacity[1]) };
             ruled = false;
+        } else if (RECONNECTED.test(line)) {
+            last = { state: 'served', sessions: null };
+            ruled = false;
+        } else if (last.state === 'served' && RECONNECTING.test(line)) {
+            last = { state: 'starting' };
         } else if (BARE_PROMPT.test(line) || (under && line.startsWith('\u276f'))) {
             // Words behind the mark with no rule below them are a prompt not drawn whole yet.
             if (!BARE_PROMPT.test(line) && !lines.slice(at).some((one) => RULE.test(one))) continue;

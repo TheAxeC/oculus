@@ -57,10 +57,10 @@ type RemoteWhy = 'login' | 'folder_gone' | 'not_started' | 'not_running' | 'said
 /**
  * How a folder stands on this computer. `asking` is a question of Claude's own, which the reader
  * answers on Claude's screen; `said` holds Claude's words for the reason of that name, and is empty
- * for any other.
+ * for any other. `sessions` is null while Claude's screen does not say how many run.
  */
 export type RemoteState =
-    | { state: 'connected'; sessions: number }
+    | { state: 'connected'; sessions: number | null }
     | { state: 'connecting' }
     | { state: 'asking' }
     | { state: 'ended'; why: RemoteWhy; said: string };

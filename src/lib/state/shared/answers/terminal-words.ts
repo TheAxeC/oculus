@@ -24,6 +24,8 @@ export function terminalSentence(word: TerminalRefusal, names: readonly string[]
             return catalogText('sessions.resume_unknown');
         case 'session-live':
             return catalogText('sessions.resume_live');
+        case 'session-not-ended':
+            return catalogText('sessions.resume_not_ended');
         case 'bad-terminal':
             return catalogText('sessions.refused_bad_terminal');
         case 'terminal-ended':

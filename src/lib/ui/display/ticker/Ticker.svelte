@@ -295,6 +295,14 @@
         color: var(--muted-txt, var(--muted));
     }
 
+    /* A detail beside its name, such as a file's path, breaks anywhere and gives way
+       before the name, so in a narrow row a long one wraps and the name keeps its words. */
+    li > .detail {
+        flex-shrink: 8;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
     .tail.toned {
         color: var(--tone-txt);
         font-weight: 400;

@@ -236,6 +236,11 @@ export type SessionRecord = {
     liveStatus: string | null;
     pid: number | null;
     registryName: string | null;
+    /**
+     * Whether the program that runs it is one of Claude's Remote Control, started for Claude's apps
+     * with no terminal; false for a session that does not run.
+     */
+    remote: boolean;
     hidden: boolean;
     prompts: number;
     messages: number;
@@ -292,6 +297,8 @@ export type LiveEntry = {
     nameSource: string;
     kind: string;
     entrypoint: string;
+    /** Whether Remote Control runs it for Claude's apps, with no terminal. */
+    remote: boolean;
     cwd: string;
     startedAt: number;
 };

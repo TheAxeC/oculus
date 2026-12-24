@@ -19,7 +19,10 @@ export function remoteStanding(folder: RemoteFolder): { words: string; tone: str
     switch (folder.state) {
         case 'connected':
             return {
-                words: plural('usage.remote_connected', folder.sessions, folder.sessions),
+                words:
+                    folder.sessions === null
+                        ? t('usage.remote_connected_uncounted')
+                        : plural('usage.remote_connected', folder.sessions, folder.sessions),
                 tone: 'green'
             };
         case 'connecting':
@@ -33,10 +36,12 @@ export function remoteStanding(folder: RemoteFolder): { words: string; tone: str
 
 /**
  * The question Disconnect asks of a folder, by the name the row gives it: how many running
- * sessions it ends. Null when none runs, which is disconnected at once.
+ * sessions it ends, or that it ends any that run while their number is not known. Null when none
+ * runs, which is disconnected at once.
  */
 export function remoteQuestion(folder: RemoteFolder, name: string): string | null {
     if (folder.state !== 'connected' || folder.sessions === 0) return null;
+    if (folder.sessions === null) return t('usage.remote_question_uncounted', name);
     return plural('usage.remote_question', folder.sessions, folder.sessions, name);
 }
 

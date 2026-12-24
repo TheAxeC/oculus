@@ -12,9 +12,12 @@
 //
 // The resume action is the one explicit migration: an observed session becomes a terminal Oculus
 // holds by running `<claude> --resume <id>` or `<codex> resume <id>` in its own cwd, the programs
-// local.yml's `claude_bin` and `codex_bin` name. Nothing is signalled: a session whose process is
-// still running is refused until it has ended, since two processes writing one transcript is what
-// the rule against signalling exists to prevent.
+// local.yml's `claude_bin` and `codex_bin` name. A session whose process is still running is
+// refused until it has ended, since two processes would write one transcript. The one exception is
+// a session Remote Control runs for Claude's apps with no terminal: a request that says so (`end`),
+// which the page sends after the reader's yes, ends that process first
+// (usage/remote/session-end.ts) and resumes the session with Remote Control on, so the apps still
+// reach it.
 //
 // A refusal travels as one word of TERMINAL_REFUSALS (pty/refusal.ts), so the endpoint holds no
 // English and the page says the sentence the catalog holds for the word
@@ -44,7 +47,10 @@ import {
     taskPrompt,
     type SeedSource
 } from '../runs/seeds/task-start.ts';
+import { isFolder } from '../../core/paths.ts';
 import { words } from '../../core/words.ts';
+import { sessionFolders } from '../../sessions/folders.ts';
+import { endRemote } from '../usage/remote/session-end.ts';
 import {
     accountEnv,
     accountOfPath,
@@ -116,6 +122,8 @@ export type TerminalOptions = StartOptions &
          * Defaulted Tests and the route pass the source they own.
          */
         recordFor?: (id: string) => SessionRecord | null;
+        /** Ends the program Remote Control runs a session in; the machine's own when absent. */
+        endRemote?: (id: string) => ReturnType<typeof endRemote>;
         /** Whether a program is found, as a build looks up each program of its recipe. */
         programFound?: (program: string) => boolean;
         /** Re-read the terminal manager after a write. */
@@ -208,17 +216,29 @@ export async function handleTerminalList(
  * The terminal that continues one session, or the refusal. The record is read rather than trusted
  * from the page: the cwd the tmux session starts in is the record's own, and a live record is
  * refused here even though the page does not offer the control for one, since the page's payload
- * can be one rescan out of date.
+ * can be one rescan out of date. With `end`, a live session of Remote Control is ended first and
+ * goes on in the terminal with Remote Control on.
  */
 async function resumeSession(
     resume: TerminalResume,
     cols: unknown,
     rows: unknown,
+    end: boolean,
     options: TerminalOptions
 ): Promise<Response> {
     const record = (options.recordFor ?? (() => null))(resume.id);
     if (record === null) return refusal('session-unknown');
-    if (record.live) return refusal('session-live');
+    const remote = record.live && record.remote && end;
+    if (record.live && !remote) return refusal('session-live');
+    // The folder is checked before the program ends, so a start that must fail ends nothing.
+    if (remote && !isFolder(record.cwd ?? '')) return refusal('terminal-not-started');
+    if (remote) {
+        const registries = () => sessionFolders(options.localFor().accounts).registries;
+        const ended = await (options.endRemote ?? ((id) => endRemote(registries(), id)))(resume.id);
+        if (ended !== 'ended') {
+            return refusal(ended === 'live' ? 'session-live' : 'session-not-ended');
+        }
+    }
     const title = record.title === '' ? record.id : record.title;
     const { prefix, env } = sessionAccount(record, options);
     const terminal = await startTerminal(
@@ -231,19 +251,28 @@ async function resumeSession(
             resume,
             env
         },
-        { ...options, argv: [...prefix, ...resumeArgs(resume, agentPrograms(options.localFor()))] }
+        {
+            ...options,
+            argv: [
+                ...prefix,
+                ...resumeArgs(resume, agentPrograms(options.localFor())),
+                ...(remote ? ['--remote-control'] : [])
+            ]
+        }
     );
     options.refresh?.();
     return json({ ok: true, terminal }, { headers: NO_STORE });
 }
 
 /**
- * The account a session's transcript sits under, as the environment its resumed or forked process
- * starts with, so a session of a second account continues under that account's login.
+ * The account a session ran under, as the environment its resumed or forked process starts with, so
+ * a session of a second account continues under that account's login. The record names it; without
+ * a name it is the account whose folder holds the transcript, which accounts may share.
  */
 function sessionAccount(record: SessionRecord, options: TerminalOptions) {
     const accounts = agentAccounts(options.localFor());
-    return accountEnv(record.tool, accountOfPath(record.tool, record.path, accounts));
+    const named = accounts.find((one) => one.tool === record.tool && one.label === record.account);
+    return accountEnv(record.tool, named ?? accountOfPath(record.tool, record.path, accounts));
 }
 
 /**
@@ -547,7 +576,13 @@ export async function handleTerminal(
         if (message.action === 'resume') {
             const session = sessionOf(message);
             if (session instanceof Response) return session;
-            return await resumeSession(session, message.cols, message.rows, options);
+            return await resumeSession(
+                session,
+                message.cols,
+                message.rows,
+                message.end === true,
+                options
+            );
         }
         if (message.action === 'resize') {
             if (!isOwnTerminal(message.id)) return refusal(NOT_OURS);

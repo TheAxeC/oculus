@@ -56,6 +56,7 @@ export function record(id: string, over: Partial<GroupedSession> = {}): GroupedS
         liveStatus: null,
         pid: null,
         registryName: null,
+        remote: false,
         hidden: false,
         prompts: 0,
         messages: 0,
