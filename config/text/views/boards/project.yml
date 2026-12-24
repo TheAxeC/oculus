@@ -143,6 +143,8 @@ text:
             submitted_days: submitted {0} | {1}d
             submitted_glyph: stale
             submitted_tip: 'Submitted: {0}'
+            target_glyph: venue_target
+            target_tip: 'Target venue: {0}'
             team: Team
             team_glyph: collab
             tier_glyph: cards

@@ -42,7 +42,6 @@ text:
         attention_sync: fetch failed
         attention_compile_database: compile database findings
         attention_latex: LaTeX build waits
-        busy_hpc: 'HPC {0} running'
         press_repository: choose another
         press_branch: switch branch
         press_sync: sync
@@ -94,6 +93,7 @@ text:
         hpc_running: '{0} running'
         hpc_pending: '{0} pending'
         hpc_join: ', '
+        hpc_listed: '{0},'
         hpc_tip: '{0}. Open Live HPC.'
         hpc_tip_ended: '{0} Open Live HPC.'
         usage_ok: ok

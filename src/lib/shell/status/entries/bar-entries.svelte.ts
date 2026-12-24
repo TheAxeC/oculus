@@ -18,11 +18,11 @@
 // pick starts it. The repository's launch file is read while the item is shown (`debugShown`).
 //
 // The server item stands for the machine and the connection to it: its glyph alone while connected,
-// "server down" or "server waiting" otherwise. The HPC item says the jobs that run and wait, and
-// its glyph stands alone with none. The usage item says each account's figures, each share in the
-// colour the Usage view gives its bar (state/system/machine/usage/usage-bar.ts), and is drawn
-// whole, since a cut would hide an account; its glyph stands alone with no figure. A glyph alone is
-// named by the item's name and state.
+// "server down" or "server waiting" otherwise. The HPC item says the jobs that run and wait, each
+// count in the colour Live HPC marks such a job with, and its glyph stands alone with none. The
+// usage item says each account's figures, each share in the colour the Usage view gives its bar
+// (state/system/machine/usage/usage-bar.ts), and is drawn whole, since a cut would hide an account;
+// its glyph stands alone with no figure. A glyph alone is named by the item's name and state.
 //
 // The usage item needs attention while a refresher is down, the server item while the socket is
 // closed, and the HPC item while a cluster's poll fails; each is in the warning tone then, with a
@@ -140,6 +140,15 @@ export function barEntries(input: () => BarInput): { readonly entries: StatusEnt
         const { server, hpc } = status;
         const serverWords = t('statusbar.server_words', server.short);
         const hpcWords = t('statusbar.hpc_words', hpc.short);
+        /** The HPC item's name, then its counts, each in its colour, by commas. */
+        const hpcCounts: MenuWords = [
+            itemName('hpc'),
+            ...hpc.counts.map((one, at) =>
+                at === hpc.counts.length - 1
+                    ? one
+                    : { ...one, text: t('statusbar.hpc_listed', one.text) }
+            )
+        ];
         const figures = spoken(status.usageFigures);
         /** The usage figures as text, the refreshers' state while there is none to say. */
         const usageState = figures === '' ? status.usage : figures;
@@ -185,12 +194,13 @@ export function barEntries(input: () => BarInput): { readonly entries: StatusEnt
                 name: itemName('hpc'),
                 glyph: 'hpc',
                 compact: hpc.alone,
+                ...(hpc.counts.length > 0 ? { words: hpcCounts } : {}),
                 label: hpc.alone ? nameAndState(itemName('hpc'), hpc.short) : hpcWords,
                 title: hpcTip(hpc.long),
                 warning: hpc.warning,
                 attention: hpc.warning ? hpcWords : null,
                 alert: hpc.short,
-                ...(hpc.running > 0 ? { busy: t('statusbar.busy_hpc', hpc.running) } : {}),
+                ...(hpc.running > 0 ? { busy: [itemName('hpc'), ...hpc.counts.slice(0, 1)] } : {}),
                 row: hpc.short,
                 act: () => openView('hpc')
             },

@@ -93,6 +93,7 @@ glyphs:
   keyboard: "[k]"
   data: "<#>"
   venue: "<>"
+  venue_target: "<.>"
   crown: "[^]"
   target: "(+)"
   funding: "<*>"

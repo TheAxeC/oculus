@@ -39,6 +39,8 @@
         label: string;
         /** A name in `glyphs:`, drawn before the label. Empty draws none. */
         glyph?: string;
+        /** Whether the glyph is drawn dashed, for a thing that is planned and not yet so. */
+        dashed?: boolean;
         /** A hue name from state/shared/words/tones.ts. A tag with none is muted. */
         tone?: string;
         /** Whether a label longer than the line wraps onto the next, for a tag whose whole name
@@ -59,6 +61,7 @@
     let {
         label,
         glyph,
+        dashed = false,
         tone,
         wrap = false,
         glyphTone,
@@ -90,15 +93,15 @@
             <Tooltip text={glyphTip} presentational>
                 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
                 <span class="mark" style={markStyle} tabindex="0" role="img" aria-label={glyphTip}>
-                    <Glyph name={glyph} />
+                    <Glyph name={glyph} {dashed} />
                 </span>
             </Tooltip>
         {:else if markStyle !== undefined}
             <span class="mark" style={markStyle}>
-                <Glyph name={glyph} />
+                <Glyph name={glyph} {dashed} />
             </span>
         {:else}
-            <Glyph name={glyph} />
+            <Glyph name={glyph} {dashed} />
         {/if}
     {/if}
     <span class="label">{label}</span>

@@ -32,7 +32,7 @@ import {
 } from '$lib/state/workbench/navigation/status';
 import { t } from '$lib/state/shared/words/text';
 import { itemName } from '../status-items';
-import type { StatusEntry } from './entry';
+import { spoken, type StatusEntry } from './entry';
 
 /** One place of the bar: an item in no group, a group, or the apps' items of a side. */
 export type Slot =
@@ -90,15 +90,18 @@ function repositoryWords(members: readonly StatusEntry[]): MenuWords {
     return [named.join(t('statusbar.group_repository_join')), ...counts];
 }
 
-/** The words of any other group: what needs attention, then what is busy, by commas. */
+/**
+ * The words of any other group: what needs attention, then what is busy, by commas. One busy member
+ * alone keeps its colours; beside one that needs attention the item is in the warning tone, whose
+ * colour is the whole item's.
+ */
 function stateWords(members: readonly StatusEntry[]): MenuWords {
-    const said = [
-        ...members.flatMap((one) => (one.attention === null ? [] : [one.attention])),
-        ...members.flatMap((one) =>
-            one.attention === null && one.busy !== undefined ? [one.busy] : []
-        )
-    ];
-    return said.join(t('statusbar.group_state_join'));
+    const needing = members.flatMap((one) => (one.attention === null ? [] : [one.attention]));
+    const busy = members.flatMap((one) =>
+        one.attention === null && one.busy !== undefined ? [one.busy] : []
+    );
+    if (needing.length === 0 && busy.length === 1) return busy[0];
+    return [...needing, ...busy.map(spoken)].join(t('statusbar.group_state_join'));
 }
 
 /** What a group's item says, by the members it draws. */

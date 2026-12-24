@@ -574,11 +574,12 @@ export function venueLabel(venue: Venue | undefined): string {
 
 /**
  * One fact a lane card draws in its row of tags: which kind it is, the words the tag shows, and
- * the whole words its tip names, which differ only for a venue drawn by its short name; or the day
- * the paper was submitted (`cardSubmitted`), whose words the view makes from the day itself.
+ * the whole words its tip names, which differ only for a venue drawn by its short name (`venue` for
+ * the venue of the paper, `target` for the one a project before its draft aims at); or the day the
+ * paper was submitted (`cardSubmitted`), whose words the view makes from the day itself.
  */
 export type LaneFact =
-    | { kind: 'year' | 'role' | 'tier' | 'venue'; label: string; whole: string }
+    | { kind: 'year' | 'role' | 'tier' | 'venue' | 'target'; label: string; whole: string }
     | { kind: 'submitted'; submitted: Submitted };
 
 /**
@@ -644,8 +645,9 @@ export function cardYear(
  * (`cardYear`), with the year as its label and its whole words; the user's role on the project
  * unless its row of `roles:` carries `unmarked: true`, read only while a person is marked as the
  * user (`self` not empty); the project's tier unless its word of `tiers:` carries `unmarked: true`;
- * and the venue where the stage carries `placed` in `stages`, shown by its short name
- * (`venueLabel`) with its name as its whole words. `words` are the words of the project's own hub.
+ * and the venue, shown by its short name (`venueLabel`) with its name as its whole words, which is
+ * the paper's venue where the stage carries `placed` in `stages` and its target at any other stage,
+ * where no draft is written for it yet. `words` are the words of the project's own hub.
  */
 export function laneFacts(
     project: Project,
@@ -675,11 +677,12 @@ export function laneFacts(
         const label = word?.label ?? tier;
         facts.push({ kind: 'tier', label, whole: label });
     }
-    if (hasWord(words, 'stages', 'placed', project.stage) && project.venueId !== undefined) {
+    if (project.venueId !== undefined) {
         const venue = byKey(venues, project.venueId);
         const label = venueLabel(venue);
         if (venue !== undefined && label !== '') {
-            facts.push({ kind: 'venue', label, whole: venue.name === '' ? label : venue.name });
+            const kind = hasWord(words, 'stages', 'placed', project.stage) ? 'venue' : 'target';
+            facts.push({ kind, label, whole: venue.name === '' ? label : venue.name });
         }
     }
     return facts;

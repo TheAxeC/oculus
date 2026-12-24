@@ -92,6 +92,7 @@ icons:
     keyboard: keyboard
     data: database
     venue: diamond
+    venue_target: diamond
     crown: crown
     target: target
     funding: banknote

@@ -27,9 +27,11 @@
         name: string;
         /** Turn the drawing round and round, for a thing that is under way. */
         turning?: boolean;
+        /** Draw the lines dashed, for a thing that is planned and not yet so. */
+        dashed?: boolean;
     };
 
-    let { name, turning = false }: Props = $props();
+    let { name, turning = false, dashed = false }: Props = $props();
 
     const memo = useHtmlMemo();
 
@@ -49,7 +51,7 @@
 {#if drawn.svg === ''}
     <span class="glyph" class:turning data-glyph={name} aria-hidden="true">{drawn.text}</span>
 {:else}
-    <span class="glyph" class:turning data-glyph={name} aria-hidden="true">
+    <span class="glyph" class:turning class:dashed data-glyph={name} aria-hidden="true">
         <!-- eslint-disable-next-line svelte/no-at-html-tags -- the icon filter writes this -->
         {@html sanitiseSvg(drawn.svg, memo)}
     </span>
@@ -75,6 +77,11 @@
         width: var(--glyph-size, calc(var(--icon-box) * var(--text-scale, 1)));
         height: var(--glyph-size, calc(var(--icon-box) * var(--text-scale, 1)));
         vertical-align: -0.125em;
+    }
+
+    /* The dash and the gap are in the units of the icon's 24 px drawing. */
+    .glyph.dashed :global(svg) {
+        stroke-dasharray: 4 3.6;
     }
 
     /* A turning glyph goes round once a second; a reader who asks for less motion gets it still. */

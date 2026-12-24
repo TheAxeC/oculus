@@ -17,8 +17,9 @@
     // carries `pauses_countdown`, in the words card.ts `submittedWords` gives a project board card
     // too; the year the paper appeared, at a stage that carries both `terminal` and `public`, with
     // "Year: 2025" in its tip; the user's role; the tier; the venue by its short name with its
-    // whole name in the tip). The venue is a press that opens the venue's page in the current pane,
-    // the press the lanes hand the card as `onvenue`, drawn in the box
+    // whole name in the tip, its glyph dashed and its tip "Target venue: ..." at a stage before its
+    // draft is written for it). The venue is a press that opens the venue's page in the current
+    // pane, the press the lanes hand the card as `onvenue`, drawn in the box
     // views/shared/card/project/PressBox.svelte draws, as a project card's presses are, and its tip
     // is its button's own; a venue whose page is not found is drawn as the other facts are, with no
     // press. Every tag is drawn: the tags a line has no room for wrap onto a further line under it,
@@ -64,8 +65,8 @@
         marks: string[];
         /**
          * The facts drawn after the marks: the day the paper was submitted, the year the paper
-         * appeared, the user's role, the tier and the venue where each says something
-         * (state/boards/focus.ts `laneFacts`).
+         * appeared, the user's role, the tier and the venue or target venue where each says
+         * something (state/boards/focus.ts `laneFacts`).
          */
         facts: LaneFact[];
         /** The name the card draws, which the lanes work out from `focus_label_mode`. */
@@ -113,7 +114,8 @@
      * One tag of the card: its words, its glyph, its tone, the words of its tip, whether it is
      * drawn as a chip (a chip of the project) or as a tag (the stage and the facts), whether a chip
      * is its glyph alone, whether its words are cut past a bounded width (the venue, whose whole
-     * name is in its tip), and what a press on it does, null for a tag that has no press.
+     * name is in its tip), whether its glyph is dashed (a target venue), and what a press on it
+     * does, null for a tag that has no press.
      */
     type Tagged = {
         key: string;
@@ -124,6 +126,7 @@
         chip: boolean;
         iconOnly: boolean;
         cut: boolean;
+        dashed: boolean;
         press: (() => void) | null;
     };
 
@@ -133,8 +136,14 @@
         year: t('project.card.year_glyph'),
         role: t('project.card.role_glyph'),
         tier: t('project.card.tier_glyph'),
-        venue: t('project.card.venue_glyph')
+        venue: t('project.card.venue_glyph'),
+        target: t('project.card.target_glyph')
     };
+
+    /** Whether a fact names a venue, the paper's or the one it aims at. */
+    function isVenue(fact: LaneFact): boolean {
+        return fact.kind === 'venue' || fact.kind === 'target';
+    }
 
     /** The words a fact's tag shows: a submitted day's from card.ts, every other kind's its own. */
     function factLabel(fact: LaneFact): string {
@@ -150,6 +159,7 @@
         if (fact.kind === 'year') return t('project.card.year_tip', fact.whole);
         if (fact.kind === 'role') return t('project.card.lead_tip', fact.whole);
         if (fact.kind === 'tier') return t('project.card.tier_tip', fact.whole);
+        if (fact.kind === 'target') return t('project.card.target_tip', fact.whole);
         return t('project.card.venue_tip', fact.whole);
     }
 
@@ -188,6 +198,7 @@
                     chip: false,
                     iconOnly: false,
                     cut: false,
+                    dashed: false,
                     press: null
                 };
             }
@@ -201,6 +212,7 @@
                 chip: true,
                 iconOnly: drawnAsIcon(word, held) && hasGlyph(icon),
                 cut: false,
+                dashed: false,
                 press: null
             };
         }),
@@ -212,8 +224,9 @@
             tip: factTip(fact),
             chip: false,
             iconOnly: false,
-            cut: fact.kind === 'venue',
-            press: fact.kind === 'venue' ? onvenue : null
+            cut: isVenue(fact),
+            dashed: fact.kind === 'target',
+            press: isVenue(fact) ? onvenue : null
         }))
     ]);
 </script>
@@ -252,7 +265,12 @@
                 {#if one.press !== null}
                     <PressBox width={one.cut ? CUT_WIDTH : undefined}>
                         <ToolButton plain cut label={one.label} title={one.tip} onclick={one.press}>
-                            <Tag label={one.label} glyph={one.glyph} tone={one.tone} />
+                            <Tag
+                                label={one.label}
+                                glyph={one.glyph}
+                                dashed={one.dashed}
+                                tone={one.tone}
+                            />
                         </ToolButton>
                     </PressBox>
                 {:else}
@@ -266,7 +284,12 @@
                             />
                         {:else if one.cut}
                             <span class="cut" style:max-width={CUT_WIDTH}>
-                                <Tag label={one.label} glyph={one.glyph} tone={one.tone} />
+                                <Tag
+                                    label={one.label}
+                                    glyph={one.glyph}
+                                    dashed={one.dashed}
+                                    tone={one.tone}
+                                />
                             </span>
                         {:else}
                             <Tag label={one.label} glyph={one.glyph} tone={one.tone} />

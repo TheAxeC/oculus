@@ -12,7 +12,7 @@ The runner lists no running agent of O241: the builder, the brief check and the 
 
 ## Not done
 
-`~/Applications/oculus.app` is still the build of 1bcc90d2d, without O241; replacing it waits for Axel's word. The hub's change of `private-repo` is on disk and not committed.
+Nothing. `~/Applications/oculus.app` is the build of 4147b7077 since 2026-12-24; the build before it is in the Trash as `oculus-before-O241.app`. The hub's change of `private-repo` is committed in the hub (38b98ec2b).
 
 ## What landed
 

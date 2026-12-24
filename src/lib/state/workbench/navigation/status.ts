@@ -66,6 +66,7 @@ import {
     failed,
     failureWords,
     queueIsCurrent,
+    stateTone,
     summedCounts
 } from '../../system/machine/hpc/hpc.ts';
 import { usageFigures, usageLines, type UsageWord } from '../../system/machine/usage/usage-bar.ts';
@@ -172,11 +173,14 @@ export const NO_GIT: StatusGit = {
 
 /**
  * The HPC item: its state in few words, which it draws after its glyph unless `alone` says the
- * glyph stands alone, its tooltip's lines, whether it is in the warning tone, and how many jobs run
- * on the clusters whose queue is current, which a group the item is in names.
+ * glyph stands alone, the counts of those words each in the colour Live HPC gives its jobs (none in
+ * the warning tone, whose colour is the whole item's), its tooltip's lines, whether it is in the
+ * warning tone, and how many jobs run on the clusters whose queue is current, which a group the
+ * item is in names.
  */
 type HpcWords = {
     short: string;
+    counts: { text: string; tone: string }[];
     alone: boolean;
     long: string;
     warning: boolean;
@@ -237,7 +241,7 @@ export const NO_STATUS: StatusWords = {
     usageFigures: [],
     usageNeeds: '',
     usageTip: '',
-    hpc: { short: '', alone: true, long: '', warning: false, running: 0 },
+    hpc: { short: '', alone: true, long: '', warning: false, counts: [], running: 0 },
     live: 0,
     findings: 0,
     anyFinding: false,
@@ -412,7 +416,7 @@ function clusterLine(one: HpcPayload): string {
  */
 function hpcWords(message: HpcMessage | null): HpcWords {
     const polling = t('statusbar.hpc_polling');
-    const quiet = { alone: true, warning: false, running: 0 };
+    const quiet = { alone: true, warning: false, counts: [], running: 0 };
     if (message === null) return { ...quiet, short: polling, long: t('hpc.polling') };
     const clusters = clustersOf(message);
     if (clusters.length === 0) {
@@ -420,17 +424,24 @@ function hpcWords(message: HpcMessage | null): HpcWords {
     }
     const long = clusters.map(clusterLine).join('\n');
     const { running, pending } = summedCounts(clusters);
+    const counts = [
+        {
+            text: running > 0 ? t('statusbar.hpc_running', running) : '',
+            tone: stateTone('RUNNING')
+        },
+        { text: pending > 0 ? t('statusbar.hpc_pending', pending) : '', tone: stateTone('PENDING') }
+    ].filter((one) => one.text !== '');
     const said = [
         clusters.map(failureWords).find((one) => one !== null)?.word ?? '',
-        running > 0 ? t('statusbar.hpc_running', running) : '',
-        pending > 0 ? t('statusbar.hpc_pending', pending) : ''
+        ...counts.map((one) => one.text)
     ].filter((one) => one !== '');
     if (said.length === 0) {
         const read = clusters.some((one) => queueIsCurrent(one));
         return { ...quiet, short: read ? t('statusbar.hpc_idle') : polling, long };
     }
     const short = said.join(t('statusbar.hpc_join'));
-    return { short, alone: false, long, warning: clusters.some(failed), running };
+    const warning = clusters.some(failed);
+    return { short, alone: false, long, warning, counts: warning ? [] : counts, running };
 }
 
 /**

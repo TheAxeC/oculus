@@ -77,7 +77,7 @@ export type StatusEntry = {
     /** The words a group's hover names the item by while it needs attention. */
     alert?: string;
     /** Words a group says while the item is busy and needs no attention ("HPC 4 running"). */
-    busy?: string;
+    busy?: MenuWords;
     /** What the item shows, as a row of its group's menu says it after the item's name. */
     row: string;
     /** What a press does, said after the row's words where the press is a choice of its own. */
