@@ -4,7 +4,7 @@ Queued, in order (0 steps): nothing.
 
 Owed looks: none.
 
-Release: 2.0.0 prepared, 2026-12-24, not published.
+Release: 2.0.0 published, 2026-12-24, 0df386278.
 
 Landed, newest first:
 - Fixes after O241 (target venue, HPC colours), 2026-12-24, e0711529e.
