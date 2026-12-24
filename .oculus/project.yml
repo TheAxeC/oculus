@@ -17,7 +17,6 @@ results:
     - 'Write the website generates the website data files from the hub.'
     - "The Deposit view archives a project's code on Zenodo through its GitHub integration."
     - 'Several hubs and several clusters work side by side, each with its own connections.'
-related: [research-hub]
 links: []
 short: 'Oculus'
 tags: [infrastructure, electron]
