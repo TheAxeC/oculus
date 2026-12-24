@@ -9,11 +9,11 @@
 // @module-tag slow: it builds three copies of the demo hub and reads each of them again.
 
 import { describe, expect } from 'vitest';
-import { ofHub } from '../../../src/lib/data/helpers/hub-names.ts';
-import type { Deck, Finding } from '../../../src/lib/data/model/index.ts';
-import { readDeck } from '../../../src/lib/server/content/deck/read.ts';
-import { factsWorkspace, orderHub } from '../../fixtures/hubs/deck-hub.ts';
-import { it } from '../../fixtures/scratch.ts';
+import { ofHub } from '../../../../src/lib/data/helpers/hub-names.ts';
+import type { Deck, Finding } from '../../../../src/lib/data/model/index.ts';
+import { readDeck } from '../../../../src/lib/server/content/deck/read.ts';
+import { factsWorkspace, orderHub } from '../../../fixtures/hubs/deck-hub.ts';
+import { it } from '../../../fixtures/scratch.ts';
 
 /** A finding by its file under the workspace folder, its line and its message. */
 function line(found: Pick<Finding, 'file' | 'line' | 'message'>): string {

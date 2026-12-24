@@ -538,15 +538,16 @@ const entryFieldsShape = z.object({
 });
 
 /**
- * The collection invariants: the file is there, for a collection that names one, and every entry
- * says what it is and where it is. A collection whose records are read from their folders alone,
- * the hubs collection, names no file.
+ * The collection invariants: the file is there, for a collection the hub's settings name and that
+ * names one, and every entry says what it is and where it is. A collection whose records are read
+ * from their folders alone, the hubs collection, names no file.
  */
 export function collections(input: AuditInput, add: (f: Raised) => void): void {
     const { rules } = input;
     for (const collection of input.collections) {
         const where = relative(input.hub, collection.file);
         if (collection.file !== '' && !existsSync(collection.file)) {
+            if (input.unnamed(collection)) continue;
             add({
                 scope: bareId(collection),
                 where,

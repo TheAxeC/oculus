@@ -8,6 +8,7 @@ Hubs, projects and records:
 
 - A project is found wherever its `project.yml` lies in the workspace's folders, at any depth, and is named by its `id:`, so a folder can be moved or renamed freely.
 - A hub is a record too: a workspace can hold several, one inside another, and the Hubs view lists them.
+- A hub can name the people, datasets and other records of another hub of the workspace without keeping such a file itself.
 - An entry of any collection (a grant, a talk, a person) can have a folder of its own, and Add makes either one, a row or a folder.
 - Oculus ships the fields of every collection it knows, and a hub's file only adds its own.
 - A finding is shown on the project, entry, setting or app it is about, and Focus groups them by record.
@@ -31,6 +32,7 @@ Sessions and terminals:
 - A session named in Oculus has that name in Claude as well, and the other way round.
 - Usage connects a folder to Claude's apps on your phone or at claude.ai, and a session started there can go on in a terminal of Oculus.
 - The Session view shows what a session and its agents changed.
+- The Sessions view lists sessions and terminals as two sections, each with its own count.
 - Terminals use the theme's own sixteen colours, handle accented and other non-English letters, and send a new line on Shift+Enter in Claude Code.
 
 The window:

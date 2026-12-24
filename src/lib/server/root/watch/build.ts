@@ -94,6 +94,16 @@ function othersOf(lists: readonly HubLists[], at: number): Record<string, string
     return out;
 }
 
+/** The registries the hub's list leaves out, by the key of Oculus's own entry of each. */
+function unlistedRegistries(config: PortfolioConfig): Record<string, RegistryName> {
+    const left = config.targets.filter((one) => !config.collections.includes(one));
+    return Object.fromEntries(
+        left.flatMap((one) =>
+            REGISTRIES.filter((name) => name === one.registry).map((name) => [one.key, name])
+        )
+    );
+}
+
 /** The absolute path of each registry file of the hub at `dir`. */
 function registryPaths(dir: string, config: PortfolioConfig): Record<RegistryName, string> {
     return Object.fromEntries(
@@ -128,6 +138,7 @@ function folderParts(build: HubBuild): HubPart[] {
     return projects.map((project, at) => ({
         key: keyOf(project),
         files: NO_FILES,
+        unlisted: {},
         snapshot: {
             ...snapshot,
             entities: { ...snapshot.entities, projects: { [project.id]: project } },
@@ -205,6 +216,7 @@ export function buildHubs(
         ...built.map(({ one, build }) => ({
             key: one.key,
             files: registryPaths(one.dir, one.portfolio),
+            unlisted: unlistedRegistries(one.portfolio),
             snapshot: build.snapshot
         })),
         ...(folderBuild === null ? [] : folderParts(folderBuild))

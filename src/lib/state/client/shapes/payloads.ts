@@ -23,7 +23,8 @@ const snapshotShape = unchangedAs<Payloads['portfolio']>(
         version: anyNumberShape,
         entities: mapShape,
         relations: mapShape,
-        findings: listShape
+        findings: listShape,
+        unlisted: mapShape
     })
 );
 

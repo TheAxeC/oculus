@@ -4,15 +4,16 @@
 // (`saysEmpty`) and the hover words of a session row (`sessionRowWords`).
 //
 // A row of the tree has an id of its own, its kind before its key, so a session, a terminal and a
-// group with the same key stay apart. A group's head is a group row of the tree, as a change group
-// of the Repositories view is, and its rows stand one step further in. A fold is kept in the pane's
-// state under its key: `list` for the fold headed Sessions, `terminals` for the Terminals group,
-// `tasks:open` for the group of the sessions update tasks started, and a workspace's path for its
-// group, the workspace with no folder under the empty key. A path is absolute, so it meets none of
-// the three. The group of the update tasks starts folded closed, so its key is held while the
-// reader has it open (`groupOpen`), and after the first press it keeps the reader's fold as a
-// workspace's group does. The Show older row, drawn at the end of the list while sessions older
-// than those read wait, is a row of its own (`OLDER_ROW`) under the fold's head and folds nothing.
+// group with the same key stay apart. The tree has two folds at its top, Sessions and Terminals. A
+// group's head is a group row under Sessions, as a change group of the Repositories view is, and
+// its rows stand one step further in; a terminal's row stands right under Terminals. A fold is kept
+// in the pane's state under its key: `list` for Sessions, `terminals` for Terminals, `tasks:open`
+// for the group of the sessions update tasks started, and a workspace's path for its group, the
+// workspace with no folder under the empty key. A path is absolute, so it meets none of the three.
+// The group of the update tasks starts folded closed, so its key is held while the reader has it
+// open (`groupOpen`), and after the first press it keeps the reader's fold as a workspace's group
+// does. The Show older row, drawn at the end of the sessions while ones older than those read wait,
+// is a row of its own (`OLDER_ROW`) under the head of Sessions and folds nothing.
 
 import type { MenuGroup, MenuItem } from '$lib/ui/menu/menu-items';
 import type { KeyRow } from '$lib/ui/tree/tree-keys';
@@ -32,7 +33,7 @@ import { plural, t } from '$lib/state/shared/words/text';
 /** The fold headed Sessions: its row of the tree and the key it folds under. */
 export const LIST_FOLD = 'list';
 
-/** The key the Terminals group folds under. */
+/** The fold headed Terminals: its row of the tree and the key it folds under. */
 export const TERMINALS_FOLD = 'terminals';
 
 /**
@@ -68,7 +69,7 @@ export function terminalRowId(id: string): string {
     return `terminal:${id}`;
 }
 
-/** The key a row of the tree folds under: a group's own, and the fold headed Sessions' id. */
+/** The key a row of the tree folds under: a group's own, and a fold's own id. */
 export function foldOfRow(id: string): string {
     return id.startsWith(GROUP_ROW) ? id.slice(GROUP_ROW.length) : id;
 }
@@ -89,25 +90,30 @@ export function saysEmpty(reading: boolean, empty: boolean, older: boolean): boo
 type RowGroup = { key: string; rows: string[] };
 
 /**
- * The list's rows as the keyboard reads them, in the order they are drawn: the fold's head, each
- * group's row and the rows of a group that is open, then the Show older row while older sessions
- * wait (`older`). A folded group's rows are not drawn, so they are left out here.
+ * The list's rows as the keyboard reads them, in the order they are drawn: the head of Sessions,
+ * each group's row and the rows of a group that is open, the Show older row while older sessions
+ * wait (`older`), then the head of Terminals and its rows (`terminals`) while there is a terminal.
+ * The rows of a fold or a group that is closed are not drawn, so they are left out here.
  */
 export function listRows(
     groups: RowGroup[],
+    terminals: string[],
     open: (key: string) => boolean,
     older: boolean
 ): KeyRow[] {
-    const head: KeyRow = { id: LIST_FOLD, parent: null, open: open(LIST_FOLD) };
-    if (!head.open) return [head];
-    const rows: KeyRow[] = [head];
-    for (const group of groups) {
+    const listed = open(LIST_FOLD);
+    const rows: KeyRow[] = [{ id: LIST_FOLD, parent: null, open: listed }];
+    for (const group of listed ? groups : []) {
         const id = groupRow(group.key);
         const unfolded = groupOpen(open, group.key);
         rows.push({ id, parent: LIST_FOLD, open: unfolded });
         if (unfolded) rows.push(...group.rows.map((row) => ({ id: row, parent: id })));
     }
-    if (older) rows.push({ id: OLDER_ROW, parent: LIST_FOLD });
+    if (listed && older) rows.push({ id: OLDER_ROW, parent: LIST_FOLD });
+    if (terminals.length === 0) return rows;
+    const shown = open(TERMINALS_FOLD);
+    rows.push({ id: TERMINALS_FOLD, parent: null, open: shown });
+    if (shown) rows.push(...terminals.map((id) => ({ id, parent: TERMINALS_FOLD })));
     return rows;
 }
 
@@ -284,8 +290,8 @@ export function terminalsInFolder(entries: Terminal[], dir: string | null): Term
 }
 
 /**
- * The terminals the Terminals group draws: every one but a task's, which its tab of the Terminal
- * panel shows, so a group holding only tasks is not drawn and its head count counts none.
+ * The terminals the Terminals fold draws: every one but a task's, which its tab of the Terminal
+ * panel shows, so a fold holding only tasks is not drawn and its head count counts none.
  */
 export function terminalRows(entries: Terminal[]): Terminal[] {
     return entries.filter((entry) => !entry.task);

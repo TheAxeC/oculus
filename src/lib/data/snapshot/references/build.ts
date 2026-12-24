@@ -146,7 +146,7 @@ function definesOf(
 
 /** The source the index names a `foreign_key:` target of the hub by (`targetName`). */
 function namesOf(config: PortfolioConfig): TargetNames {
-    return (target) => targetName(target, config.collections) ?? target;
+    return (target) => targetName(target, config.targets) ?? target;
 }
 
 /** A path with its symbolic links followed, or the path itself when it cannot be resolved. */

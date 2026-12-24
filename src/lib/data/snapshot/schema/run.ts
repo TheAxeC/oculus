@@ -538,7 +538,7 @@ export function runSchemas(
     const lists = withHubs(
         targetLists(
             raw,
-            config.collections,
+            config.targets,
             listsOf(
                 joinedLists(hubLists(raw), others),
                 vocabLists(config.merged, VOCAB_FILE_KEYS),
@@ -568,7 +568,7 @@ export function runSchemas(
         )
     );
     const unkeyed = (target: string): boolean => {
-        const entry = config.collections.find((one) => one.key === target);
+        const entry = config.targets.find((one) => one.key === target);
         return entry !== undefined && !reservedTarget(target) && unkeyedPaths.has(entry.file);
     };
     const context = (at: string): Context => ({ lists, problems: [], at, unkeyed });
@@ -612,7 +612,7 @@ export function runSchemas(
     const schemas = new Map<string, SchemaField[]>();
     const target = (fields: readonly SchemaField[], file: string): void => {
         for (const one of targetsOf(fields)) {
-            const entry = config.collections.find((held) => held.key === one.target);
+            const entry = config.targets.find((held) => held.key === one.target);
             if (entry === undefined || reservedTarget(one.target) || targeted.has(entry.file)) {
                 continue;
             }

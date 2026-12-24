@@ -362,7 +362,7 @@ A schema is a list of fields, each a map with `field` and `type`. A type outside
 | `options` | the allowed values of a `select` or `tags` field, each a word or `{ key, label }` |
 | `primary_key` | `true` on the one field an entry is found by and a reference stores, a field of one value |
 | `display` | a whole number from 1: what a card heading and a reference to the entry show, the filled field of the lowest rank first |
-| `foreign_key` | where the keys come from: a collection by its key in the hub's `collections:`, `projects`, `vocab.<list>`, `vocab.<map>.<field>` (the keys of a vocabulary map whose row carries the field as `true`, such as `vocab.statuses.acknowledged`), a list of these, or `{ field, sources }`, the target another field of the entry picks by its word |
+| `foreign_key` | where the keys come from: a collection by its key in the hub's `collections:`, a registry that list leaves out by its key in Oculus's own list, `projects`, `vocab.<list>`, `vocab.<map>.<field>` (the keys of a vocabulary map whose row carries the field as `true`, such as `vocab.statuses.acknowledged`), a list of these, or `{ field, sources }`, the target another field of the entry picks by its word |
 | `required` | `true`, or `{ when: ... }` |
 | `when` | the field is allowed only while these fields hold these values; the key `path` matches the file's path from the hub as a glob |
 | `help` | the hover text in the editor |

@@ -264,6 +264,11 @@ export type AuditInput = {
     primary: boolean;
     projects: Project[];
     collections: Collection[];
+    /**
+     * Whether a collection is one the hub's own settings do not name (`unnamedCollection`), whose
+     * file is Oculus's default path and so is no finding when it is not there.
+     */
+    unnamed: (collection: Collection) => boolean;
     held: Holders;
     self: ReadonlySet<Id>;
     rules: AuditRules;

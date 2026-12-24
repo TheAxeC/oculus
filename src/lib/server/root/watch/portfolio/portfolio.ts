@@ -38,6 +38,7 @@ import type { FSWatcher } from 'node:fs';
 import { basename, dirname, isAbsolute, join, sep } from 'node:path';
 import { debounce as debounced } from 'lodash-es';
 import { readOtherHub, type HubSettings } from '../../../../data/index.ts';
+import { heldUnnamed } from '../../../../data/sources/records/hub.ts';
 import { mergedFeeds } from '../../../../data/snapshot/hubs/feeds.ts';
 import { rootOf } from '../../../../data/helpers/hub-names.ts';
 import { buildHubs, withOwnSchemas } from '../build.ts';
@@ -681,12 +682,16 @@ export function watchPortfolio(
                 .flatMap((one) => {
                     if (one.name === workspace.primary && primaryDir !== null) {
                         const layout = portfolio.layout;
-                        return [{ key: one.name, dir: primaryDir, merged: config, layout }];
+                        const unnamed = heldUnnamed(primaryDir, portfolio.unnamed);
+                        return [
+                            { key: one.name, dir: primaryDir, merged: config, layout, unnamed }
+                        ];
                     }
                     const other = others.find((read) => read.key === one.name);
                     if (other === undefined) return [];
                     const { key, dir, portfolio: held } = other;
-                    return [{ key, dir, merged: held.merged, layout: held.layout }];
+                    const unnamed = heldUnnamed(dir, held.unnamed);
+                    return [{ key, dir, merged: held.merged, layout: held.layout, unnamed }];
                 })
                 .map((one) => {
                     const at = workspace.hubs.find((hub) => hub.name === one.key);

@@ -47,6 +47,26 @@ export function registryFiles(
     return Object.fromEntries(entries) as RegistryFiles;
 }
 
+/**
+ * What a `foreign_key:` target of a hub names (`PortfolioConfig.targets`): the entries `listed` of
+ * its `collections:` list, then the entry of `defaults`, Oculus's own list, of each registry they
+ * leave out. The hub's entries come first, so a key both lists hold names the hub's own.
+ */
+export function targetEntries(
+    listed: readonly CollectionEntry[],
+    defaults: () => readonly CollectionEntry[]
+): CollectionEntry[] {
+    const left = REGISTRY_NAMES.filter((name) => !listed.some((one) => one.registry === name));
+    return [
+        ...listed,
+        ...left.flatMap((name) =>
+            defaults()
+                .filter((one) => one.registry === name)
+                .slice(0, 1)
+        )
+    ];
+}
+
 function empty(): RawRegistry {
     return { entries: [], meta: {} };
 }

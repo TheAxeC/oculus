@@ -13,11 +13,13 @@ import type {
     AuditPayload,
     DepositCheck,
     HubLayout,
+    PortfolioConfig,
     Snapshot
 } from '../../../../data/model/index.ts';
 import { holdersOf, rootOf } from '../../../../data/helpers/hub-names.ts';
 import { selfOf } from '../../../../data/shapes/boards/roles.ts';
 import type { WebsiteSettings } from '../../../../data/sources/config/settings/files.ts';
+import { unnamedCollection } from '../../../../data/sources/collections.ts';
 import { textCatalog } from '../../../../data/sources/config.ts';
 import {
     auditFindings,
@@ -31,7 +33,7 @@ import type { Hub } from '../../../core/channels.ts';
 /**
  * A hub the audit scans: its key, its folder, where that folder is in the workspace (the workspace
  * folder holding it and the path inside it, which its findings' files are named under), its merged
- * settings and its own `audit:` setting.
+ * settings, what its own settings do not name (`heldUnnamed`) and its own `audit:` setting.
  */
 export type Audited = {
     key: string;
@@ -39,6 +41,7 @@ export type Audited = {
     place: { root: string; path: string };
     merged: Record<string, unknown>;
     layout: HubLayout;
+    unnamed: PortfolioConfig['unnamed'];
     setting: AuditSetting;
 };
 
@@ -86,7 +89,15 @@ export function auditPublisher(
                 career: entities.career
             };
             const results = deposits();
-            const scan = ({ key, dir, place, merged, layout, setting }: Audited): AuditFinding[] =>
+            const scan = ({
+                key,
+                dir,
+                place,
+                merged,
+                layout,
+                unnamed,
+                setting
+            }: Audited): AuditFinding[] =>
                 auditFindings({
                     hub: dir,
                     root: key,
@@ -96,6 +107,7 @@ export function auditPublisher(
                     collections: Object.values(entities.collections).filter(
                         (one) => rootOf(one) === key
                     ),
+                    unnamed: (one) => unnamedCollection(unnamed, one),
                     held: holders,
                     self: selfOf(people),
                     rules: auditRules(merged, domains),

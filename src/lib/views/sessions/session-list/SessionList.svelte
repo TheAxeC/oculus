@@ -23,29 +23,29 @@
 
 <script lang="ts">
     // Layer 3, view. The Sessions tab, built as Repositories is: New, the filter menu and the
-    // search box in its header, then a fold headed Sessions that holds the list, at most ten rows
-    // tall and scrolled inside itself, and under the fold the sections of the session the tab
-    // follows (views/shared/sessions/sections/SessionSections.svelte) and the Customizations
-    // section. The pane scrolls all of it. The tab keeps the session it shows as a Session tab does
-    // (state/workbench/selection.svelte.ts `keepShown`), follows a session's terminal to its
-    // session, and leaves the sections as they were for a terminal with no session. With no
-    // session to follow the sections are not drawn and Customizations stays.
+    // search box in its header, then two folds (ListFold.svelte), Sessions with the list and, while
+    // there is a terminal, Terminals (TerminalRows.svelte), and under them the sections of the
+    // session the tab follows (views/shared/sessions/sections/SessionSections.svelte) and the
+    // Customizations section. The pane scrolls all of it. The tab keeps the session it shows as a
+    // Session tab does (state/workbench/selection.svelte.ts `keepShown`), follows a session's
+    // terminal to its session, and leaves the sections as they were for a terminal with no session.
+    // With no session to follow the sections are not drawn and Customizations stays.
     //
-    // The list is one tree (ui/tree/TreeView.svelte), so it is one stop of the focus order: the
-    // fold's head, the group rows and the rows under them are its rows (session-list.ts `listRows`)
-    // and the arrows walk them, scrolling a row into the fold. It holds the sessions grouped by
-    // workspace, in the order of the open workspace's folders (state/sessions/folds.ts
-    // `listGroups`), then the group "Update tasks" of the sessions update tasks started, each
-    // named by its task and the group drawn only while it holds one, then every terminal Oculus
-    // started with each by-hand terminal (list-rows.svelte.ts builds them all). A line across
-    // the whole width of the pane stands under the fold, between the list and the sections after
-    // it: the first of the session's sections, or Customizations when no session is followed, is
-    // told it stands under the line (`divided`) and draws no line across its own head's top edge.
+    // The two folds are one tree (ui/tree/TreeView.svelte), so they are one stop of the focus
+    // order: their heads, the group rows and the rows under them are its rows (session-list.ts
+    // `listRows`) and the arrows walk them, scrolling a row into its fold. Each head counts its own
+    // rows. Sessions holds the sessions grouped by workspace, in the order of the open workspace's
+    // folders (state/sessions/folds.ts `listGroups`), then the group "Update tasks" of the sessions
+    // update tasks started, each named by its task and the group drawn only while it holds one.
+    // Terminals holds every terminal Oculus started with each by-hand terminal (list-rows.svelte.ts
+    // builds them all). A line across the whole width of the pane stands under the folds, between
+    // the list and the sections after it: the first of the session's sections, or Customizations
+    // when no session is followed, is told it stands under the line (`divided`) and draws no line
+    // across its own head's top edge.
     //
     // A session's title is typed in one of two fields: in place of its row's title in the list, or
-    // in place of the title row's value in Details. The tab keeps one `TitleField` naming the one
-    // that is open (views/shared/sessions/sections/title-field.ts), so opening one closes the
-    // other.
+    // in place of the title row's value in Details. The tab keeps one `TitleField` naming the open
+    // one (views/shared/sessions/sections/title-field.ts), so opening one closes the other.
     //
     // A press on a session picks it and shows its terminal or transcript in the page's Terminal
     // tab. A terminal row shows its terminal in the Terminal tab that owns it, on whichever page,
@@ -70,8 +70,8 @@
     // The list holds the sessions the server has read: the newest batch, and every older one a page
     // asked for. A filter that needs older sessions reads them in one request before it draws, the
     // list saying it is reading meanwhile, as before the first scan has answered. While older ones
-    // wait and the filter would show them, a row "Show older" ends the list, alone when the list
-    // holds no row, and reads the next batch (older-batches.svelte.ts).
+    // wait and the filter would show them, a row "Show older" ends the sessions, alone when
+    // the list holds none, and reads the next batch (older-batches.svelte.ts).
 
     import Empty from '$lib/ui/frame/Empty.svelte';
     import Menu from '$lib/ui/menu/Menu.svelte';
@@ -80,7 +80,6 @@
     import Toolbar from '$lib/ui/frame/toolbar/Toolbar.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
-    import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import FolderLine from '$lib/views/shared/links/FolderLine.svelte';
@@ -109,15 +108,16 @@
     import type { ViewProps } from '$lib/state/workbench/navigation/registry';
     import { followedSession, keepShown } from '$lib/state/workbench/selection.svelte';
     import Customizations from './Customizations.svelte';
+    import ListFold from './ListFold.svelte';
     import SessionWorkspace from './SessionWorkspace.svelte';
     import TerminalRows from './TerminalRows.svelte';
     import ResumeQuestion from '$lib/views/shared/sessions/sections/ResumeQuestion.svelte';
     import {
         LIST_FOLD,
         OLDER_ROW,
+        TERMINALS_FOLD,
         filterGroups,
         foldOfRow,
-        listRows,
         saysEmpty,
         sessionsInFolder
     } from './session-list';
@@ -213,10 +213,9 @@
         limited: () => folder !== null,
         open: fold.open,
         now: () => now,
-        older: () => batches.shown
+        older: () => batches.shown,
+        reading: () => batches.reading
     });
-    /** The rows the tree walks: the fold's head alone while the list says it is reading. */
-    const keyRows = $derived(batches.reading ? listRows([], fold.open, false) : rows.keyRows);
     const filtered = $derived(
         filter.states.length > 0 ||
             filter.agents.length > 0 ||
@@ -422,11 +421,11 @@
         {/if}
         <TreeView
             label={t('sessions.rail_title')}
-            rows={keyRows}
+            rows={rows.keyRows}
             ontoggle={(id: string) => fold.toggle(foldOfRow(id))}
         >
             {#snippet children(nav: TreeNav)}
-                <TreeSection
+                <ListFold
                     label={t('sessions.rail_title')}
                     id={LIST_FOLD}
                     {nav}
@@ -434,48 +433,57 @@
                     open={fold.open(LIST_FOLD)}
                     ontoggle={() => fold.toggle(LIST_FOLD)}
                 >
-                    <li class="fold" role="none" tabindex="-1" data-session-fold>
-                        {#if saysEmpty(batches.reading, rows.held === 0, batches.shown)}
-                            <Empty message={emptyWords} glyph={t('sessions.empty_glyph')} />
-                        {:else}
-                            {#each rows.groups as group (group.key)}
-                                <SessionWorkspace
-                                    {group}
-                                    nameOf={rows.nameOf(group)}
-                                    {nav}
-                                    {now}
-                                    {renaming}
-                                    isArchived={archived}
-                                    topOf={top}
-                                    onaction={action}
-                                    onpick={pick}
-                                    onrename={(row: GroupedSession) =>
-                                        (titleField = { where: 'list', session: row.id })}
-                                    onrenamed={(row: GroupedSession, text: string | null) =>
-                                        void renamed(row, text)}
-                                />
-                            {/each}
-                            <TerminalRows
-                                entries={rows.panes}
+                    {#if saysEmpty(batches.reading, rows.held === 0, batches.shown)}
+                        <Empty message={emptyWords} glyph={t('sessions.empty_glyph')} />
+                    {:else}
+                        {#each rows.groups as group (group.key)}
+                            <SessionWorkspace
+                                {group}
+                                nameOf={rows.nameOf(group)}
                                 {nav}
                                 {now}
-                                {arming}
-                                onstop={stop}
-                                onpinned={(entry: Terminal) => moveToNewTab(entry.id)}
+                                {renaming}
+                                isArchived={archived}
+                                topOf={top}
+                                onaction={action}
+                                onpick={pick}
+                                onrename={(row: GroupedSession) =>
+                                    (titleField = { where: 'list', session: row.id })}
+                                onrenamed={(row: GroupedSession, text: string | null) =>
+                                    void renamed(row, text)}
                             />
-                        {/if}
-                        {#if !batches.reading && batches.shown}
-                            <TreeItem
-                                label={t('sessions.show_older')}
-                                id={OLDER_ROW}
-                                {nav}
-                                level={2}
-                                depth={1}
-                                onclick={batches.more}
-                            />
-                        {/if}
-                    </li>
-                </TreeSection>
+                        {/each}
+                    {/if}
+                    {#if !batches.reading && batches.shown}
+                        <TreeItem
+                            label={t('sessions.show_older')}
+                            id={OLDER_ROW}
+                            {nav}
+                            level={2}
+                            depth={1}
+                            onclick={batches.more}
+                        />
+                    {/if}
+                </ListFold>
+                {#if rows.panes.length > 0}
+                    <ListFold
+                        label={t('sessions.terminals')}
+                        id={TERMINALS_FOLD}
+                        {nav}
+                        count={rows.panes.length}
+                        open={fold.open(TERMINALS_FOLD)}
+                        ontoggle={() => fold.toggle(TERMINALS_FOLD)}
+                    >
+                        <TerminalRows
+                            entries={rows.panes}
+                            {nav}
+                            {now}
+                            {arming}
+                            onstop={stop}
+                            onpinned={(entry: Terminal) => moveToNewTab(entry.id)}
+                        />
+                    </ListFold>
+                {/if}
             {/snippet}
         </TreeView>
         <div class="divider" aria-hidden="true"></div>
@@ -499,19 +507,12 @@
 />
 
 <style>
-    /* The pane scrolls the fold, the sections and Customizations together. */
+    /* The pane scrolls the folds, the sections and Customizations together. */
     .list {
         display: flex;
         flex-direction: column;
         min-width: 0;
         font-size: var(--fs-sm);
-    }
-
-    /* At most ten rows tall, scrolling inside itself, and no Tab stop of its own: the tree is one.
-       No row sticks to its top, so a row an arrow moves to is scrolled wholly into it. */
-    .fold {
-        max-height: calc(10 * var(--tree-row) * var(--text-scale, 1));
-        overflow: auto;
     }
 
     /* The line between the list and the sections, across the whole width of the pane: through the

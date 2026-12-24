@@ -407,6 +407,21 @@ function targetCollection(
 }
 
 /**
+ * The registry a `foreign_key:` target names for a record of the hub `root`: the one the collection
+ * its hub keys so carries, or, with no such collection, the one its hub's list leaves out under
+ * that key; undefined for any other target.
+ */
+function targetRegistry(
+    target: string,
+    snapshot: Snapshot | null,
+    root: string
+): RegistryWord | undefined {
+    const named = targetCollection(target, snapshot, root);
+    if (named !== undefined) return named.registry;
+    return byKey(byKey(snapshot?.unlisted ?? {}, root) ?? {}, target);
+}
+
+/**
  * The hubs of the workspace by their names: the hubs the snapshot's collections belong to, every
  * hub holding a collections list, in the order the snapshot holds them.
  */
@@ -418,7 +433,8 @@ function hubChoices(snapshot: Snapshot | null): Choice[] {
 /**
  * The choices a `foreign_key:` target offers: the projects, the hubs, a vocab list's words by
  * their labels, or the entries of the collection the record's hub keys so, joined over every hub's
- * collection of the registry it carries; nothing for a key no collection has.
+ * collection of the registry it carries; the other hubs' entries of a registry the record's hub
+ * leaves out of its list; nothing for a key that names neither.
  */
 function targetChoices(
     target: string,
@@ -434,9 +450,9 @@ function targetChoices(
         return vocabChoices(config, target.slice(VOCAB_PREFIX.length));
     }
     const named = targetCollection(target, snapshot, root);
-    if (snapshot === null || named === undefined) return [];
-    const registry = named.registry;
-    if (registry === undefined) return entryChoices([named], root);
+    if (snapshot === null) return [];
+    const registry = targetRegistry(target, snapshot, root);
+    if (registry === undefined) return named === undefined ? [] : entryChoices([named], root);
     const joined = entryChoices(registryCollections(snapshot.entities.collections, registry), root);
     return registry === RESOURCES ? withGlyphs(joined, snapshot.entities.resources, root) : joined;
 }
@@ -544,7 +560,7 @@ const PEOPLE: RegistryWord = 'people';
  * the people registry, whatever its key.
  */
 export function namesPeople(target: string, snapshot: Snapshot | null, root: string): boolean {
-    return targetCollection(target, snapshot, root)?.registry === PEOPLE;
+    return targetRegistry(target, snapshot, root) === PEOPLE;
 }
 
 /**

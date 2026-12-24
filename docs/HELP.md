@@ -233,7 +233,7 @@ VS Code's Source Control over every repository of the workspace: its folders, th
 
 ### Sessions
 
-The agent sessions on this machine and Oculus's terminals. The sections of the picked session stand under them.
+The agent sessions on this machine and, in a section of their own, Oculus's terminals, each with its count. The sections of the picked session stand under them.
 
 - The sessions are grouped by workspace, in the order of the workspace's folders, other groups after them by name; inside a group pinned first, then by start time, newest first.
 - The sessions an update task started are taken out of their workspaces into the group Update tasks, drawn after the workspaces' groups and closed until you open it, each named as the update tray names its task. The session picker of a session view keeps them under their workspace.
@@ -272,7 +272,7 @@ Commands, Structure and Math Symbols for the LaTeX file in front.
 
 Terminals running Claude, Codex or a shell, inside tmux, so they survive a server restart.
 
-- A task's terminal (a LaTeX build, clean or citation check, a project command, Write the website, an app's task, a scheduled command) is a tab of the Terminal panel and never a row of the Sessions view's Terminals group. After its line ends, the tab shows its last output and its exit status until you close it, and a run again (a save, Rerun, Restart, Write the website again) shows the new run in the same tab; after a restart of Oculus an ended task's tab is gone.
+- A task's terminal (a LaTeX build, clean or citation check, a project command, Write the website, an app's task, a scheduled command) is a tab of the Terminal panel and never a row of the Sessions view's Terminals section. After its line ends, the tab shows its last output and its exit status until you close it, and a run again (a save, Rerun, Restart, Write the website again) shows the new run in the same tab; after a restart of Oculus an ended task's tab is gone.
 - An option that makes the agent ask less (Accept edits, Auto, Bypass permissions, Full access) asks first, every time.
 - A start from a task's `agent` button runs the task's text only after Approve and Start, kept in the approvals file. A changed text asks again.
 - An agent typed in a shell terminal is detected from the process table within five seconds.

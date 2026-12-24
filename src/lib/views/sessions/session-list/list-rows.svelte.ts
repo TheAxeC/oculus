@@ -2,8 +2,9 @@
 // sessions grouped by workspace (state/sessions/folds.ts `listGroups`), each group named as the
 // workspace picker names its folder (views/shared/sessions/place-names.ts), the sessions an update
 // task started taken out into the group "Update tasks", which is drawn after the workspaces' groups
-// and only while it holds a row, the terminals, and the rows the list's tree walks, the Show older
-// row last while older sessions wait, with the count drawn on the fold's head.
+// and only while it holds a row, the terminals, which are a fold of their own, and the rows the
+// list's tree walks, the Show older row last of the sessions while older ones wait, with the count
+// of the sessions drawn on their fold's head.
 //
 // A session is an update task's when its first prompt is the sentence the server starts a task's
 // session with (folds.ts `updateTaskOf`), read from the catalog key the server fills,
@@ -26,7 +27,6 @@ import { useState } from '$lib/state/client/use';
 import { hubPlaces, placeNames } from '$lib/views/shared/sessions/place-names';
 import {
     TASKS_FOLD,
-    TERMINALS_FOLD,
     listRows,
     sessionRowId,
     terminalRowId,
@@ -46,8 +46,10 @@ type ListInput = {
     open: (key: string) => boolean;
     /** The minute the page is in, which the filter's Last active choice is judged at. */
     now: () => number;
-    /** Whether the Show older row is drawn, at the end of the list. */
+    /** Whether the Show older row is drawn, at the end of the sessions. */
     older: () => boolean;
+    /** Whether the list says it is reading the sessions, and so draws none of them. */
+    reading: () => boolean;
 };
 
 /** The update task a session runs, by the sentence the server starts a task's session with. */
@@ -94,26 +96,20 @@ export function useListRows(input: ListInput) {
     );
     /** Every group of sessions in the order drawn: the workspaces', then the update tasks'. */
     const sessionGroups = $derived(tasks === null ? groups : [...groups, tasks]);
-    /** The groups as the list's tree walks them, the Terminals group after the sessions'. */
+    /** The rows the list's tree walks: the sessions' groups, then the terminals. */
     const keyRows = $derived(
         listRows(
-            [
-                ...sessionGroups.map((group) => ({
-                    key: group.key,
-                    rows: group.rows.map((row) => sessionRowId(row.id))
-                })),
-                ...(panes.length === 0
-                    ? []
-                    : [{ key: TERMINALS_FOLD, rows: panes.map((one) => terminalRowId(one.id)) }])
-            ],
+            (input.reading() ? [] : sessionGroups).map((group) => ({
+                key: group.key,
+                rows: group.rows.map((row) => sessionRowId(row.id))
+            })),
+            panes.map((one) => terminalRowId(one.id)),
             input.open,
-            input.older()
+            input.older() && !input.reading()
         )
     );
-    /** How many rows the list holds, drawn on the fold's head. */
-    const held = $derived(
-        sessionGroups.reduce((sum, group) => sum + group.rows.length, panes.length)
-    );
+    /** How many sessions the list holds, drawn on the head of Sessions. */
+    const held = $derived(sessionGroups.reduce((sum, group) => sum + group.rows.length, 0));
 
     /** The words a row of the update tasks' group is named by: its task's label. */
     function taskName(row: GroupedSession): string {

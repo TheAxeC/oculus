@@ -78,6 +78,7 @@ export function findingsOf(
         self,
         projects: placed,
         collections,
+        unnamed: () => false,
         rules: auditRules(merged),
         setting: hubAuditSetting(hub, merged, [{ key: 'hub', dir: hub }]),
         layout,

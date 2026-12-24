@@ -4,8 +4,8 @@
 // The roots are a temporary directory the case plants a deck in; a folder outside it is planted
 // beside it, so a path that climbs out of the root or leaves it through a link has something real
 // to reach. A deck's projects, facts and domains are the cases of the deck module the route reads
-// through (tests/data/hubs/decks.test.ts). Nothing outside the temporary directories is read or
-// written.
+// through (tests/data/hubs/decks/decks.test.ts). Nothing outside the temporary directories is read
+// or written.
 // @module-tag slow: its cases time out under the load of a full npm test, so npm test leaves
 // it out.
 

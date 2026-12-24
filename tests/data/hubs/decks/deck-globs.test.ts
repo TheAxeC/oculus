@@ -7,18 +7,18 @@
 import { globSync, mkdirSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
-import type { Deck } from '../../../src/lib/data/model/index.ts';
-import { deckOrderOf } from '../../../src/lib/data/shapes/boards/order.ts';
-import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
-import { hubLayout } from '../../../src/lib/data/sources/config/settings/hub-rows.ts';
-import type { DeckProject } from '../../../src/lib/data/sources/deck/kinds.ts';
-import { createReader } from '../../../src/lib/data/sources/deck/read.ts';
+import type { Deck } from '../../../../src/lib/data/model/index.ts';
+import { deckOrderOf } from '../../../../src/lib/data/shapes/boards/order.ts';
+import { engineDir, loadConfig, textCatalog } from '../../../../src/lib/data/sources/config.ts';
+import { hubLayout } from '../../../../src/lib/data/sources/config/settings/hub-rows.ts';
+import type { DeckProject } from '../../../../src/lib/data/sources/deck/kinds.ts';
+import { createReader } from '../../../../src/lib/data/sources/deck/read.ts';
 import {
     folderGlobs,
     type FolderGlobs,
     type Walk
-} from '../../../src/lib/data/sources/documents/folder-globs.ts';
-import { it, plantScratch, scratchDir } from '../../fixtures/scratch.ts';
+} from '../../../../src/lib/data/sources/documents/folder-globs.ts';
+import { it, plantScratch, scratchDir } from '../../../fixtures/scratch.ts';
 
 /** Oculus's own merged config, read as the server reads it. */
 const VOCAB = loadConfig(engineDir()).config;

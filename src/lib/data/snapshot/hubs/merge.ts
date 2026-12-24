@@ -19,6 +19,7 @@
 // run dates and each hub's own run dates.
 
 import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
+import { byKey } from '../../helpers/guards.ts';
 import { hubId, resolveKey, type Holders } from '../../helpers/hub-names.ts';
 import type {
     Collection,
@@ -44,7 +45,12 @@ import { throughSchema, type Reach, type SourceNames } from './references.ts';
  * have the keys its files give them, and the absolute path of each of its registry files (the empty
  * text for a part with none).
  */
-export type HubPart = { key: string; snapshot: HubSnapshot; files: Record<RegistryName, string> };
+export type HubPart = {
+    key: string;
+    snapshot: HubSnapshot;
+    files: Record<RegistryName, string>;
+    unlisted: Record<string, RegistryName>;
+};
 
 /** The kinds of record a reference may name, each a table of the entities by the same name. */
 const SOURCES = [
@@ -190,14 +196,18 @@ function personOf(one: Person, own: string, file: string, resolve: Resolve): Per
 
 /**
  * The source each `foreign_key:` target of the hub of `part` names: the registry the collection
- * its own `collections:` list keys so carries, else the target itself.
+ * its own `collections:` list keys so carries, else the registry that list leaves out under the
+ * key, else the target itself.
  */
 function namesOf(part: HubPart): SourceNames {
     const listed = Object.values(part.snapshot.entities.collections).map((one) => ({
         key: one.id,
         registry: one.registry
     }));
-    return (target) => targetRegistry(target, listed) ?? target;
+    return (target) =>
+        listed.some((one) => one.key === target)
+            ? (targetRegistry(target, listed) ?? target)
+            : (byKey(part.unlisted, target) ?? target);
 }
 
 /**
@@ -393,6 +403,7 @@ export function mergeHubs(parts: readonly HubPart[], text: TextCatalog, version:
         version,
         entities,
         relations,
-        findings: sortFindings([...parts.flatMap(partFindings), ...found.values()])
+        findings: sortFindings([...parts.flatMap(partFindings), ...found.values()]),
+        unlisted: Object.fromEntries(parts.map((part) => [part.key, part.unlisted]))
     };
 }

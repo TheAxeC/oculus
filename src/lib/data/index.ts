@@ -30,7 +30,7 @@ import {
     withProjectForm
 } from './sources/records/hub.ts';
 import { settingReader } from './sources/config/settings/reader.ts';
-import { registryFiles } from './sources/registries.ts';
+import { registryFiles, targetEntries } from './sources/registries.ts';
 import {
     collectionFiles,
     collectionListFindings,
@@ -242,6 +242,7 @@ export function portfolioConfigFrom(
         ).folders,
         registries,
         collections,
+        targets: targetEntries(collections, () => defaults().collections),
         feeds,
         // A refused cadence is a finding of the focus block's pass (sections/focus.ts).
         linkedinCadenceDays: settingReader(merged).number('focus.linkedin_cadence_days'),
@@ -470,7 +471,7 @@ export function builtHub(read: HubRead, options: BuildOptions): HubBuild {
     const findings = sortFindings([
         ...validate(raw, {
             vocab: config.vocab,
-            listed: listedFields(config.schema, unread, config.collections),
+            listed: listedFields(config.schema, unread, config.targets),
             text: config.text
         }),
         ...withoutValidated(run.findings, raw, config.vocab)

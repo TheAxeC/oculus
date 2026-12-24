@@ -637,6 +637,7 @@ describe("the audit's placement findings", () => {
             projects: [project(id)],
             collections: [],
             held: new Map(),
+            unnamed: () => false,
             self: MINE,
             rules: auditRules(CONFIG),
             // `/hub` holds no settings file, so its setting names none of the checks.

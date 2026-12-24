@@ -146,6 +146,11 @@ export type PortfolioConfig = {
     registries: RegistryFiles;
     /** The hub's `collections:` list minus its feeds, each entry with every field it sets. */
     collections: CollectionEntry[];
+    /**
+     * What a `foreign_key:` target of the hub names, by key: its `collections`, then Oculus's own
+     * entry of each registry they leave out, which the hub reads from that entry's file.
+     */
+    targets: CollectionEntry[];
     /** The four generated feed files, hub-relative. */
     feeds: FeedFiles;
     /** The configured interval between LinkedIn posts. */
@@ -250,14 +255,20 @@ export type Snapshot = {
     entities: Entities;
     relations: Relations;
     findings: Finding[];
+    /**
+     * By hub, the registries its `collections:` list leaves out, each under the key of Oculus's own
+     * entry of it: a `foreign_key:` target of that hub's records names the registry by that key.
+     */
+    unlisted: Record<string, Record<string, RegistryName>>;
 };
 
 /**
  * One hub's own snapshot, as normalise builds it from that hub's files: the snapshot the merge of
  * the hubs (snapshot/hubs/merge.ts) joins, whose feeds are that hub's own (`RawFeeds`), so it has
- * no rows of `byHub`. The merge gives the `Snapshot` the socket carries.
+ * no rows of `byHub` and names no other hub's registries (`unlisted`). The merge gives the
+ * `Snapshot` the socket carries.
  */
-export type HubSnapshot = Omit<Snapshot, 'entities'> & {
+export type HubSnapshot = Omit<Snapshot, 'entities' | 'unlisted'> & {
     entities: Omit<Entities, 'feeds'> & { feeds: RawFeeds };
 };
 

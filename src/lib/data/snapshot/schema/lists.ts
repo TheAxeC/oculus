@@ -5,8 +5,9 @@
 // whose row carries the field as `true`, a field no row carries as `true` naming no list. An entry
 // with no value of its primary key adds nothing. A registry offers the keys the other hubs of the
 // workspace hold beside its own (`joinedLists`), since a reference resolves in any hub; a target
-// names a collection by its key in the hub's own `collections:` list, which is read as the
-// registry it carries (`targetLists`). A key that stands twice in one file is no key of a second
+// names a collection by its key in the hub's own `collections:` list, or a registry that list
+// leaves out by its key in Oculus's (`PortfolioConfig.targets`), and is read as the registry the
+// entry carries (`targetLists`). A key that stands twice in one file is no key of a second
 // entry: the reader of every collection file reads the first and reports the second
 // (data/sources/collections.ts `rowRead`).
 
@@ -144,9 +145,9 @@ export function withHubs(lists: Lists, hubs: readonly string[]): Lists {
 }
 
 /**
- * The registry the collection a `foreign_key:` target names carries, in a hub whose
- * `collections:` list is `collections`; undefined for `projects`, a vocabulary list, a key no
- * entry of the list has and a collection that carries no registry.
+ * The registry the collection a `foreign_key:` target names carries, in a hub whose targets are
+ * the entries `collections` (`PortfolioConfig.targets`); undefined for `projects`, a vocabulary
+ * list, a key no entry of the list has and a collection that carries no registry.
  */
 export function targetRegistry(
     target: string,
@@ -158,7 +159,7 @@ export function targetRegistry(
 }
 
 /**
- * What a `foreign_key:` target names in a hub whose `collections:` list is `collections`: the
+ * What a `foreign_key:` target names in a hub whose targets are the entries `collections`: the
  * registry a collection key's entry carries, or the key itself for a collection that carries none;
  * `projects` and a vocabulary list name themselves, whatever collection is keyed so, and a target
  * no entry of the list keys names nothing (undefined). The reference index names a target by it,

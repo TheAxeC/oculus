@@ -217,7 +217,7 @@ function builder(readOf: () => HubRead): () => Built {
         if (built !== null) return built;
         const read = readOf();
         const snapshot = buildOneHub(read.hub, read.config).snapshot;
-        const part = { key: HUB_KEY, snapshot, files: read.config.registries };
+        const part = { key: HUB_KEY, snapshot, files: read.config.registries, unlisted: {} };
         const merged = mergeHubs([part], textCatalog(read.merged), 0);
         built = { read, snapshot, projects: Object.values(merged.entities.projects) };
         return built;
