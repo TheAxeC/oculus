@@ -46,6 +46,7 @@ import {
 import { noCredentials, pagePost } from '../../fixtures/doubles.ts';
 import { it, scratchDir } from '../../fixtures/scratch.ts';
 import { copyHub, published } from '../../data/hubs/hubs-fixture.ts';
+import { plantHubRecord } from '../../fixtures/hubs/workspace.ts';
 import {
     CV_PATH,
     FIELD_LINES,
@@ -143,6 +144,7 @@ function worldOf(
 function optionsOf(world: World, files: () => OpsTarget = () => world.log.writer()) {
     const options: WebsiteWriteOptions = {
         primary: () => ({ key: 'hub', dir: world.hub }),
+        configOf: () => world.config,
         config: () => world.config,
         snapshot: () => world.snapshot,
         files,
@@ -459,6 +461,46 @@ describe('a press of Write the website that is taken', () => {
             expect(onDisk(world)).toEqual(GENERATED.slice(0, GENERATED.length - at - 1));
             expect(existsSync(join(world.site, name))).toBe(false);
         }
+    });
+
+    it("writes a project of another hub of the workspace, listed by that hub's own stages", async () => {
+        const world = worldOf(
+            FOLDER,
+            true,
+            true,
+            {},
+            `  cv_sections:\n    - { key: projects, fields: [title] }\n${FIELD_LINES}  kinds:\n    - { kind: journal }\n${PAPER_LINES}`
+        );
+        const lab = plantHubRecord(join(scratchDir('oculus-website-lab-'), 'lab'));
+        mkdirSync(join(lab, 'lab-tool'));
+        writeFileSync(
+            join(lab, 'lab-tool', 'project.yml'),
+            `id: lab-tool\ntier: personal\nstage: released\ntitle: The tool of the lab\nlead: [${SELF}]\ncv:\n  when: 2016\npublication:\n  authors: A. Rivera\n`
+        );
+        const { snapshot } = published(
+            [
+                { name: 'hub', dir: world.hub },
+                { name: 'lab', dir: lab }
+            ],
+            'hub'
+        );
+        const asked: string[] = [];
+        approve(world);
+        const answer = await press(world, {
+            ...optionsOf(world),
+            snapshot: () => snapshot,
+            configOf: (name) => {
+                asked.push(name);
+                return name === 'lab'
+                    ? { ...world.config, stages: { released: { public: true } } }
+                    : world.config;
+            }
+        });
+        expect(answer.body.written).toEqual([...GENERATED]);
+        for (const name of [CV_PATH, PAPERS_PATH]) {
+            expect(readFileSync(join(world.site, name), 'utf8')).toContain('The tool of the lab');
+        }
+        expect(asked).toEqual(['lab']);
     });
 
     it('writes the file website.files names and not the one at the path it replaces', async () => {

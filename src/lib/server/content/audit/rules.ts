@@ -307,16 +307,24 @@ export function pluralSentence(key: string, count: number, ...args: (string | nu
 }
 
 /**
+ * The hub a finding is of, when it is not the hub scanned: its key, its folder on disk, and the
+ * workspace folder and path that hold it.
+ */
+export type FindingHub = { key: string; dir: string; place: { root: string; path: string } };
+
+/**
  * What a rule hands the collector: where the finding is and which catalog sentence says it.
  * `signed` are the arguments the signature reads when they differ from the sentence's, as when a
  * word of the catalog stands in for a value the record lacks, so rewording that word keeps a mute.
  * `record` is the project or the entry the finding is about, by its collection and its key, which
- * the collector names with the hub.
+ * the collector names with the hub. `of` is the hub the finding is of, left out for the hub
+ * scanned.
  */
 export type Raised = Omit<AuditFinding, 'signature' | 'message' | 'hub' | 'record'> &
     Sentence & {
         signed?: readonly (string | number)[];
         record?: Omit<FindingRecord, 'hub'>;
+        of?: FindingHub;
     };
 
 /** The record a finding about a project names: the project, by its key in its hub. */
@@ -338,12 +346,12 @@ export function entryAbout(
 
 /**
  * A collector, so a rule adds a finding without knowing how one is keyed or worded. Every finding
- * is marked with the hub `root` it is of, the record it names with it too, and a file the rule
- * names in the hub is named under the workspace folder that holds the hub (`place`), the path
- * inside it in front, unless the rule named a repository's. The scope it carries is the rule's
- * own, with no hub in it; the signature reads the scope of a hub other than the `primary` with
- * the hub's key and a colon in front, so a finding of the same place in two hubs has two
- * signatures and a stored mute keeps its hash.
+ * is marked with the hub it is of, `root` unless the rule named another, the record it names with
+ * it too, and a file the rule names in the hub is named under the workspace folder that holds the
+ * hub (`place`), the path inside it in front, unless the rule named a repository's. The scope it
+ * carries is the rule's own, with no hub in it; the signature reads the scope of a hub other than
+ * the `primary` with the hub's key and a colon in front, so a finding of the same place in two hubs
+ * has two signatures and a stored mute keeps its hash.
  */
 export function collector(
     catalog: Record<string, string>,
@@ -355,21 +363,24 @@ export function collector(
     add: (f: Raised) => void;
 } {
     const found: AuditFinding[] = [];
-    const inHub = (file: string): string =>
-        file === '' || place.path === '' ? file : `${place.path}/${file}`;
     return {
         found,
-        add({ key, args, count, signed, record, ...finding }) {
-            const scope = primary ? finding.scope : `${root}:${finding.scope}`;
+        add({ key, args, count, signed, record, of, ...finding }) {
+            const hub = of?.key ?? root;
+            const at = of?.place ?? place;
+            const file =
+                finding.file === '' || at.path === '' ? finding.file : `${at.path}/${finding.file}`;
+            const own = primary && hub === root;
+            const scope = own ? finding.scope : `${hub}:${finding.scope}`;
             const named =
                 finding.root === undefined
-                    ? { root: place.root, file: inHub(finding.file) }
+                    ? { root: at.root, file }
                     : { root: finding.root, file: finding.file };
             found.push({
                 ...finding,
                 ...named,
-                ...(record === undefined ? {} : { record: { ...record, hub: root } }),
-                hub: root,
+                ...(record === undefined ? {} : { record: { ...record, hub } }),
+                hub,
                 key,
                 message:
                     count === undefined

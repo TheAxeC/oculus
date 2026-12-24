@@ -6,7 +6,7 @@
 // and writes nothing, and while `website.cv_sections` holds a row it is one problem naming it.
 //
 // The CV's person block (`person_block`) is the user's people entry: its given and family names and
-// its links. Its sections are the rows of the career lists, the entries of the hub's collections
+// its links. Its sections are the rows of the career lists, the entries of the hubs' collections
 // that name a CV section (`section`), each supervision entry's students (`students`), whether or
 // not the entry names a section, and the manifests that carry a CV record. A section's rows go by
 // its row's `order`: under `by_date` newest first, by the end of the period, an open end newest,
@@ -34,13 +34,17 @@
 // key: a period needing a word the setting does not hold prints without it and is one problem
 // naming the key, however many periods need it.
 //
-// A record is named by its key: a collection entry's key, a manifest's folder name, a career row's
-// `record_key` field. A key two records hold names neither: a row that names it takes nothing from
-// either and is a problem naming the key, both places and the row.
+// The collections and the manifests are those of every hub of the workspace, the primary hub's
+// first; the career file is the primary hub's. A record is named by its key: a collection entry's
+// key, a manifest's folder name, a career row's `record_key` field. A key, a record's or a
+// person's, is looked up in the hub of the row that names it first, and in the other hubs only when
+// that hub holds none. A key two records of that lookup hold names neither: a row that names it
+// takes nothing from either and is a problem naming the key, both places and the row. A place in a
+// hub other than the primary is named with its hub.
 
 import { z } from 'zod';
 import { OPEN_END, readPeriod, type PeriodPoint } from '../../../../data/helpers/dates.ts';
-import { bareId } from '../../../../data/helpers/hub-names.ts';
+import { bareId, rootOf } from '../../../../data/helpers/hub-names.ts';
 import { byKey, isMap } from '../../../../data/helpers/guards.ts';
 import type {
     Career,
@@ -57,10 +61,12 @@ import type {
     CvSection,
     CvWords
 } from '../../../../data/sources/config/settings/files.ts';
-import type { Problem } from './site.ts';
+import type { Problem, ProblemKey } from './site.ts';
 
 /** What the CV and the employer CVs are built from. */
 export type CvInput = {
+    /** The key of the primary hub, whose career file and settings the CV is written from. */
+    primary: string;
     projects: readonly Project[];
     collections: readonly Collection[];
     people: readonly Person[];
@@ -150,6 +156,15 @@ type Row = {
     fields: Record<string, unknown>;
 };
 
+/** A value held under a key: the hub it was read in, its place there and the value. */
+type Held<T> = { hub: string; place: string; value: T };
+
+/** The values a key read in the hub `own` may name: that hub's, else those of the other hubs. */
+function reached<T>(all: readonly Held<T>[] | undefined, own: string): readonly Held<T>[] {
+    const mine = (all ?? []).filter((one) => one.hub === own);
+    return mine.length > 0 ? mine : (all ?? []);
+}
+
 /** What decides a row's place: its weight and its period, beside its place among its sources. */
 type Placed = Pick<Row, 'weight' | 'when'>;
 
@@ -229,10 +244,9 @@ class Cv {
     /** The rows of `website.cv_sections`, by their key. */
     private readonly sections = new Map<string, CvSection>();
     /** The CV fields of every record a profile row or an award row may name, by its key. */
-    private readonly records = new Map<string, Record<string, unknown>>();
-    /** The places of the records each key was read at, in the order they were read in. */
-    private readonly places = new Map<string, string[]>();
-    private readonly people = new Map<string, Person>();
+    private readonly records = new Map<string, Held<Record<string, unknown>>[]>();
+    /** The people of every hub, by their key. */
+    private readonly people = new Map<string, Held<Person>[]>();
     private readonly input: CvInput;
     /** The keys of `website:` already said to lack a word, each said once per build. */
     private readonly saidWords = new Set<string>();
@@ -242,7 +256,12 @@ class Cv {
         this.input = input;
         this.words = input.cvFields;
         for (const row of input.cvSections) this.sections.set(row.key, row);
-        for (const person of input.people) this.people.set(bareId(person), person);
+        for (const person of input.people) {
+            const key = bareId(person);
+            const hub = rootOf(person);
+            const held = { hub, place: this.placeIn(hub, `people.${key}`), value: person };
+            this.people.set(key, [...(this.people.get(key) ?? []), held]);
+        }
         if (input.cvSections.length === 0) return;
         if (input.cvLists.length === 0) this.noWord('cv_lists');
         for (const [role, word] of Object.entries(input.cvFields)) {
@@ -259,6 +278,11 @@ class Cv {
             key: 'audit.msg_cv_no_word',
             args: [`website.${key}`]
         });
+    }
+
+    /** A place as a problem names it: with its hub, for a hub other than the primary. */
+    private placeIn(hub: string, place: string): string {
+        return hub === this.input.primary ? place : `${place} (${hub})`;
     }
 
     /** One end of a period as the CV prints it: its month and year, or its year alone. */
@@ -328,55 +352,47 @@ class Cv {
         return this.sections.get(section)?.record_fields ?? [words.record_place, words.period];
     }
 
-    /** A record read at `where` under `key`; a key a record read before holds names neither. */
-    hold(key: string, where: string, fields: Record<string, unknown>): void {
-        const places = this.places.get(key);
-        if (places === undefined) {
-            this.places.set(key, [where]);
-            this.records.set(key, fields);
-            return;
-        }
-        places.push(where);
-        this.records.delete(key);
+    /** A record of the hub `hub` read at `place` under `key`. */
+    hold(key: string, hub: string, place: string, fields: Record<string, unknown>): void {
+        const held = { hub, place, value: fields };
+        this.records.set(key, [...(this.records.get(key) ?? []), held]);
     }
 
     /**
-     * The record a row at `where` names by `key`: none, and a problem naming the row and the key,
-     * when no record holds it; none, and a problem naming the key, the first two places and the
-     * row, when two do.
+     * The one value `key` names for the row at `where`: none, and the problem `unknown` naming the
+     * row and the key, when nothing holds it; none, and a problem naming the key, the first two
+     * places and the row, when two do.
      */
-    record(key: string, where: string): Record<string, unknown> | undefined {
-        const places = this.places.get(key) ?? [];
-        if (places.length > 1) {
+    private one<T>(
+        found: readonly Held<T>[],
+        key: string,
+        where: string,
+        unknown: ProblemKey
+    ): T | undefined {
+        if (found.length > 1) {
             this.problems.push({
                 about: null,
                 key: 'audit.msg_cv_key_twice',
-                args: [key, places[0], places[1], where]
+                args: [key, found[0].place, found[1].place, where]
             });
             return undefined;
         }
-        const found = this.records.get(key);
-        if (found === undefined) {
-            this.problems.push({
-                about: null,
-                key: 'audit.msg_cv_unknown_record',
-                args: [where, key]
-            });
+        if (found.length === 0) {
+            this.problems.push({ about: null, key: unknown, args: [where, key] });
         }
-        return found;
+        return found.at(0)?.value;
     }
 
-    /** The person a key names, or a problem naming the place that names it. */
-    person(key: string, where: string): Person | undefined {
-        const found = this.people.get(key);
-        if (found === undefined) {
-            this.problems.push({
-                about: null,
-                key: 'audit.msg_cv_unknown_person',
-                args: [where, key]
-            });
-        }
-        return found;
+    /** The record a row of the career file at `where` names by `key`, the primary hub's first. */
+    record(key: string, where: string): Record<string, unknown> | undefined {
+        const found = reached(this.records.get(key), this.input.primary);
+        return this.one(found, key, where, 'audit.msg_cv_unknown_record');
+    }
+
+    /** The person a row at `where` of the hub `hub` names by `key`, that hub's first. */
+    person(key: string, where: string, hub: string): Person | undefined {
+        const found = reached(this.people.get(key), hub);
+        return this.one(found, key, where, 'audit.msg_cv_unknown_person');
     }
 
     /**
@@ -421,10 +437,11 @@ class Cv {
     collections(): void {
         const { words } = this;
         for (const collection of this.input.collections) {
+            const hub = rootOf(collection);
             for (const entry of collection.entries) {
                 const fields = entryFields(entry.fields, this.input.cvEntryFields);
-                const place = `${bareId(collection)}.${bareId(entry)}`;
-                this.hold(bareId(entry), place, fields);
+                const place = this.placeIn(hub, `${bareId(collection)}.${bareId(entry)}`);
+                this.hold(bareId(entry), hub, place, fields);
                 const section = held(entry.fields, words.section);
                 const students = held(entry.fields, words.students);
                 if (typeof section !== 'string' && !Array.isArray(students)) continue;
@@ -432,7 +449,8 @@ class Cv {
                 const weight = this.weightOf(weighed, place, words.weight);
                 if (Array.isArray(students)) {
                     const where = `${bareId(entry)}.${words.students}`;
-                    this.students(students, where, weight, held(entry.fields, words.period));
+                    const when = held(entry.fields, words.period);
+                    this.students(students, { hub, where, weight, when });
                 } else if (typeof section === 'string') {
                     const when = held(fields, words.period);
                     this.add(section, { weight, when }, place, () =>
@@ -444,18 +462,19 @@ class Cv {
     }
 
     /**
-     * One row per student of a supervision entry, in the entry's order, with the entry's weight,
-     * its period the student's own, else the entry's (`when`).
+     * One row per student of a supervision entry of a hub, in the entry's order, with the entry's
+     * weight, its period the student's own, else the entry's (`when`).
      */
-    students(list: unknown[], where: string, weight: number | null, when: unknown): void {
+    students(list: unknown[], entry: Placed & { hub: string; where: string }): void {
         const { words } = this;
+        const { hub, where, weight, when } = entry;
         const section = words.students_section;
         if (section === '') return;
         list.forEach((one, index) => {
             const student = byRoles(studentShape, one, words);
             if (student === undefined) return;
-            const place = `${where}.${index}`;
-            const person = this.person(student.student_person, place);
+            const place = this.placeIn(hub, `${where}.${index}`);
+            const person = this.person(student.student_person, place, hub);
             if (person === undefined) return;
             const own = readPeriod(student.period) === null ? when : student.period;
             this.add(section, { weight, when: own }, place, () =>
@@ -493,7 +512,9 @@ class Cv {
                         key: 'audit.msg_cv_empty_key',
                         args: [where]
                     });
-                } else if (typeof key === 'string') this.hold(key, where, fields);
+                } else if (typeof key === 'string') {
+                    this.hold(key, this.input.primary, where, fields);
+                }
                 const own = held(row, words.section);
                 const named = typeof own === 'string' ? own : section;
                 const weight = this.weightOf(held(row, words.weight), where, words.weight);
@@ -511,7 +532,8 @@ class Cv {
         const { words } = this;
         if (reference) {
             const key = held(row, words.reference_person);
-            const person = typeof key === 'string' ? this.person(key, where) : undefined;
+            const person =
+                typeof key === 'string' ? this.person(key, where, this.input.primary) : undefined;
             if (person === undefined) return undefined;
             return written([
                 [words.reference_name, person.name],
@@ -542,8 +564,9 @@ class Cv {
             if (record === undefined) continue;
             const title = written([[words.row_title, record.title ?? project.title]]);
             const fields = { ...record, ...title };
-            const place = `${section}.${bareId(project)}`;
-            this.hold(bareId(project), place, fields);
+            const hub = rootOf(project);
+            const place = this.placeIn(hub, `${section}.${bareId(project)}`);
+            this.hold(bareId(project), hub, place, fields);
             if (section === '') continue;
             const weight = this.weightOf(record.weight, place, MANIFEST_WEIGHT);
             const placed = { weight, when: held(fields, words.period) };

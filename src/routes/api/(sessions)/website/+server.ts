@@ -2,9 +2,10 @@
 // verbs, so everything it does lives in lib/server/machine/runs/website.ts and this is the lines
 // that join them. The POST carries the token ServerContext minted.
 //
-// The files are built from the portfolio this server published last, for the open workspace's
-// primary hub, and written by the Files view's writer, which the History lists; the command runs as
-// a task terminal after the approval kept in the file `approvals` of local.yml names it.
+// The files are built from the portfolio this server published last, from the records of every hub
+// of the open workspace under the primary hub's settings, and written by the Files view's writer,
+// which the History lists; the command runs as a task terminal after the approval kept in the file
+// `approvals` of local.yml names it.
 
 import { carriedOf, target } from '$lib/server/edit/writes';
 import { defaultHistoryDir } from '$lib/server/files/fs/history';
@@ -25,6 +26,13 @@ const options = (locals: App.Locals): WebsiteWriteOptions => {
             return hub === undefined ? null : { key: hub.name, dir: hub.dir };
         },
         config: () => locals.config().config,
+        configOf: (name) => {
+            const open = server.workspace.open();
+            const hub = open.hubs.find((one) => one.name === name);
+            return hub === undefined || hub.name === open.primary
+                ? locals.config().config
+                : server.configCache.hub(hub.dir).config;
+        },
         snapshot: () => (server.hub.latest('portfolio')?.payload as Snapshot | undefined) ?? null,
         files: (): OpsTarget => ({
             roots: server.workspace.open().roots,

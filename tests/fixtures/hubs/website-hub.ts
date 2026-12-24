@@ -7,7 +7,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { rootOf } from '../../../src/lib/data/helpers/hub-names.ts';
 import { engineDir, loadConfig } from '../../../src/lib/data/sources/config.ts';
 import { localFile } from '../../../src/lib/data/sources/config/local.ts';
 import {
@@ -27,6 +26,7 @@ import {
 import { readSite, type Problem } from '../../../src/lib/server/content/audit/website/site.ts';
 import { copyHub, published } from '../../data/hubs/hubs-fixture.ts';
 import { scratchDir } from '../scratch.ts';
+import { plantHubRecord, type FolderSpec } from './workspace.ts';
 
 /** The website's own file, as the settings file's `website.files.site` names it. */
 export const SITE_PATH = '_data/website.yml';
@@ -379,7 +379,13 @@ export const PAPERS_TEXT = [
 ].join('\n');
 
 /** A manifest of a paper: its stage, form and year, then the YAML lines of its records. */
-function manifest(id: string, stage: string, form: string, lead: string, more: string): string {
+export function manifest(
+    id: string,
+    stage: string,
+    form: string,
+    lead: string,
+    more: string
+): string {
     return `id: ${id}\nstage: ${stage}\ntier: research\nform: ${form}\nyear: 2024\ntitle: The paper ${id}\nlead: [${lead}]\n${more}`;
 }
 
@@ -582,6 +588,8 @@ export function saying(from: Built, key: string): (string | number)[][] {
 /** The copy of the demo hub, its merged configuration and what its files are built from. */
 type WebsiteWorld = {
     hub: string;
+    /** The folders of the workspace, the primary hub's first. */
+    folders: FolderSpec[];
     config: Record<string, unknown>;
     input: WebsiteInput;
 };
@@ -590,9 +598,21 @@ type WebsiteWorld = {
  * A copy of the demo hub given the manifests of the rows, the career file, the settings file's
  * website sections, a family name for the user and the user named by its `local.yml`, and the
  * input of the three files as the watcher publishes the copy and `websiteSettings` reads it.
+ * `others` are the workspace's hubs besides the copy, the primary: each hub's manifests, by their
+ * folder in it, with Oculus's own settings and no file besides.
  */
-export function websiteWorld(): WebsiteWorld {
-    const hub = copyHub(scratchDir('oculus-website-files-'), 'hub');
+export function websiteWorld(others: Record<string, Record<string, string>> = {}): WebsiteWorld {
+    const base = scratchDir('oculus-website-files-');
+    const hub = copyHub(base, 'hub');
+    const folders = [{ name: 'hub', dir: hub }];
+    for (const [name, manifests] of Object.entries(others)) {
+        const dir = plantHubRecord(join(base, name));
+        folders.push({ name, dir });
+        for (const [folder, text] of Object.entries(manifests)) {
+            mkdirSync(join(dir, folder), { recursive: true });
+            writeFileSync(join(dir, folder, 'project.yml'), text);
+        }
+    }
     for (const [folder, text] of Object.entries(MANIFESTS)) {
         const dir = join(hub, 'projects', 'manuscripts', folder);
         mkdirSync(dir, { recursive: true });
@@ -607,24 +627,24 @@ export function websiteWorld(): WebsiteWorld {
     writeFileSync(peopleFile, named);
     writeFileSync(localFile(hub), 'self: rivera-lab\n');
     writeFileSync(join(hub, '.oculus', 'config.yml'), SETTINGS, { flag: 'a' });
-    const { snapshot } = published([{ name: 'hub', dir: hub }], 'hub');
+    const { snapshot } = published(folders, 'hub');
     const { config } = loadConfig(engineDir(), { hub });
     const { entities } = snapshot;
-    const ours = <T extends { root?: string }>(all: Record<string, T>): T[] =>
-        Object.values(all).filter((one) => rootOf(one) === 'hub');
     const people = Object.values(entities.people);
     const setting = websiteSettings(config);
     return {
         hub,
+        folders,
         config,
         input: {
-            projects: ours(entities.projects),
-            collections: ours(entities.collections),
+            primary: 'hub',
+            projects: Object.values(entities.projects),
+            collections: Object.values(entities.collections),
             people,
             career: entities.career,
             self: new Set(people.filter((one) => one.self === true).map((one) => one.id)),
             ...setting,
-            rules: auditRules(config),
+            rulesOf: () => auditRules(config),
             site: readSite(parse(SITE), setting.files.site, setting.sitePrograms),
             paths: setting.files
         }

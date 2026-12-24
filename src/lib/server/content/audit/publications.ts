@@ -1,19 +1,21 @@
 // Layer 2, server. The audit's publications section: the website's three generated files, built in
-// memory from the primary hub's files (website/files.ts), against the files on disk at the paths
-// `website.files` gives. A file that differs is one finding filed under the file, its signature
-// reading the first place it differs at; while every setting the files are written from is set
-// (`website.cv_sections`, `website.cv_lists`, `website.cv_fields`, `website.paper_fields` and
-// `website.paper_list`) the finding offers Write the website, and otherwise it names the first of
-// them unset. A manifest, a career row or a research line the website cannot be written with is a
-// finding of its own, a research line in the Missing data section, the rest here. The section runs
-// for the primary hub alone, whose `website.folder` names the website: an empty folder checks
-// nothing, a folder that is not there is one finding naming it, and a path of `website.files` that
-// cannot be used is one finding naming its key, with none of the four files read.
+// memory from the files of every hub of the workspace (website/files.ts), against the files on disk
+// at the paths `website.files` gives. A file that differs is one finding filed under the file, its
+// signature reading the first place it differs at; while every setting the files are written from
+// is set (`website.cv_sections`, `website.cv_lists`, `website.cv_fields`, `website.paper_fields`
+// and `website.paper_list`) the finding offers Write the website, and otherwise it names the first
+// of them unset. A manifest, a career row or a research line the website cannot be written with is
+// a finding of its own, a research line in the Missing data section, the rest here; one about a
+// manifest is of the hub that holds the manifest. The section runs for the primary hub alone, whose
+// `website.folder` names the website: an empty folder checks nothing, a folder that is not there is
+// one finding naming it, and a path of `website.files` that cannot be used is one finding naming
+// its key, with none of the four files read.
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse, YAMLError } from 'yaml';
-import type { Career, Person } from '../../../data/model/index.ts';
+import { rootOf } from '../../../data/helpers/hub-names.ts';
+import type { Career, Collection, Person, Project } from '../../../data/model/index.ts';
 import {
     cvSettingsHeld,
     type WebsiteSettings
@@ -23,21 +25,30 @@ import {
     fileOf,
     isFolder,
     type AuditInput,
+    type FindingHub,
     type Raised,
     sentence,
     scopeOf,
     slurp
 } from './rules.ts';
 import { differences, websiteFiles } from './website/files.ts';
+import type { StageRules } from './website/papers.ts';
 import { badPaths, readSite, websiteWhere, type Problem, type SiteFile } from './website/site.ts';
 
+/** A hub of the workspace whose records the website lists: its folder, its place, its stages. */
+export type SiteHub = FindingHub & { rules: StageRules };
+
 /**
- * What the section checks besides the hub's records: the website's setting, its folder on disk (the
- * empty text when the setting names none), the people and the career file the CV is built from.
+ * What the section checks: the website's setting, its folder on disk (the empty text when the
+ * setting names none), the hubs of the workspace by their key, the projects and the collections of
+ * all of them, and the people and the career file the CV is built from.
  */
 export type WebsiteCheck = {
     setting: WebsiteSettings;
     dir: string;
+    hubs: ReadonlyMap<string, SiteHub>;
+    projects: readonly Project[];
+    collections: readonly Collection[];
     people: readonly Person[];
     career: Career | null;
 };
@@ -81,14 +92,24 @@ function unsetSetting(setting: WebsiteSettings): string {
 /** The manifest's key a finding about a manifest's record names. */
 const RECORD = 'publication';
 
-/** A problem of the build as a finding: of its manifest when it names one, else of the website. */
-function raised(input: AuditInput, problem: Problem, where: string): Raised {
+/**
+ * A problem of the build as a finding: of its manifest when it names one, in the hub that holds the
+ * manifest, else of the website.
+ */
+function raised(
+    input: AuditInput,
+    hubs: WebsiteCheck['hubs'],
+    problem: Problem,
+    where: string
+): Raised {
     const { about } = problem;
+    const of = about === null ? undefined : hubs.get(rootOf(about));
     return {
+        ...(of === undefined ? {} : { of }),
         scope: about === null ? WEBSITE : scopeOf(about),
         where: about === null ? where : RECORD,
         kind: problem.kind ?? 'publink',
-        ...(about === null ? { file: '' } : fileIn(input.hub, about, about.file)),
+        ...(about === null ? { file: '' } : fileIn(of?.dir ?? input.hub, about, about.file)),
         ...sentence(problem.key, ...problem.args)
     };
 }
@@ -133,8 +154,9 @@ export function publications(input: AuditInput, add: (f: Raised) => void): void 
         return;
     }
     const built = websiteFiles({
-        projects: input.projects,
-        collections: input.collections,
+        primary: input.root,
+        projects: check.projects,
+        collections: check.collections,
         people: check.people,
         career: check.career,
         self: input.self,
@@ -152,11 +174,11 @@ export function publications(input: AuditInput, add: (f: Raised) => void): void 
         doiOrigin: check.setting.doiOrigin,
         fileHeader: check.setting.fileHeader,
         sitePrograms: check.setting.sitePrograms,
-        rules: input.rules,
+        rulesOf: (hub) => check.hubs.get(hub)?.rules ?? input.rules,
         site,
         paths: files
     });
-    for (const problem of built.problems) add(raised(input, problem, where));
+    for (const problem of built.problems) add(raised(input, check.hubs, problem, where));
     const unset = unsetSetting(check.setting);
     const writable = unset === '';
     for (const file of built.files) {

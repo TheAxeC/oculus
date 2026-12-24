@@ -424,6 +424,7 @@ describe('the website of the audit', () => {
         site = readSite(parse(siteText), paths.site, 'programs')
     ): Record<string, string> {
         const built = websiteFiles({
+            primary: 'hub',
             projects: from,
             collections: [],
             people: [me],
@@ -433,7 +434,7 @@ describe('the website of the audit', () => {
             cvSections,
             cvWords,
             ...paperSettings,
-            rules: auditRules(config),
+            rulesOf: () => auditRules(config),
             site,
             paths
         });
@@ -463,6 +464,9 @@ describe('the website of the audit', () => {
                 ...paperSettings
             },
             dir: folder === '' ? '' : join(hub, folder),
+            hubs: new Map(),
+            projects,
+            collections: [],
             people: [me],
             career: null
         };
@@ -475,9 +479,8 @@ describe('the website of the audit', () => {
         user = self,
         collections: Collection[] = []
     ): AuditFinding[] {
-        return findingsOf(hub, projects, true, check, user, collections).filter(
-            (one) => one.kind === 'publink'
-        );
+        const all = findingsOf(hub, projects, true, { ...check, collections }, user, collections);
+        return all.filter((one) => one.kind === 'publink');
     }
 
     /**
@@ -671,7 +674,8 @@ describe('the website of the audit', () => {
         });
         const site = readSite(parse(siteText), paths.site, 'programs');
         const hub = siteHub(generated(paths, [lined], site), siteText, paths.site);
-        const found = findingsOf(hub, [lined], true, checkOf(hub, 'site', paths), self);
+        const check = { ...checkOf(hub, 'site', paths), projects: [lined] };
+        const found = findingsOf(hub, [lined], true, check, self);
         expect(
             scopesSaying(found, said('audit.msg_site_program', 'a-line', 'data/own.yml'))
         ).toEqual(['projects/lined']);

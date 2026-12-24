@@ -1,5 +1,6 @@
-// Layer 2, server. The website's publications file built from the hub: one entry per manifest that
-// carries a `publication:` record, in the section of the first row of the hub's `website.kinds`
+// Layer 2, server. The website's publications file built from the manifests of every hub of the
+// workspace: one entry per manifest that carries a `publication:` record, whose stage is read by
+// the words of its own hub, in the section of the first row of the primary hub's `website.kinds`
 // whose stages and forms hold the manifest's, sections in the rows' order, the entries of a section
 // by the record's `rank`, each section's list under `website.paper_list`. An entry's fields are the
 // rows of `website.paper_fields` in their order: a row with no `from` takes the record's own field
@@ -12,6 +13,7 @@
 // own file.
 
 import { byKey } from '../../../../data/helpers/guards.ts';
+import { rootOf } from '../../../../data/helpers/hub-names.ts';
 import type { Id, Project } from '../../../../data/model/index.ts';
 import type {
     AuthorPlaces,
@@ -22,6 +24,12 @@ import type {
 } from '../../../../data/sources/config/settings/files.ts';
 import type { AuditRules } from '../rules.ts';
 import type { Problem, SiteFile } from './site.ts';
+
+/** What a hub's settings say of its stage words that decides whether a manifest is listed. */
+export type StageRules = Pick<
+    AuditRules,
+    'publicStages' | 'negativeStages' | 'deadEndStages' | 'stageLabel'
+>;
 
 /** What the publications are built from. */
 export type PapersInput = {
@@ -42,7 +50,8 @@ export type PapersInput = {
     doiOrigin: string;
     /** The key of the website's own file that holds the research lines, `website.site_programs`. */
     sitePrograms: string;
-    rules: Pick<AuditRules, 'publicStages' | 'negativeStages' | 'deadEndStages' | 'stageLabel'>;
+    /** What the stage words of the hub named say, by which its manifests are listed. */
+    rulesOf: (hub: string) => StageRules;
     site: SiteFile;
 };
 
@@ -181,7 +190,7 @@ function entryOf(source: EntrySource): Record<string, unknown> {
 
 /** Why a manifest that carries a record gives no entry, or undefined when it gives one. */
 function refusal(project: Project, input: PapersInput): Problem | undefined {
-    const { rules } = input;
+    const rules = input.rulesOf(rootOf(project));
     const stage = project.stage ?? '';
     if (
         !rules.publicStages.has(stage) ||
@@ -219,7 +228,7 @@ function programProblems(project: Project, site: SiteFile): Problem[] {
 /** A section of the publications file as it is built: its entries and their ranks. */
 type Section = { rank: number; entry: unknown }[];
 
-/** The publications file the hub's manifests give, and the problems of the manifests left out. */
+/** The publications file the hubs' manifests give, and the problems of the manifests left out. */
 export function papersFile(input: PapersInput): {
     value: Record<string, unknown>;
     problems: Problem[];

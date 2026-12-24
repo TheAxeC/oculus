@@ -1,5 +1,6 @@
-// Layer 2, server. The three files the website is written with, built from the hub (papers.ts,
-// cv.ts) under the paths `website.files` gives and written as text, and the comparison of one with
+// Layer 2, server. The three files the website is written with, built from the records of every hub
+// of the workspace, the primary hub's first, and from the primary hub's career file (papers.ts,
+// cv.ts), under the paths `website.files` gives and written as text, and the comparison of one with
 // the file on disk. Each file opens with a comment line saying it is generated and how to change
 // it. A text that another YAML reader would read as another type is quoted (the `compat` tags of
 // YAML 1.1, which the website's CV programs read with), but for a timestamp: an award's day is
@@ -14,6 +15,8 @@
 
 import { Document, parse, Schema } from 'yaml';
 import { isMap } from '../../../../data/helpers/guards.ts';
+import { rootOf } from '../../../../data/helpers/hub-names.ts';
+import type { Rooted } from '../../../../data/model/index.ts';
 import type { PaperField, WebsiteFiles } from '../../../../data/sources/config/settings/files.ts';
 import { built, cvFile, industryFile, type CvInput } from './cv.ts';
 import { papersFile, type PapersInput } from './papers.ts';
@@ -44,11 +47,22 @@ function fileText(value: unknown, header: string): string {
     return doc.toString({ lineWidth: 0 });
 }
 
+/** The records of every hub with those of the hub `own` first, each run in the order given. */
+function ownFirst<T extends Rooted>(records: readonly T[], own: string): T[] {
+    const mine = (one: T): boolean => rootOf(one) === own;
+    return [...records.filter(mine), ...records.filter((one) => !mine(one))];
+}
+
 /**
- * The three files the hub gives and the problems found building them; none while the user is not
+ * The three files the hubs give and the problems found building them; none while the user is not
  * known, since the CV and the authors' places are the user's.
  */
-export function websiteFiles(input: WebsiteInput): { files: GeneratedFile[]; problems: Problem[] } {
+export function websiteFiles(given: WebsiteInput): { files: GeneratedFile[]; problems: Problem[] } {
+    const input: WebsiteInput = {
+        ...given,
+        projects: ownFirst(given.projects, given.primary),
+        collections: ownFirst(given.collections, given.primary)
+    };
     if (input.self.size === 0) {
         return {
             files: [],

@@ -14,9 +14,9 @@
 // and are walked here for that finding only. The joined id is internal: no file, form, finding,
 // label or address writes or shows it.
 //
-// The career, the website and the portfolio deck are the primary's alone: a hub other than the
-// primary is built with none, and the feeds summary is the hubs' leads together with the latest
-// run dates and each hub's own run dates.
+// The career, the website's settings and the portfolio deck are the primary's alone: a hub other
+// than the primary is built with none, and the feeds summary is the hubs' leads together with the
+// latest run dates and each hub's own run dates.
 
 import { findingText, type TextCatalog } from '../../helpers/findings/finding-text.ts';
 import { byKey } from '../../helpers/guards.ts';

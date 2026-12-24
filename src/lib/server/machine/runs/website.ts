@@ -1,10 +1,11 @@
 // Layer 2, server. Write the website: a press of the Career view's button. The three files are
-// built from the primary hub's files of the last published portfolio (files.ts) and written by the
-// Files view's writer, one operation each, so the History lists each and its Undo puts that file
-// back. The command of `website.cv` then runs in the website's folder as a task terminal of the
-// Processes view, through the approval a project command goes through: a command text not yet
-// approved is answered with its line, and nothing is written or run until it is. Its output is the
-// terminal's, and the page reads its exit from the terminals list.
+// built from the last published portfolio, the records of every hub of the workspace under the
+// primary hub's settings (files.ts), and written by the Files view's writer, one operation each, so
+// the History lists each and its Undo puts that file back. The command of `website.cv` then runs in
+// the website's folder as a task terminal of the Processes view, through the approval a project
+// command goes through: a command text not yet approved is answered with its line, and nothing is
+// written or run until it is. Its output is the terminal's, and the page reads its exit from the
+// terminals list.
 //
 // A press is refused, with nothing written, while the user is not known, while `website.folder`
 // names no folder or one that is not there, while `website.cv_sections` holds no section, so a hub
@@ -23,7 +24,6 @@ import { json } from '@sveltejs/kit';
 import { parse } from 'yaml';
 import { inside, realPath } from '../../core/paths.ts';
 import { tokenedBody } from '../../core/auth.ts';
-import { rootOf } from '../../../data/helpers/hub-names.ts';
 import type { Snapshot, Terminal, WebsiteRefusal } from '../../../data/model/index.ts';
 import { cvSettingsHeld, websiteSettings } from '../../../data/sources/config/settings/files.ts';
 import { selfOf } from '../../../data/shapes/boards/roles.ts';
@@ -37,7 +37,7 @@ import {
 import { runOps, type OpsTarget } from '../../files/fs/ops.ts';
 import { claudeRenderer } from '../pty/start/renderer.ts';
 import { writeOwnText } from '../../files/source/list-entries.ts';
-import { auditRules, slurp } from '../../content/audit/rules.ts';
+import { auditRules, slurp, type AuditRules } from '../../content/audit/rules.ts';
 import { websiteFiles, type GeneratedFile } from '../../content/audit/website/files.ts';
 import { badPaths, readSite, websiteDir, websiteWhere } from '../../content/audit/website/site.ts';
 
@@ -45,6 +45,8 @@ import { badPaths, readSite, websiteDir, websiteWhere } from '../../content/audi
 export type WebsiteWriteOptions = StartOptions & {
     /** The primary hub, by its name and folder, and null for a workspace without one. */
     primary: () => { key: string; dir: string } | null;
+    /** The merged configuration of the hub named, by whose stage words its papers are listed. */
+    configOf: (hub: string) => Record<string, unknown>;
     /** The merged configuration of the request. */
     config: () => Record<string, unknown>;
     /** The last published portfolio, and null while none is published. */
@@ -130,7 +132,7 @@ async function putBack(into: OpsTarget, written: Before[]): Promise<void> {
     }
 }
 
-/** The three files the hub gives now, or the word that stops the press. */
+/** The three files the hubs give now, or the word that stops the press. */
 function builtFiles(
     options: WebsiteWriteOptions
 ): { files: GeneratedFile[]; dir: string; cv: string } | Response {
@@ -161,11 +163,11 @@ function builtFiles(
     } catch {
         return refused('website-site-unreadable', [setting.files.site]);
     }
-    const ours = <T extends { root?: string }>(all: Record<string, T>): T[] =>
-        Object.values(all).filter((one) => rootOf(one) === primary.key);
+    const rules = new Map<string, AuditRules>();
     const built = websiteFiles({
-        projects: ours(entities.projects),
-        collections: ours(entities.collections),
+        primary: primary.key,
+        projects: Object.values(entities.projects),
+        collections: Object.values(entities.collections),
         people,
         career: entities.career,
         self,
@@ -183,7 +185,11 @@ function builtFiles(
         doiOrigin: setting.doiOrigin,
         fileHeader: setting.fileHeader,
         sitePrograms: setting.sitePrograms,
-        rules: auditRules(config),
+        rulesOf: (hub) => {
+            const held = rules.get(hub) ?? auditRules(options.configOf(hub));
+            rules.set(hub, held);
+            return held;
+        },
         site: readSite(site, setting.files.site, setting.sitePrograms),
         paths: setting.files
     });

@@ -85,6 +85,14 @@ export function auditPublisher(
             const check: WebsiteCheck = {
                 setting: build.website,
                 dir: build.siteDir,
+                hubs: new Map(
+                    build.audits.map(({ key, dir, place, merged }) => [
+                        key,
+                        { key, dir, place, rules: auditRules(merged, domains) }
+                    ])
+                ),
+                projects: Object.values(entities.projects),
+                collections: Object.values(entities.collections),
                 people,
                 career: entities.career
             };

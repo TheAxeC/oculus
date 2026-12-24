@@ -25,7 +25,7 @@ export type SiteFile = {
 };
 
 /** The catalog sentences a Problem is said with. */
-type ProblemKey =
+export type ProblemKey =
     | 'audit.msg_site_no_person'
     | 'audit.msg_site_stage'
     | 'audit.msg_site_no_kind'
@@ -42,7 +42,7 @@ type ProblemKey =
     | 'audit.msg_cv_no_word';
 
 /**
- * Something the hub's files give that the website cannot be written with: the manifest it is about
+ * Something the hubs' files give that the website cannot be written with: the manifest it is about
  * (null for the website or the career file), the catalog sentence that says it, and the audit
  * section it is listed in, the publications section unless it says `data`.
  */

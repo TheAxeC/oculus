@@ -354,7 +354,7 @@
 <g id="node39" class="node">
 <title>folder server/machine to layer data</title>
 <polygon fill="none" stroke="none" points="232.55,-658.04 213.45,-658.04 213.45,-645.56 232.55,-645.56 232.55,-658.04"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="223" y="-649.4" font-family="Helvetica,Arial,sans-serif" font-size="8.00">215</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="223" y="-649.4" font-family="Helvetica,Arial,sans-serif" font-size="8.00">214</text>
 </g>
 <!-- folder server/machine&#45;&gt;folder server/machine to layer data -->
 <g id="edge66" class="edge">
@@ -405,7 +405,7 @@
 <g id="node43" class="node">
 <title>folder server/content to layer data</title>
 <polygon fill="none" stroke="none" points="173.33,-551.96 158.67,-551.96 158.67,-539.48 173.33,-539.48 173.33,-551.96"/>
-<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="166" y="-543.32" font-family="Helvetica,Arial,sans-serif" font-size="8.00">66</text>
+<text fill="currentColor" xml:space="preserve" text-anchor="middle" x="166" y="-543.32" font-family="Helvetica,Arial,sans-serif" font-size="8.00">69</text>
 </g>
 <!-- folder server/content&#45;&gt;folder server/content to layer data -->
 <g id="edge74" class="edge">

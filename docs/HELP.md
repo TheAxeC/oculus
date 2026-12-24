@@ -412,6 +412,7 @@ The pictures of every hub's memories folder, `memories_dir`, and of every folder
 The career file of the primary hub, drawn as record cards: the strategy, and the positions, degrees, awards, references and employer CV profiles the website's CV is written from.
 
 - Edit opens the editor on the career file beside the page.
+- Write the website writes the projects and the collection entries of every hub of the workspace, under the primary hub's website settings and career file. Two rows with nothing to tell their order apart come with the primary hub's first.
 - Write the website writes one History record per file. A manifest that carries `publication:` at a stage without `public`, or with `negative` or `dead_end`, gives a finding in place of an entry.
 
 ### Entry

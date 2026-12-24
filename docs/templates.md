@@ -446,10 +446,11 @@ Oculus finds the hub's records by walking every folder of the workspace: a folde
 #     provisional_mark: '[PROVISIONAL]'
 #     skip_folders: [attic]
 
-# The website the primary hub's files are written into, a setting of the primary hub only. `folder`
-# is the website's folder, a place: the Career view's Write the website writes the three
-# files of `files` named `cv`, `papers` and `industry` from the hub's files, and the audit compares
-# the three with what the hub gives; empty writes and checks nothing. `cv` is the command run in
+# The website the files of every hub of the workspace are written into, a setting of the primary hub
+# only. `folder` is the website's folder, a place: the Career view's Write the website writes the
+# three files of `files` named `cv`, `papers` and `industry` from the projects and the collections
+# of every hub and the primary hub's career file, and the audit compares the three with what they
+# give; empty writes and checks nothing. `cv` is the command run in
 # that folder once the files are written, approved on its first run; empty runs nothing. `kinds`
 # are the sections of the publications file in order: a manifest carrying `publication:` goes to
 # the section `kind` of the first row whose `stages` hold its stage and whose `forms` hold its form,

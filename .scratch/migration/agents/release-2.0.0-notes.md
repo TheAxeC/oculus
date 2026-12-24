@@ -9,6 +9,7 @@ Hubs, projects and records:
 - A project is found wherever its `project.yml` lies in the workspace's folders, at any depth, and is named by its `id:`, so a folder can be moved or renamed freely.
 - A hub is a record too: a workspace can hold several, one inside another, and the Hubs view lists them.
 - A hub can name the people, datasets and other records of another hub of the workspace without keeping such a file itself.
+- The CV and website files take the projects and talks of every hub of the workspace.
 - An entry of any collection (a grant, a talk, a person) can have a folder of its own, and Add makes either one, a row or a folder.
 - Oculus ships the fields of every collection it knows, and a hub's file only adds its own.
 - A finding is shown on the project, entry, setting or app it is about, and Focus groups them by record.
