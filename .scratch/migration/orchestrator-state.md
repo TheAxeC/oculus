@@ -38,8 +38,17 @@ dispatch:           # steps in flight, up to six (Z632)
   brief_check: .scratch/migration/agents/reviews/O242-brief-check.md (a914fdbabce483d92, claude-opus-5-6, 356209 tokens, 55 tool uses, 457 s)
   landing: not-started
 - step: O243
+  executor: agent
+  worker: claude:opus
+  worktree: .agents/worktrees/migration-O243
+  base: 8c2b2d8c6
+  launched: 2026-12-25
+  session_id: af67bb7859fab1ee8 (claude-opus-5-6)
+  report: .scratch/migration/agents/reviews/O243-report.md
+  round: 0
   brief_check: .scratch/migration/agents/reviews/O243-brief-check.md (a096f8d090b884e23, claude-opus-5-6, 233438 tokens, 36 tool uses, 365 s)
-  landing: preparing
+  shared_paths: docs/diagrams/ with O242 of this plan, which `npm run diagrams` rewrites whole at the later landing; tests/fixtures/, where O243 writes sessions-fixture.ts alone
+  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
