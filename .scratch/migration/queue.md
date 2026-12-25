@@ -1,6 +1,6 @@
 In flight (2 of 6 slots in use):
 - O242 (a repository's remotes in the Repositories view), building.
-- O243 (the sessions cache written by the entry), building.
+- O243 (the sessions cache written by the entry), in its repair round.
 
 Queued, in order (0 steps): nothing.
 
