@@ -7,6 +7,7 @@ Owed looks: none.
 Release: 2.0.0 published, 2026-12-24, 5724e6182.
 
 Landed, newest first:
+- Fix of the schema validators' memory leak (the server's crash with two hubs), 2026-12-25, 76a166053.
 - Fixes after 2.0.0 (a hub's repository, project.yml checks, the website's own records), 2026-12-24, 86160cf68.
 - Fixes in 2.0.0 (terminals apart, the website over every hub, Suggest), 2026-12-24, 3cb827c1f.
 - Fixes after O241 (target venue, HPC colours), 2026-12-24, e0711529e.
