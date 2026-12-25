@@ -1,7 +1,7 @@
-In flight (0 of 6 slots in use): nothing.
+In flight (1 of 6 slots in use):
+- O242 (a repository's remotes in the Repositories view), building.
 
-Queued, in order (1 step):
-- O242 (a repository's remotes in the Repositories view), its brief being finished.
+Queued, in order (0 steps): nothing.
 
 Owed looks: none.
 
