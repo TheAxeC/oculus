@@ -6121,3 +6121,5 @@ Builds on it: O238
 Builds on it: O237
 - 2026-12-23, O237's landing (the look): a float made from a layout of several panes starts larger than a float of one, by how many panes it has beside and under one another, at the middle and at most the window. Not chosen: the size of a float of one pane for every float, the lazy option, which cut the Explorer's parts too narrow to read. Named in the next report.
 Builds on it: O237
+- 2026-12-25, O242's first run of the cases (1015): Push Tags names the remote git is configured to push to, on a detached HEAD too; a question of push names the branch the push reaches (`Push main to origin/main?` where main tracks origin/dev), and a sync that pulls from one branch and pushes to another says both; a token in the query of a remote's address is taken out of git's messages and of a deposit's `code_availability.url`. Not chosen: the rules as the brief had them, the lazy option, which named places the push does not reach. Named in the next report.
+Builds on it: O242
