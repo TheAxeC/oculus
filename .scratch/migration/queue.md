@@ -1,4 +1,5 @@
-In flight (0 of 6 slots in use): nothing.
+In flight (1 of 6 slots in use):
+- O244 (tags on cards, boards and filters; label and value rows): builder being started.
 
 Queued, in order (0 steps): nothing.
 
@@ -7,7 +8,7 @@ Owed looks: none.
 Release: 2.0.0 published, 2026-12-24, 5724e6182.
 
 Landed, newest first:
-- Fixes of an added board (one form for a board, its words from any hub, the audit of a second hub), 2026-12-25.
+- Fixes of an added board (one form for a board, its words from any hub, the audit of a second hub), 2026-12-25, 39f63d3cd.
 - O242 (a repository's remotes in the Repositories view), 2026-12-25, aa8c71539.
 - O243 (the sessions cache written by the entry), 2026-12-25, 5d805d252.
 - Fix of the schema validators' memory leak (the server's crash with two hubs), 2026-12-25, 76a166053.

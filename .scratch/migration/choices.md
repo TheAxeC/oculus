@@ -4,6 +4,11 @@ Each entry is an open item the orchestrator closed itself with the option it jud
 
 
 
+## Open item 1020 (2026-12-25, O244's /spec, the orchestrator, automode): which cards' tags open the board, and where tags stand
+
+- Chosen: every `tags` field the shared entry card draws opens the board of projects, so people and statements do too beside the four collections you named; the TAGS line of a project card stands after DATASETS; the Tags group stands in the bar's More list after Datasets; a tag is written as most projects write it.
+- Not chosen: a list of the four collections in code, or a new schema key that marks them; the list was the lazy option.
+
 ## Open item 893 (2026-12-15, O222's landing, the orchestrator, automode): the Help line on Group by Owner
 
 - Chosen: `docs/HELP.md:223` rewritten at the landing: a project or entry holds its paths, a collection's own data file and a feed's file stand directly under the collection's group after the entry rows, a path no record holds directly under Hub, and a project or entry of another hub carries its hub's name.
