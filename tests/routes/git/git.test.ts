@@ -154,7 +154,8 @@ describe('the Source Control actions', () => {
         ['cherryPick', { ref: 'abc1234' }],
         ['checkoutDetached', { ref: 'abc1234' }],
         ['deleteBranch', { name: 'old' }],
-        ['deleteBranchAnyway', { name: 'old' }]
+        ['deleteBranchAnyway', { name: 'old' }],
+        ['removeRemote', { name: 'fork' }]
     ];
 
     it(
@@ -214,12 +215,14 @@ describe('a deposit mirror as the root (G30)', () => {
         ['sync', {}],
         ['push', {}],
         ['publish', { remote: 'origin' }],
-        ['pushTags', {}]
+        ['pushTags', {}],
+        ['addRemote', { name: 'fork', address: '/tmp/fork.git' }, 'server.git.mirror_remote'],
+        ['removeRemote', { name: 'origin' }, 'server.git.mirror_remote']
     ])(
         'refuses %s with %o on a mirror root and on a worktree of it, and runs nothing',
-        async (action, fields) => {
+        async (action, fields, key = 'server.git.mirror_commit') => {
             const text = textCatalog(CONFIG);
-            const refusal = { error: text['server.git.mirror_commit'] };
+            const refusal = { error: text[key] };
             for (const root of [MIRROR, `${MIRROR}/.agents/worktrees/one`]) {
                 const into = options(mirrored());
                 const body = { action, root, ...fields, confirm: true };

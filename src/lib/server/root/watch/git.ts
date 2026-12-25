@@ -109,6 +109,7 @@ import type {
 import type { Hub } from '../../core/channels.ts';
 import { systemClock, type Clock, type Timer } from '../../core/files/file-poll.ts';
 import { readState, type FetchFailures, type StateRead } from '../../core/git/state.ts';
+import type { RemotesStore } from '../../core/git/remotes/remotes.ts';
 import { TIMEOUT_MS } from '../../core/git/run.ts';
 import type { GitCredentials } from '../../core/git/credentials.ts';
 import { markedBy } from '../../files/project/make.ts';
@@ -203,6 +204,8 @@ export type GitWatchOptions = {
      * a fetch, a pull or a sync asks for a read after it, so the state carries its outcome.
      */
     fetchFailures?: FetchFailures;
+    /** Where each root's remotes are held between its reads, let go when the root is dropped. */
+    remotes?: RemotesStore;
     /** The server context's git credentials, which every read of a root's state runs git with. */
     credentials: GitCredentials;
 };
@@ -393,7 +396,8 @@ export function watchGit(hub: Hub, options: GitWatchOptions): GitWatcher {
             void renewNested();
         }
         const began = first ? born.at : Date.now();
-        const read = await readState(options.credentials, root, text, worktrees, timeout);
+        const how = { timeout, remotes: options.remotes?.at(root) };
+        const read = await readState(options.credentials, root, text, worktrees, how);
         if (!stillOpen(root, born)) return;
         const failure = options.fetchFailures?.get(root);
         answered(root, began, read);
@@ -617,6 +621,7 @@ export function watchGit(hub: Hub, options: GitWatchOptions): GitWatcher {
         deepWants.delete(root);
         last.delete(root);
         readFrom.delete(root);
+        options.remotes?.forget(root);
         settleWaiting(root);
         slots.delete(root);
         // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- a Map here would change the shape every reader of this record depends on

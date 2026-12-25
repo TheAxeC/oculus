@@ -4,14 +4,14 @@
     // in force. Pressing a row chooses it, which the view keeps as its instance state. The section
     // folds like every other, and its rows stand one step in from its head.
     //
-    // A row is views/shared/changes/refs/RepoRow.svelte, the row the Deposits view's list draws
+    // A row is views/shared/changes/row/RepoRow.svelte, the row the Deposits view's list draws
     // too: the Branch control, the Sync control or Publish Branch, the number of changed paths as a
     // badge and the `...` menu of a readable repository, the moving line of a running action under
     // its name, and the words of a root that is no repository, is gone or whose read failed.
     //
     // While an action that says words of its own runs on any root of the repository, the row draws
     // the moving line under its name. While the section is folded the line lies the same way under
-    // the word Repositories on the section's head (views/shared/changes/refs/RunningName.svelte),
+    // the word Repositories on the section's head (views/shared/changes/row/RunningName.svelte),
     // for the first listed repository with such an action, and the head's accessible name says the
     // words. For the repository shown, the pane's message line
     // (views/shared/changes/pane/RepoMessage.svelte) says them too.
@@ -33,8 +33,8 @@
     // (apps/AppSourceItem.svelte); pressing one shows it in place of a repository.
 
     import AppSourceItem from './apps/AppSourceItem.svelte';
-    import RepoRow from '$lib/views/shared/changes/refs/RepoRow.svelte';
-    import RunningName from '$lib/views/shared/changes/refs/RunningName.svelte';
+    import RepoRow from '$lib/views/shared/changes/row/RepoRow.svelte';
+    import RunningName from '$lib/views/shared/changes/row/RunningName.svelte';
     import { repoPick, repoRowMenu } from '$lib/views/shared/changes/refs/repo-menu';
     import TreeSection from '$lib/ui/tree/TreeSection.svelte';
     import TreeView from '$lib/ui/tree/TreeView.svelte';

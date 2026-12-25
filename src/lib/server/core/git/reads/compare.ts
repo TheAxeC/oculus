@@ -1,9 +1,9 @@
 // Layer 2, server. The read-only git forms behind the graph's compare items and the change rows'
 // Open File (HEAD), Open File (Index) and Compare with Workspace: a file as HEAD or the index holds
 // it, who last changed each line of it, the files and the two sides of a file between a ref and a
-// commit, the refs a picker offers, and the base a branch is compared against. state.ts, reads.ts
-// and files.ts hold the state of a workspace and the rest of the reads; every module of this folder
-// reaches git through run.ts's one call site.
+// commit, the refs a picker offers, and the base a branch is compared against. reads.ts beside it
+// and state.ts, remotes/ and files.ts of core/git hold the rest of the reads and the state of a
+// workspace; every one of them reaches git through core/git/run.ts's one call site.
 //
 // Exactly these read-only commands run here, besides those run.ts lists.
 //
@@ -30,11 +30,11 @@
 import { isUtf8 } from 'node:buffer';
 import { lstatSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import { basename, dirname, join, sep } from 'node:path';
-import type { DiffSides, GitBlameLine, GitCommitFile } from '../../../data/model/index.ts';
-import { permitted } from '../paths.ts';
-import { words } from '../words.ts';
-import type { GitCredentials } from './credentials.ts';
-import { PANE_DIFF, parseBlame, parseNameStatus } from './parse.ts';
+import type { DiffSides, GitBlameLine, GitCommitFile } from '../../../../data/model/index.ts';
+import { permitted } from '../../paths.ts';
+import { words } from '../../words.ts';
+import type { GitCredentials } from '../credentials.ts';
+import { PANE_DIFF, parseBlame, parseNameStatus } from '../parse.ts';
 import { sidesOf } from './reads.ts';
 import {
     HASH,
@@ -46,8 +46,8 @@ import {
     run,
     type Outcome,
     type Read
-} from './run.ts';
-import { worktrees } from './state.ts';
+} from '../run.ts';
+import { worktrees } from '../state.ts';
 
 /** Which copy of a file the HEAD item reads: the last commit's, or what the index holds. */
 export type HeadStage = 'head' | 'index';

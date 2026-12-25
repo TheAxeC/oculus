@@ -1,8 +1,9 @@
 // Layer 2, server. Read-only git state for a root: whether it is a repository, its branch, its
 // distance from the upstream or, for a branch with none, the commits no remote holds, and the
-// staged, changed and untracked lists, with the log, the refs, the stashes, the worktrees and the
-// sequencer the `git` channel carries. Every command goes through run.ts; this file only decides
-// which to ask and how to read the answers.
+// staged, changed and untracked lists, with the log, the refs, the remotes, the stashes, the
+// worktrees and the sequencer the `git` channel carries. Every command goes through run.ts; this
+// file only decides which to ask and how to read the answers, and remotes/remotes.ts does so for
+// the remotes.
 //
 // A state read asks git for about a dozen commands one after another, each awaited, so the event
 // loop serves requests between them and one read runs one git process at a time. A repository on a
@@ -40,6 +41,8 @@ import {
 } from './parse.ts';
 import type { GitCredentials } from './credentials.ts';
 import type { RecordVisit } from './records.ts';
+import { branchOf } from './remotes/pushes.ts';
+import { remotesOf, type RemotesSlot } from './remotes/remotes.ts';
 import {
     NO_REPOSITORY,
     TIMEOUT_MS,
@@ -62,6 +65,9 @@ export const LOG_ENTRIES = 20;
 
 /** One root's state, and whether every git command of its read finished within its time limit. */
 export type StateRead = { state: GitState; finished: boolean };
+
+/** What a watcher gives a read: the time limit of each command and the root's held remotes. */
+type ReadOptions = { timeout?: number; remotes?: RemotesSlot };
 
 /** A command run in a root under a time limit. */
 type Run = (args: string[]) => Promise<Outcome>;
@@ -91,6 +97,7 @@ export function empty(error: string | null = null): GitState {
         sequence: '',
         mergeMessage: '',
         remotes: [],
+        configuredPush: null,
         stashes: [],
         tags: [],
         log: [],
@@ -126,14 +133,15 @@ export function empty(error: string | null = null): GitState {
  * all keep `repository` true and say why in `error`, so neither a slow mount nor an unreadable
  * config makes a repository disappear. A caller renders every workspace without a special case.
  * `worktreesDir` is the folder `git.worktrees_dir` names, which the state carries and whose ignore
- * rule it reads.
+ * rule it reads. `remotes` is where the root's remotes are held between reads (remotes.ts); a read
+ * given none asks git for them.
  */
 export async function readState(
     credentials: GitCredentials,
     root: string,
     text: Record<string, string>,
     worktreesDir: string,
-    timeout: number = TIMEOUT_MS
+    { timeout = TIMEOUT_MS, remotes = { held: null } }: ReadOptions = {}
 ): Promise<StateRead> {
     const ms = milliseconds(timeout);
     let finished = true;
@@ -147,7 +155,7 @@ export async function readState(
             seenBy(await runRecords(credentials, root, args, ms, visit))
     });
     try {
-        const found = await state(root, text, worktreesDir, git);
+        const found = await state(root, text, worktreesDir, git, remotes);
         return { state: found, finished };
     } catch (error) {
         return { state: empty(reasonLine(error)), finished };
@@ -226,7 +234,8 @@ async function state(
     root: string,
     text: Record<string, string>,
     worktreesDir: string,
-    git: Git
+    git: Git,
+    slot: RemotesSlot
 ): Promise<GitState> {
     // A path with nothing at it is the one root git is never asked about. A path that is there and
     // is no directory, and one nothing may enter, are handed to git like any other, so the reader
@@ -264,6 +273,7 @@ async function state(
         found.error = reasonOf(gitDir, text);
         return found;
     }
+    const folder = gitFolder(root, gitDir.text.trim());
     // The folder that holds the repository, in git's own spelling. A bare repository and a git that
     // would not answer have none, and the root is then a repository of its own.
     const top = await git(['rev-parse', '--show-toplevel']);
@@ -272,19 +282,29 @@ async function state(
     await upstream(found, git);
     found.log = await log(git);
     const listed = await refs(git);
-    found.branches = listed.branches;
     found.tags = listed.tags;
-    // The reflog is walked only where a stash is kept, and the remotes are read only where Publish
-    // Branch can be offered, a branch that tracks nothing, and the commits no remote holds only
-    // where it has a remote to publish to; each read is a process per root on every event, which
-    // the repositories that have no use for it do not pay.
+    // The reflog is walked only where a stash is kept, and the commits no remote holds are counted
+    // only where Publish Branch can be offered, a branch that tracks nothing in a repository with a
+    // remote; each read is a process per root on every event, which the repositories that have no
+    // use for it do not pay. The remotes are held between reads (remotes.ts) for the same reason.
     found.stashes = listed.stash ? await stashes(git) : [];
-    found.remotes = found.upstream || found.detached ? [] : await remotes(git);
-    found.localCommits = found.remotes.length > 0 ? await localCommits(git) : 0;
+    const read = await remotesOf(slot, {
+        git,
+        root,
+        top: found.top,
+        gitDir: folder,
+        branch: found.detached ? '' : found.branch,
+        listed: !found.detached && listed.branches.some((branch) => branch.current)
+    });
+    found.branches = listed.branches.map((branch) => branchOf(branch, read.pushes));
+    found.remotes = read.remotes;
+    found.configuredPush = read.configuredPush;
+    const publishable = !found.upstream && !found.detached && found.remotes.length > 0;
+    found.localCommits = publishable ? await localCommits(git) : 0;
     found.worktrees = await worktreesOf(root, git);
     found.worktreesDir = worktreesDir;
     found.ignoresWorktrees = ignored(root, worktreesDir);
-    sequenceOf(root, gitDir.text.trim(), found);
+    sequenceOf(folder, found);
     // Every untracked file is listed on its own line, as VS Code's status read lists them, so a new
     // folder's files are rows of their own; a nested repository is listed as its folder alone. The
     // records are taken as git writes them, every one of them; the line counts are read first,
@@ -358,20 +378,18 @@ async function stashes(git: Git): Promise<GitStash[]> {
     return done.ok ? parseStashes(done.text) : [];
 }
 
-/** The repository's remotes by name. */
-async function remotes(git: Git): Promise<string[]> {
-    const done = await git(['remote']);
-    return done.ok ? done.text.split('\n').filter((one) => one.trim() !== '') : [];
+/** The git folder `rev-parse --git-dir` named, as an absolute path; a worktree's is its own. */
+function gitFolder(root: string, gitDir: string): string {
+    return isAbsolute(gitDir) ? gitDir : join(root, gitDir);
 }
 
 /**
  * What the repository is in the middle of, read from its git folder: a merge while MERGE_HEAD is
  * there, with the message git prepared for it, a cherry-pick while CHERRY_PICK_HEAD is, with the
- * message git prepared for that, and a rebase while either rebase folder is. The folder is the one
- * `rev-parse --git-dir` named, so a worktree reads its own.
+ * message git prepared for that, and a rebase while either rebase folder is. `dir` is the git
+ * folder of the root (`gitFolder`).
  */
-function sequenceOf(root: string, gitDir: string, found: GitState): void {
-    const dir = isAbsolute(gitDir) ? gitDir : join(root, gitDir);
+function sequenceOf(dir: string, found: GitState): void {
     let sequence: GitSequence = '';
     if (existsSync(join(dir, 'rebase-merge')) || existsSync(join(dir, 'rebase-apply'))) {
         sequence = 'rebasing';

@@ -14,7 +14,9 @@
     //
     // The message is state/sources/repositories/repositories.svelte.ts's, per root; the commit is
     // its too, and the confirm is this component's, since the server takes a commit only
-    // confirmed. Sync Changes and Publish Branch ask the questions the view's `...` menu asks.
+    // confirmed. Sync Changes and Publish Branch ask the questions the view's `...` menu asks, and
+    // the confirm of a commit that also pushes or syncs names the place and the address theirs do
+    // (state/sources/repositories/questions.ts `reachOf`).
     // Ctrl or Cmd with Enter in the field commits as the button does. The field opens one line
     // high and grows with its lines to ten and then scrolls.
     //
@@ -85,10 +87,16 @@
         checkedOutBranch,
         messageRows,
         preparedMessage,
-        publishWords,
-        syncWords,
         upstreamOf
     } from '$lib/state/sources/repositories/repositories';
+    import {
+        publishRemotes,
+        publishWords,
+        reachOf,
+        sentences,
+        syncWords,
+        type Words
+    } from '$lib/state/sources/repositories/questions';
     import { commitStage, stageAndCommit } from '$lib/state/sources/repositories/changes/limited';
     import {
         shownChanges,
@@ -205,42 +213,51 @@
         const plan = commitStage(git, limited, listing);
         const changed = staging ? plan.changed : 0;
         const untracked = staging ? plan.untracked : 0;
+        const reach = how === 'push' || how === 'sync' ? reachOf(git, how) : null;
+        const place = reach?.place ?? '';
         let question = plural('git.commit_confirm', count, count, git.branch);
-        let detail = t('git.commit_detail');
+        const committed = reach?.elsewhere === true ? '' : t('git.commit_detail');
+        let detail = sentences(reach?.uncounted ?? '', committed);
         if (how === 'amend') {
             question = t('git.amend_confirm', git.branch);
             detail = message.trim() === '' ? t('git.amend_keep') : t('git.amend_detail');
         } else if (staging) {
-            question = stageQuestion(how, changed, untracked);
+            question = stageQuestion(how, changed, untracked, place);
         } else if (how === 'push') {
-            question = plural('git.commit_push_confirm', count, count, git.branch, upstream);
+            question = plural('git.commit_push_confirm', count, count, git.branch, place);
         } else if (how === 'sync') {
-            question = plural('git.commit_sync_confirm', count, count, git.branch, upstream);
+            question = plural('git.commit_sync_confirm', count, count, git.branch, place);
         }
         const stage = { changed, untracked, paths: plan.paths };
+        const inFolder = folder === '' ? '' : t('git.commit_folder_detail', folder);
         asking = {
             message: question,
-            detail: folder === '' ? detail : `${detail} ${t('git.commit_folder_detail', folder)}`,
+            detail: sentences(detail, inFolder, reach?.sentence ?? ''),
             act: () => void stageAndCommit(repositories, { root, folder, listed }, how, stage)
         };
     }
 
     /**
      * The question of a commit with nothing staged: how many paths it stages, the untracked ones
-     * among them, and the branch, with the upstream for a push or a sync.
+     * among them, and the branch, with the `place` a push or a sync names.
      */
-    function stageQuestion(how: CommitHow, changed: number, untracked: number): string {
+    function stageQuestion(
+        how: CommitHow,
+        changed: number,
+        untracked: number,
+        place: string
+    ): string {
         const all = changed + untracked;
         if (untracked === 0) {
             if (how === 'push') {
-                return plural('git.commit_stage_push_confirm', all, all, git.branch, upstream);
+                return plural('git.commit_stage_push_confirm', all, all, git.branch, place);
             }
             if (how === 'sync') {
-                return plural('git.commit_stage_sync_confirm', all, all, git.branch, upstream);
+                return plural('git.commit_stage_sync_confirm', all, all, git.branch, place);
             }
             return plural('git.commit_stage_confirm', all, all, git.branch);
         }
-        const args = [all, untracked, git.branch, upstream] as const;
+        const args = [all, untracked, git.branch, place] as const;
         if (how === 'push') return plural('git.commit_stage_untracked_push_confirm', all, ...args);
         if (how === 'sync') return plural('git.commit_stage_untracked_sync_confirm', all, ...args);
         return plural('git.commit_stage_untracked_confirm', all, ...args);
@@ -255,7 +272,7 @@
     }
 
     /** Ask the question of a sync or a publish, then run the write on a yes. */
-    function ask(words: { message: string; detail: string }, act: () => void): void {
+    function ask(words: Words, act: () => void): void {
         asking = { message: words.message, detail: words.detail, act };
     }
 
@@ -270,7 +287,7 @@
         if (action !== 'commit' && lone !== undefined) return;
         if (action === 'sync') ask(syncWords(git), () => void repositories.sync(root));
         else if (action === 'publish') {
-            const remote = git.remotes[0];
+            const [remote] = publishRemotes(git);
             ask(publishWords(git, remote), () => void repositories.publish(root, remote));
         } else commit('commit');
     }

@@ -11,20 +11,20 @@
     // tell it apart by, else the line ssh or git wrote, which is the line's hover words), a line
     // saying a merge, a rebase or a cherry pick is in progress with Abort and, for a rebase,
     // Continue (a cherry pick is finished by committing, so it has none), then Changes, Graph,
-    // Stashes, Tags, Branches and Worktrees as collapsible sections of explorer rows, each with its
-    // count as a badge at the right edge of its head. Everything under the header and the message
-    // line are the parts of views/shared/changes/pane/ the Deposits view draws too, and a session's
-    // Changes section under its repository's row (RepoBody.svelte, which draws RepoTop.svelte,
-    // Changes.svelte and RepoSections.svelte, and RepoMessage.svelte, which the session does not
-    // draw). How far the branch is from its upstream is on the repository's row in the list above.
-    // The sections are one tree and one stop of the focus order through ui/tree/TreeView.svelte,
-    // moved along with the arrow keys over the rows state/sources/repositories/change-tree.ts's
-    // repositoryKeyRows() lists, Right and Left opening and closing a head or a group. In the
-    // view's tree mode the change groups and the files of the open commit draw folders, and the key
-    // rows list them. A write in flight (with its Cancel) and what the last write answered are said
-    // on one message line laid over the foot of the pane. The moving line of an action that says
-    // words of its own is drawn under the repository's name in the Repositories section
-    // (../RepoList.svelte), so the header draws none.
+    // Stashes, Tags, Branches, Remotes and Worktrees as collapsible sections of explorer rows, each
+    // with its count as a badge at the right edge of its head. Everything under the header and the
+    // message line are the parts of views/shared/changes/pane/ the Deposits view draws too, and a
+    // session's Changes section under its repository's row (RepoBody.svelte, which draws
+    // RepoTop.svelte, Changes.svelte and RepoSections.svelte, and RepoMessage.svelte, which the
+    // session does not draw). How far the branch is from its upstream is on the repository's row in
+    // the list above. The sections are one tree and one stop of the focus order through
+    // ui/tree/TreeView.svelte, moved along with the arrow keys over the rows
+    // state/sources/repositories/change-tree.ts's repositoryKeyRows() lists, Right and Left opening
+    // and closing a head or a group. In the view's tree mode the change groups and the files of the
+    // open commit draw folders, and the key rows list them. A write in flight (with its Cancel) and
+    // what the last write answered are said on one message line laid over the foot of the pane. The
+    // moving line of an action that says words of its own is drawn under the repository's name in
+    // the Repositories section (../RepoList.svelte), so the header draws none.
     //
     // A state with no repository to draw says so as one row in the explorer's row style in place of
     // the sections, which such a state has nothing true to fill: git's reason in the error hue for
@@ -34,17 +34,17 @@
     // whenever the state names one, since the branch was read before whatever failed.
     //
     // The sections press through the Source Control store themselves; what asks first is asked in
-    // the view's dialog, handed in as `ask`. The graph's menus check a branch out through the
-    // view's switch and delete a tag through the Tags section's question. Which sections and
-    // folders are closed and which commit of the graph is open are the view's instance state,
-    // handed in, so both survive a tab switch. The repository's project commands are a row of
-    // buttons above the commit box (views/shared/sessions/CommandBar.svelte), drawn by the one rule
-    // RepoBody.svelte draws it by in both panes: as soon as the repository's list of commands
-    // answered, with its commands, its findings, or Add Command... alone for a repository with
-    // none, and "Server not reachable" when the read got no answer; a command is also added through
-    // Add Command... of the repository row's menu (views/shared/changes/refs/repo-menu.ts).
-    // The Branch control of a repository's row asks for the Branches section to open with the focus
-    // on its head, through `reveal`.
+    // the view's dialog, handed in as `ask`, and Add Remote's name and address in its form, handed
+    // in as `prompt`. The graph's menus check a branch out through the view's switch and delete a
+    // tag through the Tags section's question. Which sections and folders are closed and which
+    // commit of the graph is open are the view's instance state, handed in, so both survive a tab
+    // switch. The repository's project commands are a row of buttons above the commit box
+    // (views/shared/sessions/CommandBar.svelte), drawn by the one rule RepoBody.svelte draws it by
+    // in both panes: as soon as the repository's list of commands answered, with its commands, its
+    // findings, or Add Command... alone for a repository with none, and "Server not reachable" when
+    // the read got no answer; a command is also added through Add Command... of the repository
+    // row's menu (views/shared/changes/refs/repo-menu.ts). The Branch control of a repository's row
+    // asks for the Branches section to open with the focus on its head, through `reveal`.
     //
     // In a tab limited to a folder, `git` holds the changes under the folder alone and `folder`
     // names it to the commit box and the Changes section, whose writes act on those paths. Group by
@@ -55,6 +55,7 @@
     // key rows and Cmd+Enter read the changes as `git.untracked_changes` shows them, so a new
     // file's row in Changes opens the file beside the pane.
 
+    import type { PromptRequest } from '$lib/ui/forms/prompt';
     import type { KeyRow } from '$lib/ui/tree/tree-keys';
     import RepoBody from '$lib/views/shared/changes/pane/RepoBody.svelte';
     import RepoHead from '$lib/views/shared/changes/pane/RepoHead.svelte';
@@ -90,6 +91,8 @@
         /** The request in `reveal` was answered. */
         onrevealed: () => void;
         ask: (message: string, detail: string, act: () => void, confirm?: string) => void;
+        /** Open the view's form; null closes it. */
+        prompt: (request: PromptRequest | null) => void;
         onswitch: (name: string) => void;
         onbranch: (name: string) => void;
         onworktree: (name: string, start: WorktreeStart) => void;
@@ -127,6 +130,7 @@
         reveal,
         onrevealed,
         ask,
+        prompt,
         onswitch,
         onbranch,
         onworktree,
@@ -210,7 +214,8 @@
                 onmerge,
                 onterminal,
                 onagent,
-                oncreate: onworktree
+                oncreate: onworktree,
+                remoteEdits: { name, prompt }
             }}
         />
     {/each}

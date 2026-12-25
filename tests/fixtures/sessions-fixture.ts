@@ -226,6 +226,7 @@ export function git(over: Partial<GitState> = {}): GitState {
         sequence: '',
         mergeMessage: '',
         remotes: [],
+        configuredPush: null,
         stashes: [],
         tags: [],
         log: [],

@@ -3,13 +3,13 @@
 // files, a blame, the gutter marks, the three versions of a conflict), which repository one view
 // shows with which of its sections closed and in which mode, the rows its keyboard moves along, the
 // colour and word of a status letter both change lists draw, what the commit box's one button is,
-// the words of the questions the sync, pull, push and publish controls ask, and the words an
-// action says while it runs.
+// and the words an action says while it runs.
 //
-// The worktrees' names, planned paths and Open Worktree are worktrees.ts's, the identity of a diff
-// pane is diff/subject.ts's, and its view state (its layout, its folds, each file's key and editor
-// view state) is diff/diff-view.ts's. Nothing here fetches: the view owns its own requests, and
-// these are the strings they are made from.
+// The words of the questions the sync, pull, push, publish and Push Tags controls ask are
+// questions.ts's, the worktrees' names, planned paths and Open Worktree are worktrees.ts's, the
+// identity of a diff pane is diff/subject.ts's, and its view state (its layout, its folds, each
+// file's key and editor view state) is diff/diff-view.ts's. Nothing here fetches: the view owns its
+// own requests, and these are the strings they are made from.
 //
 // `repoShape` answers which of six shapes a root is (`unplaced`, `reading`, `missing`, `none`,
 // `failed`, `readable`) for the Changes panel and the Repositories view alike. The Repositories
@@ -28,16 +28,19 @@ import type {
     GitGraphRange,
     GitLineMark,
     GitMergeSides,
+    GitRemote,
     GitStash,
     GitState,
     GitTag
 } from '../../../data/model/index.ts';
 import { z } from 'zod';
 import { fieldItemsShape, readAs } from '../../../data/shapes/shapes.ts';
-import { plural, t } from '../../shared/words/text.ts';
+import { t } from '../../shared/words/text.ts';
 import { limitShape, type LimitFolder } from '../explorer/view/limit.ts';
 
 export { validName, worktreePath } from '../../../data/helpers/worktrees.ts';
+/** The check a remote's web address passes before the page opens it. */
+export { webAddress } from '../../../data/places/hub-address.ts';
 
 export type {
     DiffAttributes,
@@ -49,6 +52,7 @@ export type {
     GitGraphRange,
     GitLineMark,
     GitMergeSides,
+    GitRemote,
     GitStash,
     GitTag
 };
@@ -550,7 +554,7 @@ export function workspaceCount(git: Record<string, GitState> | null | undefined)
 }
 
 /** The upstream the checked-out branch tracks, by name, or the empty string. */
-export function upstreamOf(git: GitState): string {
+export function upstreamOf(git: Pick<GitState, 'branches'>): string {
     return git.branches.find((branch) => branch.current)?.upstream ?? '';
 }
 
@@ -647,41 +651,6 @@ export function actionButton(git: GitState): ActionButton {
     if (anything || git.sequence !== '') return 'commit';
     if (tracksUpstream(git) && git.ahead + git.behind > 0) return 'sync';
     return canPublish(git) ? 'publish' : 'none';
-}
-
-/** The question and the sentence under it that a control asks before it writes. */
-export type Words = { message: string; detail: string };
-
-/** The Sync question: pull then push the checked-out branch against its upstream. */
-export function syncWords(git: GitState): Words {
-    return {
-        message: t('repositories.sync_confirm', git.branch, upstreamOf(git)),
-        detail: plural('repositories.sync_detail', git.behind, git.behind, git.ahead)
-    };
-}
-
-/** The Pull question. */
-export function pullWords(git: GitState): Words {
-    return {
-        message: t('repositories.pull_confirm', git.branch, upstreamOf(git)),
-        detail: t('repositories.pull_detail')
-    };
-}
-
-/** The Push question, naming `ahead` commits, the state's count unless a read gave another. */
-export function pushWords(git: GitState, ahead: number = git.ahead): Words {
-    return {
-        message: t('git.push_confirm', git.branch, upstreamOf(git)),
-        detail: plural('git.push_detail', ahead, ahead)
-    };
-}
-
-/** The Publish Branch question, for one remote. */
-export function publishWords(git: GitState, remote: string): Words {
-    return {
-        message: t('repositories.publish_confirm', git.branch, remote),
-        detail: t('repositories.publish_detail')
-    };
 }
 
 /**

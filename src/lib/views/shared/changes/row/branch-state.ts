@@ -1,6 +1,7 @@
 // Layer 3, view support. The words of the Sync control of a repository's row, its accessible name
 // and its hover words: detached, the distance from the upstream, or in step with it. The row is
-// refs/RepoRow.svelte, which the Repositories view's list and the Deposits view's list both draw.
+// RepoRow.svelte beside it, which the Repositories view's list and the Deposits view's list both
+// draw.
 //
 // In step is said only for a branch the state gives an upstream. The row draws the Sync control
 // only for such a branch, and Publish Branch, or nothing, for a branch with none, a repository

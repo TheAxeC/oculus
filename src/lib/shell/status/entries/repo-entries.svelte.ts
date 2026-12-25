@@ -11,12 +11,15 @@
 // checked out through the same confirm the Repositories view asks, since the server takes a switch
 // only with it. The sync item draws how far the branch is behind and ahead of its upstream, once it
 // has one, and a press synchronizes as VS Code's does: a branch only ahead is pushed, and any other
-// is pulled and then pushed, each after a confirm naming the upstream. A branch with no upstream
-// that holds a commit draws Publish Branch in the sync item's place, which pushes it to a remote
-// and makes that its upstream; with several remotes it lists them. A branch with no commit, an
-// orphan branch among them, draws neither, since a publish would send nothing. A write git refuses
-// opens the Repositories view on the repository, whose line says why. The writes are the page's,
-// handed in, since the shell may not write; the confirm is the bar's (`ask`).
+// is pulled and then pushed, each after the question the Repositories view asks
+// (state/sources/repositories/questions.ts). A branch git pushes to another place than its upstream
+// is pushed at 0 commits ahead too, while it is not behind, since the counts say nothing of that
+// place. A branch with no upstream that holds a commit draws Publish Branch in the sync item's
+// place, which pushes it to a remote and makes that its upstream; with several remotes it lists
+// them. A branch with no commit, an orphan branch among them, draws neither, since a publish would
+// send nothing. A write git refuses opens the Repositories view on the repository, whose line says
+// why. The writes are the page's, handed in, since the shell may not write; the confirm is the
+// bar's (`ask`).
 //
 // While a push, a pull, a fetch, a sync or a publish runs on any root of the repository, from the
 // press to its answer, whatever other action runs on another of its roots, the sync item draws the
@@ -36,6 +39,10 @@
 import type { MenuItem } from '$lib/ui/menu/menu-items';
 import {
     fetchFailureWords,
+    publishWords,
+    pushWords,
+    reachOf,
+    syncWords,
     type RepoChoice,
     type RepoStatus,
     type RepoWhy,
@@ -99,8 +106,13 @@ export function repoEntries(input: () => RepoInput): { readonly entries: StatusE
     ): StatusEntry[] {
         const detached = repo.branch === '';
         const upstream = repo.upstream === '' ? t('statusbar.sync_upstream') : repo.upstream;
-        /** Whether a press of the sync item pushes, which is when the branch is only ahead. */
-        const pushes = repo.ahead > 0 && repo.behind === 0;
+        /** Where a push of the branch goes. */
+        const reach = reachOf(repo, 'push', upstream);
+        /**
+         * Whether a press of the sync item pushes: the branch is not behind, and is ahead or goes
+         * to another place than the upstream the counts are against.
+         */
+        const pushes = repo.behind === 0 && (repo.ahead > 0 || reach.elsewhere);
         /** The action that moves the branch running on any root of the repository, or null. */
         const syncing = git.running(repo.root, SYNC_ACTIONS);
         const publishing = syncing?.action === 'publish';
@@ -128,20 +140,13 @@ export function repoEntries(input: () => RepoInput): { readonly entries: StatusE
             ask(
                 pushes
                     ? {
-                          message: t('git.push_confirm', repo.branch, upstream),
-                          detail: plural('git.push_detail', repo.ahead, repo.ahead),
+                          ...pushWords(repo, repo.ahead, upstream),
                           verb: t('git.push'),
                           act: () => void git.push(root),
                           from: 'sync'
                       }
                     : {
-                          message: t('repositories.sync_confirm', repo.branch, upstream),
-                          detail: plural(
-                              'repositories.sync_detail',
-                              repo.behind,
-                              repo.behind,
-                              repo.ahead
-                          ),
+                          ...syncWords(repo, upstream),
                           verb: t('repositories.sync'),
                           act: () => void git.sync(root),
                           from: 'sync'
@@ -152,8 +157,7 @@ export function repoEntries(input: () => RepoInput): { readonly entries: StatusE
         /** Publish the branch to a remote, once the reader confirms. */
         function publish(remote: string): void {
             ask({
-                message: t('repositories.publish_confirm', repo.branch, remote),
-                detail: t('repositories.publish_detail'),
+                ...publishWords(repo, remote),
                 verb: t('repositories.publish'),
                 act: () => void git.publish(root, remote),
                 from: 'sync'
@@ -163,6 +167,7 @@ export function repoEntries(input: () => RepoInput): { readonly entries: StatusE
         /** The sync item's hover words while nothing runs: what a press pushes or syncs. */
         function syncTip(): string {
             if (!pushes) return t('statusbar.sync_tip_sync', repo.behind, repo.ahead, upstream);
+            if (reach.elsewhere) return t('statusbar.sync_tip_push_to', repo.branch, reach.place);
             return plural('statusbar.sync_tip_push', repo.ahead, repo.ahead, upstream);
         }
 
@@ -207,7 +212,7 @@ export function repoEntries(input: () => RepoInput): { readonly entries: StatusE
             row: branchWords,
             press: t('statusbar.press_branch'),
             list: {
-                items: repo.branches.map((name): MenuItem => ({
+                items: repo.branches.map(({ name }): MenuItem => ({
                     id: name,
                     label: name,
                     active: name === repo.branch
@@ -245,7 +250,7 @@ export function repoEntries(input: () => RepoInput): { readonly entries: StatusE
                 ? syncing.words
                 : many
                   ? t('statusbar.publish_tip_many', repo.branch)
-                  : t('statusbar.publish_tip', repo.branch, repo.remotes[0]);
+                  : t('statusbar.publish_tip', repo.branch, repo.remotes[0].name);
             made.push({
                 id: 'sync',
                 as: 'publish',
@@ -261,14 +266,14 @@ export function repoEntries(input: () => RepoInput): { readonly entries: StatusE
                 ...(many
                     ? {
                           list: {
-                              items: repo.remotes.map((name) => ({
+                              items: repo.remotes.map(({ name }) => ({
                                   id: name,
                                   label: t('repositories.publish_to', name)
                               })),
                               pick: publish
                           }
                       }
-                    : { act: () => publish(repo.remotes[0]) })
+                    : { act: () => publish(repo.remotes[0].name) })
             });
         }
         return made;

@@ -2,7 +2,7 @@
     // Layer 3, partial of Deposits.svelte. The list of the deposits, the Repositories view's list
     // (views/sources/repositories/RepoList.svelte) in one section whatever the number of hubs, each
     // row a project whose folder holds its code folder, drawn by the row the Repositories list
-    // draws (views/shared/changes/refs/RepoRow.svelte) over the deposit's mirror: the repositories
+    // draws (views/shared/changes/row/RepoRow.svelte) over the deposit's mirror: the repositories
     // glyph, the project's name, its short name else its title, the full title on hover where the
     // name is another (deposit-names.ts beside it), the moving line of an action running on it, the
     // Branch control, the Sync control or Publish Branch, the number of files its Changes lists as
@@ -41,8 +41,8 @@
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { grouped, type MenuItem } from '$lib/ui/menu/menu-items';
     import type { KeyRow, TreeNav } from '$lib/ui/tree/tree-keys';
-    import RepoRow from '$lib/views/shared/changes/refs/RepoRow.svelte';
-    import RunningName from '$lib/views/shared/changes/refs/RunningName.svelte';
+    import RepoRow from '$lib/views/shared/changes/row/RepoRow.svelte';
+    import RunningName from '$lib/views/shared/changes/row/RunningName.svelte';
     import { repoRowMenu } from '$lib/views/shared/changes/refs/repo-menu';
     import { repoShape } from '$lib/state/sources/repositories/repositories';
     import type { RunningAction } from '$lib/state/sources/repositories/repositories.svelte';

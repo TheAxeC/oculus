@@ -11,7 +11,7 @@ import {
     commentTitle,
     type DiffSide,
     type SendDeps
-} from '$lib/state/sources/repositories/review-comment';
+} from '$lib/state/sources/repositories/diff/review-comment';
 import type { GroupedSession } from '$lib/state/client/selectors.svelte';
 
 /** What the section hands its comment: the file, the diff it is in, and the session's store. */

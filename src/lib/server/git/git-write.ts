@@ -17,13 +17,15 @@
 //     git -C <root> commit [--amend] -F <file> | commit --amend --no-edit
 //     git -C <root> cherry-pick <hash> | cherry-pick --abort
 //     git -C <root> merge-base --is-ancestor HEAD @{upstream}
-//     git -C <root> push [--set-upstream <remote> <branch> | --tags]
+//     git -C <root> push [--set-upstream <remote> <branch> | --tags [-- <remote>]]
 //     git -C <root> pull
 //     git -C <root> fetch --prune
-//     git -C <root> remote
+//     git -C <root> remote [add -- <name> <address> | remove -- <name>]
+//     git -C <root> config --local --no-includes --list --name-only -z
 //     git -C <root> branch [--format=... | -d <name> | -D <name>]
 //     git -C <root> switch [-c <name> [<hash>] | --detach <ref> | <name>]
-//     git -C <root> check-ref-format [--branch <name> | refs/tags/<name>]
+//     git -C <root> check-ref-format [--branch <name> | refs/tags/<name> |
+//         refs/remotes/<name>/test]
 //     git -C <root> status --porcelain=v1 -z --untracked-files=<all | normal> [--renames]
 //     git -C <root> diff [--cached | --ours] [-U0] [--name-only --diff-filter=U | <range>]
 //         [-- <path>]
@@ -94,6 +96,7 @@ import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { scalar } from '../../data/helpers/guards.ts';
 import type { GitBranch } from '../../data/model/index.ts';
+import { withoutSecrets } from '../../data/places/git-address.ts';
 import { defaultMirrorsDir } from './deposit/deposit-git.ts';
 import {
     NO_TIME_LIMIT,
@@ -104,7 +107,7 @@ import {
     type StatusRecord
 } from '../core/git/parse.ts';
 import type { GitCredentials } from '../core/git/credentials.ts';
-import { readRecords, type RecordVisit } from '../core/git/records.ts';
+import { readRecords, type RecordError, type RecordVisit } from '../core/git/records.ts';
 import { endWith } from '../core/git/running.ts';
 import { GIT, pathInside } from '../core/git/run.ts';
 import { permitted } from '../core/paths.ts';
@@ -150,15 +153,18 @@ export type GitAt = { root: string; credentials: GitCredentials };
 /**
  * What one command may carry beside its arguments: its standard input, as one text or as a stream
  * written while git runs, variables, the codes of refusals the page acts on, each named by a phrase
- * of git's whole error stream, the signal that ends the run when Cancel aborts it, and whether a
- * failure keeps that whole stream as `stderr`.
+ * of git's whole error stream, or by the exit status git's documentation gives that refusal, the
+ * signal that ends the run when Cancel aborts it, whether a failure keeps that whole stream as
+ * `stderr`, and whether the command crosses to a remote, whose address its output may name.
  */
 type Extra = {
     input?: string | Readable;
     env?: Record<string, string>;
     codes?: Record<string, string>;
+    exits?: Partial<Record<number, string>>;
     signal?: AbortSignal;
     stream?: boolean;
+    crosses?: true;
 };
 
 /**
@@ -168,7 +174,8 @@ type Extra = {
  * (server/core/git/parse.ts) reads it: the last `fatal: ` line of the error stream, else its first
  * line, and where that stream is empty the last non-empty line of the output stream (a merge that
  * stopped on conflicts, a commit with nothing to commit); a command that gave none is answered with
- * its code.
+ * its code. No reason, no kept error stream and no output of a command that crosses to a remote
+ * holds a secret of an address (data/places/git-address.ts `withoutSecrets`).
  */
 function run(at: GitAt, args: string[], timeout: number, extra: Extra = {}): Promise<Outcome> {
     const argv = [...at.credentials.args(), '-C', at.root, ...args];
@@ -186,11 +193,12 @@ function run(at: GitAt, args: string[], timeout: number, extra: Extra = {}): Pro
             },
             (error, stdout, stderr) => {
                 if (error === null) {
-                    const output = typeof stdout === 'string' ? stdout : '';
+                    const written = typeof stdout === 'string' ? stdout : '';
+                    const output = extra.crosses === true ? withoutSecrets(written) : written;
                     settle({ ok: true, output, error: '' });
                     return;
                 }
-                const said = refusalOf(ended(error) ?? error, stdout, stderr, timeout, extra.codes);
+                const said = refusalOf(ended(error) ?? error, stdout, stderr, timeout, extra);
                 settle(extra.stream === true ? keptStream(said, stderr) : said);
             }
         );
@@ -210,26 +218,27 @@ function run(at: GitAt, args: string[], timeout: number, extra: Extra = {}): Pro
 /**
  * What a command that failed answers: a code `classifyFailure` names when it ended with no reason
  * of git's own, else git's reason, with the code of a refusal the page acts on when a phrase of
- * `codes` is in its error stream.
+ * `codes` is in its error stream or its exit status is one of `exits`.
  */
 function refusalOf(
-    error: Error,
+    error: RecordError,
     stdout: unknown,
     stderr: unknown,
     timeout: number,
-    codes: Record<string, string> = {}
+    { codes = {}, exits = {} }: Extra = {}
 ): Outcome {
     const said = classifyFailure(error, stdout, stderr, { timeoutMs: timeout }, 'git');
     if (said.failure !== undefined) return { ...failed(said.reason), failure: said.failure };
     const whole = typeof stderr === 'string' ? stderr : '';
-    const code = Object.entries(codes).find(([phrase]) => whole.includes(phrase))?.[1];
+    const phrase = Object.keys(codes).find((one) => whole.includes(one));
+    const code = phrase === undefined ? exits[Number(error.code)] : codes[phrase];
     return code === undefined ? failed(said.reason) : { ...failed(said.reason), code };
 }
 
 /** A command's failure with the whole of its error stream kept, as a fetch's is. */
 function keptStream(said: Outcome, stderr: unknown): Outcome {
     if (said.ok || typeof stderr !== 'string' || stderr.trim() === '') return said;
-    return { ...said, stderr };
+    return { ...said, stderr: withoutSecrets(stderr) };
 }
 
 // ---------------------------------------------------------------- what may be written where
@@ -359,7 +368,8 @@ async function pushedAlready(at: GitAt): Promise<boolean> {
 /**
  * Push the current branch to its upstream. A branch with no upstream is refused with that as the
  * reason, before anything is sent: `--set-upstream` decides where a branch lives, and that decision
- * is the user's at a terminal rather than a side effect of a button. This push never forces.
+ * is the user's at a terminal rather than a side effect of a button. The push is given no option
+ * that forces it, and what the configuration of its remote forces is git's to apply.
  */
 export async function push(
     at: GitAt,
@@ -370,7 +380,7 @@ export async function push(
     if (!permitted(at.root, roots)) return failed(words(text, 'server.git.unknown_directory'));
     const up = await upstream(at);
     if (!up.ok) return failed(words(text, 'server.git.push_no_upstream'));
-    return pushTo(at, [], signal);
+    return pushTo(at, [], { signal });
 }
 
 /** Every branch, with its upstream and which one is checked out. A read, and the only one here. */
@@ -619,8 +629,8 @@ function limitOf(args: string[]): number {
  * The one `push` call site: the branch to its upstream, a branch published, and the tags. It runs
  * the pre-push hook, so it has no time limit.
  */
-export function pushTo(at: GitAt, args: string[], signal?: AbortSignal): Promise<Outcome> {
-    return run(at, ['push', ...args], NO_TIME_LIMIT, { signal });
+export function pushTo(at: GitAt, args: string[], extra: Extra = {}): Promise<Outcome> {
+    return run(at, ['push', ...args], NO_TIME_LIMIT, { ...extra, crosses: true });
 }
 
 /**
@@ -628,7 +638,7 @@ export function pushTo(at: GitAt, args: string[], signal?: AbortSignal): Promise
  * (deposit/mirror-root.ts). A pull merges and runs the post-merge hook, so it has no time limit.
  */
 export function pullIn(at: GitAt, signal?: AbortSignal, flags: string[] = []): Promise<Outcome> {
-    return run(at, ['pull', ...flags], NO_TIME_LIMIT, { signal });
+    return run(at, ['pull', ...flags], NO_TIME_LIMIT, { signal, crosses: true });
 }
 
 /** How a fetch nobody pressed is told never to wait for a person. */
@@ -658,13 +668,29 @@ function unattendedEnv(options: FetchOptions): Record<string, string> | undefine
 export function fetchIn(at: GitAt, options: FetchOptions = {}): Promise<Outcome> {
     return run(at, ['fetch', '--prune'], PUSH_TIMEOUT_MS, {
         env: unattendedEnv(options),
-        stream: true
+        stream: true,
+        crosses: true
     });
 }
 
-/** The one `remote` call site: the remotes by name, which a branch may be published to. */
+/** The code of a `remote add` of a name the repository has already, which git ends with 3. */
+export const REMOTE_EXISTS = 'remote_exists';
+
+/** The one `remote` call site: the remotes by name, one added and one removed. */
+export function remoteIn(at: GitAt, args: string[]): Promise<Outcome> {
+    const exits = { 3: REMOTE_EXISTS };
+    return run(at, ['remote', ...args], TIMEOUT_MS, { exits });
+}
+
+/** The one `config` call site: the keys of the repository's own file, no included file's. */
+export function ownKeys(at: GitAt): Promise<Outcome> {
+    const args = ['config', '--local', '--no-includes', '--list', '--name-only', '-z'];
+    return run(at, args, TIMEOUT_MS);
+}
+
+/** The remotes by name, which a branch may be published to. */
 export function remoteNames(at: GitAt): Promise<Outcome> {
-    return run(at, ['remote'], TIMEOUT_MS);
+    return remoteIn(at, []);
 }
 
 /**

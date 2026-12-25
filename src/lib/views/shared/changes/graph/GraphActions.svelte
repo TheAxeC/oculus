@@ -11,10 +11,14 @@
     import {
         canPublish,
         noCommitYet,
-        publishWords,
-        pullWords,
         upstreamOf
     } from '$lib/state/sources/repositories/repositories';
+    import {
+        publishRemotes,
+        publishWords,
+        pullWords,
+        type Words
+    } from '$lib/state/sources/repositories/questions';
     import { askPush } from '../refs/stash-tag';
     import type { GitState } from '$lib/state/client/selectors.svelte';
     import { t } from '$lib/state/shared/words/text';
@@ -44,7 +48,7 @@
     const tracked = $derived(git.upstream === true && upstreamOf(git) !== '');
 
     /** Ask a question, then run the write it names. */
-    function question(words: { message: string; detail: string }, act: () => void): void {
+    function question(words: Words, act: () => void): void {
         ask(words.message, words.detail, act);
     }
 </script>
@@ -94,10 +98,9 @@
         compact
         tabindex={reach}
         disabled={busy}
-        onclick={() =>
-            question(
-                publishWords(git, git.remotes[0]),
-                () => void repositories.publish(root, git.remotes[0])
-            )}
+        onclick={() => {
+            const [remote] = publishRemotes(git);
+            question(publishWords(git, remote), () => void repositories.publish(root, remote));
+        }}
     />
 {/if}

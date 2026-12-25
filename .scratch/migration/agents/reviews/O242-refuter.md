@@ -329,3 +329,14 @@ By reading: no history and no dash as punctuation in the round's comments. The f
 My scratch folder is removed, no process of mine is left, and `git status --short` of the worktree was the same after the checks as before them. I wrote nothing in the builder's folder.
 
 Reviewer usage: a5fc821b23f08287f, claude-opus-5-6, 308104 tokens, 35 tool uses, 670 s.
+
+## Closed
+
+- First run, every finding: closed in repair round 1 (`agents/briefs/O242-round-1.md`).
+- Round 1, finding 1 (Publish Branch says `Nothing is forced.` where a `^` refspec does not switch the forcing one off): fixed at landing, `leftOut` in `src/lib/server/core/git/remotes/pushes.ts`, with the test `tests/server/git/refs/publish-forced.test.ts`. Nine sets of refspecs were published through the product between scratch folders, and each answer agreed with what was overwritten.
+- Finding 2 (Push Tags with one named remote beside an address section): fixed at landing, `pushTags` in `src/lib/server/git/git-remote.ts` gives the one named remote where git finds no destination. Run between scratch folders: `backup` got the tag.
+- Finding 3 (`push.default` `matching`): fixed at landing under ruling 1013 Q1, `branchOf` in `pushes.ts`: the place is the remote alone, as for the refspec `:`. Under `push.default` `upstream` with another push remote git refuses and nothing moves, so nothing changes there.
+- Finding 4 (an ssh address cut up to a later `@`): fixed at landing, `src/lib/data/places/git-address.ts`; both lines of the finding stay whole, and a password with a blank still goes out of an https address.
+- Finding 5 (a comment of `deposit-git.ts`): fixed at landing.
+- Finding 6 (a remote of an included file is half removed): fixed at landing, `removeRemote` reads the repository's own file first and refuses before git changes anything, with a test in `tests/server/git/git-ops.test.ts`.
+- Open item 1019 (Push Tags to a mirror): built at landing, `noMirrors` in `pushes.ts`, used by the repository's and the deposit's Push Tags, with a test in `git-ops.test.ts`.

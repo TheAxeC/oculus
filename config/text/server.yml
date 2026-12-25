@@ -476,6 +476,7 @@ text:
             merge_no_branch: This repository has no branch checked out, so there is nothing to merge into
             merge_not_text: The merge result is not text
             mirror_commit: "This is a project's deposit: commit and push it with the Deposits view's Commit and Push, after which its checks run again"
+            mirror_remote: The remote of a deposit is set with Add Remote... in the Deposits view
             names_no_commit: The name {0} names no commit
             no_action_named: No git action is named {0}
             no_directory: There is no such directory
@@ -508,6 +509,7 @@ text:
             not_branch_name: The name {0} is not a branch name git accepts
             not_in_conflict: The path {0} is not in conflict
             not_in_conflict_resolve: The path {0} is not in conflict, so there is nothing to resolve
+            not_remote_name: The name {0} is not a remote name git accepts
             not_tag_name: The name {0} is not a tag name git accepts
             not_to_publish: The branch {0} is not one to publish
             not_tracked: Git does not track {0}, so there is nothing to restore it to
@@ -527,6 +529,11 @@ text:
             publish_no_commit: This branch has no commit yet, so there is nothing to publish; commit first
             pull_no_upstream: This branch has no upstream, so there is nothing to pull from
             push_no_upstream: This branch has no upstream, so there is nowhere to push it
+            remote_needs_address: A remote needs an address
+            remote_needs_name: A remote needs a name
+            remote_not_own: The remote {0} is not in this repository's own configuration, so it cannot be removed here
+            remote_option: "An address cannot start with a dash; type the repository's address"
+            remote_present: A remote named {0} exists already
             repository_not_found: The repository could not be found
             result_unwritable: 'The result could not be written: {0}'
             signal: '{0} was ended by the signal {1}'

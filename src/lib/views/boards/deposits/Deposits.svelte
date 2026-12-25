@@ -310,7 +310,7 @@
             return;
         }
         if (shown === undefined || git === null || !readable) return;
-        if (pickedStashTag(shown.mirror, id, group, { prompt, ask, repositories })) return;
+        if (pickedStashTag(shown.mirror, id, group, git, { prompt, ask, repositories })) return;
         pickedRemote(shown.mirror, id, git, { ask, repositories });
     }
 

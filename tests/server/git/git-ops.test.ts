@@ -15,7 +15,15 @@ import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { beforeEach, describe, expect } from 'vitest';
 import { allowedRoots, commit } from '../../../src/lib/server/git/git-write.ts';
-import { fetchAll, publish, pull, pushTags, sync } from '../../../src/lib/server/git/git-remote.ts';
+import {
+    addRemote,
+    fetchAll,
+    publish,
+    pull,
+    pushTags,
+    removeRemote,
+    sync
+} from '../../../src/lib/server/git/git-remote.ts';
 import {
     abortMerge,
     applyHunk,
@@ -231,6 +239,73 @@ describe('pull, fetch, sync and publish', () => {
             expect(git(remote, 'for-each-ref')).toBe(before);
         }
     );
+});
+
+describe('the remotes of a repository (G33)', () => {
+    /** The remotes with their addresses, as the configuration holds them. */
+    function remotes(): string {
+        return git(repo, 'config', '--get-regexp', '^remote\\..*\\.url$');
+    }
+
+    it('adds the remote named and changes no other', async () => {
+        const held = remotes();
+        const added = await addRemote(gitAt(repo), 'team/fork', other, TEXT, ROOTS);
+        expect(added.ok).toBe(true);
+        expect(remotes()).toBe(`${held}remote.team/fork.url ${other}\n`);
+        expect(git(repo, 'branch', '-r')).not.toContain('team/fork');
+    });
+
+    it.each([
+        { name: '', address: '/tmp/x', key: 'remote_needs_name' },
+        { name: '-x', address: '/tmp/x', key: 'not_remote_name' },
+        { name: 'a b', address: '/tmp/x', key: 'not_remote_name' },
+        { name: 'origin', address: '/tmp/x', key: 'remote_present' },
+        { name: 'fork', address: '', key: 'remote_needs_address' },
+        { name: 'fork', address: '--upload-pack=x', key: 'remote_option' }
+    ])(
+        'refuses to add "$name" at "$address" in plain words, and writes nothing',
+        async ({ name, address, key }) => {
+            const held = git(repo, 'config', '--local', '--list');
+            const answer = await addRemote(gitAt(repo), name, address, TEXT, ROOTS);
+            expect(answer).toMatchObject({
+                ok: false,
+                error: TEXT[`server.git.${key}`].replace('{0}', name)
+            });
+            expect(git(repo, 'config', '--local', '--list')).toBe(held);
+        }
+    );
+
+    it('removes the remote named, its tracking branches and upstreams, and keeps the other', async () => {
+        git(repo, 'remote', 'add', '-f', 'fork', remote);
+        git(repo, 'branch', 'of-fork', 'fork/main');
+        const removed = await removeRemote(gitAt(repo), 'fork', TEXT, ROOTS);
+        expect(removed.ok).toBe(true);
+        expect(remotes()).toBe(`remote.origin.url ${remote}\n`);
+        const upstreams = ['for-each-ref', '--format=%(refname) %(upstream)', 'refs/heads'];
+        expect(git(repo, ...upstreams)).toBe(
+            'refs/heads/main refs/remotes/origin/main\nrefs/heads/of-fork \n'
+        );
+        expect(git(repo, 'branch', '-r')).not.toContain('fork/');
+        expect(git(repo, 'branch', '-r')).toContain('origin/main');
+    });
+
+    it('refuses to remove a remote the repository lacks in plain words', async () => {
+        const answer = await removeRemote(gitAt(repo), 'nope', TEXT, ROOTS);
+        expect(answer.ok).toBe(false);
+        expect(answer.error).toBe(TEXT['server.git.remote_not_own'].replace('{0}', 'nope'));
+    });
+
+    it('refuses to remove a remote of an included file, and leaves what tracks it', async () => {
+        write(repo, '.git/more', `[remote "inc"]\n\turl = ${remote}\n`);
+        git(repo, 'config', 'include.path', 'more');
+        git(repo, 'config', 'remote.inc.fetch', '+refs/heads/*:refs/remotes/inc/*');
+        git(repo, 'fetch', 'inc');
+        git(repo, 'config', '--remove-section', 'remote.inc');
+        git(repo, 'branch', '--no-track', 'of-inc', 'inc/main');
+        const answer = await removeRemote(gitAt(repo), 'inc', TEXT, ROOTS);
+        expect(answer.error).toBe(TEXT['server.git.remote_not_own'].replace('{0}', 'inc'));
+        expect(git(repo, 'branch', '-r')).toContain('inc/main');
+    });
 });
 
 describe('hunks and lines', () => {
@@ -647,6 +722,16 @@ describe('tags', () => {
         await createTag(gitAt(repo), 'shipped', 'Shipped', TEXT, ROOTS);
         expect((await pushTags(gitAt(repo), TEXT, ROOTS)).ok).toBe(true);
         expect(git(remote, 'tag', '-l')).toContain('shipped');
+    });
+
+    it('pushes the tags alone to a mirror, and moves nothing the remote has', async () => {
+        git(remote, 'branch', 'theirs', 'main');
+        await createTag(gitAt(repo), 'shipped', 'Shipped', TEXT, ROOTS);
+        const held = git(remote, 'for-each-ref', 'refs/heads');
+        git(repo, 'config', 'remote.origin.mirror', 'true');
+        expect((await pushTags(gitAt(repo), TEXT, ROOTS)).ok).toBe(true);
+        expect(git(remote, 'tag', '-l')).toContain('shipped');
+        expect(git(remote, 'for-each-ref', 'refs/heads')).toBe(held);
     });
 });
 

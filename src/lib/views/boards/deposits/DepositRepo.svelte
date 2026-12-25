@@ -18,11 +18,13 @@
     // "Server not reachable" in place of the mark of files not read when the read got no answer;
     // then the commit box, the line saying the last fetch failed and the line of a merge, a rebase
     // or a cherry pick in progress with Abort and, for a rebase, Continue; then Changes
-    // (Changes.svelte), Graph, Stashes, Tags, Branches and Worktrees (RepoSections.svelte) and
-    // Zenodo (DepositZenodo.svelte, the part this pane adds) as one tree, moved over with the keys
-    // of the Repositories tree, the change rows selected with Cmd and Shift as there. A write in
-    // flight with its Cancel and what the last write answered are said on the message line over
-    // the foot of the pane (RepoMessage.svelte).
+    // (Changes.svelte), Graph, Stashes, Tags, Branches, Remotes and Worktrees (RepoSections.svelte)
+    // and Zenodo (DepositZenodo.svelte, the part this pane adds) as one tree, moved over with the
+    // keys of the Repositories tree, the change rows selected with Cmd and Shift as there. Remotes
+    // offers neither Add Remote nor Remove Remote (no `remoteEdits`), since the remote of a
+    // deposit is set by Add Remote... of its row's menu. A write in flight with its Cancel and what
+    // the last write answered are said on the message line over the foot of the pane
+    // (RepoMessage.svelte).
     //
     // Changes lists the deposit's groups: Staged is the mirror's index against its HEAD, Changed
     // and Untracked the files where the code folder's tree differs from the index, a file only the

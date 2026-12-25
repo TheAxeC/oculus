@@ -28,13 +28,16 @@
 // (`associateEnding`) writes `sources.yml`'s `languages:` as a `config-value` write recorded in
 // History. Language and indent choices are kept in the tab's instance state, and the hidden set of
 // items, Do Not Disturb and the repository last chosen are kept in the ui store. The bar's item ids
-// and the groups of `status_groups` are read by data/sources/config/sections/status-groups.ts,
-// which this module hands the shell.
+// and the groups of `status_groups` are read by data/sources/config/sections/status-groups.ts, and
+// state/sources/repositories/questions.ts words the questions of its push, sync and publish; this
+// module hands the shell both.
 
 import { z } from 'zod';
 import type {
+    GitBranch,
     GitFetchFailure,
     GitPayload,
+    GitRemote,
     HostInfo,
     HpcMessage,
     HpcPayload,
@@ -56,6 +59,7 @@ import {
     repositoryGroups,
     repositoryLabels,
     shownFor,
+    upstreamOf,
     type RepositoryGroup
 } from '../../sources/repositories/repositories.ts';
 import type { RunningAction } from '../../sources/repositories/repositories.svelte.ts';
@@ -83,6 +87,12 @@ export {
     type StatusGroup,
     type StatusItem
 } from '../../../data/sources/config/sections/status-groups.ts';
+export {
+    publishWords,
+    pushWords,
+    reachOf,
+    syncWords
+} from '../../sources/repositories/questions.ts';
 
 /** The socket's three states, as state/client/socket.svelte.ts names them. */
 export type SocketState = 'connecting' | 'open' | 'closed';
@@ -95,9 +105,11 @@ export type RepoWhy = 'file' | 'workbench' | 'chosen' | 'hub';
  * `git` channel keys it by, the name the items call it, why it is the one followed, the branch
  * checked out (the empty string on a detached head, where `head` is the commit), whether the branch
  * tracks an upstream and the upstream's name where the branch listing gave it, how far the two are
- * apart, the branches the picker offers, the remotes a branch with no upstream can be published
- * to, whether the branch holds a commit to publish (`holdsCommit`), and the last fetch of the root
- * that failed, until a fetch, a pull or a sync succeeds.
+ * apart, the branches, which the picker offers and whose checked-out one says where its push goes,
+ * the remotes, which a branch with no upstream can be published to and whose addresses the
+ * questions name (state/sources/repositories/questions.ts `PushFacts`), whether the branch holds a
+ * commit to publish (`holdsCommit`), and the last fetch of the root that failed, until a fetch, a
+ * pull or a sync succeeds.
  */
 export type RepoStatus = {
     root: string;
@@ -109,8 +121,8 @@ export type RepoStatus = {
     upstream: string;
     ahead: number;
     behind: number;
-    branches: string[];
-    remotes: string[];
+    branches: GitBranch[];
+    remotes: GitRemote[];
     committed: boolean;
     fetchFailure: GitFetchFailure | null;
 };
@@ -530,7 +542,6 @@ function holdingRepository(
 function repositoryStatus(root: string, why: RepoWhy, git: GitPayload | null): RepoStatus | null {
     const state = git === null ? null : readableState(git, root);
     if (state === null) return null;
-    const current = state.branches.find((branch) => branch.current);
     const detached = state.detached || state.branch === 'HEAD';
     return {
         root,
@@ -539,11 +550,11 @@ function repositoryStatus(root: string, why: RepoWhy, git: GitPayload | null): R
         branch: detached ? '' : state.branch,
         head: detached ? (state.log.at(0)?.short ?? '') : '',
         tracked: state.upstream === true,
-        upstream: state.upstream === true ? (current?.upstream ?? '') : '',
+        upstream: state.upstream === true ? upstreamOf(state) : '',
         ahead: state.ahead,
         behind: state.behind,
-        branches: state.branches.map((branch) => branch.name),
-        remotes: [...state.remotes],
+        branches: state.branches,
+        remotes: state.remotes,
         committed: holdsCommit(state),
         fetchFailure: state.fetchFailure ?? null
     };

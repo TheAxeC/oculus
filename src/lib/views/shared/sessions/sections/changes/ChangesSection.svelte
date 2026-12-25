@@ -7,9 +7,9 @@
     // over the files the session and its agents edited that hold no change now
     // (ChangesUnchanged.svelte), drawn while it has a file. The section is one stop of the focus
     // order: the arrows walk its group rows, the repository's change groups, the heads of its
-    // Graph, Stashes, Tags, Branches and Worktrees and their rows, Left and Right fold them, and
-    // the switch, the row of commands, the commit box and the controls of the sections are reached
-    // by Tab.
+    // Graph, Stashes, Tags, Branches, Remotes and Worktrees and their rows, Left and Right fold
+    // them, and the switch, the row of commands, the commit box and the controls of the sections
+    // are reached by Tab.
     //
     // The switch on the repository's row says which changes the groups list: under "Only this
     // session" the changes of the files the session and its agents edited, with a muted line
@@ -19,7 +19,7 @@
     // Repositories view's own. The mode, the selected change rows, the switch, Group by Owner and
     // the commit of the Graph whose files are open are kept in the tab's view state (`mode`,
     // `picked`, `scope`, `owner`, `commit`, ../session-sections.ts) and the folds of the group rows
-    // and of the five sections in its folds (changes-folds.ts), so each tab keeps its own and a
+    // and of the six sections in its folds (changes-folds.ts), so each tab keeps its own and a
     // reload keeps them. Cmd+Enter on a tracked row opens its diff as the session's, beside the
     // pane, and on an untracked row its file beside the pane, a new file's row in Changes under
     // `git.untracked_changes` mixed among them. The rows the arrows walk are those of the state as
@@ -88,7 +88,7 @@
     });
     const workspace = $derived(record.workspace);
     const unchanged = $derived(changes.unchanged);
-    /** The ids the five sections of the repository's body read as closed. */
+    /** The ids the six sections of the repository's body read as closed. */
     const collapsed = $derived(sectionsCollapsed(fold.keys()));
     /** The rows the Graph draws, handed up by it for the keyboard. */
     let graphRows: KeyRow[] = $state([]);

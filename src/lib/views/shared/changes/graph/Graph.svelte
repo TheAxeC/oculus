@@ -286,7 +286,7 @@
     const branches = $derived<BranchFacts>({
         local: git.branches.map((branch) => branch.name),
         current: git.detached ? '' : git.branch,
-        remotes: git.remotes
+        remotes: git.remotes.map((remote) => remote.name)
     });
 
     /** The refs the compare items name: the upstream and the merge base. */

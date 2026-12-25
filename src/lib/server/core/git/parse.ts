@@ -2,7 +2,7 @@
 //
 // They sit apart from the git modules because all of them need them: server/core/git/state.ts reads
 // the log, the refs, the worktrees and the stashes for the `git` channel and
-// server/core/git/reads.ts the graph, the blame and the gutter marks on demand, and
+// server/core/git/reads/reads.ts the graph, the blame and the gutter marks on demand, and
 // server/git/git-write.ts and server/git/deposit/deposit.ts read the branches for their branch
 // menus. Every reader of `status --porcelain=v1 -z` (core/git/state.ts, and under server/git
 // git-write.ts, git-refs.ts, git-index.ts, git-diffs.ts, deposit/deposit.ts through
@@ -32,6 +32,7 @@ import type {
     GitWorktree
 } from '../../../data/model/index.ts';
 import { scalar } from '../../../data/helpers/guards.ts';
+import { withoutSecrets } from '../../../data/places/git-address.ts';
 
 /**
  * The log's format: the hash, the abbreviated hash, the subject and the author date, unit
@@ -144,11 +145,15 @@ export const GRAPH_FORMAT = '--format=%H%x1f%h%x1f%P%x1f%D%x1f%an%x1f%aI%x1f%s%x
 
 /**
  * The one ref listing's format, over the branches, the tags and the stash ref together: the whole
- * ref name, a branch's upstream and whether it is checked out, the object, the commit a tag object
- * peels to, and a tag's subject. Unit separated, since a subject may hold a tab.
+ * ref name, a branch's upstream and whether it is checked out, the remote the upstream is on and
+ * its whole name there, the remote branch and the remote a push of the branch goes to, the object,
+ * the commit a tag object peels to, and a tag's subject. Unit separated, since a subject may hold a
+ * tab.
  */
 export const REFS_FORMAT =
     '--format=%(refname)%1f%(upstream:short)%1f%(HEAD)%1f' +
+    '%(upstream:remotename)%1f%(upstream:remoteref)%1f' +
+    '%(push:short)%1f%(push:remotename)%1f' +
     '%(objectname)%1f%(*objectname)%1f%(contents:subject)';
 
 /** The stash reflog's format: git's own name for the stash, its hash, its line and its date. */
@@ -201,8 +206,24 @@ export function parseGraph(output: string): GitGraphCommit[] {
     return rows;
 }
 
+/**
+ * A branch of the ref listing as git prints it. Its remotes are names or addresses as git holds
+ * them, so a row stays on the server: core/git/remotes/pushes.ts `branchOf` makes the branch a
+ * state carries of it.
+ */
+export type BranchRow = Pick<GitBranch, 'name' | 'upstream' | 'current'> & {
+    /** The remote the upstream is on, `.` for a local branch and empty with no upstream. */
+    upstreamRemote: string;
+    /** The whole name the upstream has on its remote. */
+    upstreamRef: string;
+    /** The tracking branch of the place a push goes to, empty where git names none. */
+    push: string;
+    /** The remote a push goes to, empty where git is configured with none. */
+    pushRemote: string;
+};
+
 /** What the one ref listing holds: the branches, the tags, and whether a stash is kept. */
-export type RefRows = { branches: GitBranch[]; tags: GitTag[]; stash: boolean };
+export type RefRows = { branches: BranchRow[]; tags: GitTag[]; stash: boolean };
 
 /**
  * The rows of `for-each-ref` over refs/heads, refs/tags and refs/stash in REFS_FORMAT, in git's
@@ -212,32 +233,42 @@ export function parseRefs(output: string): RefRows {
     const found: RefRows = { branches: [], tags: [], stash: false };
     for (const line of output.split('\n')) {
         const parts = line.split(UNIT);
-        if (parts.length < 6) continue;
-        const ref = parts[0];
+        if (parts.length < 10) continue;
+        const [ref, upstream, head, upstreamRemote, upstreamRef, push, pushRemote] = parts;
+        const [object, target] = parts.slice(7);
         if (ref === 'refs/stash') {
             found.stash = true;
         } else if (ref.startsWith('refs/heads/') && ref.length > 'refs/heads/'.length) {
             found.branches.push({
                 name: ref.slice('refs/heads/'.length),
-                upstream: parts[1],
-                current: parts[2].trim() === '*'
+                upstream,
+                current: head.trim() === '*',
+                upstreamRemote,
+                upstreamRef,
+                push,
+                pushRemote
             });
         } else if (ref.startsWith('refs/tags/') && ref.length > 'refs/tags/'.length) {
-            const peeled = parts[4].trim();
+            const peeled = target.trim();
             found.tags.push({
                 name: ref.slice('refs/tags/'.length),
-                commit: peeled === '' ? parts[3].trim() : peeled,
+                commit: peeled === '' ? object.trim() : peeled,
                 annotated: peeled !== '',
-                subject: peeled === '' ? '' : parts.slice(5).join(UNIT)
+                subject: peeled === '' ? '' : parts.slice(9).join(UNIT)
             });
         }
     }
     return found;
 }
 
-/** The branch rows of a listing in REFS_FORMAT, as `branch` prints it for the branch menus. */
-export function parseBranches(output: string): GitBranch[] {
-    return parseRefs(output).branches;
+/**
+ * The branches of a listing in REFS_FORMAT, as `branch` prints it for the branch menus: each by its
+ * name with its upstream and whether it is checked out.
+ */
+export function parseBranches(output: string): Pick<GitBranch, 'name' | 'upstream' | 'current'>[] {
+    return parseRefs(output).branches.map(({ name, upstream, current }) => {
+        return { name, upstream, current };
+    });
 }
 
 /** The rows of the stash reflog in STASH_FORMAT, newest first. */
@@ -459,8 +490,8 @@ export function parseLineMarks(output: string): GitLineMark[] {
  * The options the diff pane's reads run `git diff` and `show` with: no colour and no external diff
  * program, so the output is git's own; no context, since the diff is read for each file's head
  * lines and hunk heads and the two texts come whole from `show` or the worktree; and no textconv,
- * so the hunks name lines of the stored text, which is what the pane shows (`version` in reads.ts
- * reads each side with `--no-textconv` too).
+ * so the hunks name lines of the stored text, which is what the pane shows (`version` in
+ * reads/reads.ts reads each side with `--no-textconv` too).
  */
 export const PANE_DIFF = ['--no-color', '--no-ext-diff', '--no-textconv', '-U0'];
 
@@ -723,15 +754,15 @@ export const NO_TIME_LIMIT = 0;
  * fix conflicts and then commit the result.`), and that is the last non-empty line of it. Each goes
  * through reasonLine.
  */
-function gitsReason(stderr: unknown, stdout: unknown): string {
-    const errors = scalar(stderr).trim();
+function gitsReason(stderr: string, stdout: string): string {
+    const errors = stderr.trim();
     if (errors !== '') {
         const fatal = errors
             .split('\n')
             .findLast((line) => line.trim().toLowerCase().startsWith('fatal: '));
         return reasonLine(fatal ?? errors);
     }
-    return reasonLine(scalar(stdout).trim().split('\n').at(-1));
+    return reasonLine(stdout.trim().split('\n').at(-1));
 }
 
 /**
@@ -783,7 +814,8 @@ type ExecFailure = Error & { code?: unknown; killed?: boolean; signal?: unknown 
  * (`killed`, which Node sets only for its own timeout), a signal nothing here sent, git's lines for
  * a missing identity, then git's own text (see gitsReason), then an exit status with both streams
  * empty. A run ended by its time limit carries partial streams, which are never shown as its
- * reason.
+ * reason. The streams and the error's message are read without the secrets of the addresses in them
+ * (data/places/git-address.ts `withoutSecrets`), so no reason holds a password or a token.
  */
 export function classifyFailure(
     error: unknown,
@@ -804,9 +836,10 @@ export function classifyFailure(
     if (typeof failure.signal === 'string' && failure.signal !== '') {
         return coded('signal', failure.signal);
     }
-    if (NO_IDENTITY.test(scalar(stderr))) return coded('no-identity', '');
-    const text = gitsReason(stderr, stdout);
+    const errors = withoutSecrets(scalar(stderr));
+    if (NO_IDENTITY.test(errors)) return coded('no-identity', '');
+    const text = gitsReason(errors, withoutSecrets(scalar(stdout)));
     if (text !== '') return { reason: text };
     if (typeof failure.code === 'number') return coded('exit-status', String(failure.code));
-    return { reason: reasonLine(failure.message) || `${program} failed` };
+    return { reason: reasonLine(withoutSecrets(failure.message)) || `${program} failed` };
 }

@@ -7,13 +7,14 @@
 // catalog are in force when the move that follows reaches the watcher. The configuration is the
 // parse the server context's config cache keeps, which is parsed again only when one of its files
 // changed. The watcher and the fetch are handed the one store of failed fetches the server keeps,
-// so a watcher built again reads what was kept, and all three the server context's git
-// credentials, which every git they start runs with. The deposit checks are built once for the
-// server's life, so the automatic fetch built again runs the same checks, and so is the watcher of
-// the deposit mirrors (repos/mirrors.ts).
+// so a watcher built again reads what was kept, the two watchers the one store of the remotes it
+// holds, and all of them the server context's git credentials, which every git they start runs
+// with. The deposit checks are built once for the server's life, so the automatic fetch built again
+// runs the same checks, and so is the watcher of the deposit mirrors (repos/mirrors.ts).
 
 import { repositoryScanDepth, textCatalog, worktreesDir } from '../../../../data/sources/config.ts';
 import type { Hub } from '../../../core/channels.ts';
+import type { RemotesStore } from '../../../core/git/remotes/remotes.ts';
 import type { FetchFailures } from '../../../core/git/state.ts';
 import { project, projectIds } from '../../../sessions/stores/hooks.ts';
 import { hubRepositories, repositoryDepths, repositoryRoots } from '../../../files/roots.ts';
@@ -87,11 +88,13 @@ export function startGit(
     workspace: Pick<Workspace, 'open' | 'subscribe'>,
     found: (found: NestedFound) => void,
     fetchFailures: FetchFailures,
+    remotes: RemotesStore,
     credentials: GitCredentials,
     settingsWritten: () => void
 ): GitWatcher {
     return make.watchGit(hub, {
         fetchFailures,
+        remotes,
         credentials,
         settingsWritten,
         roots: () => repositoryRoots(workspace.open()),
@@ -150,18 +153,21 @@ export function startDepositChecks(
 
 /**
  * The watcher of the `mirrors` channel, over the machine's mirrors folder, with the catalog and the
- * worktrees folder of the configuration at each read and the server's git credentials.
+ * worktrees folder of the configuration at each read, the server's git credentials and the remotes
+ * it holds.
  */
 export function startMirrors(
     make: GitStart,
     hub: Hub,
     config: () => Record<string, unknown>,
-    credentials: GitCredentials
+    credentials: GitCredentials,
+    remotes: RemotesStore
 ): MirrorsWatcher {
     return make.watchMirrors(hub, {
         dir: defaultMirrorsDir,
         text: () => textCatalog(config()),
         worktreesDir: () => worktreesDir(config()),
-        credentials
+        credentials,
+        remotes
     });
 }

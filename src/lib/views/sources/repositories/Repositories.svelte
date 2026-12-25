@@ -22,7 +22,7 @@
     // Layer 3, view. VS Code's Source Control, one repository at a time: the Repositories section
     // listing the repositories of the workspace, each named by the last folder of its top or, where
     // two share it, by its last two, and under it the one chosen, with its commit box, its changes,
-    // its graph, its stashes, its tags, its branches and its worktrees.
+    // its graph, its stashes, its tags, its branches, its remotes and its worktrees.
     //
     // The list holds repositories only, one row each: the folders of the workspace that are
     // repositories, the repositories found below them and the folders projects are cloned into.
@@ -31,10 +31,10 @@
     // folder that is no repository or is gone has no row, and neither has a session's workspace (an
     // agent's worktree of a listed repository shows in that repository's Worktrees section). A
     // repository whose read failed keeps its row, and each row carries the few words and tone its
-    // state comes to (views/shared/changes/repo-shape.ts). A repository that went quiet is a fact
-    // about that repository, so the view neither drops it from the list nor hands itself to another
-    // one, and views/shared/changes/pane/RepoBody.svelte draws the one sentence that state comes to
-    // in place of the sections.
+    // state comes to (views/shared/changes/row/repo-shape.ts). A repository that went quiet is a
+    // fact about that repository, so the view neither drops it from the list nor hands itself to
+    // another one, and views/shared/changes/pane/RepoBody.svelte draws the one sentence that state
+    // comes to in place of the sections.
     //
     // Which repository is shown, which sections and folders are closed, which commit of the graph
     // is open, the mode and the request the Branch control of a row makes for the Branches section
@@ -274,7 +274,7 @@
             return;
         }
         if (held === null) return;
-        if (pickedStashTag(shown, id, group, { prompt, ask, repositories })) return;
+        if (pickedStashTag(shown, id, group, held, { prompt, ask, repositories })) return;
         pickedRemote(shown, id, held, { ask, repositories });
     }
 
@@ -385,6 +385,7 @@
                         reveal={view.reveal}
                         onrevealed={() => patch({ reveal: '' })}
                         {ask}
+                        {prompt}
                         picked={view.picked}
                         onpicked={(ids: string[]) => patch({ picked: ids })}
                         onswitch={(name: string) => askSwitch(shown, name, { ask, repositories })}

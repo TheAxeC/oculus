@@ -79,6 +79,7 @@ export type MirrorState = {
     mirror: string;
     exists: boolean;
     branch: string;
+    /** The address of `origin` as a reader sees it (data/places/git-address.ts), empty for none. */
     remote: string;
     /**
      * Whether `HEAD` reaches the commit the manifest's `reproduced.commit` names, the history the

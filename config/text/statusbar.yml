@@ -63,6 +63,7 @@ text:
         sync_tip_push:
             one: '{0} commit to push to {1}. Push.'
             other: '{0} commits to push to {1}. Push.'
+        sync_tip_push_to: Push {0} to {1}.
         sync_tip_sync: '{0} to pull and {1} to push against {2}. Sync.'
         publish_tip: Publish {0} to {1}.
         publish_tip_many: Publish {0} to one of the remotes.

@@ -1,9 +1,10 @@
 // Layer 2, server. The `mirrors` channel: the git state of every deposit mirror under the mirrors
 // folder, keyed by the mirror's folder, read by the same reader the `git` channel's watcher uses
 // (server/core/git/state.ts's `readState`), so the Deposits view draws a mirror's Graph, Stashes,
-// Tags, Branches and Worktrees with the Repositories view's own parts. No reader of the `git`
-// channel sees a mirror: the mirrors folder is no root of the workspace, and this watcher publishes
-// nothing else.
+// Tags, Branches, Remotes and Worktrees with the Repositories view's own parts. No reader of the
+// `git` channel sees a mirror: the mirrors folder is no root of the workspace, and this watcher
+// publishes nothing else. Each state names the remote the deposit's publish and tags go to
+// (`publishRemote`), so the page asks about that one whatever other remotes the mirror has.
 //
 // One recursive watch over the mirrors folder hears every write; an event names a mirror by its
 // first segment, is filtered as the git watcher filters its own (repos/paths.ts's `relevant`: no
@@ -19,7 +20,9 @@ import type { GitState } from '../../../../data/model/index.ts';
 import type { Hub } from '../../../core/channels.ts';
 import { systemClock, type Clock, type Timer } from '../../../core/files/file-poll.ts';
 import type { GitCredentials } from '../../../core/git/credentials.ts';
+import type { RemotesStore } from '../../../core/git/remotes/remotes.ts';
 import { readState } from '../../../core/git/state.ts';
+import { MIRROR_REMOTE } from '../../../git/deposit/deposit-git.ts';
 import { relevant, statOf } from './paths.ts';
 
 /** Milliseconds one mirror is re-read at most once in. */
@@ -33,6 +36,8 @@ export type MirrorsWatchOptions = {
     /** The hub's `git.worktrees_dir`, which the reader lists worktrees under. */
     worktreesDir: () => string;
     credentials: GitCredentials;
+    /** Where each mirror's remotes are held between its reads. */
+    remotes: RemotesStore;
     clock?: Clock;
     throttle?: number;
 };
@@ -76,8 +81,9 @@ export function watchMirrors(hub: Hub, options: MirrorsWatchOptions): MirrorsWat
         hub.publish('mirrors', { ...state });
     };
 
-    /** Take a mirror that is gone out of the payload. */
+    /** Take a mirror that is gone out of the payload, and let go of its remotes. */
     const forget = (mirror: string): void => {
+        options.remotes.forget(mirror);
         // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- the payload is a record keyed by folder, as the git channel's is
         delete state[mirror];
     };
@@ -86,11 +92,19 @@ export function watchMirrors(hub: Hub, options: MirrorsWatchOptions): MirrorsWat
         if (closed) return;
         const began = Date.now();
         const text = options.text();
-        const done = await readState(options.credentials, mirror, text, options.worktreesDir());
-        if (stopped()) return;
+        const dir = options.worktreesDir();
+        const how = { remotes: options.remotes.at(mirror) };
+        const done = await readState(options.credentials, mirror, text, dir, how);
+        if (stopped()) {
+            options.remotes.forget(mirror);
+            return;
+        }
         if (done.finished && done.state.error === null) readFrom.set(mirror, began);
-        if (existsSync(join(mirror, '.git'))) state[mirror] = done.state;
-        else forget(mirror);
+        if (existsSync(join(mirror, '.git'))) {
+            state[mirror] = { ...done.state, publishRemote: MIRROR_REMOTE };
+        } else {
+            forget(mirror);
+        }
         publish();
     };
 
@@ -180,6 +194,7 @@ export function watchMirrors(hub: Hub, options: MirrorsWatchOptions): MirrorsWat
             handle?.close();
             for (const timer of timers.values()) clock.clearTimeout(timer);
             timers.clear();
+            for (const mirror of Object.keys(state)) options.remotes.forget(mirror);
         }
     };
 }

@@ -5,8 +5,9 @@
 // A GET reads, reaching this module only past the origin guard in src/hooks.server.ts's `handle`;
 // server/git/git-reads.ts answers it. A POST writes, and carries the write token and, for the
 // actions that can lose work or move a branch (CONFIRMED below), a `confirm: true` the page sets
-// only from the confirm dialog. On a deposit's mirror an action that makes or sends a commit is
-// refused, and every other runs inside the deposit checks' hold (deposit/mirror-root.ts).
+// only from the confirm dialog. On a deposit's mirror an action that makes or sends a commit or
+// changes the remotes is refused, and every other runs inside the deposit checks' hold
+// (deposit/mirror-root.ts).
 //
 // A write is registered with server/core/git/running.ts under its root while it runs, and the
 // action `cancel` (behind the token, with no confirm) aborts the write in flight on the root it
@@ -54,7 +55,7 @@ import {
     type GitAt,
     type Outcome
 } from './git-write.ts';
-import { fetchAll, publish, pull, pushTags, sync } from './git-remote.ts';
+import { addRemote, fetchAll, publish, pull, pushTags, removeRemote, sync } from './git-remote.ts';
 import {
     abortMerge,
     acceptDeletion,
@@ -138,6 +139,8 @@ export const ACTIONS = [
     'checkoutDetached',
     'deleteBranch',
     'deleteBranchAnyway',
+    'addRemote',
+    'removeRemote',
     'suggest',
     'cancel',
     'refresh'
@@ -164,9 +167,10 @@ export function unconfirmed(
 
 /**
  * The actions that may lose work, move a branch or reach a remote's branches, and therefore need
- * the page's confirm. A stage, an unstage, a fetch, a stash made, applied or popped, a tag made and
- * a resolved path are taken back by the reader in one press, as in VS Code, and ask nothing; a
- * deletion taken removes the file from the worktree, so it asks.
+ * the page's confirm. A stage, an unstage, a fetch, a stash made, applied or popped, a tag made, a
+ * remote added and a resolved path are taken back by the reader in one press, as in VS Code, and
+ * ask nothing; a deletion taken removes the file from the worktree and a remote removed takes its
+ * tracking branches, so both ask.
  */
 const CONFIRMED = [
     'commit',
@@ -192,7 +196,8 @@ const CONFIRMED = [
     'cherryPick',
     'checkoutDetached',
     'deleteBranch',
-    'deleteBranchAnyway'
+    'deleteBranchAnyway',
+    'removeRemote'
 ];
 
 /**
@@ -255,8 +260,9 @@ export type GitOptions = {
      */
     fetchFailures?: FetchFailures;
     /**
-     * The deposit mirrors, whose roots refuse a commit and run every other action inside the
-     * deposit checks' hold (deposit/mirror-root.ts); a mirror root is an ordinary root when absent.
+     * The deposit mirrors, whose roots refuse a commit and a change of the remotes and run every
+     * other action inside the deposit checks' hold (deposit/mirror-root.ts); a mirror root is an
+     * ordinary root when absent.
      */
     mirrors?: MirrorRoutes;
 } & ReadOptions;
@@ -332,6 +338,7 @@ export const gitBodyShape = z.looseObject({
         .transform((held) => held === true),
     remote: textFieldShape,
     name: textFieldShape,
+    address: textFieldShape,
     path: textFieldShape,
     branch: textFieldShape,
     content: textFieldShape,
@@ -523,6 +530,8 @@ export const OPERATIONS: Record<string, GitOperation> = {
     deleteBranch: (at, fields, text, roots) => deleteBranch(at, fields.name, text, roots),
     deleteBranchAnyway: (at, fields, text, roots) =>
         deleteBranchAnyway(at, fields.name, text, roots),
+    addRemote: (at, fields, text, roots) => addRemote(at, fields.name, fields.address, text, roots),
+    removeRemote: (at, fields, text, roots) => removeRemote(at, fields.name, text, roots),
     ignore: (at, fields, text, roots, options) =>
         ordered(options, () => addToGitignore(at.root, fields.paths, text, roots)),
     trashUntracked: (at, fields, text, roots, options) => {

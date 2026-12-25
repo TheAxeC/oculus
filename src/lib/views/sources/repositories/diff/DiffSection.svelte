@@ -35,10 +35,11 @@
     // A file's own diff opened for a session that the sessions payload still holds takes a comment
     // on a line of either side (the editor's `+` or Add Comment on Line): the box opens after that
     // line, holds the comment as the section's draft (comment/section-comment.svelte.ts), and
-    // sends it to the session through state/sources/repositories/review-comment.ts. One box per
-    // section; a second line moves it and keeps the draft, Escape closes it keeping the draft, and
-    // Cancel drops the draft. A commit, stash, worktree, compare or group diff, and a session the
-    // payload no longer holds, offer none. An inline diff takes a comment on its modified lines.
+    // sends it to the session through state/sources/repositories/diff/review-comment.ts. One box
+    // per section; a second line moves it and keeps the draft, Escape closes it keeping the draft,
+    // and Cancel drops the draft. A commit, stash, worktree, compare or group diff, and a session
+    // the payload no longer holds, offer none. An inline diff takes a comment on its modified
+    // lines.
     //
     // Over a wallpaper the section carries `data-surface` and paints the file's one translucent
     // layer; the editor (ui/controls/editor/kit/theme/wall.css), the hunk bars, the comment box and
@@ -82,7 +83,7 @@
         typeChangeWords,
         type DiffMode
     } from '$lib/state/sources/repositories/diff/diff-view';
-    import { COMMENT_BAR, commentBars } from '$lib/state/sources/repositories/review-comment';
+    import { COMMENT_BAR, commentBars } from '$lib/state/sources/repositories/diff/review-comment';
     import { languageOfFile } from '$lib/state/sources/fs';
     import { useState } from '$lib/state/client/use';
     import { t } from '$lib/state/shared/words/text';

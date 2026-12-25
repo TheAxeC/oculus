@@ -563,31 +563,10 @@ export type {
 } from './accounts/model-calendar.ts';
 
 export type { FilesPayload, OpenFileMessage } from './files/model-files-channel.ts';
+export type * from './files/model-git.ts';
+export { BRANCH_NOT_MERGED } from './files/model-git.ts';
 export type {
     Area,
-    DiffAttributes,
-    DiffSides,
-    GitBranch,
-    GitCommit,
-    GitBlameLine,
-    GitCommitFile,
-    GitEntry,
-    GitFetchFailure,
-    GitFileCommit,
-    GitFilePage,
-    GitGraphCommit,
-    GitGraphPage,
-    GitGraphRange,
-    GitLineChange,
-    GitLineMark,
-    GitMergeDeleted,
-    GitMergeSides,
-    GitPayload,
-    GitSequence,
-    GitStash,
-    GitState,
-    GitTag,
-    GitWorktree,
     GroupedSession,
     HookEvent,
     LiveEntry,
@@ -609,13 +588,7 @@ export type {
     TurnUsage,
     Workspace
 } from './model-sessions.ts';
-export {
-    BRANCH_NOT_MERGED,
-    joinSessions,
-    newestActivity,
-    newestFiles,
-    placedOf
-} from './model-sessions.ts';
+export { joinSessions, newestActivity, newestFiles, placedOf } from './model-sessions.ts';
 export type {
     RemoteAccount,
     RemoteFolder,

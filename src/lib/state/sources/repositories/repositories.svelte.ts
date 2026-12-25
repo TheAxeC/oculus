@@ -264,6 +264,10 @@ export type RepositoriesStore = {
     createTag: (root: string, name: string, message: string, start?: string) => Promise<void>;
     deleteTag: (root: string, name: string) => Promise<void>;
     pushTags: (root: string) => Promise<void>;
+    /** Give the repository a remote; nothing is fetched from it. */
+    addRemote: (root: string, name: string, address: string) => Promise<void>;
+    /** Take a remote out of the repository, its tracking branches with it; the view asks first. */
+    removeRemote: (root: string, name: string) => Promise<void>;
     /**
      * Make the worktree and open a shell in it, or the composer there for Claude or Codex; the
      * path is the view's own rule, under the worktrees folder `dir` the root's git state carries.
@@ -787,6 +791,12 @@ export function createRepositories(
             },
             async pushTags(root) {
                 await act(root, 'pushTags', {}, true);
+            },
+            async addRemote(root, name, address) {
+                await act(root, 'addRemote', { name, address });
+            },
+            async removeRemote(root, name) {
+                await act(root, 'removeRemote', { name }, true);
             },
             async createWorktree(root, name, dir, start) {
                 const path = plannedPath(root, name, dir);

@@ -24,20 +24,6 @@ workers_at_once: 6           # Axel, 2026-10-06 (Z632): six. Before: five (Z472,
 
 ```yaml
 dispatch:           # steps in flight, up to six (Z632)
-- step: O242
-  executor: agent
-  worker: claude:opus
-  worktree: .agents/worktrees/migration-O242
-  base: 5fed788fd
-  launched: 2026-12-25
-  session_id: add5330210fac3b8f (claude-opus-5-6)
-  report: .scratch/migration/agents/reviews/O242-report.md
-  builder_usage: 235234 tokens, 65 tool uses, 828 s (the first run of the cases) + 213156 tokens, 514 tool uses, 4126 s (the build) + 313138 tokens, 162 tool uses, 1732 s (round 1)
-  reviewer_report: .scratch/migration/agents/reviews/O242-refuter.md (a41025c73afda59e1, claude-opus-5-6, 163796 tokens, 64 tool uses, 977 s); over round 1: a5fc821b23f08287f, claude-opus-5-6, 308104 tokens, 35 tool uses, 670 s
-  cases: .scratch/migration/agents/briefs/O242-cases.md
-  round: 1
-  brief_check: .scratch/migration/agents/reviews/O242-brief-check.md (a914fdbabce483d92, claude-opus-5-6, 356209 tokens, 55 tool uses, 457 s)
-  landing: not-started
 ```
 
 ## The standing demands (from Axel, in force)
@@ -1255,6 +1241,7 @@ Until O1 lands there is no oculus toolchain; the cockpit's commands are the gate
 - A landing's check run (the gate) starts only while no builder or reviewer of another step is running tests: `ps -Ao command | grep -E 'vitest|svelte-check'` shows no process of another worktree. Otherwise the landing waits for that run to end (Axel, 2026-10-13, after D71's landing met timeouts under the load of D64's builder).
 
 ## Current position (rewrite at every package)
+- 2026-12-25 (O242 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O242, a repository's remotes. Next: no step is queued. O242 landed on main from base 5fed788fd with the fixes at landing its booking names (`plan.md` under the O242 line, `agents/reviews/O242-landing.md`). `~/Applications/oculus.app` is the build of 76a166053, without O242 and O243, and is replaced only at Axel's word; at that update the reach (`claude`, `codex`, `archived`) of `~/.oculus/transcript-cache.json` goes into `~/.oculus/transcript-cache/oculus-scan-reach.json` and the old file is removed by hand. In flight: none. Open items: none.
 - 2026-12-25 (O243 landed). Roadmap entry O (the cockpit-to-oculus migration). Plan step O243, the sessions cache written by the entry. Next: step O242, a repository's remotes, built, reviewed twice, its fixes at landing made in its worktree, to land on this head. O243 landed on main from base 8c2b2d8c6 with the fixes at landing its booking names (`plan.md` under the O243 line, `agents/reviews/O243-landing.md`). `~/Applications/oculus.app` is the build of 76a166053 and is replaced only at Axel's word; at that update the reach (`claude`, `codex`, `archived`) of `~/.oculus/transcript-cache.json` goes into `oculus-scan-reach.json` of the new folder and the old file is removed by hand. In flight (1 of 6): O242. Open items: none.
 - 2026-12-25 (the validators' memory leak fixed). Roadmap entry O (the cockpit-to-oculus migration). No step is queued. The fix of the server's crash with two hubs is on main at 76a166053 (`plan.md` Rulings, "Fix of the schema validators' memory leak"); the release stays at 5724e6182, and no new one is made. `~/Applications/oculus.app` is the build of 76a166053 since 2026-12-25 10:43 (the build before it in the Trash as `oculus-old.app`); its server's compiled code stayed at about 22 MB over its first six minutes, and a whole night is not yet observed. Next: no step is queued. In flight: none. Open items: none.
 - 2026-12-25 (fixes after 2.0.0). Roadmap entry O (the cockpit-to-oculus migration). No step is queued. The fixes made after the release are on main at 8bf20b2ec and 86160cf68 (`plan.md` Rulings, "Fixes after 2.0.0"); the release stays at 5724e6182, and no new one is made. `~/Applications/oculus.app` is the build of 86160cf68 since 2026-12-24 (the builds before it in the Trash as `oculus-2.0.0-second.app` and `oculus-2.0.0-third.app`). Next: no step is queued. In flight: none. Open items: none.

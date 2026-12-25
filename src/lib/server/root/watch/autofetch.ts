@@ -14,8 +14,8 @@
 //
 // Each look arms the next one before it works, so looks go on while a round runs; a look that finds
 // a round running does nothing. A round starts when the period has passed since the last one
-// started. A repository has a remote when `git remote` names one, which the `git` channel's own
-// `remotes` list cannot say (it is filled only for a branch with no upstream). Roots that are
+// started. A repository has a remote when `git remote` names one as its turn comes; the `remotes`
+// of the `git` channel are those of the root's last read, and are not asked. Roots that are
 // worktrees of one repository, or folders inside it, are one repository: they are grouped by the
 // first path of the state's `worktrees` list and only the first root of each group is fetched.
 //
@@ -48,7 +48,7 @@ import type { Hub } from '../../core/channels.ts';
 import { systemClock, type Clock, type Timer } from '../../core/files/file-poll.ts';
 import type { GitCredentials } from '../../core/git/credentials.ts';
 import { failureLine } from '../../core/git/failure.ts';
-import { sshCommand, unattendedSsh } from '../../core/git/reads.ts';
+import { sshCommand, unattendedSsh } from '../../core/git/reads/reads.ts';
 import { fetchFailureOf, type FetchFailures } from '../../core/git/state.ts';
 import { failed, fetchIn, remoteNames, type GitAt } from '../../git/git-write.ts';
 

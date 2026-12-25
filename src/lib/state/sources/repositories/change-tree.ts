@@ -360,12 +360,12 @@ export function repositoryKeyRows(
 
 /**
  * The rows of the sections a repository's pane draws after its change groups, Graph, Stashes,
- * Tags, Branches and Worktrees, as the keyboard reads them: each head under `parent` (null for a
- * head of the pane's own tree, as the Repositories and Deposits views draw them, the repository's
- * row for a session's Changes section), open unless `collapsed` names it, and under an open head
- * its rows. Whether a section starts open or closed is the caller's, by the ids it hands as
- * `collapsed`: the Repositories view lists the sections the reader closed, a session's section the
- * ones the reader has not opened.
+ * Tags, Branches, Remotes and Worktrees, as the keyboard reads them: each head under `parent` (null
+ * for a head of the pane's own tree, as the Repositories and Deposits views draw them, the
+ * repository's row for a session's Changes section), open unless `collapsed` names it, and under an
+ * open head its rows. Whether a section starts open or closed is the caller's, by the ids it hands
+ * as `collapsed`: the Repositories view lists the sections the reader closed, a session's section
+ * the ones the reader has not opened.
  */
 export function sectionKeyRows(
     git: GitState,
@@ -399,6 +399,11 @@ export function sectionKeyRows(
         under(
             'branches',
             git.branches.map((branch) => `branch:${branch.name}`)
+        );
+    if (head('remotes'))
+        under(
+            'remotes',
+            git.remotes.map((remote) => `remote:${remote.name}`)
         );
     if (head('worktrees')) {
         under(

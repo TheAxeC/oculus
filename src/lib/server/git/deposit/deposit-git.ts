@@ -61,8 +61,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { z } from 'zod';
+import { copied, parsed, withoutGit, withoutSecrets } from '../../../data/places/git-address.ts';
 import type { GitCredentials } from '../../core/git/credentials.ts';
 import { endWith } from '../../core/git/running.ts';
+import { noMirrors } from '../../core/git/remotes/pushes.ts';
 import { readRecords, visitText, type RecordVisit } from '../../core/git/records.ts';
 import { GIT } from '../../core/git/run.ts';
 import { inside } from '../../core/paths.ts';
@@ -100,10 +102,16 @@ export type Outcome = {
 
 /**
  * What one command takes besides its arguments: variables added to the environment, the text its
- * standard input reads, and the exit statuses besides 0 that answer, rather than fail (the 1 of
- * `check-ignore` that ignored nothing, of `merge-base --is-ancestor` for a commit not reached).
+ * standard input reads, the exit statuses besides 0 that answer, rather than fail (the 1 of
+ * `check-ignore` that ignored nothing, of `merge-base --is-ancestor` for a commit not reached), and
+ * whether the command crosses to a remote, whose address its output may name.
  */
-type Run = { env?: Record<string, string>; input?: string; okExit?: readonly number[] };
+type Run = {
+    env?: Record<string, string>;
+    input?: string;
+    okExit?: readonly number[];
+    crosses?: true;
+};
 
 /**
  * Where a command runs: the directory git is pointed at, the mirrors root it must stay under, the
@@ -276,7 +284,8 @@ export function gh(
 /**
  * One command, as a list. A failure says the program's own reason, as `classifyFailure`
  * (server/core/git/parse.ts) reads it from the error stream or the output stream; a command that
- * gave none is answered with its code and the program that ran.
+ * gave none is answered with its code and the program that ran. What a command that crosses to a
+ * remote answers holds no secret of an address, as no reason does.
  */
 function execute(
     command: string,
@@ -319,7 +328,8 @@ function execute(
                     );
                     return;
                 }
-                settle({ ok: true, output, error: '' });
+                const said = extra.crosses === true ? withoutSecrets(output) : output;
+                settle({ ok: true, output: said, error: '' });
             }
         );
         const ended = endWith(child, signal);
@@ -441,7 +451,7 @@ export function fetchCmd(
     args: string[],
     env?: Record<string, string>
 ): Promise<Outcome> {
-    return run(at, ['fetch', ...args], NETWORK_TIMEOUT_MS, env === undefined ? {} : { env });
+    return run(at, ['fetch', ...args], NETWORK_TIMEOUT_MS, { env, crosses: true });
 }
 
 /**
@@ -458,18 +468,32 @@ export function showCmd(at: Where, args: string[]): Promise<Outcome> {
 }
 
 /**
+ * The remote of a mirror a branch is published to and its tags go to, whatever other remotes the
+ * mirror has. The `mirrors` channel names it to the page (root/watch/repos/mirrors.ts).
+ */
+export const MIRROR_REMOTE = 'origin';
+
+/**
  * The one `push` call site: the mirror's current branch to its upstream, or, for a branch named in
- * `branch` that has none yet, to `origin` with the upstream set (`-u`). Nothing is forced. The
+ * `branch` that has none yet, to `origin` with the upstream set (`-u`). It is given no
+ * option that forces it, and what the configuration of its remote forces is git's to apply. The
  * mirror's pre-push hook runs, so it has no time limit.
  */
 export function push(at: Where, branch: string | null): Promise<Outcome> {
-    const args = branch === null ? [] : ['-u', 'origin', branch];
-    return run(at, ['push', ...args], NO_TIME_LIMIT);
+    const args = branch === null ? [] : ['-u', MIRROR_REMOTE, branch];
+    return run(at, ['push', ...args], NO_TIME_LIMIT, { crosses: true });
 }
 
-/** Every tag of the mirror to `origin`, git's own `push --tags`. Nothing is forced. */
+/**
+ * Every tag of the mirror to `origin`, git's own `push --tags`. Nothing is forced and nothing but
+ * the tags goes, whatever `mirror` says of the remote (core/git/remotes/pushes.ts
+ * `noMirrors`).
+ */
 export function pushTagsCmd(at: Where): Promise<Outcome> {
-    return run(at, ['push', '--tags', 'origin'], NO_TIME_LIMIT);
+    return run(at, ['push', '--tags', MIRROR_REMOTE], NO_TIME_LIMIT, {
+        crosses: true,
+        env: noMirrors([MIRROR_REMOTE])
+    });
 }
 
 // ---------------------------------------------------------------- the index actions
@@ -668,28 +692,21 @@ export function editArgs(
 /** The host a remote is on GitHub at. */
 const GITHUB = 'github.com';
 
-/** An ssh address in the scp form `git@<host>:<path>`, its host and its path. */
-const SCP = /^git@([^:/]+):(.+)$/;
-
-/** An ssh address `ssh://git@<host>[:<port>]/<path>`, its host and its path, without the port. */
-const SSH = /^ssh:\/\/git@([^:/]+)(?::\d+)?\/(.+)$/;
-
-/** A path or an address without its trailing slashes and a trailing `.git`. */
-function withoutGit(path: string): string {
-    return path.replace(/\/+$/, '').replace(/\.git$/, '');
-}
-
 /**
- * A remote's address as a web address: an `https://` or `http://` address as written without a
- * trailing `.git`, `git@<host>:<path>.git` and `ssh://git@<host>[:<port>]/<path>.git` as
- * `https://<host>/<path>`, the port dropped, and any other form (a folder, a `file://` address) as
- * written.
+ * A remote's address as a web address: an `https://` or `http://` address without its user part,
+ * its query and a trailing `.git`, `git@<host>:<path>.git` and
+ * `ssh://git@<host>[:<port>]/<path>.git` as `https://<host>/<path>`, the port dropped, and any
+ * other form (a folder, a `file://` address) as it is copied. The parts are read by
+ * data/places/git-address.ts, so no password or token is in the answer.
  */
 export function webAddress(address: string): string {
     const trimmed = address.trim();
-    if (/^https?:\/\//i.test(trimmed)) return withoutGit(trimmed);
-    const ssh = SCP.exec(trimmed) ?? SSH.exec(trimmed);
-    return ssh === null ? trimmed : `https://${ssh[1]}/${withoutGit(ssh[2])}`;
+    const parts = parsed(trimmed);
+    if (parts.helper === '' && parts.form === 'web') return withoutGit(copied(trimmed));
+    const ssh = parts.form === 'scp' || parts.form === 'ssh';
+    if (parts.helper !== '' || !ssh || parts.user !== 'git') return copied(trimmed);
+    const path = parts.form === 'ssh' ? parts.path.slice(1) : parts.path;
+    return path === '' ? copied(trimmed) : `https://${parts.host}/${withoutGit(path)}`;
 }
 
 /** Whether a web address (`webAddress`) has the host github.com. */

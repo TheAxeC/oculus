@@ -26,6 +26,7 @@
 
 import { existsSync, lstatSync, mkdirSync, rmSync, rmdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { copied } from '../../../data/places/git-address.ts';
 import type { GitRunner, Outcome } from '../deposit/deposit-git.ts';
 import { words } from '../../core/words.ts';
 import { LOCAL_TIMEOUT_MS, REMOTE_TIMEOUT_MS } from './clone-git.ts';
@@ -128,7 +129,7 @@ export async function cloneRepository(request: CloneRequest): Promise<CloneOutco
     const branch = defaultBranchOf(heads.output);
     if (branch === null) {
         undo(dir, made);
-        return refused(words(text, 'server.clone.empty_remote', url));
+        return refused(words(text, 'server.clone.empty_remote', copied(url)));
     }
     failed = await step(['fetch', 'origin'], REMOTE_TIMEOUT_MS);
     if (failed !== null) return failed;

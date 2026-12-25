@@ -10,7 +10,7 @@ import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { engineDir, loadConfig, textCatalog } from '../../../../../src/lib/data/sources/config.ts';
 import { setCatalog } from '../../../../../src/lib/state/shared/words/text.ts';
-import { type DiffSide } from '../../../../../src/lib/state/sources/repositories/review-comment.ts';
+import { type DiffSide } from '../../../../../src/lib/state/sources/repositories/diff/review-comment.ts';
 import { CommentDraft } from '../../../../../src/lib/views/sources/repositories/diff/comment/comment-draft.svelte.ts';
 import { rooted } from '../../../../ui/frame/rooted.svelte.ts';
 

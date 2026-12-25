@@ -87,7 +87,7 @@ import { auditRules, isPersonal, type AuditRules } from '../../../content/audit/
 import { hubAuditSetting } from '../../../content/audit/setting.ts';
 import type { Hub } from '../../../core/channels.ts';
 import { systemClock, type Clock, type Timer } from '../../../core/files/file-poll.ts';
-import { unattendedSsh } from '../../../core/git/reads.ts';
+import { unattendedSsh } from '../../../core/git/reads/reads.ts';
 import {
     depositFor,
     depositHubs,

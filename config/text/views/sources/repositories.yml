@@ -1,4 +1,4 @@
-# Oculus text owned by the Repositories view: the repository picker, the changes, the commits, the branches, the worktrees and the merge back.
+# Oculus text owned by the Repositories view: the repository picker, the changes, the commits, the branches, the remotes, the worktrees and the merge back.
 text:
     repositories:
         abort: Abort
@@ -211,6 +211,7 @@ text:
         publish: Publish Branch
         publish_confirm: Publish {0} to {1}?
         publish_detail: The branch is pushed to that remote and tracks it from then on. Nothing is forced.
+        publish_forced_detail: The branch is pushed to that remote and tracks it from then on.
         publish_to: Publish Branch to {0}
         pull: Pull
         pull_confirm: Pull {1} into {0}?
@@ -219,6 +220,20 @@ text:
         rebasing:
             one: A rebase is in progress. {0} file is in conflict.
             other: A rebase is in progress. {0} files are in conflict.
+        remote_add: Add Remote
+        remote_add_title: Add a remote to {0}
+        remote_address: Address
+        remote_copied: Copied
+        remote_copy: Copy URL
+        remote_copy_refused: The clipboard refused the copy.
+        remote_name: Name
+        remote_open: Open in Browser
+        remote_pushes: '{0}, pushes to {1}'
+        remote_remove: Remove Remote
+        remote_remove_confirm: Remove the remote {0}?
+        remote_remove_detail: Its tracking branches go, and each branch that tracks one of them loses its upstream. Nothing changes at the address.
+        remotes: Remotes
+        remotes_empty: No remotes
         renamed_from: '{0}, renamed from {1}'
         stash_apply: Apply Stash
         stash_do: Stash
@@ -254,6 +269,7 @@ text:
         tags_push: Push Tags
         tags_push_confirm: Push every tag to the upstream's remote?
         tags_push_detail: Tags the remote already has are left as they are. Nothing is forced.
+        tags_push_to_confirm: Push every tag to {0}?
         view_list: View as List
         view_tree: View as Tree
         branches: Branches

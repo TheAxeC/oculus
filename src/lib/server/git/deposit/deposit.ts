@@ -27,6 +27,7 @@
 
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { copied, shown } from '../../../data/places/git-address.ts';
 import { manifestDir } from '../../../data/sources/records/manifests.ts';
 import {
     holdsCodeFolder,
@@ -439,7 +440,7 @@ export async function adopt(
         // The folder is empty or absent here, so the clone makes it afresh.
         rmSync(deposit.at.dir, { recursive: true, force: true });
         const cloned = await cloneInto(where(mirrors, mirrors), url, deposit.repo);
-        return cloned.ok ? done(words(text, 'server.deposit.cloned', url)) : cloned;
+        return cloned.ok ? done(words(text, 'server.deposit.cloned', copied(url))) : cloned;
     }
 
     mkdirSync(deposit.at.dir, { recursive: true });
@@ -479,7 +480,7 @@ export async function state(id: string, options: DepositOptions): Promise<Mirror
         mirror,
         exists: true,
         branch: await currentBranch(deposit.at),
-        remote: await remoteUrl(deposit.at),
+        remote: shown(await remoteUrl(deposit.at)),
         reproduced: await reachesReproduced(deposit.at, deposit.manifest)
     };
 }
@@ -519,7 +520,10 @@ export async function holdsCommit(at: Where): Promise<boolean> {
     return (await revParse(at, ['--verify', '--quiet', 'HEAD'])).ok;
 }
 
-/** The address of the mirror's `origin`, or the empty text for a mirror with no remote. */
+/**
+ * The address of the mirror's `origin` as git holds it, or the empty text for a mirror with no
+ * remote. It may hold a password or a token, so what leaves the server is a form of it.
+ */
 export async function remoteUrl(at: Where): Promise<string> {
     const named = await remoteCmd(at, ['get-url', 'origin']);
     return named.ok ? named.output.trim() : '';

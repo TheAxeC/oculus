@@ -8,19 +8,19 @@
 // (state/sources/repositories/change-tree.ts `changeGroupRows`, or with Group by Owner on
 // changes/owner-rows.ts `ownerChangeRows`): `group:<group>`, `change:<group>:<path>`, in tree mode
 // the folder rows `dir:<root>:<group>:<path>`, and with Group by Owner the kind and record rows
-// `owner:<root>:...`; then the heads of the five sections of the repository's body, `graph`,
-// `stashes`, `tags`, `branches` and `worktrees`, with their rows (change-tree.ts `sectionKeyRows`);
-// then `unchanged`, over the files the session edited that hold no change now (`file:<path>`),
-// drawn while there is one. A group row folds under an id of
-// its own, which starts with `changes:` so it meets no fold of the session list (a workspace's
-// absolute path, `list`, `terminals`, `tasks:open` or the empty key) and no row id of the tree:
-// `changes:repository`, `changes:group:<group>` and `changes:folder:<group>:<path>`; a kind or a
-// record row folds under its own id, as in the Repositories view. The `unchanged` row and the five
-// sections start closed, so the folds hold `changes:unchanged:open` and
-// `changes:section:<section>:open` while they are open rather than an id while they are folded, and
-// a folder of the files of the Graph's open commit, which starts open, folds under `changes:`
-// before its own id (`dir:<root>:commit-<place>-<hash>:<path>`). The ids name no session, so a fold
-// holds for every session the tab shows.
+// `owner:<root>:...`; then the heads of the six sections of the repository's body, `graph`,
+// `stashes`, `tags`, `branches`, `remotes` and `worktrees`, with their rows (change-tree.ts
+// `sectionKeyRows`); then `unchanged`, over the files the session edited that hold no change now
+// (`file:<path>`), drawn while there is one. A group row folds under an id of its own, which starts
+// with `changes:` so it meets no fold of the session list (a workspace's absolute path, `list`,
+// `terminals`, `tasks:open` or the empty key) and no row id of the tree: `changes:repository`,
+// `changes:group:<group>` and `changes:folder:<group>:<path>`; a kind or a record row folds under
+// its own id, as in the Repositories view. The `unchanged` row and the six sections start closed,
+// so the folds hold `changes:unchanged:open` and `changes:section:<section>:open` while they are
+// open rather than an id while they are folded, and a folder of the files of the Graph's open
+// commit, which starts open, folds under `changes:` before its own id
+// (`dir:<root>:commit-<place>-<hash>:<path>`). The ids name no session, so a fold holds for every
+// session the tab shows.
 //
 // A change is the session's when its path, or the path a rename came from, is the path of a file
 // the session or one of its agents edited (`SessionFile.edited`: Claude's edit tools, Codex's
@@ -65,7 +65,7 @@ const FOLDER_ROW = 'dir:';
 const OWNER_ROW = 'owner:';
 
 /** The sections of the repository's body under the repository row, each closed at first. */
-const SECTIONS = ['graph', 'stashes', 'tags', 'branches', 'worktrees'];
+const SECTIONS = ['graph', 'stashes', 'tags', 'branches', 'remotes', 'worktrees'];
 /** What the fold of a folder of the Graph's open commit carries before the folder's own id. */
 const COMMIT_FOLDER_FOLD = 'changes:';
 
@@ -102,7 +102,7 @@ export function unchangedOpen(folded: (id: string) => boolean): boolean {
 }
 
 /**
- * The ids the five sections of the repository's body read as closed, the list the Repositories
+ * The ids the six sections of the repository's body read as closed, the list the Repositories
  * view keeps (views/shared/changes/pane/RepoSections.svelte `collapsed`): each section the tab's
  * `folded` holds no open id for, and each folder of the Graph's open commit it holds folded.
  */
@@ -317,7 +317,7 @@ type ChangesInput = {
     folded: (id: string) => boolean;
     /** The repository's records while Group by Owner is on, else null. */
     owners: OwnerIndex | null;
-    /** The ids the five sections of the body read as closed (`sectionsCollapsed`). */
+    /** The ids the six sections of the body read as closed (`sectionsCollapsed`). */
     collapsed: readonly string[];
     /** The rows the Graph draws, each under the section or under the commit whose file it is. */
     graph: readonly KeyRow[];
@@ -325,7 +325,7 @@ type ChangesInput = {
 
 /**
  * The section's rows under its head as the keyboard reads them: the repository's row and, while it
- * is open and readable, its change groups and the heads of the five sections of its body with the
+ * is open and readable, its change groups and the heads of the six sections of its body with the
  * rows of each one open; then, when there is a file with no change now, its group row and, while
  * it is open, those files. The row of commands, the commit box, the lines of a failed fetch, of a
  * rebase or a merge and of the files not shown are not rows, so the arrows pass them by and Tab

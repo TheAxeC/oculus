@@ -14,16 +14,17 @@
     // commands of the workspace, the commit box, the fetch-failed line and the line of a merge or a
     // rebase with Continue and Abort, then the change groups with no head of their own, then the
     // muted line counting the changes the filter hides (`sessions.ch_hidden`, drawn only when there
-    // is one), then Graph, Stashes, Tags, Branches and Worktrees, closed at first. The change rows
-    // open their diffs as the session's, carry the mark of a file another live session holds open
-    // (SharedMark.svelte) and end their tooltip with the agents that changed the file
+    // is one), then Graph, Stashes, Tags, Branches, Remotes and Worktrees, closed at first. The
+    // change rows open their diffs as the session's, carry the mark of a file another live session
+    // holds open (SharedMark.svelte) and end their tooltip with the agents that changed the file
     // (`sessions.ch_changed_by`), and under the session scope (`sessions.ch_scope_session`) the
     // commit box commits the listed paths alone and counts them while staged files are hidden.
     // Under the body, the line of a write in flight with Cancel and what the last write answered,
     // as two rows of the tree. For any other shape one row says why there is nothing to draw (no
     // workspace, no folder, no repository, a failed read, not read yet).
     //
-    // The sections' writes ask in the section's own dialog and press through
+    // The sections' writes ask in the section's own dialogs, the question and the form of Add
+    // Remote (views/shared/writes/WriteDialogs.svelte), and press through
     // state/sources/repositories/repositories.svelte.ts, the store the Repositories view presses
     // through, by the questions that view asks (views/shared/changes/refs/branch-asks.ts and
     // views/shared/changes/pane/repo-asks.ts, a new worktree in the git state's `worktreesDir`), so
@@ -31,8 +32,9 @@
     // both. While the tab is hidden the row of commands holds no folder's commands and the graph
     // reads nothing (views/shared/changes/graph/Graph.svelte waits on the same gate).
 
-    import AskConfirm from '$lib/views/shared/writes/AskConfirm.svelte';
+    import WriteDialogs from '$lib/views/shared/writes/WriteDialogs.svelte';
     import type { Ask } from '$lib/views/shared/writes/ask';
+    import type { PromptRequest } from '$lib/ui/forms/prompt';
     import RepoBody from '$lib/views/shared/changes/pane/RepoBody.svelte';
     import RepoHead from '$lib/views/shared/changes/pane/RepoHead.svelte';
     import { repoAsks } from '$lib/views/shared/changes/pane/repo-asks';
@@ -74,7 +76,7 @@
         folds: GroupFolds;
         /** Fold or unfold the change group or folder that folds under this id. */
         onfold: (id: string) => void;
-        /** The ids of the five sections closed and of the open commit's folders folded. */
+        /** The ids of the six sections closed and of the open commit's folders folded. */
         collapsed: string[];
         /** Open or close the section or the open commit's folder of this id. */
         onsection: (id: string) => void;
@@ -126,6 +128,7 @@
         { id: 'all', label: t('sessions.ch_scope_all') }
     ]);
     let asking: Ask | null = $state(null);
+    let prompting: PromptRequest | null = $state(null);
     const busy = $derived(workspace !== '' && repositories.busy(workspace));
     const outcome = $derived(workspace === '' ? '' : repositories.outcome(workspace));
 
@@ -238,7 +241,8 @@
             onagent: (path: string, agent: AgentId) =>
                 void repositories.agentIn(one.root, path, agent),
             oncreate: (branch: string, start: WorktreeStart) =>
-                asks.createWorktree(one.root, one.dir, branch, start)
+                asks.createWorktree(one.root, one.dir, branch, start),
+            remoteEdits: { name, prompt: (request: PromptRequest | null) => (prompting = request) }
         }}
         between={hiddenLine}
         tree={{ nav, picked, onpress, onrows }}
@@ -277,7 +281,12 @@
     {/if}
 {/each}
 <li role="none">
-    <AskConfirm {asking} onclose={() => (asking = null)} />
+    <WriteDialogs
+        {asking}
+        {prompting}
+        onask={() => (asking = null)}
+        onprompt={() => (prompting = null)}
+    />
 </li>
 
 <style>

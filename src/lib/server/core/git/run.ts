@@ -1,8 +1,8 @@
 // Layer 2, server. The one place a read-only git command is run: the call site every read-only git
-// form of this folder goes through (state.ts, reads.ts, files.ts, compare.ts), the outcome it
-// answers with and the small helpers they share. The git watcher, the file browser's listing and
-// the on-demand reads of GET /api/git all run git through this folder, so it sits in server/core,
-// below every folder that reads git.
+// form of this folder goes through (state.ts, files.ts, remotes/remotes.ts, remotes/pushes.ts,
+// reads/reads.ts, reads/compare.ts), the outcome it answers with and the small helpers they share.
+// The git watcher, the file browser's listing and the on-demand reads of GET /api/git all run git
+// through this folder, so it sits in server/core, below every folder that reads git.
 //
 // What a session touched comes from its transcript. What the checkout looks like right now only git
 // can say, and that is state.ts: whether the root is a repository at all, the branch, the distance
@@ -31,7 +31,8 @@
 //     git -C <root> check-ignore --stdin -z
 //     git -C <root> ls-files -z --cached --others --exclude-standard
 //     git -C <root> for-each-ref --format=... refs/heads refs/tags refs/stash
-//     git -C <root> remote
+//     git -C <root> remote -v
+//     git -C <root> var <GIT_CONFIG_GLOBAL | GIT_CONFIG_SYSTEM>
 //     git -C <root> blame --porcelain -- <path>
 //     git -C <root> show :<1|2|3>:<path>
 //     git -C <root> show --no-textconv <revision>:<path>
@@ -45,6 +46,12 @@
 //     git -C <root> check-attr filter text eol working-tree-encoding ident -- <path>
 //     git -C <root> config --get --default= core.autocrlf
 //     git -C <root> config --get --default= core.sshCommand
+//     git -C <root> config --get --default= <remote.pushDefault | branch.<name>.<pushRemote |
+//         remote>>
+//     git -C <root> config --list --name-only --show-origin -z
+//     git -C <root> config --show-origin -z --type=path --get-regexp ^include(if\..*)?\.path$
+//     git -C <root> config -z --get-regexp ^(remote\..*\.push|url\..*\.(push)?insteadof)$
+//     git -C <root> config -z --type=bool --get-regexp ^remote\..*\.mirror$
 //
 // `check-ignore` is the file browser's: which entries of one listed folder the repository ignores,
 // the names handed on its standard input, so the tree can leave them out (ignoredIn in files.ts).
@@ -60,21 +67,24 @@
 // lines of the diff; `merge-base` names where a worktree's diff starts, and `check-attr` and
 // `config --get` say whether git converts a file's text, which decides whether the pane may cut a
 // partial patch from it. `config --get --default= core.sshCommand` is the ssh command the
-// repository names, which an unattended fetch extends (server/root/watch/autofetch.ts). `config` is
-// held to those two reading vectors. `log --follow --relative -z --name-status
-// --diff-merges=first-parent` is the Timeline's: a page of the commits that touched one file across
-// its renames and copies (fileLog in files.ts), each with the path the file has in it relative to
-// the served root, the first page asking for 51 so the 51st only says more remain and a later page
-// reading the log from HEAD and taking the rows after the cursor's commit; the path handed after
-// `--` is read as a literal name through GIT_LITERAL_PATHSPECS=1, so a `*` in a name matches
-// itself.
+// repository names, which an unattended fetch extends (server/root/watch/autofetch.ts).
+// `remote -v`, `var`, the `config --get` of a push remote and the `config` listings of the keys and
+// of the includes are remotes/remotes.ts's: a root's remotes and the files their configuration came
+// from. The last two `config` listings are remotes/pushes.ts's, the push refspecs, the rewriting
+// rules and the mirrors, each run only where the root's keys have one. `config` is held to those
+// reading vectors. `log --follow --relative -z --name-status --diff-merges=first-parent` is
+// the Timeline's: a page of the commits that touched one file across its renames and copies
+// (fileLog in files.ts), each with the path the file has in it relative to the served root, the
+// first page asking for 51 so the 51st only says more remain and a later page reading the log from
+// HEAD and taking the rows after the cursor's commit; the path handed after `--` is read as a
+// literal name through GIT_LITERAL_PATHSPECS=1, so a `*` in a name matches itself.
 //
 // Nothing here may ever change a repository. Every writing subcommand belongs to the user alone,
-// and a dashboard watcher must never be the thing that runs one. compare.ts lists its own forms in
-// its head. Each command is given, before `-C`, the `-c` arguments that name Oculus's credential
-// helper for the git hosts the reader signed in to, from the `GitCredentials` (credentials.ts) the
-// caller passes, as every git Oculus starts is; none of these commands reaches a remote, so the
-// helper is never asked here.
+// and a dashboard watcher must never be the thing that runs one. reads/compare.ts lists its own
+// forms in its head. Each command is given, before `-C`, the `-c` arguments that name Oculus's
+// credential helper for the git hosts the reader signed in to, from the `GitCredentials`
+// (credentials.ts) the caller passes, as every git Oculus starts is; none of these commands reaches
+// a remote, so the helper is never asked here.
 //
 // A repository on a slow mount must not stall the server, so each of the two call sites runs git as
 // a child process and answers a promise: the event loop goes on serving requests while git works,
@@ -97,6 +107,7 @@ import { execFile, spawn } from 'node:child_process';
 import { isUtf8 } from 'node:buffer';
 import { lstatSync, statSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
+import { withoutSecrets } from '../../../data/places/git-address.ts';
 import { inside } from '../paths.ts';
 import type { GitCredentials } from './credentials.ts';
 import { failureLine } from './failure.ts';
@@ -184,8 +195,8 @@ export function reasonOf(done: Outcome, text: Record<string, string>): string {
  * One finished git process read into an outcome. The ends are: exit 0, ok with the bytes; a git
  * that cannot start (`ENOENT` and any other text code), not ok, answered, not run, with the first
  * line of its error; the time limit, not ok, not answered, not run; a non-zero exit, or a signal
- * nothing here sent, not ok, answered and run, with git's stderr or, where it wrote none, the
- * failure `classifyFailure` names.
+ * nothing here sent, not ok, answered and run, with git's stderr, less the secrets of an address in
+ * it, or, where it wrote none, the failure `classifyFailure` names.
  */
 function outcomeOf(
     error: RecordError | null,
@@ -210,7 +221,7 @@ function outcomeOf(
     if (error.killed === true && failure !== undefined) {
         return { ok: false, answered: false, ran: false, text: '', utf8: true, failure };
     }
-    const own = reasonLine(stderr.toString('utf8'));
+    const own = reasonLine(withoutSecrets(stderr.toString('utf8')));
     if (own !== '' || failure === undefined) {
         return { ok: false, answered: true, ran: true, text: own, utf8: true };
     }

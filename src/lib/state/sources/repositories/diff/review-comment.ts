@@ -10,8 +10,8 @@
 // refusal is the steer's own (data/model's STEER_CONTROL, which the server checks the same text
 // against), so the clipboard is never handed what the terminal would refuse.
 
-import { STEER_CONTROL } from '../../../data/model/index.ts';
-import { t } from '../../shared/words/text.ts';
+import { STEER_CONTROL } from '../../../../data/model/index.ts';
+import { t } from '../../../shared/words/text.ts';
 
 /** The side of a diff a comment is on: the version being changed to, or the one before. */
 export type DiffSide = 'modified' | 'original';

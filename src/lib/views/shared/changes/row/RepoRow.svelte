@@ -31,10 +31,10 @@
     // does not reach.
     //
     // A root that is no repository, that is gone or whose read failed keeps its row, with the few
-    // words and the tone of views/shared/changes/repo-shape.ts at its end and git's reason, whole,
-    // under the row's own hover words, so a reader sees why a root has nothing to show before
-    // choosing it; a root with nothing to read (`shape` null, a deposit whose mirror is not made)
-    // draws none of them. The row opens a right-click menu of the caller's items (`menu`).
+    // words and the tone of repo-shape.ts beside it at its end and git's reason, whole, under the
+    // row's own hover words, so a reader sees why a root has nothing to show before choosing it; a
+    // root with nothing to read (`shape` null, a deposit whose mirror is not made) draws none of
+    // them. The row opens a right-click menu of the caller's items (`menu`).
 
     import type { Snippet } from 'svelte';
     import TreeItem from '$lib/ui/tree/TreeItem.svelte';
@@ -46,9 +46,12 @@
     import type { TreeNav } from '$lib/ui/tree/tree-keys';
     import RunningName from './RunningName.svelte';
     import {
-        canPublish,
+        publishRemotes,
         publishWords,
-        syncWords,
+        syncWords
+    } from '$lib/state/sources/repositories/questions';
+    import {
+        canPublish,
         tracksUpstream,
         type RepoShape
     } from '$lib/state/sources/repositories/repositories';
@@ -56,9 +59,9 @@
     import type { GitState } from '$lib/state/client/selectors.svelte';
     import { t } from '$lib/state/shared/words/text';
     import { useState } from '$lib/state/client/use';
-    import { branchState } from '$lib/views/shared/changes/branch-state';
     import { branchOf, branchTitle } from '$lib/views/shared/changes/branch-words';
-    import { shapeBadge, shapeBadgeTone } from '$lib/views/shared/changes/repo-shape';
+    import { branchState } from './branch-state';
+    import { shapeBadge, shapeBadgeTone } from './repo-shape';
 
     type Props = {
         /** The root the row's controls write on. */
@@ -134,7 +137,7 @@
     }
 
     function publish(held: GitState): void {
-        const remote = held.remotes[0];
+        const [remote] = publishRemotes(held);
         const words = publishWords(held, remote);
         ask(words.message, words.detail, () => void repositories.publish(root, remote));
     }

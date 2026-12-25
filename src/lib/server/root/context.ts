@@ -55,6 +55,7 @@ import { closePicker, pickerState } from '../files/fs/picker.ts';
 import { submitState } from '../machine/hpc/submit.ts';
 import { fsWrites } from '../core/json.ts';
 import { createRunningGit } from '../core/git/running.ts';
+import { remotesStore } from '../core/git/remotes/remotes.ts';
 import { fetchFailures } from '../core/git/state.ts';
 import { gitCredentials } from '../core/git/credentials.ts';
 import { expandHome } from '../files/workspace/folders.ts';
@@ -353,6 +354,7 @@ export function createServerContext(
             names: hooks.scanned
         });
     const gitFetchFailures = fetchFailures();
+    const remotes = remotesStore();
     const startGitWatcher = (): GitWatcher =>
         startGit(
             make,
@@ -361,6 +363,7 @@ export function createServerContext(
             workspace,
             nestedFound(nested, () => owned().portfolio.rescan(), credentials),
             gitFetchFailures,
+            remotes,
             credentials,
             () => relay.settingsChanged()
         );
@@ -372,7 +375,7 @@ export function createServerContext(
         credentials,
         () => owned().portfolio.reaudit()
     );
-    const mirrors = startMirrors(make, hub, () => configCache.quiet().config, credentials);
+    const mirrors = startMirrors(make, hub, () => configCache.quiet().config, credentials, remotes);
     const startAutofetchWatcher = (): AutofetchWatcher =>
         startAutofetch(make, hub, () => owned().git, gitFetchFailures, credentials, depositChecks);
     const paths = () => perOculus(open(), configCache.quiet().config);

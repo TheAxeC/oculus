@@ -4,9 +4,9 @@
 // and the line saying where the last comment went. One box per section: a second line moves it and
 // keeps the text, `close` keeps the text, `drop` clears it, and a send that ends after its box
 // closed, moved or went hands nothing back. What is sent and said is state/sources/repositories/
-// review-comment.ts; this holds the box's state and runs the send with what the section hands in.
-// The section's comment (section-comment.svelte.ts) creates one while the section is made, since
-// it registers effects.
+// diff/review-comment.ts; this holds the box's state and runs the send with what the section hands
+// in. The section's comment (section-comment.svelte.ts) creates one while the section is made,
+// since it registers effects.
 
 import {
     NOTICE_MS,
@@ -19,7 +19,7 @@ import {
     sendOnce,
     type DiffSide,
     type SendDeps
-} from '$lib/state/sources/repositories/review-comment';
+} from '$lib/state/sources/repositories/diff/review-comment';
 
 /** What a section hands its comment box: where the file is and what a send reaches. */
 export type DraftSource = {

@@ -53,7 +53,7 @@ export type BranchFacts = {
     local: readonly string[];
     /** The branch checked out, or the empty string on a detached HEAD. */
     current: string;
-    /** The remotes git lists, whose names begin a remote branch's. */
+    /** The names of the repository's remotes, which begin a remote branch's. */
     remotes: readonly string[];
 };
 

@@ -23,7 +23,7 @@ import type {
     GitGraphRange,
     GitLineMark,
     GitMergeSides
-} from '../../../data/model/index.ts';
+} from '../../../../data/model/index.ts';
 import {
     GRAPH_FORMAT,
     PANE_DIFF,
@@ -38,9 +38,9 @@ import {
     submoduleText,
     typeChanged,
     type DiffHead
-} from './parse.ts';
-import type { GitCredentials } from './credentials.ts';
-import { words } from '../words.ts';
+} from '../parse.ts';
+import type { GitCredentials } from '../credentials.ts';
+import { words } from '../../words.ts';
 import {
     HASH,
     TIMEOUT_MS,
@@ -52,7 +52,7 @@ import {
     run,
     show,
     type Read
-} from './run.ts';
+} from '../run.ts';
 
 /** How many commits one page of the graph holds; Load More asks for the next as many. */
 export const GRAPH_PAGE = 50;

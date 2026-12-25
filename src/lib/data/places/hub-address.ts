@@ -1,15 +1,16 @@
 // Layer 1, data. Whether a `link` or `url` value is a web address or a path inside the hub, and the
-// one check a web address an app or a linter names must pass before the page opens it.
+// one check a web address an app, a remote or a linter names must pass before the page opens it.
 //
 // The hub path rule is imported by both layers: the collection card runs it to decide whether a
 // click opens a web page or a file of the hub, and the Audit runs it to decide which links to look
 // for on disk. A second copy of the rule on either side would let the two disagree, so a link the
 // card opens as a web page would be reported missing from the disk, or one it serves from the hub
 // never checked. `webAddress` is the one check of an address the page opens: an app's `open`
-// (state/system/apps/frame/methods.ts), and a linter's documentation link, which the lint readers
-// keep only when it passes (server/machine/runs/lint/readers.ts) and the editor, the markers and
-// the Problems view check again before they open it. The file is pure, two regular expressions and
-// two functions, so the server can import it as the client does.
+// (state/system/apps/frame/methods.ts), the web address of a remote (git-address.ts `web`), and a
+// linter's documentation link, which the lint readers keep only when it passes
+// (server/machine/runs/lint/readers.ts) and the editor, the markers and the Problems view check
+// again before they open it. The file is pure, two regular expressions and two functions, so the
+// server can import it as the client does.
 
 /**
  * A value that already names where it goes: a scheme, or an absolute path of the page's own. With
@@ -42,8 +43,8 @@ const ADDRESS_MAX = 2048;
 
 /**
  * The address as the browser reads it, or null when the value is not an `http:` or `https:` address
- * of at most `ADDRESS_MAX` characters with no user name or password in it. An app's `open` and a
- * linter's documentation link are opened only when it answers one.
+ * of at most `ADDRESS_MAX` characters with no user name or password in it. An app's `open`, the web
+ * address of a remote and a linter's documentation link are opened only when it answers one.
  */
 export function webAddress(value: unknown): string | null {
     if (typeof value !== 'string' || value.length > ADDRESS_MAX) return null;
