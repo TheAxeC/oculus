@@ -161,6 +161,7 @@ function folderParts(build: HubBuild): HubPart[] {
  * person the key `self` of the primary's `local.yml` names as the primary resolves it
  * (snapshot/hubs/self.ts). The decks' folder globs are read through `globs`, the store the
  * server holds for the process, so a rebuild walks only the patterns whose keys an event dropped.
+ * The hubs share `checker`, which drops the validators no hub used once every hub is built.
  */
 export function buildHubs(
     read: WorkspaceRead,
@@ -204,6 +205,7 @@ export function buildHubs(
             local: one === hubs[0] && primary !== null
         })
     }));
+    checker.dropUnused();
     const folderBuild =
         folders === null
             ? null

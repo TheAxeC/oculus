@@ -755,6 +755,5 @@ export function runSchemas(
         if (doc.name === 'manifest') read.manifests.push({ file: doc.file, text });
         findings.push(...checkDocument({ ...doc, text }, texts, checker, config.text));
     }
-    checker.keepOnly(new Set(Object.values(texts)));
     return { set: { rules, texts }, findings, read };
 }

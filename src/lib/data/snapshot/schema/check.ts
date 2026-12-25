@@ -5,8 +5,10 @@
 // helpers/dates.ts.
 //
 // A validator is compiled once for each distinct schema text and kept by the checker it was asked
-// of, so a rebuild whose schemas did not change compiles nothing. The checker is handed in, never
-// held by this module.
+// of, so a rebuild whose schemas did not change compiles nothing. Each is compiled by an ajv
+// instance of its own, since an instance refers to every validator it ever compiled, also after
+// `removeSchema`, so only a validator dropped with its instance frees its memory. The checker is
+// handed in, never held by this module.
 //
 // The line comes from the `yaml` document the file was parsed into: the error's path is walked in
 // the document and the offset of the node it reaches is turned into a line. An error about a key
@@ -45,12 +47,15 @@ export type SchemaDoc = {
 export type Checker = {
     /** The validator of a schema text, compiled on first use; undefined if it does not compile. */
     validator(text: string): ValidateFunction | undefined;
-    /** Drop every validator whose schema text is not in `keep`. */
-    keepOnly(keep: ReadonlySet<string>): void;
+    /**
+     * Drop every validator not asked for since the last call. A rebuild calls it once, after its
+     * last hub, since the hubs of a workspace share the checker and their schemas differ.
+     */
+    dropUnused(): void;
 };
 
-/** A checker with nothing compiled yet. */
-export function createChecker(): Checker {
+/** An ajv instance that knows the keywords Oculus adds. */
+function newAjv(): Ajv {
     const ajv = new Ajv({ allErrors: true, verbose: true, allowUnionTypes: true });
     for (const keyword of ANNOTATIONS) ajv.addKeyword({ keyword });
     ajv.addKeyword({
@@ -59,30 +64,31 @@ export function createChecker(): Checker {
         validate: (on: boolean, value: unknown) =>
             !on || value === null || readPeriod(value) !== null
     });
-    const compiled = new Map<
-        string,
-        { validate: ValidateFunction | undefined; schema: JsonSchema }
-    >();
+    return ajv;
+}
+
+/** A checker with nothing compiled yet. */
+export function createChecker(): Checker {
+    const compiled = new Map<string, { validate: ValidateFunction | undefined }>();
+    const used = new Set<string>();
     return {
         validator(text) {
+            used.add(text);
             const held = compiled.get(text);
             if (held !== undefined) return held.validate;
             const schema = JSON.parse(text) as JsonSchema;
             let validate: ValidateFunction | undefined;
             try {
-                validate = ajv.compile(schema);
+                validate = newAjv().compile(schema);
             } catch {
                 validate = undefined;
             }
-            compiled.set(text, { validate, schema });
+            compiled.set(text, { validate });
             return validate;
         },
-        keepOnly(keep) {
-            for (const [text, held] of compiled) {
-                if (keep.has(text)) continue;
-                if (held.validate !== undefined) ajv.removeSchema(held.schema);
-                compiled.delete(text);
-            }
+        dropUnused() {
+            for (const text of compiled.keys()) if (!used.has(text)) compiled.delete(text);
+            used.clear();
         }
     };
 }

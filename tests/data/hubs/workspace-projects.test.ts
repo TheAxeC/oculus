@@ -14,7 +14,11 @@ import { readOtherHub } from '../../../src/lib/data/index.ts';
 import { findingText } from '../../../src/lib/data/helpers/findings/finding-text.ts';
 import { buildHubs } from '../../../src/lib/server/root/watch/build.ts';
 import { engineDir, loadConfig, textCatalog } from '../../../src/lib/data/sources/config.ts';
-import { checkDocument, createChecker } from '../../../src/lib/data/snapshot/schema/check.ts';
+import {
+    checkDocument,
+    createChecker,
+    type Checker
+} from '../../../src/lib/data/snapshot/schema/check.ts';
 import { folderGlobs } from '../../../src/lib/data/sources/documents/folder-globs.ts';
 import type { Snapshot } from '../../../src/lib/data/model/index.ts';
 import { schemaFor, type SchemaSet } from '../../../src/lib/data/snapshot/schema/set.ts';
@@ -47,13 +51,15 @@ type Read = { snapshot: Snapshot; open: OpenWorkspace; schemas: SchemaSet };
 /**
  * The portfolio of a workspace over `folders` in their order, each of `others` a second hub read
  * with its own settings, as the portfolio watcher builds it: the primary hub `hub` named `primary`
- * (the default `hub`), or none when `primary` is null.
+ * (the default `hub`), or none when `primary` is null. `checker` holds the compiled validators, a
+ * new one by default.
  */
 function read(
     hub: string,
     folders: FolderSpec[],
     others: FolderSpec[] = [],
-    primary: string | null = 'hub'
+    primary: string | null = 'hub',
+    checker: Checker = createChecker()
 ): Read {
     const all = [{ name: 'hub', dir: hub }, ...others, ...folders];
     const open = workspaceWith(all, primary ?? undefined).open();
@@ -68,7 +74,7 @@ function read(
     const built = buildHubs(
         { primary: held, others: read, config: portfolio, order, self: '' },
         0,
-        createChecker(),
+        checker,
         null,
         folderGlobs()
     );
@@ -371,5 +377,54 @@ describe('the rules a folder file is checked by', () => {
         expect(schemaFor(held.schemas, 'network', 'ut/project.yml')).toBe('manifest');
         const found = held.snapshot.findings.filter((one) => one.file.startsWith(folder));
         expect(found.map((one) => one.key)).toEqual(['kind']);
+    });
+});
+
+describe('the validators the hubs of a workspace share', () => {
+    /** A checker that notes each validator it answers, by schema text, in `answered`. */
+    function noted(answered: Map<string, unknown>): Checker {
+        const checker = createChecker();
+        return {
+            validator(text) {
+                const validate = checker.validator(text);
+                answered.set(text, validate);
+                return validate;
+            },
+            dropUnused: () => {
+                checker.dropUnused();
+            }
+        };
+    }
+
+    it('are compiled once while no schema changes, and dropped once no hub uses them', () => {
+        const hub = plantedHub();
+        const other = plantHub(
+            plantScratch('oculus-workspace-second-', {
+                'projects/lone/project.yml': manifest('lone', 'Lone', 'research')
+            })
+        );
+        const answered = new Map<string, unknown>();
+        const checker = noted(answered);
+        const both = (): Map<string, unknown> => {
+            answered.clear();
+            read(hub, [], [{ name: 'other', dir: other }], 'hub', checker);
+            return new Map(answered);
+        };
+        const alone = (): Map<string, unknown> => {
+            answered.clear();
+            read(hub, [], [], 'hub', checker);
+            return new Map(answered);
+        };
+
+        const first = both();
+        const second = both();
+        const single = alone();
+        const own = [...first.keys()].filter((text) => !single.has(text));
+        expect(own.length).toBeGreaterThan(0);
+        expect([...second.keys()]).toEqual([...first.keys()]);
+        for (const [text, validate] of second) expect(validate).toBe(first.get(text));
+
+        const again = both();
+        for (const text of own) expect(again.get(text)).not.toBe(first.get(text));
     });
 });
