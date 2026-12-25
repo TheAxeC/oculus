@@ -12,14 +12,14 @@
 // since the list shows an archived one under the Archived state alone. From the first answer
 // on, every scan reads every file of each kind written at or after the oldest of that kind a scan
 // read (`reach`), and the archived ones once a page asked for them, so a session a page was sent
-// never leaves the list as it ages. The scan thread keeps the reach in the cache file and reads it
-// from there, so the first scan after a restart reads as far back as the last one before it. Each
+// never leaves the list as it ages. The scan thread keeps the reach in the cache and reads it from
+// there, so the first scan after a restart reads as far back as the last one before it. Each
 // payload says the last write of the newest file left unread that is not archived (`older`) and
 // whether every archived session is read (`archivedRead`), which is what the page's Show older row
 // and its Last active and Archived choices read.
 //
 // Every scan runs in a worker thread held here (machine/threads/held.ts), at most one at a time and
-// one waiting, so the server's thread reads no store, runs no `ps` and parses no cache file. The
+// one waiting, so the server's thread reads no store, runs no `ps` and reads no cache entry. The
 // hooks and the terminals are put on its answer here, so a hook that arrives while a scan runs is
 // on the record it publishes. A scan that fails is written to stderr and the previous payload
 // stands.
@@ -35,20 +35,21 @@
 // made on one page would not reach another until a transcript happened to change. And each Claude
 // account's own file is watched, whose account id says which account a transcript names, so another
 // account signed in to a folder reaches the page as it is written. A rescan reads each file from
-// the offset its entry in the byte-offset cache of sessions/cache.ts remembers, so it costs the
-// appended bytes rather than the whole store; the worker holds that cache in its own memory between
-// scans, reading the file once and writing it when it changed, and keeps in it the latest record
-// stamp of each subagent's transcript (sessions/stores/stamps.ts) and what it says its agent spent,
-// so such a file is read again only when its size or time moved, by a new worker too. The scan a
-// page's ask runs reads every file the ask names before it answers, so the rows come with the
-// answer. A file of the window or of an ask whose part not yet folded is longer than one read is
-// answered from its cache entry, or from its first piece, and from its last piece. A file reached
-// only by how far back the scans stand, as after a restart, is answered from its cache entry or not
-// yet. The worker's background pass folds each of those whole after the scan's answer, the window's
-// files first, newest first, then the rest (sessions/stores/transcripts.ts, `createFolds`), and
-// writes the cache file once when it ends. While the pass reads, each liveness re-check publishes
-// what it read since the last answer, so the row of such a file reaches the page within one
-// re-check of its read, and the write of the cache file at the pass's end brings a rescan.
+// the offset its entry in the byte-offset cache of sessions/cache/cache.ts remembers, so it costs
+// the appended bytes rather than the whole store; the worker holds that cache in its own memory
+// between scans, reading its folder once and writing the file of each transcript it read further,
+// and keeps in it the latest record stamp of each subagent's transcript (sessions/stores/stamps.ts)
+// and what it says its agent spent, so such a file is read again only when its size or time moved,
+// by a new worker too. The scan a page's ask runs reads every file the ask names before it answers,
+// so the rows come with the answer. A file of the window or of an ask whose part not yet folded is
+// longer than one read is answered from its cache entry, or from its first piece, and from its last
+// piece. A file reached only by how far back the scans stand, as after a restart, is answered from
+// its cache entry or not yet. The worker's background pass folds each of those whole after the
+// scan's answer, the window's files first, newest first, then the rest
+// (sessions/stores/transcripts.ts, `createFolds`), and writes their entries' files when it ends.
+// While the pass reads, each liveness re-check publishes what it read since the last answer, so the
+// row of such a file reaches the page within one re-check of its read, and the writes in the
+// cache's folder at the pass's end bring a rescan.
 //
 // The 15 s liveness re-check covers the changes to the payload no file event announces. A process
 // can die without its registry file changing, and a Codex rollout is live only while a codex
@@ -70,7 +71,7 @@
 // one (sessions/names/transcript-name.ts `ScannedNames`), so this thread reads of them only what
 // was added since.
 
-import { watch } from 'node:fs';
+import { mkdirSync, statSync, watch } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import type { FSWatcher } from 'node:fs';
 import { debounce as debounced } from 'lodash-es';
@@ -80,7 +81,7 @@ import type {
     SessionsPayload,
     Terminal
 } from '../../../data/model/index.ts';
-import { NO_REACH, joinReach, type Reach } from '../../sessions/cache.ts';
+import { NO_REACH, joinReach, type Reach } from '../../sessions/cache/cache.ts';
 import type { Hub } from '../../core/channels.ts';
 import { ownFolder } from '../../machine/lsp/servers.ts';
 import { HeldWorker } from '../../machine/threads/held.ts';
@@ -154,7 +155,7 @@ export type SessionsWatchOptions = {
      * file of each Claude account is watched. No session names an account when absent.
      */
     accounts?: SessionAccount[];
-    /** The byte-offset cache file; `defaultCachePath()` when absent. */
+    /** The folder of the byte-offset cache; `defaultCachePath()` when absent. */
     cache?: string;
     /** The per-session overrides file; `defaultOverridesPath()` when absent. */
     overrides?: string;
@@ -242,9 +243,9 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
     /** Whether the last answer said the worker's background pass has a file still to fold. */
     let folding = false;
     /**
-     * How far back the scans read (sessions/cache.ts `Reach`), widened by every answer and every
-     * page's ask, so no session a page was sent leaves the list as it ages. The scan thread joins
-     * it with the reach the cache file keeps, so the first scan after a restart reads as far.
+     * How far back the scans read (sessions/cache/cache.ts `Reach`), widened by every answer and
+     * every page's ask, so no session a page was sent leaves the list as it ages. The scan thread
+     * joins it with the reach the cache keeps, so the first scan after a restart reads as far.
      */
     let reach: Reach = NO_REACH;
     /**
@@ -361,10 +362,8 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
     /**
      * Single files, each watched through its own directory with what its change does: fs.watch on
      * a file that is replaced by a rename, which is how server/core/json.ts writes the overrides
-     * file and the transcript cache, stops seeing the new inode. One watch per directory, not
-     * recursive, firing only for the names asked for. The cache brings a rescan only while the
-     * background pass has a file to fold: a scan that read something writes it too, so a rescan on
-     * every write of it would make each such scan cause the next one.
+     * file, stops seeing the new inode. One watch per directory, not recursive, firing only for the
+     * names asked for.
      */
     const openFiles = (files: [string, () => void][]): void => {
         const names = new Map<string, Map<string, () => void>>();
@@ -387,6 +386,47 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
         }
     };
 
+    const cache = options.cache ?? defaultCachePath();
+    /**
+     * The watch of the cache's folder, with which folder it was opened on: its inode and when it
+     * was made, since a folder made again may be given the inode of the one removed.
+     */
+    let cacheWatch: { made: string; handle: FSWatcher } | null = null;
+
+    /**
+     * A write in the cache's folder brings a rescan only while the background pass has a file to
+     * fold: a scan that read something writes there too, so a rescan on every write would make each
+     * such scan cause the next one.
+     */
+    const cacheWritten = (): void => {
+        if (folding) queue();
+    };
+
+    /**
+     * Watch the cache's folder as it stands now. A watch follows the folder it was opened on, not
+     * its path, so a folder removed and made again takes a new one. The scan thread makes the
+     * folder and writes its files in one go, so the news of a new folder counts as a write in it.
+     */
+    const followCache = (): void => {
+        let made: string | null = null;
+        try {
+            const stat = statSync(cache);
+            if (stat.isDirectory()) made = `${String(stat.ino)}:${String(stat.birthtimeMs)}`;
+        } catch {
+            // No folder there, or one this process may not look at: nothing to watch.
+        }
+        if (closed || made === (cacheWatch?.made ?? null)) return;
+        cacheWatch?.handle.close();
+        cacheWatch = null;
+        if (made === null) return;
+        try {
+            cacheWatch = { made, handle: watch(cache, { recursive: false }, cacheWritten) };
+        } catch (error) {
+            console.error(`sessions watch: cannot watch ${cache}: ${reason(error)}`);
+        }
+        cacheWritten();
+    };
+
     void scans.ask('rescan');
     // A terminal starting, stopping or being renamed is a change to the payload and nothing under
     // the stores moved, so this handle is what carries it to every open page.
@@ -401,22 +441,24 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
         open(folder);
     }
     // A dismissal or a pin is written by something other than a session, so nothing under the
-    // stores changes and only this handle carries the write to every open page. The cache's write
-    // at the end of the background pass is announced the same way, and so is another account that
-    // signs in to an account's folder, which Claude Code writes in that folder's account file. The
-    // default paths are resolved at the call, so a process whose home directory differs sees its
-    // own.
+    // stores changes and only this handle carries the write to every open page. Another account
+    // that signs in to an account's folder is announced the same way, since Claude Code writes it
+    // in that folder's account file. The cache's folder is made here when it is not there, so its
+    // writes are seen from the first one on, and the watch of the folder above it says when it is
+    // made again. The default paths are resolved at the call, so a process whose home directory
+    // differs sees its own.
+    try {
+        mkdirSync(cache, { recursive: true });
+    } catch {
+        // The scans run without a cache on disk, whose folder could not be made.
+    }
     const claude = (options.accounts ?? []).filter((account) => account.tool === 'claude');
     openFiles([
         ...claude.map((account): [string, () => void] => [claudeAccountFile(account.dir), queue]),
         [options.overrides ?? defaultOverridesPath(), queue],
-        [
-            options.cache ?? defaultCachePath(),
-            () => {
-                if (folding) queue();
-            }
-        ]
+        [cache, followCache]
     ]);
+    followCache();
     if (liveness > 0) {
         ticker = setInterval(() => {
             void scans.ask('recheck');
@@ -454,6 +496,8 @@ export function watchSessions(hub: Hub, options: SessionsWatchOptions = {}): Ses
             clock = null;
             for (const handle of handles) handle.close();
             handles.length = 0;
+            cacheWatch?.handle.close();
+            cacheWatch = null;
             scans.close();
             changeListeners.clear();
         }

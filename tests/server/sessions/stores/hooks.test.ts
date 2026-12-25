@@ -6,17 +6,17 @@
 // are checked by reading and at the look.
 
 import { describe, expect, onTestFinished, vi } from 'vitest';
-import type { SessionsPayload } from '../../../src/lib/data/model/index.ts';
-import { TOKEN_HEADER } from '../../../src/lib/server/core/auth.ts';
+import type { SessionsPayload } from '../../../../src/lib/data/model/index.ts';
+import { TOKEN_HEADER } from '../../../../src/lib/server/core/auth.ts';
 import {
     handleHookRequest,
     handleShown,
     RateLimiter,
     type HookTarget
-} from '../../../src/lib/server/root/hooks.ts';
-import { HookStore, type HubLike } from '../../../src/lib/server/sessions/stores/hooks.ts';
-import { it } from '../../fixtures/scratch.ts';
-import { linkedRecord as record } from '../../fixtures/sessions-fixture.ts';
+} from '../../../../src/lib/server/root/hooks.ts';
+import { HookStore, type HubLike } from '../../../../src/lib/server/sessions/stores/hooks.ts';
+import { it } from '../../../fixtures/scratch.ts';
+import { linkedRecord as record } from '../../../fixtures/sessions-fixture.ts';
 
 const NOW = Date.parse('2026-12-05T12:00:00Z');
 const TOKEN = 'the token of this server';

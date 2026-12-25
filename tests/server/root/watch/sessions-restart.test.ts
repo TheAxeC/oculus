@@ -1,10 +1,9 @@
 // Layer 2, server tests. The sessions watcher across a restart (root/watch/sessions.ts over its
 // scan thread, machine/threads/scan-worker.ts): a watcher that loaded older sessions writes how far
-// back it read into the transcript cache file, and a second watcher over the same cache file, as
-// the server makes after a restart, answers those sessions in its first payload. No session leaves
-// the list because of its age. The stores and the state files are made under the system temporary
-// directory, with their times set from the moment the case runs, and the scans run in the real
-// scan thread.
+// back it read into the transcript cache, and a second watcher over the same cache, as the server
+// makes after a restart, answers those sessions in its first payload. No session leaves the list
+// because of its age. The stores and the state files are made under the system temporary directory,
+// with their times set from the moment the case runs, and the scans run in the real scan thread.
 //
 // What this does NOT cover: the file events and the timers of the watcher, which are turned off
 // here so the scans the case asks for are the only ones.

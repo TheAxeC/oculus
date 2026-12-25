@@ -17,8 +17,8 @@
 // record yet. Each of those is handed to the background pass (`createFolds`), which folds it whole
 // after the scan's answer, the files of the window first, newest first, then the others, newest
 // first, and puts the cache entry a scan would have written in the cache the thread holds, writing
-// the cache file once when the pass ends; the next scan reads that entry and answers the whole
-// record.
+// the file of each entry once when the pass ends; the next scan reads that entry and answers the
+// whole record.
 //
 // A record's title is the name in force of the one given in Claude and the one given in Oculus
 // (names/name-rule.ts), else the transcript's own, which the record keeps as `ownTitle`. The one
@@ -53,7 +53,7 @@ import {
     type Found,
     type HeldCache,
     type Reach
-} from '../cache.ts';
+} from '../cache/cache.ts';
 import {
     codexLive,
     codexRunning,
@@ -82,9 +82,9 @@ import { USAGE_PREFIX } from '../../transcripts/names.ts';
 export const DEFAULT_WINDOW_DAYS = 2;
 export const DEFAULT_MAX_SESSIONS = 40;
 
-/** ~/.oculus/transcript-cache.json, resolved at the call rather than at import. */
+/** The folder ~/.oculus/transcript-cache, resolved at the call rather than at import. */
 export function defaultCachePath(): string {
-    return join(homedir(), '.oculus', 'transcript-cache.json');
+    return join(homedir(), '.oculus', 'transcript-cache');
 }
 
 export type ScanOptions = {
@@ -94,6 +94,7 @@ export type ScanOptions = {
     codexStores?: string[];
     windowDays?: number;
     maxSessions?: number;
+    /** The folder of the transcript cache (cache/cache.ts); `defaultCachePath()` when absent. */
     cachePath?: string;
     /** Claude Code's session registries, `<dir>/sessions` of every Claude account. */
     registries?: string[];
@@ -110,8 +111,8 @@ export type ScanOptions = {
      */
     folds?: BackgroundFolds;
     /**
-     * The transcript cache a thread holds between its scans (cache.ts `holdCache`), whose path is
-     * `cachePath`; a scan without one reads the cache file at its start.
+     * The transcript cache a thread holds between its scans (cache/cache.ts `holdCache`), whose
+     * path is `cachePath`; a scan without one reads the cache's folder at its start.
      */
     cache?: HeldCache;
     /** The moment to measure ages against, in milliseconds. */
@@ -126,11 +127,11 @@ export type ScanOptions = {
      * far as it grew; a scan without them keeps them in the cache it holds.
      */
     usages?: AgentUsages;
-    /** The digest of the reader (cache.ts, `readerDigest`), for a caller that scans again. */
+    /** The digest of the reader (cache/cache.ts, `readerDigest`), for a caller that scans again. */
     version?: string;
     /**
-     * How far back to read besides the window's batch (cache.ts, `Reach`), joined with the reach
-     * the cache file holds, so a scan given none, as the first after a restart is, reads as far
+     * How far back to read besides the window's batch (cache/cache.ts, `Reach`), joined with the
+     * reach the cache holds, so a scan given none, as the first after a restart is, reads as far
      * back as the last one did.
      */
     reach?: Reach;
@@ -146,7 +147,7 @@ export type ScanOptions = {
 /** What one scan read: its records, and where the files it read and the ones it left end. */
 export type ScanBatch = {
     records: SessionRecord[];
-    /** How far back the scan read, which the cache file keeps for the next scan. */
+    /** How far back the scan read, which the cache keeps for the next scan. */
     reach: Reach;
     /**
      * The last write, in milliseconds, of the newest file left unread whose session is not
@@ -211,13 +212,15 @@ function agentReads(
 
 /**
  * Settle a finished record's subagents from what their own transcripts say: the background ones'
- * status, the transcripts that are there, and what each agent spent and edited; and on a Codex
- * record, which may be an agent's own, the edited files not on the disk now.
+ * status, what each agent spent and edited, and the transcripts that are there; and on a Codex
+ * record, which may be an agent's own, the edited files not on the disk now. The usage comes ahead
+ * of the transcripts that are there, since an agent whose transcript cannot be looked at loses its
+ * id there and still has what was read of it before.
  */
 function settleAgents(acc: Acc, record: SessionRecord, now: number, reads: AgentReads): void {
     settleBackground(acc, record, now, reads.stamps);
-    settleAgentFiles(acc, record);
     settleAgentUsage(acc, record, reads.usages);
+    settleAgentFiles(acc, record);
     settleCodexFiles(acc, record);
 }
 
@@ -430,25 +433,25 @@ function gather(folders: string[], list: (store: string) => Found[], tool: Sessi
  * each kind kept. Every other file of both kinds is older than it or beyond the cap. Of those,
  * newest first, a file written at or after its kind's reach is read too, then `more` files besides
  * whose sessions are not archived, and under a reach of the archived sessions every file whose id
- * the overrides file archives, whatever its age. The reach is the one given joined with the cache
- * file's, so every session read once is read again, and the answer's reach is lowered, kind by
+ * the overrides file archives, whatever its age. The reach is the one given joined with the
+ * cache's, so every session read once is read again, and the answer's reach is lowered, kind by
  * kind, to the oldest file read in that order; an archived file read for its mark alone lowers
  * nothing. A session a usage refresh started is folded and passed over, and counts towards no
  * batch.
  *
  * The registries and the accounts a record names its own by (folders.ts `sessionNamer`) are read
  * once per scan rather than once per record, and so is the Codex process probe; the cache is the
- * one the thread holds (`options.cache`), or read at the start, and is written once at the end when
- * an entry, a subagent transcript's read or the reach changed, holding both kinds keyed by path. A
- * file of the window's batch, of the `more` or of the reach `asked` in this scan whose part not yet
- * folded is longer than one piece is answered by its stand-in record and handed to `options.folds`,
- * which folds the window's first. A file reached by the standing reach alone is not folded: it is
- * answered from its cache entry (`fromEntry`), and with no usable entry it has no record until the
- * pass has read it. So the answer folds the window's files and those a page asks for now, however
- * many transcripts the cache does not cover yet. Each record is given the name in force
- * (names/name-rule.ts), over the overrides file as it stands at the scan's start, and what was read
- * of each Claude session's given name is answered beside the records (`names`). With no folders
- * given nothing is read, since the folders come from the accounts alone.
+ * one the thread holds (`options.cache`), or read at the start, and at the end the file of each
+ * transcript the scan read further, a session's or a subagent's, is written, and the reach's when
+ * it changed. A file of the window's batch, of the `more` or of the reach `asked` in this scan
+ * whose part not yet folded is longer than one piece is answered by its stand-in record and handed
+ * to `options.folds`, which folds the window's first. A file reached by the standing reach alone is
+ * not folded: it is answered from its cache entry (`fromEntry`), and with no usable entry it has no
+ * record until the pass has read it. So the answer folds the window's files and those a page asks
+ * for now, however many transcripts the cache does not cover yet. Each record is given the name in
+ * force (names/name-rule.ts), over the overrides file as it stands at the scan's start, and what
+ * was read of each Claude session's given name is answered beside the records (`names`). With no
+ * folders given nothing is read, since the folders come from the accounts alone.
  */
 export function scanBatches(options: ScanOptions = {}): ScanBatch {
     const stores = distinctFolders(options.stores ?? []);
@@ -461,7 +464,6 @@ export function scanBatches(options: ScanOptions = {}): ScanBatch {
     const version = options.version ?? readerDigest();
     const cache = options.cache ?? holdCache(cachePath, version);
     const reads = agentReads(options, agentsHeld(cache));
-    const previous = cache.file;
     const probe = options.probe ?? systemProbe;
     const candidates = registryCandidates(options.registries ?? [], probe);
     const starts = probe.starts(candidates.map((entry) => entry.pid));
@@ -490,7 +492,7 @@ export function scanBatches(options: ScanOptions = {}): ScanBatch {
         { window, lazy }: { window: boolean; lazy: boolean }
     ): boolean => {
         const own = tool === 'codex' ? store : null;
-        const cached = previous.entries[file.path];
+        const cached = cache.entries.get(file.path);
         const hand = (given: NameRead | null): void => {
             options.folds?.add({
                 path: file.path,
@@ -547,7 +549,7 @@ export function scanBatches(options: ScanOptions = {}): ScanBatch {
      */
     const read = new Set<string>();
     const asked = options.asked ?? NO_REACH;
-    const reach = joinReach(joinReach(options.reach ?? NO_REACH, asked), previous.reach);
+    const reach = joinReach(joinReach(options.reach ?? NO_REACH, asked), cache.reach);
     const reached: Reach = { ...reach };
     const consider = (
         { file, store, tool }: Located,
@@ -599,7 +601,7 @@ export function scanBatches(options: ScanOptions = {}): ScanBatch {
     let older: number | null = null;
     for (const one of left) {
         const named = since(one, asked) || (asked.archived && isArchived(one));
-        const lazy = !named || covers(previous.entries[one.file.path], one.file);
+        const lazy = !named || covers(cache.entries.get(one.file.path), one.file);
         if (since(one, reach)) {
             consider(one, { lazy });
         } else if (isArchived(one)) {
@@ -714,11 +716,11 @@ function nextWaiting(waiting: Map<string, LeftFile>): LeftFile | undefined {
 /**
  * The background pass: it folds each file left to it in pieces with `foldYielding`, which gives the
  * thread back between pieces so a scan asked meanwhile is answered between them, and puts the
- * ordinary cache entry for the whole fold in the cache the thread holds (cache.ts `holdFolded`),
- * where the next scan reads it and answers the whole record. It writes the cache file once
- * (`saveFolded`), when it has folded every file left to it, or when it is ended, with the files it
- * folded by then. The file it was folding when it was ended is let go, so the next scan answers
- * that file as it answers any file not yet folded and hands it over again.
+ * ordinary cache entry for the whole fold in the cache the thread holds (cache/cache.ts
+ * `holdFolded`), where the next scan reads it and answers the whole record. It writes those
+ * entries' files once (`saveFolded`), when it has folded every file left to it, or when it is
+ * ended, for the files it folded by then. The file it was folding when it was ended is let go, so
+ * the next scan answers that file as it answers any file not yet folded and hands it over again.
  */
 export function createFolds(): BackgroundFolds {
     const waiting = new Map<string, LeftFile>();
@@ -759,8 +761,10 @@ export function createFolds(): BackgroundFolds {
 /**
  * Fold one file left to the pass from its cache entry's offset, or from zero when the cache holds
  * no usable entry, up to its size when the pass starts, and put its entry in the cache the thread
- * holds; true when it did. A file that cannot be read, or a pass `ended` before the fold is done,
- * puts nothing there.
+ * holds; true when it was folded. A file that cannot be read, or a pass `ended` before the fold is
+ * done, puts nothing there. The fold goes on from a copy of the entry: scans read and write entries
+ * between its pieces, and one that held a part of a fold under the offset it started at would have
+ * that part counted twice.
  */
 async function foldLeft(file: LeftFile, ended: AbortSignal): Promise<boolean> {
     try {
@@ -771,20 +775,22 @@ async function foldLeft(file: LeftFile, ended: AbortSignal): Promise<boolean> {
             mtimeMs: stat.mtimeMs,
             ino: stat.ino
         };
-        const { acc, offset } = resumed(found, file.store, file.cache.file.entries[file.path]);
+        const from = file.cache.entries.get(file.path);
+        const { acc, offset } = resumed(found, file.store, structuredClone(from));
         const consumed = await foldYielding(file.path, offset, foldOf(acc), {
             until: found.size,
             signal: ended
         });
         if (ended.aborted) return false;
-        holdFolded(file.cache, {
+        const entry: CacheEntry = {
             path: file.path,
             size: found.size,
             mtime: found.mtimeMs,
             inode: found.ino,
             offset: offset + consumed,
             acc
-        });
+        };
+        holdFolded(file.cache, entry, from);
         return true;
     } catch {
         // A file that went away while it was folded is left to the next scan.

@@ -1,14 +1,14 @@
 // Layer 2, server tests. The batches the session scan reads (sessions/stores/transcripts.ts
-// `scanBatches`) and how far back it reads (`Reach`, kept in the cache file of sessions/cache.ts).
+// `scanBatches`) and how far back it reads (`Reach`, kept in the cache of sessions/cache/cache.ts).
 // The first batch is the transcripts written inside the window, at most the cap of each kind; a
 // scan asked for more keeps every file of a kind written at or after the oldest of that kind it
 // read and reads the given number of older ones besides, newest first, through the same fold and
 // cache. Each answer says how far back it read and the last write of the newest file it left
-// unread. The reach is written into the cache file, so a scan that is given none, as the first scan
-// after a restart is, reads as far back as the last one did; a cache file whose reach is missing or
-// not a number reads the window alone. Claude and Codex are reached apart, so a kind that reached
-// its cap inside the window is not read back to the other kind's oldest file. A scan that reaches
-// the archived sessions answers the file of every id the overrides file archives, whatever its age,
+// unread. The reach is written into the cache, so a scan that is given none, as the first scan
+// after a restart is, reads as far back as the last one did; a cache whose reach is missing or not
+// a number reads the window alone. Claude and Codex are reached apart, so a kind that reached its
+// cap inside the window is not read back to the other kind's oldest file. A scan that reaches the
+// archived sessions answers the file of every id the overrides file archives, whatever its age,
 // and keeps answering them, without reading back to them. The files a page's ask names (`asked`)
 // are in the answer of the scan it is given to: a file whose cache entry covers it from the entry,
 // and any other read, a long one by its ends with the rest left to the background pass
@@ -20,11 +20,11 @@
 //
 // @module-tag slow: most cases write and read dozens of transcripts.
 
-import { appendFileSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { appendFileSync, utimesSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { setImmediate as nextMacrotask } from 'node:timers/promises';
 import { describe, expect, vi } from 'vitest';
-import { NO_REACH, type Reach } from '../../../src/lib/server/sessions/cache.ts';
+import { NO_REACH, type Reach } from '../../../src/lib/server/sessions/cache/cache.ts';
 import {
     createFolds,
     scanBatches,
@@ -32,6 +32,12 @@ import {
     type ScanOptions
 } from '../../../src/lib/server/sessions/stores/transcripts.ts';
 import { it, plantScratch } from '../../fixtures/scratch.ts';
+import {
+    cachedFiles,
+    cachedReach,
+    plantCached,
+    plantReach
+} from '../../fixtures/sessions-fixture.ts';
 import { item, meta, promptAndAnswer } from './transcript-fixture.ts';
 
 /** The path of every file opened, in order. */
@@ -49,7 +55,7 @@ vi.mock('node:fs', async (importOriginal) => {
 const HOUR = 3600e3;
 const DAY = 24 * HOUR;
 const NOW = Date.parse('2026-12-13T12:00:00.000Z');
-/** The reader digest the cache files of these cases are written under. */
+/** The reader digest the caches of these cases are written under. */
 const READER = 'test-reader';
 
 /** Each transcript by its id, and how long before now it was last written. */
@@ -103,7 +109,7 @@ function store(
     return {
         stores: [join(dir, 'projects')],
         codexStores: codex.length === 0 ? [] : [join(dir, 'codex')],
-        cachePath: join(state, 'transcript-cache.json'),
+        cachePath: join(state, 'transcript-cache'),
         overridesPath: join(state, 'sessions.json')
     };
 }
@@ -195,33 +201,27 @@ describe('the batches of the session scan', () => {
 });
 
 describe('how far back the scan reads, across a restart', () => {
-    it('keeps its reach in the cache file, so a scan given none reads as far back', () => {
-        const asked = asking(store(WRITTEN));
+    it('keeps its reach in the cache, so a scan given none reads as far back', () => {
+        const held = store(WRITTEN);
+        const asked = asking(held);
         const first = scanBatches(asked);
         scanBatches({ ...asked, reach: first.reach, more: 3 });
-        const held = JSON.parse(readFileSync(asked.cachePath ?? '', 'utf8')) as {
-            reach: unknown;
-        };
-        expect(held.reach).toEqual({ claude: NOW - 7 * DAY, codex: null, archived: false });
-        // The first scan after a restart is given no reach: the cache file's is read.
+        expect(cachedReach(held.cachePath)).toEqual({
+            claude: NOW - 7 * DAY,
+            codex: null,
+            archived: false
+        });
+        // The first scan after a restart is given no reach: the cache's is read.
         expect(ids(asked)).toEqual(['new-a', 'new-b', 'old-a', 'old-b', 'old-c']);
     });
 
     it.each([
-        { name: 'no reach', reach: undefined },
+        { name: 'no reach', reach: {} },
         { name: 'a reach that is not a number', reach: { claude: 'a week', codex: [] } }
-    ])('reads the window alone from a cache file with $name', ({ reach }) => {
-        const asked = asking(store(WRITTEN));
-        mkdirSync(dirname(asked.cachePath ?? ''), { recursive: true });
-        writeFileSync(
-            asked.cachePath ?? '',
-            JSON.stringify({
-                version: READER,
-                entries: {},
-                ...(reach === undefined ? {} : { reach })
-            })
-        );
-        expect(ids(asked)).toEqual(['new-a', 'new-b']);
+    ])('reads the window alone from a cache with $name', ({ reach }) => {
+        const held = store(WRITTEN);
+        plantReach(held.cachePath, reach);
+        expect(ids(asking(held))).toEqual(['new-a', 'new-b']);
     });
 });
 
@@ -230,14 +230,15 @@ describe('the cache of a scan that read many files', () => {
         const held = store(transcripts('s', 210, HOUR, HOUR));
         const asked = asking(held, { windowDays: 0, maxSessions: 0 });
         expect(scanBatches(asked).records).toHaveLength(210);
-        const cache = JSON.parse(readFileSync(held.cachePath, 'utf8')) as {
-            entries: Record<string, { acc: Record<string, unknown> }>;
-        };
-        expect(Object.keys(cache.entries)).toHaveLength(210);
+        const paths = [...cachedFiles(held.cachePath).keys()];
+        expect(paths).toHaveLength(210);
         // Every entry as a reader that read another prompt left it: a record folded from byte
         // zero says its own prompt, and one served from its entry says this one.
-        for (const entry of Object.values(cache.entries)) entry.acc.firstPrompt = 'from the cache';
-        writeFileSync(held.cachePath, JSON.stringify(cache));
+        for (const path of paths) {
+            plantCached(held.cachePath, path, ({ entry }) => {
+                entry.acc.firstPrompt = 'from the cache';
+            });
+        }
         const again = scanBatches(asked).records;
         expect(again).toHaveLength(210);
         expect(again.filter((one) => one.title !== 'from the cache').map((one) => one.id)).toEqual(
@@ -300,7 +301,7 @@ describe('the archived sessions and the older ones, in the one scan a page asks 
         expect(after.records.filter((one) => one.hidden)).toHaveLength(121);
         expect(second.reach).toEqual({ ...first.reach, archived: true });
         expect(second.older).toBe(first.older);
-        // A restart's first scan, given no reach, reads them from the cache file's.
+        // A restart's first scan, given no reach, reads them from the cache's.
         expect(hidden(asked)).toEqual([...archived, 'codex-archived']);
     });
 
@@ -346,12 +347,9 @@ describe('the archived sessions and the older ones, in the one scan a page asks 
         ]);
     });
 
-    it('reads the first batch alone at a restart whose cache file holds the reach and no entry', async () => {
+    it('reads the first batch alone at a restart whose cache holds the reach and no entry', async () => {
         const held = store(written);
-        writeFileSync(
-            held.cachePath,
-            JSON.stringify({ version: READER, entries: {}, reach: OLDER })
-        );
+        plantReach(held.cachePath, OLDER);
         expect(counted(asking(held))).toEqual({ records: 12, read: window });
         const { after } = await passed(asking(held));
         expect(after.records).toHaveLength(300);

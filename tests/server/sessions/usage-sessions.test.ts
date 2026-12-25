@@ -3,12 +3,13 @@
 // leaves it out, and the usage fold still counts its tokens. The account folder is made under the
 // system temporary directory; nothing outside it is read.
 
-import { readFileSync, utimesSync } from 'node:fs';
-import { join } from 'node:path';
+import { utimesSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { sessionBatches } from '../../../src/lib/server/sessions/index.ts';
 import { UsageTranscriptFold } from '../../../src/lib/server/machine/usage/transcripts.ts';
 import { it, plantScratch } from '../../fixtures/scratch.ts';
+import { cachedFiles } from '../../fixtures/sessions-fixture.ts';
 
 const STAMP = new Date().toISOString();
 
@@ -88,7 +89,7 @@ describe('the transcripts a usage refresh leaves', () => {
         names.forEach((name, index) => {
             utimesSync(join(dir, 'projects/hub', `${name}.jsonl`), now - index, now - index);
         });
-        const cachePath = join(state, 'cache.json');
+        const cachePath = join(state, 'cache');
         const { payload } = sessionBatches({
             stores: [join(dir, 'projects')],
             codexStores: [],
@@ -100,12 +101,7 @@ describe('the transcripts a usage refresh leaves', () => {
             maxSessions: 2
         });
         expect(payload.records.map((one) => one.id)).toEqual(['run-a', 'run-b']);
-        const held = JSON.parse(readFileSync(cachePath, 'utf8')) as {
-            entries: Record<string, unknown>;
-        };
-        const cached = Object.keys(held.entries).map((path) =>
-            path.slice(path.lastIndexOf('/') + 1)
-        );
+        const cached = [...cachedFiles(cachePath).keys()].map((path) => basename(path));
         expect(cached.sort()).toEqual(['run-a.jsonl', 'run-b.jsonl', 'usage-run.jsonl']);
     });
 });

@@ -72,7 +72,7 @@ function payloadOf(accounts: Account[]): SessionsPayload {
     const state = scratchDir('oculus-session-accounts-state-');
     return sessionBatches({
         ...sessionFolders(accounts),
-        cachePath: join(state, 'cache.json'),
+        cachePath: join(state, 'cache'),
         overridesPath: join(state, 'overrides.json'),
         probe: { running: () => true, starts: () => new Map() },
         codexProbe: { commands: () => [] },
@@ -204,7 +204,7 @@ describe('the account of a session longer than one read', () => {
             const state = scratchDir('oculus-session-accounts-long-');
             const ask = {
                 ...sessionFolders(accounts),
-                cachePath: join(state, 'cache.json'),
+                cachePath: join(state, 'cache'),
                 overridesPath: join(state, 'overrides.json'),
                 windowDays: 2,
                 maxSessions: 40,

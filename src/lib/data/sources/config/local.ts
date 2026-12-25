@@ -53,8 +53,9 @@ export type LocalConfig = {
      */
     clusters: ClusterAccount[];
     /**
-     * Where the session layer keeps its byte-offset cache, `sessions_cache` in the file. Absent
-     * unless the machine sets it, and the sessions layer then uses ~/.oculus/transcript-cache.json.
+     * The folder the session layer keeps its byte-offset cache in, one file per transcript,
+     * `sessions_cache` in the file. Absent unless the machine sets it, and the sessions layer then
+     * uses ~/.oculus/transcript-cache.
      */
     sessionsCache?: string;
     /**

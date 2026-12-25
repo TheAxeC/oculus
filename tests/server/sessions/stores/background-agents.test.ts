@@ -7,8 +7,8 @@
 import { mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from 'vitest';
-import { it, scratchDir } from '../../fixtures/scratch.ts';
-import { readSession } from '../../../src/lib/server/sessions/stores/transcripts.ts';
+import { it, scratchDir } from '../../../fixtures/scratch.ts';
+import { readSession } from '../../../../src/lib/server/sessions/stores/transcripts.ts';
 
 const SESSION = 'b2c4a7e0-0000-4000-8000-0000000000ad';
 const MINUTE = 60 * 1000;

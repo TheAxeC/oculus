@@ -124,7 +124,7 @@ process.on('exit', () => rmSync(scratch, { recursive: true, force: true }));
 const options = {
     ...sessionFolders(local.accounts),
     hub,
-    cachePath: join(scratch, 'transcript-cache.json'),
+    cachePath: join(scratch, 'transcript-cache'),
     overridesPath: join(scratch, 'sessions.json')
 };
 const cold = Date.now();

@@ -6125,3 +6125,7 @@ Builds on it: O237
 Builds on it: O242
 - 2026-12-25, O242's review (1017): where a remote has push refspecs, a push question names the ref they send to (`Push main to origin/refs/for/main?`), or the remote alone where several may go, and a push the configuration forces says `The configuration of origin forces this push.`; a sync that pushes to an address says it once; a remote whose name is an address, which git writes for itself after a filtered fetch, is not listed; a removal git refuses says the remote is not in the repository's own configuration. Not chosen: the questions as built, the lazy option, which named a branch the push leaves where it was. Named in the next report.
 Builds on it: O242
+- 2026-12-25, O243's repair round (1018): a transcript that someone shortens by hand and that grows past its old length before the next scan keeps the removed lines in its session, as it did with the old cache; removing the cache folder reads it again. Not chosen: a digest of the last line read, checked at every read, for a state no program makes. Named in the next report.
+Builds on it: O243
+- 2026-12-25, O242's repair round (1019): Push Tags to a remote set up as a mirror pushes the tags alone and overwrites nothing, as its question says, where git by itself would also delete what only the remote has; Publish Branch says when the configuration forces the push. Not chosen: a warning in the question, the lazy option, and no Push Tags there. Named in the next report.
+Builds on it: O242

@@ -3,8 +3,8 @@
 // A session is one pass over a line-delimited file, so nothing is held but a running total: what
 // was said, which tools ran, which files were touched, which subagents were dispatched and what
 // the turn cost. The accumulator is JSON-safe on purpose, because the transcript cache stores it
-// and resumes the next pass from it (cache.ts), which folds again whatever was cached by another
-// version of this code, since its digest is the cache's version.
+// and resumes the next pass from it (cache/cache.ts), which folds again whatever was cached by
+// another version of this code, since its digest is the cache's version.
 //
 // The record keeps every turn of the Timeline, every subagent and every file the session touched,
 // however long the session ran.
@@ -171,7 +171,7 @@ export const sessionFileShape = z.object({
 }) satisfies z.ZodType<SessionFile>;
 
 /**
- * A stored accumulator, as the cache file holds it. Every field is optional, since an entry
+ * A stored accumulator, as an entry of the cache holds it. Every field is optional, since an entry
  * written before a field existed lacks it and `rehydrate` fills it in; a field that is present
  * has the type `Acc` declares.
  */

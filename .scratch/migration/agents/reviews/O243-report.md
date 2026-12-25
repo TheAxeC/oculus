@@ -2,7 +2,7 @@
 
 ## Not done
 
-Everything in the brief is done. Two checks do not print what the brief names, each for the reason given:
+Everything in the brief is done, with the changes of repair round 1, whose section is at the end. One thing of the round is handed back: C27 gives 0 wrong records only where some read sees each cut of a file; the run and the reason are in that section. Two checks do not print what the brief names, each for the reason given (the numbers are of the first build; the round's own are in its section):
 
 - Check 2, first run: exit 1. Ten tests of `tests/checks/` ran out of the default 5 s while three suites and the type check shared the machine. Nothing else failed in it. Their five files run again alone with `--testTimeout 180000 --hookTimeout 180000`: 5 files and 74 tests passed.
 - Check 9 prints one line, `docs/data-map.md:217`. That file is the orchestrator's; its new text is below.
@@ -56,18 +56,18 @@ A second program, `extra.mts`, for two rules no case shows. A subagent's transcr
 | Item | State | Shown by |
 |---|---|---|
 | 1. A file per entry, named by SHA-256, the reach beside them | DONE | C1, C11; `entryName`, `EntryRead`, `writeEntry` |
-| 2. Only what changed is written; the pass writes at its end | DONE | C1 to C4, C21 |
-| 3. Atomic, not flushed, this cache alone | DONE | `writeJsonUnflushed` in `core/json.ts`; every other writer goes through `fsync = true` |
-| 4. Two servers | DONE | C6, C16, `entries.test.ts` and `versions.test.ts` |
+| 2. Only what changed is written; the pass writes at its end | DONE | C1 to C4, C21, C24, C25 |
+| 3. Atomic, the entries not flushed, the reach flushed | DONE | `writeJsonUnflushed` in `core/json.ts`, called for the entries alone; the reach goes through `writeJsonAtomic`, and every other writer through `fsync = true` |
+| 4. Two servers, the read of the later last write standing | DONE | C6, C16, C22, C23, C27, `entries.test.ts` and `versions.test.ts` |
 | 5. The load | DONE | C5, C7, C8, C18, `extra.mts` |
-| 6. The removals | DONE | C9, C10, C19, `extra.mts` |
+| 6. The removals | DONE | C9, C10, C19, C24, C26, `extra.mts` |
 | 7. A folder or a file that cannot be written | DONE | C12, C17, C20 |
 | 8. The path, and every comment that called the cache one file | DONE | check 9; the grep of "cache file" in `src` hits `machine/pty/start/compose.ts:110` and `data/sources/config/catalog/agents.ts:412`, both on the model list an agent keeps itself |
 | 9. The pass's end reaches the page | DONE | C13, four rows |
 | 10. Apps kept out | DONE | C14; `reach/private.ts` needed no change |
 | 11. No old form | DONE | check 9 |
 | 12. The code in `sessions/cache/`, the digest over it | DONE | `READER_FILES` names `cache/cache.ts`, and `folder.ts` is reached by its import; the test 'the sessions cache' of `transcripts.test.ts` |
-| Check 1, `npm run diagrams` | DONE | exit 0; no file of `docs/diagrams/` changed |
+| Check 1, `npm run diagrams` | DONE | exit 0; no file of `docs/diagrams/` changed in the first build, four in the round |
 | Check 2, first run | see "Not done" | `Test Files 5 failed, 134 passed, 49 skipped (188)`, `Tests 10 failed, 1867 passed, 603 skipped (2480)`; the five files alone `5 passed (5)`, `74 passed (74)` |
 | Check 2, second run | DONE | `Test Files 6 passed (6)`, `Tests 57 passed (57)`, exit 0 |
 | Check 3, prettier | DONE | `All matched files use Prettier code style!` |
@@ -105,24 +105,25 @@ From `diff -rq` against the base copy. The coordinator's own files under `.scrat
 
 | File | Lines | Note |
 |---|---|---|
-| `src/lib/server/sessions/cache/cache.ts` | 607 | moved from `sessions/cache.ts` (492) |
+| `src/lib/server/sessions/cache/cache.ts` | 642 | moved from `sessions/cache.ts` (492) |
 | `src/lib/server/sessions/cache/folder.ts` | 144 | new |
-| `src/lib/server/sessions/stores/transcripts.ts` | 797 | |
+| `src/lib/server/sessions/stores/transcripts.ts` | 799 | |
 | `src/lib/server/sessions/stores/changes.ts` | 256 | |
-| `src/lib/server/sessions/stores/stamps.ts` | 113 | |
-| `src/lib/server/sessions/stores/agent-usage.ts` | 326 | |
+| `src/lib/server/sessions/stores/stamps.ts` | 114 | |
+| `src/lib/server/sessions/stores/agent-usage.ts` | 352 | |
 | `src/lib/server/sessions/record.ts` | 545 | comments |
 | `src/lib/server/sessions/index.ts` | 98 | import |
 | `src/lib/server/machine/threads/scan-worker.ts` | 11 | head |
-| `src/lib/server/core/json.ts` | 509 | |
+| `src/lib/server/core/json.ts` | 510 | |
 | `src/lib/server/root/watch/sessions.ts` | 505 | |
 | `src/lib/data/sources/config/local.ts` | 836 | comment |
 | `docs/templates.md` | 2067 | line 968 |
+| `docs/diagrams/layer-server.dot`, `.svg`, `writes.dot`, `.svg` | drawn | written by `npm run diagrams` |
 | `tests/fixtures/sessions-fixture.ts` | 245 | the helper |
-| `tests/server/sessions/cache/entries.test.ts` | 273 | new |
+| `tests/server/sessions/cache/entries.test.ts` | 327 | new |
 | `tests/server/sessions/cache/versions.test.ts` | 52 | new |
 | `tests/server/sessions/cache/own-files.test.ts` | 88 | new |
-| `tests/server/sessions/cache/scan-store.ts` | 172 | new, helpers taken from `scan-thread.test.ts` |
+| `tests/server/sessions/cache/scan-store.ts` | 175 | new, helpers taken from `scan-thread.test.ts` |
 | `tests/server/sessions/stores/hooks.test.ts` | 106 | moved from `tests/server/sessions/`, imports alone changed |
 | `tests/server/sessions/stores/background-agents.test.ts` | 173 | moved from `tests/server/sessions/`, imports alone changed |
 | `tests/server/sessions/scan-thread.test.ts` | 367 | |
@@ -207,10 +208,10 @@ G173, the Code and Test lines:
 
 The describes and titles of the two new files:
 
-- 'the files a scan writes': "are the file of the session that grew alone, no other entry's and not the reach's" (C1), 'are none when nothing changed, with a subagent in the store' (C2), "are the subagent's own when its transcript grew and its session's did not" (C3).
+- 'the files a scan writes': "are the file of the session that grew alone, no other entry's and not the reach's" (C1), 'are none when nothing changed, with a subagent whose last line is half written' (C2, C25), "are the subagent's own when its transcript grew and its session's did not" (C3).
 - 'a new thread over the cache': 'answers each session from its entry, and reads one that grew from its offset' (C5), 'answers two transcripts of one name, and one of a long path, each from its own entry' (C11), "reads an entry of another reader's version again, and as far back as the reach" (C7).
 - "a damaged entry's file": 'with half a JSON text has its session read again, and no other', and the same for 'a field of the wrong type' and 'a path that does not give its name' (C8).
-- 'what another thread wrote since': 'stands where it read further, and its wider reach stays' (C6).
+- 'what another thread wrote since': 'stands where it read further, and its wider reach stays' (C6), 'does not stand where the transcript was cut since, a session or a subagent' (C22).
 - 'the entry of a transcript that is gone': 'is removed at the next save, held or of another version, and the others stay' (C9).
 - `versions.test.ts`, 'two servers of different reader versions over one cache': 'leave the entries of each other, at every save and every load' (C16).
 
@@ -232,9 +233,9 @@ The new entry, "The transcript cache writes and removes only its own files: what
 | Where | State |
 |---|---|
 | `cache/cache.ts`, head | rewritten for the folder, the two servers and the versions; the paragraphs on what an entry holds and on the digest still true |
-| `cache/cache.ts`, docs of `readerDigest`, `Found`, `CacheEntry`, `StampRead`, `Edited`, `UsageRead`, `Reach`, `joinReach`, `later`, `usable`, `covers`, `rehydrate` | still true |
-| `cache/cache.ts`, docs of `HeldCache`, `agentsHeld`, `holdCache`, `holdFolded`, `saveFolded`, `saveCache`, `laterAgent` | rewritten |
-| `core/json.ts`, head | one sentence added on the write with no flush; the rest still true |
+| `cache/cache.ts`, docs of `readerDigest`, `Found`, `CacheEntry`, `StampRead`, `Edited`, `UsageRead`, `Reach`, `joinReach`, `usable`, `covers`, `rehydrate` | still true |
+| `cache/cache.ts`, docs of `HeldCache`, `agentsHeld`, `holdCache`, `holdFolded`, `saveFolded`, `saveCache`, `laterAgent`, `later` | rewritten |
+| `core/json.ts`, head | one sentence added on the write with no flush, of the entries alone; the rest still true |
 | `core/json.ts`, `writeAtomic` and the comment of the `isMap` export | rewritten |
 | `core/json.ts`, `writeJsonAtomic`, `writeTextAtomic` | still true |
 | `stores/transcripts.ts`, head, `defaultCachePath`, `cachePath`, `cache`, `version`, `reach` of `ScanOptions`, `ScanBatch.reach`, `scanBatches`, `createFolds`, `foldLeft` | rewritten |
@@ -258,8 +259,140 @@ The moved module: a grep of `src`, `tests` and `docs` for an import of the old `
 
 - Check 9 cannot print nothing, since `docs/data-map.md` line 217 is not the builder's to write.
 - Check 2's first run reaches its default time-out of 5 s in `tests/checks/` when it runs beside the other checks; the brief's own rule for a test that only runs out of time covers it.
-- No rule about behaviour was wrong in the runs.
+- Item 4's "by the rules `later` and `laterAgent` have today" gave a wrong record for a transcript cut in place (C22), and item 3's write with no flush held the reach too; rulings 1 and 5 of the round change both.
 
 What these checks do not cover: the change was not run on a real cache or in the app, since no run may read `~/.oculus`. The watch of the folder was run on macOS alone.
 
 The builder's process rule on git: one read-only `git log --oneline` was run at the start, ahead of reading `spec.md`, which does not allow it. It changed nothing.
+
+## Repair round 1
+
+### Not done
+
+Every ruling is built, and every case holds but one half of C27, which is handed back with its run:
+
+- C27, a file cut in place and grown past its old length again before any read has seen it short. The entry then has the file's inode and a size no larger than the file's, so `usable` says it holds, and the lines read before the cut stay in the record. The smallest run has one thread and no other server: it reads "one", "two"; the file is cut to "one" and "TWO", "three" are added between two of its scans; the record says `["one","two","three"]` on this tree and on the unchanged tree. No ruling of the round decides it: both sides compare inode, last write and length, and here all three are those of a file that was only appended to. It ends only when an entry also keeps a digest of the last line it read, checked before a read goes on from there, which adds a field to the entry and a rule to `usable`. A transcript Claude Code writes is appended to, so it takes a restore or an edit by hand.
+- C27 in every other order holds: below.
+
+The two checks named at the top print the same as before: check 2's first run has time-outs in `tests/checks/` alone, and check 9 prints the line of `docs/data-map.md`.
+
+### The rulings
+
+| Ruling | State | Before | After |
+|---|---|---|---|
+| 1. Which of two reads stands | DONE: `later`, `readPastEnd` and `writeEntry` in `cache/cache.ts`, `fresh` in `agent-usage.ts` | C22, C23: the lines of the cut state | C22, C23: the lines the transcript holds |
+| 2. A subagent's transcript that cannot be read, or that ends inside a line | DONE: `of` of `createAgentUsages` and of `createStamps`, `dropWhenGone`, `settleAgents` | C24: 1, 1 and 1 file written, no tokens; C25: 1, 1 and 1 file, 3 puts | C24: 0, 0 and 0, 300 tokens; C25: 0, 0 and 0, no put |
+| 3. What gone means | DONE: `exists` in `dropGone` and `dropWhenGone` | C26: 3 of 4 files removed | C26: none removed |
+| 4. The test of C9 | DONE: the thread over the session's own store saves; a second thread holds the entry of another version | - | passes on both trees, the code was right |
+| 5. The reach flushed | DONE: `writeJsonAtomic` in `writeReach` | flushes counted in a scan that writes two entries and the reach: 0 | 1; 0 in a scan that writes one entry |
+
+### The cases
+
+`node cases.mts <tree>` over scratch stores, first on the tree as the round found it, then after the last change.
+
+| Case | Before | After |
+|---|---|---|
+| C2 | `{"files":4,"written":[]}` | the same |
+| C3 | the subagent's file alone, 600 tokens | the same |
+| C6 | `{"early":318,"later":479,"file":479,"held":479,"reach":{"claude":5,"codex":null,"archived":true}}` | the same |
+| C9, by the thread over the session's own store | before a, agent-a1, k, lead, x; the subagent gone a, k, lead, x; a gone k, lead, x; x, of another version, gone k, lead | the same |
+| C16 | a and c "one", b "two", the same after a load by each | the same |
+| C20 | the same reach before and after, a spoilt one all none | the same |
+| C21 | `{"shorter":157,"longer":314,"held":314,"file":314,"written":0}` | the same |
+| C22, cut back to what the first thread had read | first thread and a new one `["one","one b","two","three"]`, 2300 tokens | `["one","one b","TWO","three"]`, 2500 tokens, as the transcript |
+| C22, cut to less than it had read | `["one","one b","two","three"]`, 2300 | `["one","TWO","three"]`, 2100, as the transcript |
+| C23, cut back to what it had read, the old last write | `["one","one b","TWO","three"]`, 2500, right already | the same |
+| C23, cut to less, the old last write | `["one","one b","two","three"]`, 2300 | `["one","TWO","three"]`, 2100, as the transcript |
+| C24 | written 1, 1, 1; the entry changed; no tokens in the record | written 0, 0, 0; the entry as it was; 300 tokens in each; 600 once it may be read, from the offset (a new thread over a planted 10300 answers 10600) |
+| C25 | written 1, 1, 1; `of` puts 3 times over half a line alone, 3 after a whole line | written 0, 0, 0; 0 puts, and 1 for the read of the whole line; 600 tokens once the line is whole |
+| C26 | 1 of 4 files left, 3 written at the next scan, the title from the transcript | 4 of 4 left, 0 written, the planted title, so nothing is read from zero |
+| C26, the `subagents` folder alone closed | the entry's file removed and written again, no tokens | nothing removed or written, 300 tokens |
+
+`tokens` are the subagent's. Three runs beside the cases, before and after: a subagent's transcript cut and then grown past the other thread's read by half a line, the line then made whole, answers 800 tokens before and 1000 after, as the transcript; one replaced by a file that may not be read answers none before and 300 after, and 900 once it may be read on both; the flushes are in the table of the rulings.
+
+C27, `node random.mts <tree> <seed> <seconds> <seen or free>`: rounds of 60 steps over six transcripts, two of them subagents' and two outside the window, with whole and half lines appended, files replaced, cut at a line or inside one with the old last write kept in three of ten, removed and made again, threads restarted, and scans of three threads, two of one version and one of another. After each scan every whole record is compared with one read from zero with no cache. With `seen`, before a file grows past what an entry or a thread read ahead of a cut, a thread of that version scans it short, and a thread that still holds the old read is restarted; `free` leaves that out.
+
+| Tree | Mode, seed | Scans | Records compared | Differ | Files left over |
+|---|---|---|---|---|---|
+| as the round found it | seen, 1 | 4503 | 12769 | 3 | 0 |
+| as the round found it | seen, 777 | 4506 | 12662 | 1 | 0 |
+| this tree | seen, 1 | 2079 | 5981 | 0 | 0 |
+| this tree | seen, 2026 | 2070 | 6003 | 0 | 0 |
+| this tree | seen, 777 | 3002 | 8381 | 0 | 0 |
+| this tree | free, 1 | 3128 | 8710 | 40 | 0 |
+| the unchanged tree | seen, 1 | 2160 | 6184 | 0 | 0 |
+| the unchanged tree | free, 1 | 2182 | 6077 | 34 | 0 |
+
+Each run took 60 s; the number of scans follows the machine's load.
+
+### Tests
+
+| Test | On the tree as the round found it | Now |
+|---|---|---|
+| `entries.test.ts`, 'are none when nothing changed, with a subagent whose last line is half written' (C2, C25) | `expected { (4) } to deeply equal { (4) }` | passes |
+| `entries.test.ts`, 'does not stand where the transcript was cut since, a session or a subagent' (C22) | `expected [ 'one', 'two', 'three', 'four' ] to deeply equal [ 'one', 'TWO', 'three', 'four' ]` | passes |
+| `entries.test.ts`, the row of C9 and the row of C6 | pass | pass |
+
+The edited rows of `entries.test.ts`, before and after:
+
+- C6, 'stands where it read further, and its wider reach stays'. Before: `entry.size += 1e6; entry.offset += 1e6` for the session, `entry.stamp.mtime = Date.now() + HOUR; entry.usage.offset += 1e6` for the subagent, the transcripts shorter than the entries said. After: each transcript gets a whole line and one with no line feed; the entries say `size` and `offset` of `readFileSync(...).length`, the subagent's `usage.offset` the same, and `mtime`, `stamp.mtime` and `usage.mtime` an hour ahead. The assertion is as it was: `toEqual(['planted', 4242, { claude: 5, codex: 7, archived: true }])`.
+- C2. Before: the subagent's transcript whole. After: half a line at its end. The assertion is as it was: `expect(cacheStamps(cache)).toEqual(first)`.
+- C9. Before: one save by a thread over an empty store, then `toEqual([cachedName(kept), cachedName(lead), REACH_FILE].sort())`. After: the thread over the session's own store saves with the session and the subagent gone, and the names are kept, other, lead and the reach; then the thread over the empty store saves with the other version's transcript gone, and the names are those of before.
+
+`scan-thread.test.ts` has no row that plants another server's longer read: its row 'keeps the entries and the reach another thread wrote since' has a second thread read the store. It is not edited.
+
+### Check 10 again
+
+`node load.mts <tree>`, written again by the first report's description, run on each tree after the last change, one after the other, at a load of 11 to 15. The first report's numbers were taken at another load.
+
+| Measure | Unchanged tree | This tree | This tree, first report |
+|---|---|---|---|
+| ten scans, one line each: files, bytes | 10, 299.602 MB | 10, 27.269 MB | 10, 27.269 MB |
+| time of each of those scans | 152 to 219 ms | 78 to 114 ms | 60 to 79 ms |
+| scan with nothing changed | 98 ms, 0 files | 86 ms, 0 files | 61 ms, 0 files |
+| first scan over no cache | 265 ms, 1 file, 6.332 MB | 472 ms, 241 files, 6.173 MB | 227 ms, 241 files, 6.176 MB |
+| the end of a pass over 300 sessions | 93, 92, 83 ms, 1 file | 543, 509, 515 ms, 300 files, 28.310 MB | 176, 183, 180 ms, 300 files, 28.324 MB |
+| the first scan after the pass | 1184 ms, 1 file | 2122 ms, 1300 files, 0.725 MB | 839 ms, 1300 files, 0.738 MB |
+| reading the cache at a start | 54 ms | 487 ms | 169 ms |
+
+Three runs of the tree as the round found it, in turn with three of this tree, gave the same files and bytes and times that overlap: the first scan 463 to 2224 ms against 626 to 2610 ms, the pass's end 453 to 1749 ms against 266 to 843 ms, a start 393 to 1685 ms against 343 to 2042 ms. The round adds no cost that shows above the load.
+
+### The checks
+
+Run whole twice: a reading of C26 after the first round showed a subagent in a closed folder without its tokens, which the order in `settleAgents` now gives, and every check ran again after that edit. The lines are of the last round. A whole-suite command ran 0 times.
+
+| Check | Printed |
+|---|---|
+| 1. `npm run diagrams` | exit 0; `layer-server` and `writes` drawn again, for the import of `core/git/run.ts` and a line number |
+| 2. first run | exit 1; `Test Files 7 failed, 132 passed, 49 skipped (188)`, `Tests 12 failed, 1866 passed, 603 skipped (2481)`; each failure is `Test timed out in 5000ms` |
+| 2. those seven files alone, `--testTimeout 180000 --hookTimeout 180000` | `Test Files 7 passed (7)`, `Tests 96 passed (96)` |
+| 2. second run | exit 0; `Test Files 6 passed (6)`, `Tests 57 passed (57)` |
+| 3. prettier | `All matched files use Prettier code style!` |
+| 4. eslint | exit 0, no output |
+| 5. `npm run check` | `COMPLETED 5030 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| 6. the ASCII gate | nothing |
+| 7. unused exports | 322 |
+| 8. `folder-check.sh` | exit 0 |
+| 9. the old name | `docs/data-map.md:217` alone |
+
+The seven files are `diagrams.test.ts`, `boundaries.test.ts`, `cycles.test.ts`, `order.test.ts`, `catalog-file-keys.test.ts`, `history.test.ts` and `keys.test.ts`. No check of the tree refuses the import of `core/git/run.ts`, so `exists` stays where it is.
+
+### Files the round changed
+
+`src/lib/server/sessions/cache/cache.ts` (642 lines), `src/lib/server/sessions/stores/agent-usage.ts` (352), `stamps.ts` (114) and `transcripts.ts` (799), `src/lib/server/core/json.ts` (510), `tests/server/sessions/cache/entries.test.ts` (327) and `scan-store.ts` (175), and the four files of `docs/diagrams/` that `npm run diagrams` wrote.
+
+### Judgment calls of the round
+
+1. A subagent's transcript whose last write moved with nothing whole after the offset gives the entry in memory the new last write, and no file is written for it. Without it, another server's read of a state that was cut since has the later last write of the two, and stands once the file has grown past it.
+2. A transcript that cannot be looked at says nothing of an entry past its end, so `readPastEnd` answers false and `later` decides.
+3. A replaced transcript that may not be read keeps the entry of the one before, as ruling 2 says of any transcript that cannot be opened, and the record keeps its tokens until the new one can be read.
+4. `settleAgents` reads what each agent spent ahead of emptying the ids of the transcripts that are not to be read, since the usage was looked up by an id already emptied for a closed folder. The id is still emptied for that scan, as today, so the page offers no press on it.
+5. An empty or half-written transcript never read before gets no usage in its entry until a line is whole; its stamp is kept as before.
+
+### Texts for `guarded.md`
+
+G173: the Code and Test lines above stand, since every case of `entries.test.ts` is named by its file. The title of C2 changed and the title of C22 is new; both are in the list above. The new entry on the cache's own files: no name changed.
+
+### Sentences
+
+Rewritten: in `cache/cache.ts`, the paragraphs of the head on two servers, on what is removed and on the reach, and the docs of `later`, `agentsHeld`, `dropGone`, `writeReach` and `writeEntry`; in `core/json.ts`, the sentence of the head on the write with no flush and the doc of `writeJsonUnflushed`; in `agent-usage.ts`, the head's paragraph on what a scan reads and the docs of `of` and `fresh`; in `stamps.ts`, the doc of `createStamps`; in `transcripts.ts`, the doc of `settleAgents`; the head of `entries.test.ts`. Still true: every other doc of these files, and `settleAgentFiles` in `background.ts`. The grep for the history words over the round's lines gives "no longer there", "no longer the ones it read", "than the transcript now is", "read of it before", "still holds" and "an earlier read", each a state of a file or an order in time.

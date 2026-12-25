@@ -200,6 +200,7 @@ describe('the folders closed to every app', () => {
             'hub/secrets/k': 'k',
             'hub/.oculus/local.yml': 'port: 1\n',
             'placed/history/f.json': '{}',
+            'placed/scan/entry.json': '{}',
             'placed/marks.yml': 'entries: []\n'
         });
         const local = {
@@ -214,7 +215,8 @@ describe('the folders closed to every app', () => {
             sessionsRoots: [],
             codexBin: 'codex',
             self: '',
-            history: join(base, 'placed', 'history')
+            history: join(base, 'placed', 'history'),
+            sessionsCache: join(base, 'placed', 'scan')
         };
         const set = closedToApps({
             home: join(base, 'home'),
@@ -233,6 +235,7 @@ describe('the folders closed to every app', () => {
                 real('hub/secrets'),
                 real('hub/.oculus/local.yml'),
                 real('placed/history'),
+                real('placed/scan'),
                 real('placed/marks.yml')
             ].sort()
         );

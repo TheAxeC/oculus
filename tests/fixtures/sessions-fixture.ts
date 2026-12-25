@@ -1,9 +1,14 @@
 // Layer 4, test helper. Synthetic session records and the tree they group into, for the tests of
-// the six session views and of the selectors they read. Nothing here touches ~/.claude, ~/.codex
-// or ~/.oculus: what the server would have folded out of a transcript is written out by hand, so a
-// test states exactly the case it is about and the store is handed a payload the same shape the
-// socket delivers.
+// the six session views and of the selectors they read; and the files of the scan's transcript
+// cache, read and planted in a folder a test made, for the tests of the session scans. Nothing here
+// touches ~/.claude, ~/.codex or ~/.oculus: what the server would have folded out of a transcript
+// is written out by hand, so a test states exactly the case it is about and the store is handed a
+// payload the same shape the socket delivers. The names of the cache's files are spelled out here
+// and not taken from the code, so a test says what is on the disk.
 
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type {
     Area,
     GitState,
@@ -27,6 +32,84 @@ export function linkedRecord(live: boolean): SessionRecord {
         live,
         pid: live ? 101 : null
     } as unknown as SessionRecord;
+}
+
+/** The name of the cache's file that says how far back the scans read. */
+export const REACH_FILE = 'oculus-scan-reach.json';
+
+/** A file of one transcript's entry in the cache, with the fields of it the tests read or plant. */
+export type CachedFile = {
+    version: string;
+    kind: string;
+    entry: {
+        path: string;
+        size: number;
+        mtime: number;
+        offset: number;
+        /** A session's accumulator. */
+        acc: Record<string, unknown>;
+        /** What a subagent's transcript said of its latest record and of what the agent spent. */
+        stamp: { mtime: number; at: number | null };
+        usage: { mtime: number; offset: number; tokens: number };
+    };
+};
+
+/** The name of the file of the entry of the transcript at `path`. */
+export function cachedName(path: string): string {
+    return `${createHash('sha256').update(path).digest('hex')}.json`;
+}
+
+/** Every entry's file in the cache's `folder`, by the transcript's path it says. */
+export function cachedFiles(folder: string): Map<string, CachedFile> {
+    const found = new Map<string, CachedFile>();
+    for (const name of cacheNames(folder)) {
+        if (!/^[0-9a-f]{64}\.json$/.test(name)) continue;
+        const file = JSON.parse(readFileSync(join(folder, name), 'utf8')) as CachedFile;
+        found.set(file.entry.path, file);
+    }
+    return found;
+}
+
+/** Rewrite the file of the entry of the transcript at `path` with what `change` makes of it. */
+export function plantCached(
+    folder: string,
+    path: string,
+    change: (file: CachedFile) => void
+): void {
+    const target = join(folder, cachedName(path));
+    const file = JSON.parse(readFileSync(target, 'utf8')) as CachedFile;
+    change(file);
+    writeFileSync(target, JSON.stringify(file));
+}
+
+/** How far back the cache in `folder` says the scans read. */
+export function cachedReach(folder: string): unknown {
+    return JSON.parse(readFileSync(join(folder, REACH_FILE), 'utf8'));
+}
+
+/** Write `reach` as how far back the scans read, in the cache's `folder`, made when absent. */
+export function plantReach(folder: string, reach: unknown): void {
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, REACH_FILE), JSON.stringify(reach));
+}
+
+/**
+ * The inode and the last write of each file of the cache's `folder` by its name, which a write,
+ * made by a rename, changes.
+ */
+export function cacheStamps(folder: string): Record<string, [number, number]> {
+    return Object.fromEntries(
+        cacheNames(folder).map((name) => {
+            const { ino, mtimeMs } = statSync(join(folder, name));
+            return [name, [ino, mtimeMs]];
+        })
+    );
+}
+
+/** The names in the cache's `folder`, none when it is not there. */
+function cacheNames(folder: string): string[] {
+    const there = statSync(folder, { throwIfNoEntry: false })?.isDirectory() === true;
+    return there ? readdirSync(folder).sort() : [];
 }
 
 /** One session, everything at its quiet default and the case's own fields written over it. */

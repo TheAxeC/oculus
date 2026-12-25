@@ -160,3 +160,172 @@ Cases of the brief's "Cases", each from the rerun of the builder's programs unle
 My scratch folder is removed and no process of mine is left; the builder's folder is as it was.
 
 Reviewer usage: a41025c73afda59e1, claude-opus-5-6, 163796 tokens, 64 tool uses, 977 s
+
+## Repair round 1, refuted
+
+```
+npx vitest run --maxWorkers=4 --reporter=dot <the folders of the brief's check 2>
+  Test Files  8 failed | 270 passed (278)
+       Tests  23 failed | 3629 passed | 9 skipped (3661)
+  (load average 9 to 13; the only error text printed is "Error: Test timed out in 5000ms.", 20 times)
+the 8 failed files again, with --testTimeout 180000 --hookTimeout 180000
+  Test Files  8 passed (8)
+       Tests  111 passed (111)
+npx prettier --check --ignore-unknown <the 77 changed files>
+  All matched files use Prettier code style!
+npx eslint --no-error-on-unmatched-pattern <the changed files of src and tests>
+  eslint exit 0, no output
+npm run check
+  COMPLETED 5032 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+the ASCII gate over the changed files, docs/diagrams left out
+  nothing printed
+sh utils/unused-exports.sh | wc -l
+  322
+sh utils/tree/folder-check.sh
+  exit 0
+the builder's programs, from a copy in my scratch folder
+  cases round1  Tests 9 passed (9)    ui round1  Tests 1 passed (1)
+  cases after   Tests 8 passed (8)    ui ui      Tests 3 passed (3)
+  cases order, mirrortags, forced     Tests 1 passed (1) each
+  all seven outputs equal the builder's r1-* files once paths, hashes and ports are normalised: 0 lines differ
+my own programs (pushes only through the product's functions, to folders)
+  publish under refspecs, push.default, 16 odd refspecs, secrets, names:  6 passed, 1 failed
+  (the 1 failure is my program's: it set `mirror = perhaps`, which git refuses, and read a branch that was not there)
+  held read, an included remote, the deposit's push, lines of git:        Tests 5 passed (5)
+```
+
+`npm run diagrams` was not run. `tests/checks/diagrams` timed out in the first run and passed in the second.
+
+### Verdicts
+
+Items of the brief's "What to build":
+
+- 1: holds. No `TOK` in the state for ten configurations of mine: a token in the base of `insteadOf` and `pushInsteadOf`, in a base's query, in a base that ends inside the user part, in `upstreamRemote`, in `configuredPush` and in an address section. `parseBranches` hands on `name`, `upstream` and `current` alone.
+- 2: violated, finding 4.
+- 3: holds. `Remotes.svelte` is unchanged by the round; the `ui` programs were rerun.
+- 4: holds. Finding 6 is a removal the ruling leaves to git's own answer.
+- 5: violated, findings 1, 2 and 3.
+- 6: holds, C20 rerun.
+
+Rulings of the round:
+
+- 1: holds, C32.
+- 2: holds, C33.
+- 3: violated, finding 1. The place and `pushForced` of a plain push matched what the push did in every refspec I ran.
+- 4: holds. The place is the folder the push reached in the three runs of C36. By reading, `rewritten` takes the longest match, the first of two as long.
+- 5: holds as written. Finding 2 follows from it.
+- 6: holds. `ext::sh -c "curl https://u:TOK@h.org/x"`, `ext::ssh ssh://git:TOK@h.org/x` and `https:https://u:TOK@h.org/x` hold no `TOK` in any form.
+- 7: violated in the line of git, finding 4. The forms of an address hold.
+- 8: holds. `a b`, `a"b`, `x..y`, ` lead` and a name with an accented letter are removed.
+- 9: holds, both comments and the head's second line.
+
+Cases, each from the rerun of the builder's programs unless said otherwise:
+
+- C1: met.
+- C2: met.
+- C3: met.
+- C4: met.
+- C5: met.
+- C6: met.
+- C7: met.
+- C8: met.
+- C9: met.
+- C10: met.
+- C11: met.
+- C12: met.
+- C13: met.
+- C14: met, 1 `git remote` and 3 `git config` or `git var` over ten reads. In my run every unchanged refresh started 0. A refspec set or changed, `mirror` true, false or without a value, an included file made or emptied, and a rule made or gone were each seen at the next read.
+- C15: met.
+- C16: met.
+- C17: met.
+- C18: met.
+- C19: met.
+- C20: met.
+- C21: met, 54 runs, 0 holding `TOK`.
+- C22: met, from the status bar's program and reading.
+- C23: met.
+- C24: met.
+- C25: met. Finding 2 is an input it does not list.
+- C26: met.
+- C27: met.
+- C28: met.
+- C29: met.
+- C30: met.
+- C31: met.
+- C32: met.
+- C33: met.
+- C34: met for every refspec it lists, in push, sync and Commit and Push. Finding 1 is in Publish Branch, under a set it does not list.
+- C35: met.
+- C36: met.
+- C37: met.
+- C38: met.
+- C39: met.
+- C40: met.
+
+### Findings
+
+1. **Behaviour.** src/lib/server/core/git/remotes/pushes.ts:220: "if (refspecs.some((one) => one.startsWith('^') && covers(one.slice(1), ref))) return false;"
+   - What is wrong: Publish Branch says `Nothing is forced.` where git forces it. The code takes any `^` refspec that covers the branch to switch the other refspecs off. git did so in my runs only where the destination of another refspec also covers the branch's full name, or where the refspec names the branch without a `*`. The doc comment at lines 210 to 216 states the same wrong rule.
+   - The builder's `order.test.ts` tried one `^` set, whose destination is `refs/heads/*`, the shape where the two agree.
+   - Failure scenario: the remote holds another commit at `refs/for/main`, and the branch is published. Three sets were each forced over it, with `publishForced` false and the question `... Nothing is forced.`:
+     - `^refs/heads/main` and `+refs/heads/*:refs/for/*`
+     - the same two in the other order
+     - `^refs/heads/ma*` and `+refs/heads/*:refs/for/*`
+     - After each, `refs/for/main` went from `Theirs` to `Ours`.
+   - Sets where the code is right: `^refs/heads/main` with `+refs/heads/main:refs/for/main`, and with `+:` beside the pattern. Neither was forced.
+   - Verdict: item 5 and ruling 3 violated ("never says `Nothing is forced.`"). Rare in use, but it is the wrong answer on an overwrite.
+
+2. **Behaviour.** src/lib/state/sources/repositories/questions.ts:212: "const name = names.includes('origin') ? 'origin' : names.length === 1 ? names[0] : null;"
+   - What is wrong: git counts the remotes with the address sections in, and the state's list now leaves them out (`remotes.ts:273`). So "the only remote" of the page is not git's only remote.
+   - Failure scenario: a repository whose one remote is `backup`, with the section git wrote after a filtered fetch from an address, on a branch with no upstream. The question is `Push every tag to backup?` with the address of `backup`. The push answered `No configured push destination.`, and `backup` got nothing. By reading, the tree before the round had two names there and asked `Push every tag to the upstream's remote?`, so the round brought this in.
+   - Verdict: item 5 violated for this input. Low: nothing is sent.
+
+3. **Behaviour.** src/lib/server/core/git/remotes/pushes.ts:185: "const placed = mirror || refspecs.length > 0;"
+   - What is wrong: `push.default` `matching` sends what the refspec `:` sends, and only the refspec is asked as the remote alone. With the setting, the question names one branch, which the push may leave alone.
+   - Failure scenario, runs with `push.default` `matching`:
+     - `branch.main.pushRemote` is `fork`, which holds `other` and no `main`: `Push main to fork/main?`. The push moved `other` at `fork` and made no `main`.
+     - `main` tracks `origin/dev`, and `origin` has no `main`: `Push main to origin/main?`. The push moved `other` alone.
+     - `main` tracks `origin/main`: the count of `main` is asked, and the push moved `other` too.
+   - Beside it, `push.default` `upstream` with `pushRemote` `fork` asks `Push main to origin/main?` and then gives the address of `fork`. git refuses that push, so nothing moves.
+   - The base tree names one branch there too. The first review listed `matching` under "Declined to judge", and no ruling covers it.
+   - Verdict: item 5 violated as ruling 1013 Q1 states it. It needs a ruling: the held read can carry the setting, and the place is then the remote alone, as for `:`.
+
+4. **Behaviour.** src/lib/data/places/git-address.ts:257: "const open = address.lastIndexOf('@') === beforeSlash(address).lastIndexOf('@');"
+   - What is wrong: the round lets the rule for a password with a blank apply to an address that already has a user part. An ssh address with a colon before its path, a common slip, reads as such a password. The line is then cut up to its last `@`, and an address that does not exist is shown.
+   - Failure scenario:
+     - `fatal: ssh://git@github.com:owner/repo.git is wrong, ask admin@corp.com for help` gives `fatal: ssh://git@github.com@corp.com for help`.
+     - `[main abc1234] Use ssh://git@github.com:owner/repo.git, by me@corp.com` gives `[main abc1234] Use ssh://git@github.com@corp.com`.
+     - The module as the round found it leaves both lines whole (run from the snapshot's copy).
+   - An `ssh://` address has no password with a blank to protect, so leaving the ssh form out of this rule ends both lines.
+   - Verdict: item 2 violated ("The rest of the line stays as git wrote it"), and ruling 7 for a line of git. Low: no secret leaks.
+
+5. **Standards.** src/lib/server/git/deposit/deposit-git.ts:477: "`branch` that has none yet, to `origin` with the upstream set (`-u`). Nothing is forced. The"
+   - What is wrong: the round corrected the same sentence in `git-write.ts` and `git-remote.ts`, since the configuration of a remote can force a push. It left this one, and the report's table of comments re-read names the file.
+   - Failure scenario: with `remote.origin.push` `+refs/heads/*:refs/heads/*`, this function published over another commit on `main`, `Theirs` to `Ours`. A reader of the comment takes the deposit's push for one that cannot do that.
+   - Verdict: no item.
+
+6. **Behaviour.** src/lib/server/git/git-remote.ts:170: "if (removed.code !== NO_SUCH_REMOTE) return removed;"
+   - What is wrong: a remote that stands in a file an `include.path` of the repository names is listed with Remove. git takes half of it away and then fails with another status, so the plain words of ruling 8 are not given.
+   - Failure scenario: `remote.inc` in an included file, `main` tracking `inc/main`. The answer was `error: Could not remove config section 'remote.inc'`. The tracking branch and the upstream of `main` were gone, and the row was still there. The words `is not in this repository's own configuration` do not tell the reader that part of the removal happened.
+   - Verdict: none of the items. Ruling 8 leaves this to git's own answer. For the orchestrator, low.
+
+Under the proof heading: none. By reading, the changed line of `git-ops.test.ts` and the rows for `ext::curl`, `curl` and the e-mail user name fail without their behaviour. The other two new rows guard forms that were right before. The report itself says that the rows were not run on the tree before the round.
+
+By reading: no history and no dash as punctuation in the round's comments. The folder `core/git/remotes/` is needed, since `core/git` holds ten entries with it. The edits of the inline program are import paths and comments, and I found nothing wrong in them.
+
+### Declined to judge
+
+- Publish Branch to a mirror: the question says `Nothing is forced.` and git refuses the push, `--mirror can't be combined with refspecs`, so nothing moves. The report says so. Whether ruling 3's "a mirror never says" covers a push git will not make is the orchestrator's.
+- `main:v1` where the remote has a tag `v1`: the question says `origin/v1`, as ruling 3 writes a short destination. git refused the push in my run.
+- An address typed without its scheme as a remote's name, `u:TOK@h/x`: the refusal repeats it whole. Ruling 1 asks for the copied form, which has no rule for it.
+- `https://me@corp.com:12/TOK@h.org/x` stays `corp.com:12/TOK@h.org/x`: the accepted reading of `u:12/TOK@<host>`, with an e-mail address as the user name.
+- A remote written by hand under a name that begins with a dot is left out of the list, as `isAddress` reads it. git lists such a remote. Ruling 5 names `isAddress`.
+- A push remote that is a rewriting rule's short form without a colon (`work/fork` under `insteadOf = work/`): by reading it is taken for a name, as judgment call 12 discloses for a folder. Not run.
+- Push refspecs under a section named by an address: ruled to be none. Not compared with a push.
+- Push Tags to a mirror, and the field `publishForced` and its sentence: ruled.
+- The look of the changed questions on screen: no app was started. The commit box and the status bar were read from the `ui` programs.
+- `docs/HELP.md:156` and the moved path in `agents/guarded.md:102`: the orchestrator's at landing.
+
+My scratch folder is removed, no process of mine is left, and `git status --short` of the worktree was the same after the checks as before them. I wrote nothing in the builder's folder.
+
+Reviewer usage: a5fc821b23f08287f, claude-opus-5-6, 308104 tokens, 35 tool uses, 670 s.

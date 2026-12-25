@@ -4,7 +4,7 @@
 import { rootOf } from '../../data/helpers/hub-names.ts';
 import { folderOnDisk } from '../../data/places/folder-on-disk.ts';
 import type { SessionsPayload, Snapshot, Terminal } from '../../data/model/index.ts';
-import type { Reach } from './cache.ts';
+import type { Reach } from './cache/cache.ts';
 import { group, type ProjectFolder } from './group.ts';
 import { HookStore, mergeHooks } from './stores/hooks.ts';
 import { defaultOverridesPath } from './names/overrides.ts';

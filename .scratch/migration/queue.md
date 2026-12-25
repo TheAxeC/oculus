@@ -1,6 +1,5 @@
-In flight (2 of 6 slots in use):
-- O242 (a repository's remotes in the Repositories view), in its repair round.
-- O243 (the sessions cache written by the entry), in its repair round.
+In flight (1 of 6 slots in use):
+- O242 (a repository's remotes in the Repositories view), reviewed, to land next.
 
 Queued, in order (0 steps): nothing.
 
@@ -9,6 +8,7 @@ Owed looks: none.
 Release: 2.0.0 published, 2026-12-24, 5724e6182.
 
 Landed, newest first:
+- O243 (the sessions cache written by the entry), 2026-12-25.
 - Fix of the schema validators' memory leak (the server's crash with two hubs), 2026-12-25, 76a166053.
 - Fixes after 2.0.0 (a hub's repository, project.yml checks, the website's own records), 2026-12-24, 86160cf68.
 - Fixes in 2.0.0 (terminals apart, the website over every hub, Suggest), 2026-12-24, 3cb827c1f.

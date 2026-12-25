@@ -167,3 +167,198 @@ The builder also ran one `git log --oneline`, which spec.md's "Where you work" f
 - The three guarded entries and the new row of docs/data-map.md: the orchestrator writes them.
 
 Reviewer usage: ae746bbdefb4f6664, claude-opus-5-6, 282270 tokens, 43 tool uses, 806 s.
+
+## Repair round 1, refuted
+
+Four findings. Spec 1 is the one that matters. A thread that sees a transcript cut back to exactly what it already holds writes nothing, so the other server's longer entry stays on disk. The next thread to start answers lines that are gone. This is not the part of C27 the builder hands back, because a scan did see the file short. For a session the unchanged tree gets it right. An ordinary append does not reach it, nor the handed-back part of C27.
+
+```
+1. npm run diagrams: not run, as told. diagrams.test.ts, "are what the source gives now, each file
+   byte for byte", passes when run alone (below)
+2a. vitest, first list (--tagsFilter '!slow'): exit 1
+    Test Files  4 failed | 135 passed | 49 skipped (188)
+    Tests  6 failed | 1872 passed | 603 skipped (2481)
+    all six errors are "Error: Test timed out in 5000ms."; the files are in tests/checks/:
+    diagrams/diagrams, imports/order, source/catalog-file-keys, source/history
+    those four alone, --testTimeout 180000 --hookTimeout 180000:
+    Test Files  4 passed (4) | Tests  67 passed (67)
+2b. vitest, second list: exit 0; Tests  57 passed (57)
+3. prettier over the changed files: All matched files use Prettier code style!
+4. eslint over the changed .ts files: exit 0, no output
+5. npm run check: COMPLETED 5030 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+6. ASCII scan over the changed .ts files and docs/templates.md: nothing printed
+7. sh utils/unused-exports.sh | wc -l: 322
+8. sh utils/tree/folder-check.sh: exit 0
+9. grep transcript-cache.json: docs/data-map.md:217 alone (the orchestrator's line)
+10. my own smaller store, 300 sessions and 300 subagents, ten scans with one line added before each:
+      unchanged tree 10 writes, 175.870 MB, 42 to 51 ms; this tree 10 files, 0.585 MB, 17 to 22 ms
+git status --short: the same before and after the review
+```
+
+My own programs over scratch stores, all removed:
+
+```
+C24, background and foreground: 0, 0, 0 files written; 300 tokens each; 600 once it may be read
+C25: 0, 0, 0 written; the half-written transcript is opened at each scan, as ruling 2 says
+C26: 0 files changed while the folder is closed, 0 written after
+C17 the other file written while blocked, the blocked one after; C18 there; C19 notes.json.123 alone left
+C20 back, same: true; {"claude":"a week"} reads as none
+flushes: 1 in a first scan (the reach), 0 in a scan that writes one entry
+subagent's transcript, background and foreground:
+  replaced and unreadable, emptied and unreadable, cut and unreadable: 0 written, 600 tokens kept;
+    once readable 1000, none and 300, as the transcript, by a new thread too
+  emptied and readable: 1, 0, 0 written, no tokens
+three threads (two of one version, one of another), four appends to a session and its subagent:
+  files written per scan 2, 0, 2, 0, 0, 0 each time
+a last write in the future, then put back: 1 write in the next eight scans, then the right tokens
+a 22 MB file changed while two passes fold it (nothing, grows, cut, cut with the old last write,
+  replaced, gone): the right record in both threads and a new one, 0 writes afterwards
+random interleaving, three threads of two versions, background and foreground subagents, closed
+  files, restarts, each running thread scanning a cut before the file grows, 65 s a run:
+  seed 11: 1779 scans, 10090 records, 0 wrong, 0 left over, 0 writes when idle
+  seed 11, restarts at any time: 1781 scans, 10065 records, 0 wrong, 0, 0
+  seed 77: 1794 scans, 10152 records, 0 wrong, 0, 0
+the same with servers that quit and start again later:
+  seed 11: 1639 scans, 9270 records, 11 wrong; seed 2026: 1664 scans, 9315 records, 0 wrong
+  the wrong ones I read are of a thread that never saw the cut itself, so I do not count them as
+  evidence for Spec 1; the runs under Spec 1 are deterministic
+```
+
+### Verdicts
+
+Items:
+
+- 1: holds, `entryName`, `reachFile`, `writeEntry`; C1 and C11.
+- 2: holds, C24, C25 and the idle scans above.
+- 3: holds as ruling 5 changes it; the flush counts above.
+- 4: violated in part, Spec 1 and Spec 2.
+- 5: holds, C18, C19 and C20 above.
+- 6: holds, `exists` in `dropGone` and `dropWhenGone`; C26 above and the C9 test.
+- 7: holds, C17 and C20 above, and the C12 test.
+- 8: holds, by grep. Line 217 of `docs/data-map.md` is the orchestrator's.
+- 9: holds. The round did not change `root/watch/sessions.ts`, `folder.ts` or `changes.ts` (`cmp` with the snapshot). The watcher tests pass, and the first review's watcher runs stand.
+- 10: holds, the C14 row.
+- 11: holds, by grep and reading.
+- 12: holds. The new import of `core/git/run.ts` lies outside the reader folders, so it is not hashed. It decides only what is removed, not what an entry holds.
+
+Rulings of the round:
+
+- 1: partial, Spec 1 and Spec 2. `later`, `readPastEnd` and `fresh` are built as written.
+- 2: partial, Spec 3. The rest holds: C24, C25 and the replaced, emptied and cut runs.
+- 3: holds.
+- 4: holds. The thread over the session's own store drops the subagent before the save, and a second thread covers the entry of another version.
+- 5: holds. The comments of `core/json.ts` and `cache.ts` are true.
+
+The first review's findings:
+
+- Spec 1: closed where a thread's own read moved, open in the orders of Spec 1 and Spec 2 below.
+- Spec 2, Spec 3, Proof 1 and Standards 1: closed by their causes.
+
+The builder's five judgment calls:
+
+- 1 (the last write moved in memory alone): right for the thread's memory. It is also why the stale file stays on disk (Spec 1), and it leaves out the early return (Spec 2).
+- 2 and 3: hold.
+- 4 (the order in `settleAgents`): holds for an agent the record names. An agent known only by its meta file is still lost (Spec 3). I found no case the new order makes worse.
+- 5: holds.
+
+Cases:
+
+- C1 to C8: met, the tests read and passing.
+- C9: met, the edited test.
+- C10, C11, C12: met, the tests.
+- C13: met by the first review's runs over unchanged files and by `sessions-pass.test.ts`; not run again by me.
+- C14, C15, C16: met, the tests.
+- C17 to C20: met, my runs.
+- C21: met, my pass runs and the report's.
+- C22: met in the order it names, for a background and a foreground subagent. The test covers the background one alone (Proof 1).
+- C23: met in the order it names, by the report's run and my interleaving, which keeps the old last write in three cuts of ten. Another order fails, Spec 1.
+- C24, C25, C26: met, my runs.
+- C27: partial, Spec 1, besides the part handed back.
+
+### Findings
+
+**Spec 1** (spec)
+- Place: `src/lib/server/sessions/stores/agent-usage.ts:278` and 292, and `src/lib/server/sessions/cache/cache.ts:488`.
+- Hunks: "if (goesOn && size === held.offset) return answered(held);", "if (goesOn) held.mtime = mtime;" and "if (sameRead(held.entries.get(entry.path), entry)) continue;".
+- What is wrong:
+  - A thread corrects the other server's entry on disk only when its own entry changed, since `readPastEnd` runs only in `writeEntry`, for a path in `unsaved`.
+  - When the cut leaves the file at what the thread already holds, nothing enters `unsaved`. The entry that reads past the end then stays on disk, though this scan saw the file short.
+  - A background subagent escapes this only because its new stamp is put. A foreground one has no stamp.
+  - Ruling 1 says such an entry is written over. Ruling 2's wording for when an entry is put does not cover this case, so the fix also touches that ruling.
+- Failure scenario (run):
+  - Threads A and B hold a transcript. It grows, B alone scans and writes the longer entry, and B's server quits.
+  - The file is cut back to what A holds, and A scans. The file grows past the old length with other lines, and a server starts.
+
+```
+foreground subagent, cut in place:   disk offset 383 of a 191 byte file after A's scan
+  new thread: 2000 tokens, the transcript holds 2100 (the unchanged tree: 2000 too)
+the same, then half a line after the cut: new thread 1400 tokens, the transcript holds 1500 (1400 too)
+a session put back with its old last write: A's scan writes 0 files, disk offset 318 of 159 bytes
+  this tree, new thread: ["one","two","three"]; the transcript: "one","TWO","three"
+  unchanged tree, new thread: ["one","TWO","three"]; A's scan wrote the cache there
+```
+
+- The wrong entry stays until the transcript shrinks, is replaced, or the reader's version changes.
+- Verdict: item 4 violated in part, ruling 1 partial, C27 partial.
+
+**Spec 2** (spec, small)
+- Place: `src/lib/server/sessions/stores/agent-usage.ts:278`.
+- Hunk: "if (goesOn && size === held.offset) return answered(held);".
+- What is wrong:
+  - This return comes before line 292, so a usage whose file was cut back to exactly its offset keeps the old last write, while its stamp takes the new one.
+  - Judgment call 1 gives the reason the last write must move ("an earlier read another server wrote is not taken for a later one"). That reason holds here too.
+- Failure scenario (run, with one scan split into its reads and its save):
+  - A holds 191 bytes of a background subagent's transcript, and B wrote a read of 383. The file is cut to 191 bytes and A reads it.
+  - Before A's save, the file grows past 383 with other lines. `readPastEnd` then answers false and `later` picks B's usage.
+
+```
+held after the save 383, on disk 383, of 191 read
+A next scan 2000, new thread 2000, right 2100
+```
+
+- The window is one scan's length. Giving the usage the new last write ahead of this return closes it.
+- Verdict: item 4 violated in part, ruling 1 partial.
+
+**Spec 3** (spec, small)
+- Place: `src/lib/server/sessions/stores/agent-usage.ts:247-250`.
+- Hunk: "} catch { metas.delete(folder); return new Map(); }".
+- What is wrong:
+  - Ruling 2 says the scan answers what was read before of a transcript that is there and cannot be opened.
+  - A foreground agent still working is known only by its meta file. When its `subagents` folder may not be entered, `links` forgets every link, so `of` is never asked and the tokens are lost for that scan.
+  - The report's row "C26, the `subagents` folder alone closed" shows 300 tokens, for an agent whose id the record names.
+- Failure scenario (run): a running foreground agent with 300 tokens read, its folder given mode 000. The record has no tokens for that scan, and 600 once the folder is open. The unchanged tree does the same.
+- Verdict: ruling 2 partial.
+
+**Proof 1** (proof)
+- Place: `.scratch/migration/agents/reviews/O243-report.md`, "Repair round 1", "Not done", and `tests/server/sessions/cache/entries.test.ts:262-295`.
+- Hunk: "C27 in every other order holds: below."
+- What is wrong:
+  - The runs under Spec 1 are another order, and there a scan did see the file short. In the `seen` mode the report describes, a thread that still holds the old read is restarted. It does not describe a server that stays closed while the file is short.
+  - The C22 test uses `withAgent`, whose agent is a background one. Its stamp puts the entry in `unsaved` at the cut. A foreground agent, or a session put back with its old last write, is in no test, so this test passes with Spec 1 in the code.
+- Failure scenario: the orchestrator accepts the handed-back part as the only wrong order left and lands the step. A session the unchanged tree answers right is then wrong after a restart.
+- Verdict: C27 partial.
+
+Standards: none. Behaviour: none beyond Spec 1.
+
+### Declined to judge
+
+- `npm run diagrams`: not run, since it writes in the worktree.
+- Check 10 at the brief's size (1500 subagents), and the times of the first scan and of the pass's end: I ran a smaller store. The report's own table shows the first scan, the pass's end and a start slower than on the unchanged tree.
+- C13 again, as my own watcher run: its files are unchanged by the round.
+- The builder's `cases.mts`, `random.mts` and `load.mts`: they are gone, so I wrote my own.
+- The part of C27 handed back: ruled outside the step.
+- A transcript that is a symbolic link to a file that is gone: `exists` reads the link, so its entry is never removed. Ruling 3 names that function as the test.
+- Two servers as separate processes: my threads ran in one process, so a write landing between another's read and its rename was not exercised.
+- The look at the Settings view, Linux and Windows, a full disk, and the real cache under ~/.oculus.
+- The guarded entries and the row of `docs/data-map.md`: the orchestrator writes them.
+
+Reviewer usage: a44b871c7b2a1f841, claude-opus-5-6, 270256 tokens, 35 tool uses, 700 s.
+
+## Closed
+
+- First run, every finding: closed in repair round 1 (`agents/briefs/O243-round-1.md`).
+- Round 1, Spec 1 (another server's longer entry stays on disk when the transcript is cut back to what this thread holds): fixed at landing, `takeWritten` in `src/lib/server/sessions/cache/cache.ts`. Each save looks at the stamp of every entry's file, and an entry another server wrote since is compared as one this thread read further is.
+- Round 1, Spec 2 (a subagent's usage keeps its old last write when the file ends at its offset): fixed at landing, `of` in `src/lib/server/sessions/stores/agent-usage.ts`.
+- Round 1, Spec 3 (a closed `subagents` folder forgets the links of its meta files): fixed at landing, `links` in the same file.
+- Round 1, Proof 1 (no test of that order): a test added at landing, `tests/server/sessions/cache/entries.test.ts`, 'does not stand where the transcript is cut back to what this thread holds of it'. The part of C27 that is left is open item 1018, closed.
+- The times of the first scan and of a start: measured at landing, in the landing report.

@@ -30,7 +30,7 @@ options:
         default: []
     sessions_cache:
         section: Sessions
-        help: Where the session layer keeps its byte-offset cache. Without it the file is ~/.oculus/transcript-cache.json. A value of ~ or one starting with ~/ is under the home folder, and any other relative value is resolved against the folder of the hub that holds this file. A change is read again at once.
+        help: The folder where the session layer keeps its byte-offset cache, one file per transcript. Without it the folder is ~/.oculus/transcript-cache. A value of ~ or one starting with ~/ is under the home folder, and any other relative value is resolved against the folder of the hub that holds this file. A change is read again at once.
     sessions_overrides:
         section: Sessions
         help: Where the per-session overrides live. Without it the file is ~/.oculus/sessions.json. A value of ~ or one starting with ~/ is under the home folder, and any other relative value is resolved against the folder of the hub that holds this file. A change is read again at once.

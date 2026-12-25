@@ -1,17 +1,17 @@
 // Layer 2, server tests. One scan thread over the session stores (sessions/stores/changes.ts
 // `createScanner`, with its background pass, sessions/stores/transcripts.ts `createFolds`). The
-// thread keeps the transcript cache in its own memory: it reads the cache file once, at its first
-// scan, and a scan writes it only when an entry or the reach changed, and a new thread reads the
-// file again; a write joins in what another thread wrote to the file since, and it keeps an entry
-// for every transcript on disk. What the thread read of each subagent's transcript is kept in the
-// same file, so a new thread does not read it again. No session holds up the answer: one of the
-// window whose part not yet folded is longer than one read is answered from its cache entry, or
-// with none from a read of its start, its record marked as being read; one outside the window is
-// not read by the answer at all, and is answered from its cache entry or has no record yet. The
-// background pass folds each of those whole, the window's files first, newest first, then the
-// others, after which a scan answers its whole record, and writes the cache file once, when it ends
-// or is ended. The stores and the state files are made under the system temporary directory, with
-// their times set from the moment the case runs.
+// thread keeps the transcript cache in its own memory: it reads the cache's folder once, at its
+// first scan, and a new thread reads the folder again; what another thread wrote there since stays,
+// and the cache keeps an entry for every transcript on disk. What the thread read of each
+// subagent's transcript is kept there too, so a new thread does not read it again. No session holds
+// up the answer: one of the window whose part not yet folded is longer than one read is answered
+// from its cache entry, or with none from a read of its start, its record marked as being read; one
+// outside the window is not read by the answer at all, and is answered from its cache entry or has
+// no record yet. The background pass folds each of those whole, the window's files first, newest
+// first, then the others, after which a scan answers its whole record, and writes the file of each
+// entry once, when it ends or is ended. The stores and the state files are made under the system
+// temporary directory, with their times set from the moment the case runs. Which files of the
+// cache a scan writes, reads and removes is what the tests of cache/ cover.
 //
 // @module-tag slow: most cases write and read transcripts of 10 MiB and more.
 
@@ -20,28 +20,33 @@ import {
     closeSync,
     mkdirSync,
     openSync,
-    readFileSync,
     rmSync,
-    statSync,
-    utimesSync,
     writeFileSync,
     writeSync
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname } from 'node:path';
 import { setImmediate as nextMacrotask } from 'node:timers/promises';
 import { describe, expect, vi } from 'vitest';
-import type { SessionRecord, SizedAgent } from '../../../src/lib/data/model/index.ts';
+import type { SizedAgent } from '../../../src/lib/data/model/index.ts';
+import { createScanner, type ScanAsk } from '../../../src/lib/server/sessions/stores/changes.ts';
+import { it } from '../../fixtures/scratch.ts';
+import { cachedFiles, cachedName, plantCached } from '../../fixtures/sessions-fixture.ts';
 import {
-    createScanner,
-    type ScanAnswer,
-    type ScanAsk
-} from '../../../src/lib/server/sessions/stores/changes.ts';
-import { it, plantScratch, scratchDir } from '../../fixtures/scratch.ts';
+    DAY,
+    HOUR,
+    answer,
+    folded,
+    prompt,
+    records,
+    store,
+    withAgent,
+    written
+} from './cache/scan-store.ts';
 import { promptAndAnswer } from './transcript-fixture.ts';
 
 /**
- * The path of every file the scan opens and of every file it writes whole, in order: `openSync` and
- * `writeJsonAtomic` are the real ones, wrapped to note their path first.
+ * The path of every file the scan opens and of every file of the cache it writes, in order:
+ * `openSync` and `writeJsonUnflushed` are the real ones, wrapped to note their path first.
  */
 const touched = vi.hoisted(() => ({ opened: [] as string[], written: [] as string[] }));
 
@@ -58,15 +63,13 @@ vi.mock('../../../src/lib/server/core/json.ts', async (importOriginal) => {
     const real = await importOriginal<typeof import('../../../src/lib/server/core/json.ts')>();
     return {
         ...real,
-        writeJsonAtomic: (path: string, payload: unknown): void => {
+        writeJsonUnflushed: (path: string, payload: unknown): void => {
             touched.written.push(path);
-            real.writeJsonAtomic(path, payload);
+            real.writeJsonUnflushed(path, payload);
         }
     };
 });
 
-const HOUR = 3600e3;
-const DAY = 24 * HOUR;
 /** The bytes of one answer's text in a long transcript. */
 const LINE = 1024 * 1024;
 /** The answers of a transcript longer than one read of the scan, which reads 8 MiB at a time. */
@@ -76,33 +79,6 @@ const HUGE = 257;
 
 /** The text one answer of a long transcript says. */
 const PADDING = 'x'.repeat(LINE);
-
-/** One record of a transcript, stamped at `at`. */
-function line(at: number, record: Record<string, unknown>): string {
-    return `${JSON.stringify({ timestamp: new Date(at).toISOString(), ...record })}\n`;
-}
-
-/** A human prompt of session `id` saying `text`. */
-const prompt = (id: string, text: string, at: number): string =>
-    line(at, {
-        type: 'user',
-        sessionId: id,
-        cwd: '/ws/project',
-        origin: { kind: 'human' },
-        message: { role: 'user', content: text }
-    });
-
-/** An answer saying `text`. */
-const answer = (text: string, at: number): string =>
-    line(at, {
-        type: 'assistant',
-        message: { role: 'assistant', content: [{ type: 'text', text }] }
-    });
-
-/** Set the last write of `path` to `at`. */
-function written(path: string, at: number): void {
-    utimesSync(path, at / 1000, at / 1000);
-}
 
 /**
  * Write the transcript of session `id` at `path`: its first prompt, `answers` answers of LINE bytes
@@ -121,89 +97,24 @@ function long(path: string, id: string, answers: number, at: number): void {
     written(path, at);
 }
 
-/** A case's Claude store, the path of each transcript in it, and the ask of a scan of it. */
-type Held = { ask: ScanAsk; path: (id: string) => string };
-
-/** An empty Claude store and state folder, read back to its oldest file. */
-function store(): Held {
-    const dir = scratchDir('oculus-scan-thread-');
-    const state = plantScratch('oculus-scan-thread-state-', {
-        'sessions.json': JSON.stringify({ sessions: {} })
-    });
-    return {
-        ask: {
-            stores: [join(dir, 'projects')],
-            codexStores: [],
-            registries: [],
-            cachePath: join(state, 'transcript-cache.json'),
-            overridesPath: join(state, 'sessions.json'),
-            windowDays: 2,
-            maxSessions: 40,
-            reach: { claude: 0, codex: null, archived: false },
-            projectFolders: [],
-            roots: []
-        },
-        path: (id) => join(dir, 'projects', 'ws', `${id}.jsonl`)
-    };
-}
-
-/** Each record the answers of one thread hold, by session id, as the server's half keeps them. */
-function records() {
-    const held = new Map<string, SessionRecord>();
-    return {
-        take(answer: ScanAnswer): ScanAnswer {
-            for (const record of answer.records) held.set(record.id, record);
-            return answer;
-        },
-        /** Each session's id, whether it is being read, its turns and its title. */
-        shown: (): [string, boolean, number, string][] =>
-            [...held.values()]
-                .map((one): [string, boolean, number, string] => [
-                    one.id,
-                    one.truncated,
-                    one.turns.length,
-                    one.title
-                ])
-                .sort((a, b) => (a[0] < b[0] ? -1 : 1))
-    };
-}
-
-/**
- * Scan between the pieces the background pass reads until it has nothing left to fold, and answer
- * the ids in the order their records came whole.
- */
-async function folded(
-    scan: ReturnType<typeof createScanner>,
-    ask: ScanAsk,
-    ended: AbortSignal,
-    held: ReturnType<typeof records>
-): Promise<string[]> {
-    const whole: string[] = [];
-    for (;;) {
-        await nextMacrotask();
-        const answered = held.take(scan(ask, ended));
-        for (const [id, reading] of held.shown()) {
-            if (!reading && !whole.includes(id)) whole.push(id);
-        }
-        if (!answered.folding) return whole;
-    }
+/** The sessions whose entry was written since `from`, by the name of the entry's file, in order. */
+function writtenSince(from: number, ids: string[], path: (id: string) => string): string[] {
+    const by = new Map(ids.map((id) => [cachedName(path(id)), id]));
+    return touched.written.slice(from).flatMap((file) => by.get(basename(file)) ?? []);
 }
 
 describe('the transcript cache of a scan thread', () => {
     it('is read once when the thread starts, and again by a new thread', () => {
-        const { ask, path } = store();
+        const { ask, cache, path } = store();
         mkdirSync(dirname(path('kept')), { recursive: true });
         writeFileSync(path('kept'), promptAndAnswer('kept', Date.now() - HOUR));
         const ended = new AbortController();
         const scan = createScanner();
         const held = records();
         held.take(scan(ask, ended.signal));
-        const cachePath = ask.cachePath ?? '';
-        const cache = JSON.parse(readFileSync(cachePath, 'utf8')) as {
-            entries: Record<string, { acc: Record<string, unknown> }>;
-        };
-        for (const entry of Object.values(cache.entries)) entry.acc.firstPrompt = 'from the file';
-        writeFileSync(cachePath, JSON.stringify(cache));
+        plantCached(cache, path('kept'), ({ entry }) => {
+            entry.acc.firstPrompt = 'from the file';
+        });
         held.take(scan(ask, ended.signal));
         expect(held.shown()).toEqual([['kept', false, 1, 'prompt of kept']]);
         const again = records();
@@ -212,32 +123,7 @@ describe('the transcript cache of a scan thread', () => {
         ended.abort();
     });
 
-    it('is written only when an entry or the reach changed', () => {
-        const { ask, path } = store();
-        mkdirSync(dirname(path('kept')), { recursive: true });
-        writeFileSync(path('kept'), promptAndAnswer('kept', Date.now() - HOUR));
-        const ended = new AbortController();
-        const scan = createScanner();
-        scan(ask, ended.signal);
-        const cachePath = ask.cachePath ?? '';
-        /** The file's inode and last write, which a write, made by a rename, changes. */
-        const stamp = (): [number, number] => {
-            const { ino, mtimeMs } = statSync(cachePath);
-            return [ino, mtimeMs];
-        };
-        const first = stamp();
-        scan(ask, ended.signal);
-        expect(stamp()).toEqual(first);
-        appendFileSync(path('kept'), answer('more', Date.now()));
-        scan(ask, ended.signal);
-        const cache = JSON.parse(readFileSync(cachePath, 'utf8')) as {
-            entries: Record<string, { size: number }>;
-        };
-        expect(cache.entries[path('kept')].size).toBe(readFileSync(path('kept')).length);
-        ended.abort();
-    });
-
-    it('keeps the entries and the reach another thread wrote to the file since', async () => {
+    it('keeps the entries and the reach another thread wrote since', async () => {
         const { ask, path } = store();
         const windowed: ScanAsk = { ...ask, reach: { claude: null, codex: null, archived: false } };
         mkdirSync(dirname(path('new')), { recursive: true });
@@ -348,48 +234,6 @@ describe('a session inside the window', () => {
     });
 });
 
-/**
- * Write session `id` at `path`, last written at `at`, whose background Agent call started subagent
- * `a1`, and that subagent's own transcript: one answer of model `claude-sonnet-4-5` that spent 300
- * tokens, stamped half an hour before `at`. Answer the subagent transcript's path.
- */
-function withAgent(path: string, id: string, at: number): string {
-    mkdirSync(join(dirname(path), id, 'subagents'), { recursive: true });
-    const call = {
-        type: 'assistant',
-        message: {
-            role: 'assistant',
-            content: [
-                {
-                    type: 'tool_use',
-                    id: 'toolu_bg',
-                    name: 'Agent',
-                    input: { description: 'probe', run_in_background: true }
-                }
-            ]
-        }
-    };
-    const result = {
-        type: 'user',
-        message: {
-            role: 'user',
-            content: [{ type: 'tool_result', tool_use_id: 'toolu_bg', content: 'launched' }]
-        },
-        toolUseResult: { isAsync: true, status: 'async_launched', agentId: 'a1' }
-    };
-    writeFileSync(path, [prompt(id, 'start', at), line(at, call), line(at, result)].join(''));
-    written(path, at);
-    const own = join(dirname(path), id, 'subagents', 'agent-a1.jsonl');
-    const usage = { input_tokens: 100, output_tokens: 200 };
-    const spent = {
-        type: 'assistant',
-        message: { id: 'm1', role: 'assistant', model: 'claude-sonnet-4-5', usage, content: [] }
-    };
-    writeFileSync(own, line(at - HOUR / 2, spent));
-    written(own, at - HOUR / 2);
-    return own;
-}
-
 describe('the sessions outside the first batch', () => {
     it('are read by none of the first answer on a cold cache, and each has its row after the pass', async () => {
         const { ask, path } = store();
@@ -401,7 +245,7 @@ describe('the sessions outside the first batch', () => {
             writeFileSync(path(id), promptAndAnswer(id, at - at_ * HOUR));
             written(path(id), at - at_ * HOUR);
         });
-        const outside = new Set(older.map(path));
+        const outside = new Set(older.map((id) => path(id)));
         const ended = new AbortController();
         const scan = createScanner();
         const held = records();
@@ -422,7 +266,7 @@ describe('the sessions outside the first batch', () => {
 });
 
 describe('the background pass', () => {
-    it('writes the cache file once for a pass over many files', async () => {
+    it("writes each entry's file once, at the end of a pass over many files", async () => {
         const { ask, path } = store();
         const ids = ['a', 'b', 'c', 'd'];
         ids.forEach((id, at_) => long(path(id), id, LONG, Date.now() - (5 + at_) * DAY));
@@ -430,25 +274,26 @@ describe('the background pass', () => {
         const scan = createScanner();
         const held = records();
         held.take(scan(ask, ended.signal));
-        const cachePath = ask.cachePath ?? '';
         const from = touched.written.length;
-        expect(await folded(scan, ask, ended.signal, held)).toEqual(ids);
-        expect(touched.written.slice(from).filter((one) => one === cachePath)).toHaveLength(1);
+        const writes = (): string[] => writtenSince(from, ids, path);
+        /** What was written at each scan that found the pass still reading. */
+        const between: string[] = [];
+        const reading = (): number => between.push(...writes());
+        expect(await folded(scan, ask, ended.signal, held, reading)).toEqual(ids);
+        expect([between, writes().sort()]).toEqual([[], ids]);
         ended.abort();
     });
 
-    it('writes the cache file once when it is ended, with the files it folded', async () => {
-        const { ask, path } = store();
+    it("writes each entry's file once when it is ended, for the files it folded", async () => {
+        const { ask, cache, path } = store();
         const ids = ['a', 'b', 'c', 'd'];
         ids.forEach((id, at_) => long(path(id), id, LONG, Date.now() - (5 + at_) * DAY));
         const ended = new AbortController();
         const scan = createScanner();
         const held = records();
         held.take(scan(ask, ended.signal));
-        const cachePath = ask.cachePath ?? '';
         const from = touched.written.length;
-        const writes = (): number =>
-            touched.written.slice(from).filter((one) => one === cachePath).length;
+        const writes = (): string[] => writtenSince(from, ids, path);
         // Scan between the pieces the pass reads until two records are whole, then end the pass.
         const whole = (): string[] =>
             held
@@ -460,33 +305,27 @@ describe('the background pass', () => {
             held.take(scan(ask, ended.signal));
         }
         const landed = whole();
+        expect(writes()).toEqual([]);
         ended.abort();
-        while (writes() === 0) await nextMacrotask();
-        const file = JSON.parse(readFileSync(cachePath, 'utf8')) as {
-            entries: Record<string, unknown>;
-        };
-        const kept = ids.filter((id) => path(id) in file.entries);
-        expect([writes(), landed.every((id) => kept.includes(id))]).toEqual([1, true]);
+        while (writes().length === 0) await nextMacrotask();
+        const kept = ids.filter((id) => cachedFiles(cache).has(path(id)));
+        expect([writes().sort(), landed.every((id) => kept.includes(id))]).toEqual([kept, true]);
         await nextMacrotask();
-        expect(writes()).toBe(1);
+        expect(writes().sort()).toEqual(kept);
     });
 });
 
 describe('the subagent transcripts of a scan thread', () => {
-    it('are read once over one cache file, by a new thread as well', () => {
-        const { ask, path } = store();
+    it('are read once over one cache, by a new thread as well', () => {
+        const { ask, cache, path } = store();
         const at = Date.now() - HOUR;
         const own = withAgent(path('lead'), 'lead', at);
         const ended = new AbortController();
         createScanner()(ask, ended.signal);
-        const cachePath = ask.cachePath ?? '';
-        const cache = JSON.parse(readFileSync(cachePath, 'utf8')) as {
-            agents?: Record<string, { stamp?: { at: number }; usage?: { tokens: number } }>;
-        };
-        const kept = cache.agents?.[own];
-        if (kept?.usage !== undefined) kept.usage.tokens = 4242;
-        if (kept?.stamp !== undefined) kept.stamp.at = at - HOUR;
-        writeFileSync(cachePath, JSON.stringify(cache));
+        plantCached(cache, own, ({ entry }) => {
+            entry.usage.tokens = 4242;
+            entry.stamp.at = at - HOUR;
+        });
         const again = createScanner()(ask, ended.signal).records[0];
         // The record's agents carry what their own transcripts spent (record.ts `SizedAgent`).
         const agent: SizedAgent | undefined = again.agents.find((one) => one.id === 'toolu_bg');
@@ -497,7 +336,7 @@ describe('the subagent transcripts of a scan thread', () => {
 
 describe('the entries of the transcript cache', () => {
     it('are kept for every transcript on disk, and dropped for a file gone', async () => {
-        const { ask, path } = store();
+        const { ask, cache, path } = store();
         const other = store();
         const at = Date.now() - 5 * DAY;
         const many = Array.from({ length: 201 }, (_, at_) => `old-${String(at_)}`);
@@ -510,13 +349,8 @@ describe('the entries of the transcript cache', () => {
         writeFileSync(other.path('new'), promptAndAnswer('new', Date.now() - HOUR));
         const ended = new AbortController();
         const scan = createScanner();
-        const cachePath = ask.cachePath ?? '';
-        const entries = (): string[] => {
-            const file = JSON.parse(readFileSync(cachePath, 'utf8')) as {
-                entries: Record<string, unknown>;
-            };
-            return Object.keys(file.entries).filter((one) => one.includes('old-'));
-        };
+        const entries = (): string[] =>
+            [...cachedFiles(cache).keys()].filter((one) => one.includes('old-'));
         scan(ask, ended.signal);
         // The first answer reads none of them; the pass reads each and writes its entry.
         expect(entries()).toEqual([]);

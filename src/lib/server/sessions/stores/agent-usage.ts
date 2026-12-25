@@ -4,11 +4,12 @@
 //
 // An agent's transcript (`<session>/subagents/agent-<agent id>.jsonl`, background.ts `agentFile`)
 // grows while the agent works and can run to megabytes, and a sessions watch scans again on every
-// change. So the transcript cache keeps, per file (cache.ts `AgentEntry`), the byte read up to,
-// the sums so far and the files edited so far, and a scan reads only the bytes written since, up
-// to the last whole line; a line still being written waits for the next scan. A file that shrank,
-// or that is another file at the same path, is read again from its start; a new thread, as after
-// a restart, starts from what the cache file holds.
+// change. So the transcript cache keeps, per file (cache/cache.ts `AgentEntry`), the byte read up
+// to, the sums so far and the files edited so far, and a scan reads only the bytes written since,
+// up to the last whole line; a line still being written waits for the next scan. A file that
+// shrank, or that is another file at the same path, is read again from its start; one that is there
+// and cannot be read is answered by what was read of it before; a new thread, as after a restart,
+// starts from what the cache's file for it holds.
 //
 // Claude Code writes one assistant message on as many lines as it has content blocks, each with the
 // message's id and its whole usage, so a message counts once, at its first line, and its tool calls
@@ -28,13 +29,14 @@
 // file it has not read; one that did not parse is read again only once its size or its time
 // changed.
 
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { accessSync, constants, existsSync, readdirSync, statSync, type Stats } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { z } from 'zod';
 import type { SessionFile, SessionRecord, SizedAgent } from '../../../data/model/index.ts';
 import { readAs } from '../../../data/shapes/shapes.ts';
+import { exists } from '../../core/git/run.ts';
 import { readJson } from '../../core/json.ts';
-import type { AgentEntries, Edited, UsageRead } from '../cache.ts';
+import { dropWhenGone, type AgentEntries, type Edited, type UsageRead } from '../cache/cache.ts';
 import { foldFrom } from '../../transcripts/pieces.ts';
 import { claudeMessageFields, usageOf } from '../../transcripts/usage.ts';
 import { EDIT_TOOLS, SYNTHETIC_MODEL, toolPath, toolUseShape } from '../fold.ts';
@@ -69,12 +71,14 @@ type Held = Omit<UsageRead, 'files'> & { files: Map<string, Edited> };
 export type AgentUsages = {
     /**
      * What the agent file at `path` says its agent spent and edited, or null when the file is not
-     * there.
+     * there. One that is there and cannot be read answers what was read of it before, or null when
+     * nothing was.
      */
     of: (path: string) => AgentUsage | null;
     /**
      * The agent ids the meta files of the `subagents/` folder `folder` name, by the id of the
-     * Agent call that started each; empty for a folder that is not there.
+     * Agent call that started each; empty for a folder that is not there. One that is there and
+     * cannot be listed answers what its meta files named before.
      */
     links: (folder: string) => ReadonlyMap<string, string>;
 };
@@ -112,6 +116,16 @@ function stale(meta: Meta, path: string): boolean {
     }
 }
 
+/** The agent ids the meta files of one folder name, by the id of the Agent call. */
+function linked(metas: ReadonlyMap<string, Meta>): Map<string, string> {
+    const found = new Map<string, string>();
+    for (const [name, { call }] of metas) {
+        const agentId = META_NAME.exec(name)?.[1];
+        if (call !== null && agentId !== undefined) found.set(call, agentId);
+    }
+    return found;
+}
+
 /** An assistant line of an agent's transcript, as far as its usage and its tool calls go. */
 const assistantShape = z
     .object({
@@ -130,11 +144,11 @@ const assistantShape = z
 /** The tool calls of one assistant line. */
 type Calls = z.output<typeof toolUseShape>[];
 
-/** The usage of an agent file not read yet, the file at inode `inode`. */
-function fresh(inode: number): UsageRead {
+/** The usage of an agent file not read yet, the file at inode `inode` last written at `mtime`. */
+function fresh(inode: number, mtime: number): UsageRead {
     return {
         inode,
-        mtime: 0,
+        mtime,
         offset: 0,
         model: null,
         tokens: 0,
@@ -209,63 +223,86 @@ function take(held: Held, record: Record<string, unknown>): void {
     else held.cost += price;
 }
 
+/** What a kept usage says of its agent, or null for none. */
+function answered(usage: UsageRead | undefined): AgentUsage | null {
+    if (usage === undefined) return null;
+    return {
+        model: usage.model,
+        tokens: usage.tokens,
+        cost: usage.priced && usage.tokens > 0 ? usage.cost : null,
+        edited: [...usage.files].reverse()
+    };
+}
+
+/** Whether the file at `path` may be read. */
+function readable(path: string): boolean {
+    try {
+        accessSync(path, constants.R_OK);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 /**
  * The usages of one owner, kept in `kept`: a scan thread's in the transcript cache it holds, so a
- * new thread reads them from the cache file, and a single read's in memory.
+ * new thread reads them from the cache's files, and a single read's in memory.
  */
 export function createAgentUsages(kept: AgentEntries): AgentUsages {
     /** Per `subagents/` folder, what each of its meta files named, by the file's name. */
     const metas = new Map<string, Map<string, Meta>>();
     return {
         links(folder) {
+            const before = metas.get(folder) ?? new Map<string, Meta>();
             let names: string[];
             try {
                 names = readdirSync(folder);
             } catch {
+                if (exists(folder)) return linked(before);
                 metas.delete(folder);
                 return new Map();
             }
-            const before = metas.get(folder);
             const now = new Map<string, Meta>();
-            const found = new Map<string, string>();
-            for (const name of names) {
-                const agentId = META_NAME.exec(name)?.[1];
-                if (agentId === undefined) continue;
+            for (const name of names.filter((one) => META_NAME.test(one))) {
                 const path = join(folder, name);
-                const held = before?.get(name);
-                const meta = held === undefined || stale(held, path) ? readMeta(path) : held;
-                now.set(name, meta);
-                if (meta.call !== null) found.set(meta.call, agentId);
+                const held = before.get(name);
+                now.set(name, held === undefined || stale(held, path) ? readMeta(path) : held);
             }
             metas.set(folder, now);
-            return found;
+            return linked(now);
         },
         of(path) {
-            let size: number;
-            let ino: number;
-            let mtimeMs: number;
-            try {
-                ({ size, ino, mtimeMs } = statSync(path));
-            } catch {
-                kept.drop(path);
-                return null;
-            }
             const entry = kept.get(path);
-            let usage = entry?.usage;
-            if (usage?.inode !== ino || size < usage.offset) usage = fresh(ino);
-            if (size > usage.offset) {
-                const sums = opened(usage);
-                const consumed = foldFrom(path, usage.offset, (record) => take(sums, record));
-                const files = [...sums.files.values()];
-                usage = { ...sums, mtime: mtimeMs, offset: usage.offset + consumed, files };
+            const held = entry?.usage;
+            let found: Stats;
+            try {
+                found = statSync(path);
+            } catch {
+                dropWhenGone(kept, path);
+                return answered(kept.get(path)?.usage);
             }
-            if (usage !== entry?.usage) kept.put({ ...entry, path, usage });
-            return {
-                model: usage.model,
-                tokens: usage.tokens,
-                cost: usage.priced && usage.tokens > 0 ? usage.cost : null,
-                edited: [...usage.files].reverse()
-            };
+            const { size, ino, mtimeMs: mtime } = found;
+            const goesOn = held?.inode === ino && size >= held.offset;
+            // What was read to the file's end, or up to a line not yet whole, stands at this last
+            // write too, which the entry in memory says, so an earlier read another server wrote is
+            // not taken for a later one. That alone is no reason to write the file.
+            if (goesOn && size === held.offset) {
+                held.mtime = mtime;
+                return answered(held);
+            }
+            const from = goesOn ? held : fresh(ino, mtime);
+            const sums = opened(from);
+            const consumed = foldFrom(path, from.offset, (record) => take(sums, record));
+            if (consumed > 0) {
+                const files = [...sums.files.values()];
+                const usage = { ...sums, mtime, offset: from.offset + consumed, files };
+                kept.put({ ...entry, path, usage });
+                return answered(usage);
+            }
+            if (!readable(path)) return answered(held);
+            if (goesOn) held.mtime = mtime;
+            else if (held !== undefined) kept.put({ ...entry, path, usage: from });
+            return answered(from);
         }
     };
 }

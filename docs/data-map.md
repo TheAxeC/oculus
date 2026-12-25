@@ -214,7 +214,7 @@ A place a hub writes names its workspace folder: `{ root: <folder>, path: <path>
 | `port` | the port the server listens on, bound to 127.0.0.1 | 8790 |
 | `self` | your own person, the key of a person of any hub's people | nobody is marked |
 | `clusters` | your account on each cluster of `slurm.resource`: rows of `resource`, `user` and `key_file` | ssh's own configuration |
-| `sessions_cache` | the session layer's byte-offset cache | `~/.oculus/transcript-cache.json` |
+| `sessions_cache` | the folder of the session layer's byte-offset cache, one file per transcript | `~/.oculus/transcript-cache` |
 | `sessions_overrides` | the per-session overrides | `~/.oculus/sessions.json` |
 | `changes` | the change log | `~/.oculus/changes.jsonl` |
 | `history` | the local history, a copy of a file before each save and each delete | `~/.oculus/history` |

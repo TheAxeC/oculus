@@ -9,12 +9,16 @@ import type { SessionsWatchOptions } from '../../../../src/lib/server/root/watch
  * The options over the transcripts of `dir` and the state files of `state`, with a liveness
  * re-check every `liveness` milliseconds, or none for 0.
  */
-export function watchOptions(dir: string, state: string, liveness = 0): SessionsWatchOptions {
+export function watchOptions(
+    dir: string,
+    state: string,
+    liveness = 0
+): SessionsWatchOptions & { cache: string } {
     return {
         stores: [join(dir, 'projects')],
         codexStores: [],
         registries: [],
-        cache: join(state, 'transcript-cache.json'),
+        cache: join(state, 'transcript-cache'),
         overrides: join(state, 'sessions.json'),
         liveness,
         rescanEvery: 0,

@@ -6,6 +6,7 @@
 //
 // The primary hub is the copy of the demo hub tests/fixtures/hubs/website-hub.ts builds. The hubs
 // `lab`, `annex` and `student` hold the manifests given here and Oculus's own settings alone.
+// @module-tag slow: its cases run past the default timeout under the load of the whole suite.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

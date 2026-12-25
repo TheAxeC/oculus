@@ -4,9 +4,9 @@
 // The scan runs in a worker thread, whose answer is copied to the server's. `createScanner` is the
 // worker's half: it remembers the text of each record it answered and of the tree's placements, and
 // answers only what differs. It holds the transcript cache in the thread's memory between scans
-// (cache.ts `holdCache`) and the thread's background pass (transcripts.ts, `createFolds`), started
-// after each scan's answer, and each answer says whether the pass has a file still to fold, so the
-// watcher publishes at each re-check what the pass read meanwhile, how far back it read
+// (cache/cache.ts `holdCache`) and the thread's background pass (transcripts.ts, `createFolds`),
+// started after each scan's answer, and each answer says whether the pass has a file still to fold,
+// so the watcher publishes at each re-check what the pass read meanwhile, how far back it read
 // (transcripts.ts `scanBatches`), so the watcher reads the next scan as far, where the files it
 // left start, so the page knows whether older ones wait, and what it read of the given names in
 // the transcripts, so the server's thread does not search them again. `Scanned` is the server's
@@ -25,7 +25,7 @@ import {
     type SessionsPayload,
     type Terminal
 } from '../../../data/model/index.ts';
-import { agentsHeld, holdCache, readerDigest, type HeldCache, type Reach } from '../cache.ts';
+import { agentsHeld, holdCache, readerDigest, type HeldCache, type Reach } from '../cache/cache.ts';
 import type { ProjectFolder } from '../group.ts';
 import { sessionBatches } from '../index.ts';
 import type { NameRead } from '../names/transcript-name.ts';
@@ -72,10 +72,10 @@ export type ScanAnswer = {
 
 /**
  * The scan of one thread, over the functions every scan is made of. The reader's digest is read
- * once, the transcript cache file once, at the first scan of its path, and held from then on
- * (cache.ts `holdCache`), with the latest record stamps of the subagents' transcripts and what
- * those transcripts say the subagents spent and edited, which the thread's reads keep in it from
- * scan to scan; and the background pass is started after each scan, ending with the thread at
+ * once, the transcript cache's folder once, at the first scan of its path, and held from then on
+ * (cache/cache.ts `holdCache`), with the latest record stamps of the subagents' transcripts and
+ * what those transcripts say the subagents spent and edited, which the thread's reads keep in it
+ * from scan to scan; and the background pass is started after each scan, ending with the thread at
  * `ended`.
  */
 export function createScanner(): (ask: ScanAsk, ended: AbortSignal) => ScanAnswer {

@@ -16,6 +16,7 @@ import type { SessionsPayload } from '../../../../src/lib/data/model/index.ts';
 import { Hub } from '../../../../src/lib/server/core/channels.ts';
 import { watchSessions } from '../../../../src/lib/server/root/watch/sessions.ts';
 import { it, plantScratch, scratchDir } from '../../../fixtures/scratch.ts';
+import { plantReach } from '../../../fixtures/sessions-fixture.ts';
 import { promptAndAnswer } from '../../sessions/transcript-fixture.ts';
 import { watchOptions } from './watch-options.ts';
 
@@ -82,17 +83,14 @@ describe('the sessions watcher while the background pass reads', () => {
         long(path('old-a'), 'old-a', 10, now - 5 * DAY);
         long(path('old-b'), 'old-b', 60, now - 6 * DAY);
         const state = plantScratch('oculus-sessions-pass-state-', {
-            'sessions.json': JSON.stringify({ sessions: {} }),
-            // As a restart finds it: how far back the scans stand, and no session's entry.
-            'transcript-cache.json': JSON.stringify({
-                version: '',
-                entries: {},
-                reach: { claude: 0, codex: null, archived: false }
-            })
+            'sessions.json': JSON.stringify({ sessions: {} })
         });
+        const options = watchOptions(dir, state, 10);
+        // As a restart finds it: how far back the scans stand, and no session's entry.
+        plantReach(options.cache, { claude: 0, codex: null, archived: false });
         const hub = new Hub();
         const { lists, wholeList } = published(hub);
-        const watcher = watchSessions(hub, watchOptions(dir, state, 10));
+        const watcher = watchSessions(hub, options);
         try {
             const all = ['new', 'old-a', 'old-b'];
             await wholeList(all.join());

@@ -11,7 +11,9 @@
 // mode and owner and renames it over the target, and removes it when the write throws. A path that
 // is a symbolic link is written through to the file it names, and the link stays a link. An
 // existing file this machine may not write is refused before the library runs, with the error an
-// in-place write gives, since the rename would otherwise replace a file made read-only.
+// in-place write gives, since the rename would otherwise replace a file made read-only. The entries
+// of the transcript cache alone are written with no flush (`writeJsonUnflushed`), since a power cut
+// costs them nothing but a second read of a transcript.
 //
 // Two processes that change one file take a lock file beside it first (`takeLock`): a file holding
 // the name of the machine and the id of the process that took it, linked to the lock's path, which
@@ -88,6 +90,17 @@ export function writeJsonAtomic(path: string, payload: unknown): void {
     writeTextAtomic(path, `${JSON.stringify(payload, null, 2)}\n`);
 }
 
+/**
+ * Write one JSON file as `writeJsonAtomic` does, with no flush to the disk, for the entries of the
+ * transcript cache (sessions/cache/) alone. That cache is a file per transcript, and one save can
+ * write every one of them, where a flush for each is several times dearer than the writes. A power
+ * cut can leave such a file damaged, which the cache's next load finds, and the transcript is read
+ * again.
+ */
+export function writeJsonUnflushed(path: string, payload: unknown): void {
+    writeAtomic(path, `${JSON.stringify(payload, null, 2)}\n`, undefined, false);
+}
+
 /** Write text atomically, preserving an existing mode or using newMode for a new file. */
 export function writeTextAtomic(path: string, content: string, newMode?: number): void {
     writeAtomic(path, content, newMode);
@@ -150,20 +163,25 @@ function refuseReadonly(path: string): void {
 
 /**
  * The one atomic write: the folder made when it is missing, a read-only file refused, then the
- * library's write, fsynced. An existing file keeps its mode, since the library copies it when no
- * mode is passed; `newMode` is passed only for a file that is not there yet, so a private file
- * (0600) never comes back with a wider mode, and a new file is made with `newMode`, or through the
- * umask when there is none.
+ * library's write, fsynced unless `fsync` says otherwise. An existing file keeps its mode, since
+ * the library copies it when no mode is passed; `newMode` is passed only for a file that is not
+ * there yet, so a private file (0600) never comes back with a wider mode, and a new file is made
+ * with `newMode`, or through the umask when there is none.
  */
-function writeAtomic(path: string, content: string | Uint8Array, newMode?: number): void {
+function writeAtomic(
+    path: string,
+    content: string | Uint8Array,
+    newMode?: number,
+    fsync = true
+): void {
     mkdirSync(dirname(path) || '.', { recursive: true });
     refuseReadonly(path);
     const fresh = newMode !== undefined && !existsSync(path);
-    writeFileAtomic.sync(path, content, fresh ? { mode: newMode } : {});
+    writeFileAtomic.sync(path, content, { fsync, ...(fresh ? { mode: newMode } : {}) });
 }
 
 // The one map guard, from data/helpers/guards.ts, re-exported here for the modules of
-// server/sessions that import it from here: cache.ts, group.ts and names/overrides.ts.
+// server/sessions that import it from here: group.ts and names/overrides.ts.
 export { isMap } from '../../data/helpers/guards.ts';
 
 /**

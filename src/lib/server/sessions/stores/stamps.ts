@@ -5,11 +5,12 @@
 // The stamp is the record's own and never the file's modification time: a copy, a restore or a
 // sync moves that time while no record is written. The modification time and the size only say
 // whether a file read before may hold a newer record, so the stamps are kept with both, in the
-// transcript cache (cache.ts `AgentEntry`), and a file is read again only when either changed.
+// transcript cache (cache/cache.ts `AgentEntry`), and a file is read again only when either
+// changed.
 
 import { closeSync, fstatSync, openSync, readSync, statSync } from 'node:fs';
 import { z } from 'zod';
-import { agentsInMemory, type AgentEntries } from '../cache.ts';
+import { agentsInMemory, dropWhenGone, type AgentEntries } from '../cache/cache.ts';
 import { stampShape } from '../record.ts';
 
 /** How much of a transcript's end is read at a time while looking for its latest record. */
@@ -76,10 +77,11 @@ function lastStampOf(fd: number, size: number): number | null {
 
 /**
  * The stamps of one owner, kept in `kept`: a scan thread's in the transcript cache it holds, so a
- * new thread reads them from the cache file, and a single read's in memory. A file is read again
+ * new thread reads them from the cache's files, and a single read's in memory. A file is read again
  * only when its size or its modification time differs from the one its kept stamp was read at. A
  * scan asks for every subagent's transcript, so whether one changed is read without opening it:
- * opening each costs a scan most of its time where a virus scanner checks every open.
+ * opening each costs a scan most of its time where a virus scanner checks every open. A file that
+ * is there and cannot be read keeps its entry, and its stamp is not known until it can be read.
  */
 export function createStamps(kept: AgentEntries = agentsInMemory()): Stamps {
     return {
@@ -93,7 +95,7 @@ export function createStamps(kept: AgentEntries = agentsInMemory()): Stamps {
                 }
                 fd = openSync(path, 'r');
             } catch {
-                kept.drop(path);
+                dropWhenGone(kept, path);
                 return null;
             }
             try {
@@ -102,7 +104,7 @@ export function createStamps(kept: AgentEntries = agentsInMemory()): Stamps {
                 kept.put({ ...held, path, stamp: { size, mtime: mtimeMs, at } });
                 return at;
             } catch {
-                kept.drop(path);
+                dropWhenGone(kept, path);
                 return null;
             } finally {
                 closeSync(fd);

@@ -965,7 +965,7 @@ This machine's own values. Keep the file out of git. Oculus reads the keys from 
 # approvals: ~/.oculus/approvals.json
 # lsp: ~/.oculus/lsp
 # schedule_record: ~/.oculus/schedule.json
-# sessions_cache: ~/.oculus/transcript-cache.json
+# sessions_cache: ~/.oculus/transcript-cache
 # sessions_overrides: ~/.oculus/sessions.json
 
 # The folders a session's workspace is looked for under: a session outside a repository is filed

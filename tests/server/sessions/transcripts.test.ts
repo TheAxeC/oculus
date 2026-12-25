@@ -11,15 +11,15 @@ import {
     ftruncateSync,
     mkdirSync,
     openSync,
-    readFileSync,
     writeFileSync,
     writeSync
 } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect } from 'vitest';
 import { it, scratchDir, test } from '../../fixtures/scratch.ts';
+import { cachedFiles, plantCached } from '../../fixtures/sessions-fixture.ts';
 import { scanBatches } from '../../../src/lib/server/sessions/stores/transcripts.ts';
-import { readerDigest } from '../../../src/lib/server/sessions/cache.ts';
+import { readerDigest } from '../../../src/lib/server/sessions/cache/cache.ts';
 import { readTurns } from '../../../src/lib/server/sessions/stores/turns.ts';
 import { foldFrom } from '../../../src/lib/server/transcripts/pieces.ts';
 
@@ -334,7 +334,7 @@ const INTERACTIVE = lines([
     }
 ]);
 
-/** One scan of a store holding `transcript`, with the cache at `cachePath`. */
+/** One scan of a store holding `transcript`, with the cache in the folder `cachePath`. */
 function scanned(store: string, cachePath: string) {
     return scanBatches({
         stores: [store],
@@ -353,7 +353,7 @@ describe('a headless session', () => {
         const path = join(store, 'project', 'headless.jsonl');
         mkdirSync(join(store, 'project'), { recursive: true });
         writeFileSync(path, HEADLESS);
-        const [record] = scanned(store, join(DIR, 'headless-cache.json'));
+        const [record] = scanned(store, join(DIR, 'headless-cache'));
         const prompts = record.turns.flatMap((one) => (one.prompt === null ? [] : [one.prompt]));
         expect([record.title, record.prompts, prompts]).toEqual([
             'Summarise the build log',
@@ -374,7 +374,7 @@ describe('an interactive session', () => {
         const path = join(store, 'project', 'interactive.jsonl');
         mkdirSync(join(store, 'project'), { recursive: true });
         writeFileSync(path, INTERACTIVE);
-        const [record] = scanned(store, join(DIR, 'interactive-cache.json'));
+        const [record] = scanned(store, join(DIR, 'interactive-cache'));
         const prompts = record.turns.flatMap((one) => (one.prompt === null ? [] : [one.prompt]));
         expect([record.title, record.prompts, prompts]).toEqual([
             'Rename the helper',
@@ -390,22 +390,22 @@ describe('the sessions cache', () => {
     it('serves a record from the cache its reader wrote, and folds it again for another reader', () => {
         const store = join(DIR, 'cached-store');
         mkdirSync(join(store, 'project'), { recursive: true });
-        writeFileSync(join(store, 'project', 'cached.jsonl'), HEADLESS);
-        const cachePath = join(DIR, 'cached-cache.json');
+        const path = join(store, 'project', 'cached.jsonl');
+        writeFileSync(path, HEADLESS);
+        const cachePath = join(DIR, 'cached-cache');
         scanned(store, cachePath);
-        // The cache as a reader that read another prompt left it, once under the version this
+        const written = cachedFiles(cachePath).get(path)?.version;
+        expect(written).toBe(readerDigest());
+        // The entry as a reader that read another prompt left it, once under the version this
         // tree's reader wrote, the digest of its code, and once under another reader's.
-        const held = JSON.parse(readFileSync(cachePath, 'utf8')) as {
-            version: string;
-            entries: Record<string, { acc: Record<string, unknown> }>;
-        };
-        expect(held.version).toBe(readerDigest());
-        for (const entry of Object.values(held.entries)) entry.acc.firstPrompt = 'an older reading';
         const listed = (version: string): unknown => {
-            writeFileSync(cachePath, JSON.stringify({ ...held, version }));
+            plantCached(cachePath, path, (file) => {
+                file.version = version;
+                file.entry.acc.firstPrompt = 'an older reading';
+            });
             return scanned(store, cachePath)[0].title;
         };
-        expect([listed(held.version), listed('another reader')]).toEqual([
+        expect([listed(readerDigest()), listed('another reader')]).toEqual([
             'an older reading',
             'Summarise the build log'
         ]);
