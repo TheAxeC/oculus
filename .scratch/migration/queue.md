@@ -1,7 +1,7 @@
 In flight (0 of 6 slots in use): nothing.
 
 Queued, in order (1 step):
-- O242 (a repository's remotes in the Repositories view), waiting for the ruling on open item 1013.
+- O242 (a repository's remotes in the Repositories view), its brief being finished.
 
 Owed looks: none.
 

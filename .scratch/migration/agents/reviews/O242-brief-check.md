@@ -164,4 +164,23 @@ Findings:
 - Whether 5.2, the second half of 6.4 and 6.10 are changed or left: the user's call.
 - Libraries checked: the two verdicts were read, not rerun.
 
+## Closed
+
+- 1.1, 3.2: `mirrors.ts` and `git-start.ts` under "What is on the tree", in item 1 and in the paths; `context.ts`'s 875 lines named.
+- 1.2, 6.6: `Deposits.svelte` and `DepositList.svelte` in the paths; item 5's bullet on the Deposits view; C26.
+- 1.3: ruling 1013 Q4; `docs/apps.md` in item 1 and the paths.
+- 1.4: item 2 names `webAddress` of `hub-address.ts` as the check before an address is opened.
+- 3.1: the premise on `push:remotename` corrected; items 1 and 5 follow it; C13.
+- 4.1, 5.1, 6.1: item 2's bullet on git's lines; C9 and C21 widened.
+- 5.2: ruling 1013 Q1; visible change 6, item 5, C13.
+- 6.2: item 1's bullet on a push remote given as an address; C23.
+- 6.3: the query and the helper form in item 2; C24.
+- 6.4: ruling 1013 Q3; item 2; C30.
+- 6.5: item 5's rule for Push Tags; C25.
+- 6.7, 6.8, 6.9: item 1's bullets on the files, their marks and a dropped root; C27, C28, C29.
+- 6.10: ruling 1013 Q2; visible change 8, item 2; C6, C7, C8.
+- 8.1: the plural sentence and its separator in item 5.
+- 8.2: the words of the copy, the dialog and the refusals.
+- Dictated lines added or rewritten after the check, each read against `agents/spec.md` and holding: `Push main to fork/main?`, `Push every tag to {0}?`, `Nothing is forced.`, `The addresses of {0} are {1}.`, `Copied`, `The clipboard refused the copy.`, `Add a remote to {0}`, and the seven refusals.
+
 Agent usage: a914fdbabce483d92, claude-opus-5-6, 356209 tokens, 55 tool uses, 7.6 minutes.
