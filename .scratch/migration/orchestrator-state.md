@@ -38,7 +38,7 @@ dispatch:           # steps in flight, up to six (Z632)
   brief_check: .scratch/migration/agents/reviews/O242-brief-check.md (a914fdbabce483d92, claude-opus-5-6, 356209 tokens, 55 tool uses, 457 s)
   landing: not-started
 - step: O243
-  brief_check: "running: a096f8d090b884e23"
+  brief_check: .scratch/migration/agents/reviews/O243-brief-check.md (a096f8d090b884e23, claude-opus-5-6, 233438 tokens, 36 tool uses, 365 s)
   landing: preparing
 ```
 
@@ -203,6 +203,8 @@ Lifted 2026-09-30 by Axel's go: the loop runs unattended through the night with 
 ## Open items (only what Axel must rule on; every report tells him these in plain words, decisions first, until he has ruled)
 
 An entry leaves this list for the closed log the moment Axel rules on it. What a review or a look found and no brief covered is not an open item: it is folded into an existing step in `plan.md` (Z468), never booked as a step of its own.
+
+- 1016 (2026-12-25, step O243, its brief check; two lines Axel's rules leave to him, neither holds the build). Q1: `docs/data-map.md` line 217 gives the default of `sessions_cache` as `~/.oculus/transcript-cache.json`, false once O243 lands. (a) the orchestrator writes at the landing: "`sessions_cache` | the folder of the session layer's byte-offset cache, one file per transcript | `~/.oculus/transcript-cache`"; (b) the line left. Recommended (a), the page then says where the cache is; (b) is the lazy option and leaves a false line. Q2: `sessions_cache` may name a folder that holds other files, and the cache now removes files. (a) a new entry of `agents/guarded.md`, "The transcript cache writes and removes only its own files: whatever else is in its folder stays as it is, and a folder it cannot use leaves the sessions listed", with one test; for: a later change that deletes a reader's file fails a test; against: one more test kept. (b) checked once in the step, by a quoted run; for: nothing to keep; against: a later change can break it unseen. Recommended (a), since the wrong answer deletes a file; (b) is the lazy option.
 
 ## Closed items
 
