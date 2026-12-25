@@ -1,0 +1,454 @@
+diff --git a/src/lib/data/sources/config/catalog/options.ts b/src/lib/data/sources/config/catalog/options.ts
+index 2738fc46e..f20a5e7d4 100644
+--- a/src/lib/data/sources/config/catalog/options.ts
++++ b/src/lib/data/sources/config/catalog/options.ts
+@@ -25,9 +25,8 @@
+ // form the page and the server writes share; an entry it cannot read is read as a text option
+ // (or under the `unheaded` heading), and readCatalog hands back what was wrong with it, which
+ // option-findings.ts words as findings. The lists that the merged config alone holds (the models,
+-// the rail's pages, the entry statuses) and the palette rule behind the hue and colour controls
+-// are here too, since the page and the server must agree on them and this is the one data module
+-// both may import.
++// the rail's pages, the entry statuses) are here too, since the page and the server must agree on
++// them.
+ 
+ import { byKey, isMap, str, strings } from '../../../helpers/guards.ts';
+ import { holdersOf, keyOf, resolvedId } from '../../../helpers/hub-names.ts';
+@@ -804,7 +803,7 @@ export function configItems(source: Source, config: Record<string, unknown>): st
+ /** The option whose words are those of every hub, since a board shows the projects of them all. */
+ const EVERY_HUB = 'boards';
+ 
+-/** The sources a project of a hub is described by, which each hub's own settings give the words of. */
++/** The sources whose words describe a project, which each hub's own settings give. */
+ const HUB_WORDS: readonly Source[] = [
+     'project_stages',
+     'stage_flags',
+@@ -865,50 +864,3 @@ export function flaggedItems(
+ ): string[] | null {
+     return blockFlags(spec, (source) => configItems(source, config));
+ }
+-
+-/**
+- * The hue a palette class names: the class with its `c-` taken off, unless it is a shade (`-s`,
+- * `-bg`, `-t`) or not a `c-` class at all (`muted` has no colour token of its own).
+- */
+-export function hueOfClass(name: string): string | undefined {
+-    if (!name.startsWith('c-')) return undefined;
+-    const hue = name.slice(2);
+-    return /-(s|bg|t)$/.test(hue) ? undefined : hue;
+-}
+-
+-/** The palette map of the merged config, hex to class, as it is held. */
+-function paletteOf(config: Record<string, unknown>): [string, string][] {
+-    const palette = isMap(config.palette) ? config.palette : {};
+-    return Object.entries(palette).flatMap(([hex, name]) =>
+-        typeof name === 'string' ? [[hex.toLowerCase(), name] as [string, string]] : []
+-    );
+-}
+-
+-/** The hue names of the palette, each once, in the order the palette first names them. */
+-export function hueNames(config: Record<string, unknown>): string[] {
+-    const names = new Set<string>();
+-    for (const [, name] of paletteOf(config)) {
+-        const hue = hueOfClass(name);
+-        if (hue !== undefined) names.add(hue);
+-    }
+-    return [...names];
+-}
+-
+-/** The first hex the palette gives a hue, or nothing when the palette has no such hue. */
+-export function hueHex(config: Record<string, unknown>, hue: string): string | undefined {
+-    return paletteOf(config).find(([, name]) => hueOfClass(name) === hue)?.[0];
+-}
+-
+-/**
+- * The palette class of a hex, read in lower case, or nothing for a hex the palette does not hold.
+- * The class may be a shade or `muted`; hueOfClass says whether it is a hue.
+- */
+-export function classOfHex(config: Record<string, unknown>, hex: string): string | undefined {
+-    const lower = hex.toLowerCase();
+-    return paletteOf(config).find(([key]) => key === lower)?.[1];
+-}
+-
+-/** The `tag.class` of every project slide the projects' decks hold, each once, in the order met. */
+-export function slideTagClasses(projects: { deckTags?: string[] }[]): string[] {
+-    return [...new Set(projects.flatMap((project) => project.deckTags ?? []))];
+-}
+diff --git a/src/lib/data/sources/config/catalog/schemas/options.ts b/src/lib/data/sources/config/catalog/schemas/options.ts
+index bc4f8a848..83436cd32 100644
+--- a/src/lib/data/sources/config/catalog/schemas/options.ts
++++ b/src/lib/data/sources/config/catalog/schemas/options.ts
+@@ -34,7 +34,6 @@ import type { CatalogEntry, FieldSpec, Source } from '../options.ts';
+ import {
+     blockFlags,
+     flagSources,
+-    hueNames,
+     isPairs,
+     listedSources,
+     otherWords,
+@@ -42,6 +41,7 @@ import {
+     takesRecord,
+     withHubWords
+ } from '../options.ts';
++import { hueNames } from '../../sections/palette.ts';
+ import { findingText, type TextCatalog } from '../../../../helpers/findings/finding-text.ts';
+ import { isMap } from '../../../../helpers/guards.ts';
+ import { SETTINGS_KEY } from '../../merge/workspace-layer.ts';
+diff --git a/src/lib/data/sources/config/catalog/value-rule.ts b/src/lib/data/sources/config/catalog/value-rule.ts
+index 28c951c34..a25200c5f 100644
+--- a/src/lib/data/sources/config/catalog/value-rule.ts
++++ b/src/lib/data/sources/config/catalog/value-rule.ts
+@@ -16,17 +16,15 @@ import { TASK_NAME } from '../../../helpers/run/tasks.ts';
+ import { BLOCK_LISTS, type WordBlock } from '../../../shapes/boards/words.ts';
+ import { placeForm, readPlace } from '../../../helpers/keys/setting-place.ts';
+ import {
+-    classOfHex,
+     familyForm,
+     flagSources,
+-    hueNames,
+-    hueOfClass,
+     listedSources,
+     pickedSources,
+     takesRecord,
+     type CatalogEntry,
+     type Form
+ } from './options.ts';
++import { classOfHex, hueNames, hueOfClass } from '../sections/palette.ts';
+ 
+ /** What is wrong with a value, and the arguments its words are filled in with. */
+ export type ValueProblem =
+diff --git a/src/lib/data/sources/config/sections/boards.ts b/src/lib/data/sources/config/sections/boards.ts
+index 4cb3b8d86..d91c36f92 100644
+--- a/src/lib/data/sources/config/sections/boards.ts
++++ b/src/lib/data/sources/config/sections/boards.ts
+@@ -4,13 +4,14 @@
+ // hub's rows checked against that hub's own merged config, else config/catalogs/vocab.yml). For
+ // `boards`: a map that is no map, a board row that is no map, a field a board does not take, a
+ // value its entry of the options catalog refuses (a tier no hub's `tiers` holds, a role no hub's
+-// `roles` holds, a word or a flag no hub's vocabulary of a block holds, a list of columns that is no list
+-// of records, a column with no cell, a `glyph:` the glyph vocabulary lacks), and a `label:` or
+-// `glyph:` that is absent. For `categories`: a row with no key or a key an earlier row holds, a row
+-// naming no `color`, a `label` with no `other` form or a form outside the six CLDR plural forms,
+-// and a block's word or flag its vocabulary does not hold, read by the same entries of the catalog
+-// as a board's blocks. The page reads both itself (data/shapes/boards/) and passes over what it
+-// cannot read, so each finding says what is not read. They are worded from the merged catalog.
++// `roles` holds, a word or a flag no hub's vocabulary of a block holds, a list of columns that is
++// no list of records, a column with no cell, a `glyph:` the glyph vocabulary lacks), and a `label:`
++// or `glyph:` that is absent. For `categories`: a row with no key or a key an earlier row holds, a
++// row naming no `color`, a `label` with no `other` form or a form outside the six CLDR plural
++// forms, and a block's word or flag its vocabulary does not hold, read by the same entries of the
++// catalog as a board's blocks. The page reads both itself (data/shapes/boards/) and passes over
++// what it cannot read, so each finding says what is not read. They are worded from the merged
++// catalog.
+ 
+ import {
+     findingText,
+@@ -151,8 +152,8 @@ function recordFindings(
+  * key and value their specs refuse; inside `columns`, for each record that is not a map or lacks
+  * its cell, each field of a record its spec does not describe, and each other field its spec
+  * refuses; and for each `label:` and `glyph:` a board does not name (`wordFindings`). `others` are
+- * the merged settings of the workspace's other hubs: a board shows the projects of every hub, so its
+- * tiers, roles, stages, chips and forms are the words of any of them.
++ * the merged settings of the workspace's other hubs: a board shows the projects of every hub, so
++ * its tiers, roles, stages, chips and forms are the words of any of them.
+  */
+ export function boardsFindings(
+     config: Record<string, unknown>,
+diff --git a/src/lib/data/sources/config/sections/palette.ts b/src/lib/data/sources/config/sections/palette.ts
+new file mode 100644
+index 000000000..943f57cf9
+--- /dev/null
++++ b/src/lib/data/sources/config/sections/palette.ts
+@@ -0,0 +1,52 @@
++// Layer 1, data. The palette rule behind the hue and colour controls: the hues the `palette:` map
++// of the merged config names, the hex of each, and the class of a hex. The page and the server both
++// read the palette through here, so they agree on which hues there are.
++
++import { isMap } from '../../../helpers/guards.ts';
++
++/**
++ * The hue a palette class names: the class with its `c-` taken off, unless it is a shade (`-s`,
++ * `-bg`, `-t`) or not a `c-` class at all (`muted` has no colour token of its own).
++ */
++export function hueOfClass(name: string): string | undefined {
++    if (!name.startsWith('c-')) return undefined;
++    const hue = name.slice(2);
++    return /-(s|bg|t)$/.test(hue) ? undefined : hue;
++}
++
++/** The palette map of the merged config, hex to class, as it is held. */
++function paletteOf(config: Record<string, unknown>): [string, string][] {
++    const palette = isMap(config.palette) ? config.palette : {};
++    return Object.entries(palette).flatMap(([hex, name]) =>
++        typeof name === 'string' ? [[hex.toLowerCase(), name] as [string, string]] : []
++    );
++}
++
++/** The hue names of the palette, each once, in the order the palette first names them. */
++export function hueNames(config: Record<string, unknown>): string[] {
++    const names = new Set<string>();
++    for (const [, name] of paletteOf(config)) {
++        const hue = hueOfClass(name);
++        if (hue !== undefined) names.add(hue);
++    }
++    return [...names];
++}
++
++/** The first hex the palette gives a hue, or nothing when the palette has no such hue. */
++export function hueHex(config: Record<string, unknown>, hue: string): string | undefined {
++    return paletteOf(config).find(([, name]) => hueOfClass(name) === hue)?.[0];
++}
++
++/**
++ * The palette class of a hex, read in lower case, or nothing for a hex the palette does not hold.
++ * The class may be a shade or `muted`; hueOfClass says whether it is a hue.
++ */
++export function classOfHex(config: Record<string, unknown>, hex: string): string | undefined {
++    const lower = hex.toLowerCase();
++    return paletteOf(config).find(([key]) => key === lower)?.[1];
++}
++
++/** The `tag.class` of every project slide the projects' decks hold, each once, in the order met. */
++export function slideTagClasses(projects: { deckTags?: string[] }[]): string[] {
++    return [...new Set(projects.flatMap((project) => project.deckTags ?? []))];
++}
+diff --git a/src/lib/server/edit/writes/config/config-sources.ts b/src/lib/server/edit/writes/config/config-sources.ts
+index 0613e745a..ea354e2c6 100644
+--- a/src/lib/server/edit/writes/config/config-sources.ts
++++ b/src/lib/server/edit/writes/config/config-sources.ts
+@@ -25,10 +25,10 @@ import {
+     otherWords,
+     resolvedRecords,
+     resourcesOfKind,
+-    slideTagClasses,
+     withHubWords,
+     type Source
+ } from '../../../../data/sources/config/catalog/options.ts';
++import { slideTagClasses } from '../../../../data/sources/config/sections/palette.ts';
+ 
+ /** What a write target holds that a list can be built from. */
+ export type SourceInputs = {
+diff --git a/src/lib/state/boards/board/new-project.ts b/src/lib/state/boards/board/new-project.ts
+index f43fb18d5..3317fcb2e 100644
+--- a/src/lib/state/boards/board/new-project.ts
++++ b/src/lib/state/boards/board/new-project.ts
+@@ -2,13 +2,13 @@
+ // every collection, `collectionAsk` of views/shared/forms/entry/entry-add.ts): the person the new
+ // project names, the user in the field of the first of the board's roles that has one, or of the
+ // first row of `roles:` that has one on a board naming no `role:`, and the tier it is written in:
+-// the board's one tier when the hub has it, else the default tier of `tiers` when the board names none or names it
+-// among several. A board offers New project only when it has that tier and the project that write
+-// makes is one the board's rule takes (data/shapes/boards/takes.ts), so a new project is on the
+-// board it was made on. The tiers, the stages and the roles read are those of the hub the project
+-// is written to. The user is named only where their key, written into that hub's manifest,
+-// resolves there to them: a hub that holds a person of the user's key of its own names that person
+-// by it, so it is offered no New project.
++// the board's one tier when the hub has it, else the default tier of `tiers` when the board names
++// none or names it among several. A board offers New project only when it has that tier and the
++// project that write makes is one the board's rule takes (data/shapes/boards/takes.ts), so a new
++// project is on the board it was made on. The tiers, the stages and the roles read are those of the
++// hub the project is written to. The user is named only where their key, written into that hub's
++// manifest, resolves there to them: a hub that holds a person of the user's key of its own names
++// that person by it, so it is offered no New project.
+ 
+ import type { Id, Project } from '../../../data/model/index.ts';
+ import { keyOf, resolvedId, type Holders } from '../../../data/helpers/hub-names.ts';
+@@ -60,9 +60,9 @@ export function newProjectPerson(
+ 
+ /**
+  * The tier a board's new project is written in, read by the words `config` of the hub it is written
+- * to: the one tier of a board naming one, when that hub has it; the default tier, the one word of `tiers` carrying
+- * `default`, for a board naming several when it is among them and for a board naming none; and none
+- * otherwise, so the board offers no New project.
++ * to: the one tier of a board naming one, when that hub has it; the default tier, the one word of
++ * `tiers` carrying `default`, for a board naming several when it is among them and for a board
++ * naming none; and none otherwise, so the board offers no New project.
+  */
+ export function newProjectTier(
+     rule: BoardRule,
+diff --git a/src/lib/state/life/arrange.ts b/src/lib/state/life/arrange.ts
+index df49a27b1..197055453 100644
+--- a/src/lib/state/life/arrange.ts
++++ b/src/lib/state/life/arrange.ts
+@@ -19,7 +19,7 @@
+ // each key's path and written with the value the file held as their base.
+ 
+ import { isEqual } from 'lodash-es';
+-import { hueNames } from '../../data/sources/config/catalog/options.ts';
++import { hueNames } from '../../data/sources/config/sections/palette.ts';
+ import { fields, isMap, strings } from '../../data/helpers/guards.ts';
+ import { t } from '../shared/words/text.ts';
+ import { deckWords } from './present.ts';
+diff --git a/src/lib/state/system/config/editors/fields.ts b/src/lib/state/system/config/editors/fields.ts
+index effdaee27..8472c0274 100644
+--- a/src/lib/state/system/config/editors/fields.ts
++++ b/src/lib/state/system/config/editors/fields.ts
+@@ -34,7 +34,6 @@ import {
+ } from '../../../../data/shapes/boards/words.ts';
+ import {
+     familyForm,
+-    hueHex,
+     readsOther,
+     takesRecord,
+     type CatalogEntry,
+@@ -42,6 +41,7 @@ import {
+     type FieldSpec,
+     type Form
+ } from '../../../../data/sources/config/catalog/options.ts';
++import { hueHex } from '../../../../data/sources/config/sections/palette.ts';
+ import {
+     hasForm,
+     itemProblem,
+diff --git a/src/lib/state/system/config/editors/offers.ts b/src/lib/state/system/config/editors/offers.ts
+index b01a75ec8..329c4e465 100644
+--- a/src/lib/state/system/config/editors/offers.ts
++++ b/src/lib/state/system/config/editors/offers.ts
+@@ -7,14 +7,13 @@
+ import { byKey } from '../../../../data/helpers/guards.ts';
+ import type { BlockList } from '../../../../data/shapes/boards/words.ts';
+ import {
+-    classOfHex,
+     flagSources,
+-    hueOfClass,
+     listedSources,
+     pickedSources,
+     type CatalogEntry,
+     type Source
+ } from '../../../../data/sources/config/catalog/options.ts';
++import { classOfHex, hueOfClass } from '../../../../data/sources/config/sections/palette.ts';
+ import { controlOf, type FieldValue } from './fields.ts';
+ import type { Lists } from './sources.ts';
+ 
+diff --git a/src/lib/state/system/config/editors/sources.ts b/src/lib/state/system/config/editors/sources.ts
+index 84beb1516..bb1af686b 100644
+--- a/src/lib/state/system/config/editors/sources.ts
++++ b/src/lib/state/system/config/editors/sources.ts
+@@ -25,14 +25,13 @@ import { codeThemeInfo, CODE_TOKENS } from '../../../../data/helpers/editor/code
+ import {
+     configItems,
+     hubRecords,
+-    hueNames,
+     otherWords,
+     resolvedRecords,
+     resourcesOfKind,
+-    slideTagClasses,
+     withHubWords,
+     type Source
+ } from '../../../../data/sources/config/catalog/options.ts';
++import { hueNames, slideTagClasses } from '../../../../data/sources/config/sections/palette.ts';
+ import type { FsEntry } from '../../../sources/explorer/view/place.ts';
+ import { glyphNames } from '../../../../data/sources/config/rail.ts';
+ import type { AppOffers } from '../../../../data/helpers/files/apps/choices.ts';
+diff --git a/src/lib/views/system/workbench/settings/scopes/lists.svelte.ts b/src/lib/views/system/workbench/settings/scopes/lists.svelte.ts
+index 9284b8765..9e424d6aa 100644
+--- a/src/lib/views/system/workbench/settings/scopes/lists.svelte.ts
++++ b/src/lib/views/system/workbench/settings/scopes/lists.svelte.ts
+@@ -3,8 +3,8 @@
+ // configuration with the records of the primary, and for a row of the Hub scope's hub other than
+ // the primary over that hub's own settings with its records, once they are read; the folders of
+ // the workspace a place names, with where the rows' hub lies among them, go with both. The boards'
+-// row draws from the words of every hub. A list that is not there yet is drawn as loading. Made while the view is set up, since it reads the page's
+-// stores from the context.
++// row draws from the words of every hub. A list that is not there yet is drawn as loading. Made
++// while the view is set up, since it reads the page's stores from the context.
+ 
+ import { useState } from '$lib/state/client/use';
+ import {
+diff --git a/tests/checks/tree/layer-rows.ts b/tests/checks/tree/layer-rows.ts
+index 38907db60..a5d594149 100644
+--- a/tests/checks/tree/layer-rows.ts
++++ b/tests/checks/tree/layer-rows.ts
+@@ -385,6 +385,7 @@ export const ALLOWED: Record<string, string[]> = {
+         'data/sources/config/catalog/value-rule',
+         'data/sources/config/settings/hub-slice',
+         'data/sources/config/sections/focus',
++        'data/sources/config/sections/palette',
+         'data/sources/config/sections/command-center',
+         'data/sources/config/sections/status-groups',
+         'data/places/hub-address',
+diff --git a/tests/data/sources/config/boards.test.ts b/tests/data/sources/config/boards.test.ts
+index 2b38ed7a2..66c3c741a 100644
+--- a/tests/data/sources/config/boards.test.ts
++++ b/tests/data/sources/config/boards.test.ts
+@@ -1,12 +1,13 @@
+ // Layer 1, data tests. The `boards` map of config/defaults/layout.yml and the `categories` list of
+ // config/catalogs/vocab.yml as the config check reads them: the shipped map and list give no
+ // finding, and each malformed form gives one finding naming the board, the category, the field, the
+-// block or the record. A board's words are those of any hub of the workspace. The `categories` rows a hub other than the primary writes in its settings
+-// file are checked against that hub's merged config, each finding naming that file, and a hub that
+-// writes none gets no category finding. A hub's `deck_order`, the primary's and another's alike, is
+-// a list of keys of that hub's merged `categories:`: a key no row holds is a finding naming the
+-// hub's file and is not read, and a list of the wrong kind or naming a key twice is a finding and
+-// Oculus's list stands. Findings are compared whole, in order.
++// block or the record. A board's words are those of any hub of the workspace. The `categories` rows
++// a hub other than the primary writes in its settings file are checked against that hub's merged
++// config, each finding naming that file, and a hub that writes none gets no category finding. A
++// hub's `deck_order`, the primary's and another's alike, is a list of keys of that hub's merged
++// `categories:`: a key no row holds is a finding naming the hub's file and is not read, and a list
++// of the wrong kind or naming a key twice is a finding and Oculus's list stands. Findings are
++// compared whole, in order.
+ // @module-tag slow: its slowest case takes 585 ms in a run of its own, and its cases time out under
+ // the load of a full run.
+ 
+diff --git a/tests/data/sources/config/catalog/options-schema.test.ts b/tests/data/sources/config/catalog/options-schema.test.ts
+index 613f5ae85..89dc20412 100644
+--- a/tests/data/sources/config/catalog/options-schema.test.ts
++++ b/tests/data/sources/config/catalog/options-schema.test.ts
+@@ -12,16 +12,17 @@
+ // `sort` and a `research_audit` value in a hub's .oculus/config.yml, a board's `tier` in Oculus's
+ // layout.yml) takes one of its words alone or a list of them, and a word outside them, alone or in
+ // a list, is a problem on the line that writes it, as is a text of two words, which the value rule
+-// reads as one word. A board's words are those of any hub of the workspace. A theme's `joined` class in a workspace file's `settings:` takes words
+-// separated by single spaces, and a doubled space is a problem on its line. A keyed family takes
+-// the one form its reader takes, in Oculus's layout.yml and behavior.yml, a hub's
+-// .oculus/config.yml and a workspace file's `settings:` alike: one written as a list of rows where
+-// the file takes a map, or as a map where it takes a list, a reader row's `params` among them, is
+-// one problem on the line of its first row or key, whose message names the form. A family written
+-// in the form its reader takes, a hub's word set to null and a hub's row marked `removed: true`
+-// give no problem. A key/value family with no default (`leads_fit`, `text`) is held to a map: a
+-// value of it written as a list gives the problem of its value, a text where a list is written, and
+-// no form problem, and the family written as a list gives the form problem.
++// reads as one word. A board's words are those of any hub of the workspace. A theme's `joined`
++// class in a workspace file's `settings:` takes words separated by single spaces, and a doubled
++// space is a problem on its line. A keyed family takes the one form its reader takes, in Oculus's
++// layout.yml and behavior.yml, a hub's .oculus/config.yml and a workspace file's `settings:` alike:
++// one written as a list of rows where the file takes a map, or as a map where it takes a list, a
++// reader row's `params` among them, is one problem on the line of its first row or key, whose
++// message names the form. A family written in the form its reader takes, a hub's word set to null
++// and a hub's row marked `removed: true` give no problem. A key/value family with no default
++// (`leads_fit`, `text`) is held to a map: a value of it written as a list gives the problem of its
++// value, a text where a list is written, and no form problem, and the family written as a list
++// gives the form problem.
+ 
+ import { readFileSync } from 'node:fs';
+ import { join } from 'node:path';
+diff --git a/tests/server/root/watch/audit-hubs.test.ts b/tests/server/root/watch/audit-hubs.test.ts
+index 9c6555a3f..057c58a7d 100644
+--- a/tests/server/root/watch/audit-hubs.test.ts
++++ b/tests/server/root/watch/audit-hubs.test.ts
+@@ -3,7 +3,8 @@
+ // sets them. A project of the second hub, of a tier both hubs' settings add, is on the board the
+ // workspace file adds for the tier, so the audit raises no finding for it; one of a tier no board
+ // takes keeps its finding, and the second hub's `research_audit` is the one its projects are held
+-// to. A board may name a tier that hub alone sets, which is no finding of the settings. What a finding of each rule says is read in tests/state/boards/board/board-rules.test.ts.
++// to. A board may name a tier that hub alone sets, which is no finding of the settings. What a
++// finding of each rule says is read in tests/state/boards/board/board-rules.test.ts.
+ // @module-tag slow: the watcher builds the portfolio of two hubs over the real folders.
+ //
+ // The hubs and the workspace file are planted under the system temporary directory, and the watcher
+diff --git a/tests/state/system/settings/board-words.test.ts b/tests/state/system/config/board-words.test.ts
+similarity index 95%
+rename from tests/state/system/settings/board-words.test.ts
+rename to tests/state/system/config/board-words.test.ts
+index 8eb782312..a35fe6593 100644
+--- a/tests/state/system/settings/board-words.test.ts
++++ b/tests/state/system/config/board-words.test.ts
+@@ -6,7 +6,7 @@
+ import { describe, expect, it } from 'vitest';
+ import { blockPool, poolOf } from '../../../../src/lib/state/system/config/editors/offers.ts';
+ import { listsAt } from '../../../../src/lib/state/system/config/editors/sources.ts';
+-import { bareLists, config, shipped } from './fixture.ts';
++import { bareLists, config, shipped } from '../settings/fixture.ts';
+ 
+ const words = Object.keys(config.tiers as object);
+ const lab = {

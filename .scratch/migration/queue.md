@@ -1,5 +1,5 @@
 In flight (1 of 6 slots in use):
-- O244 (tags on cards, boards and filters; label and value rows): building.
+- O244 (tags on cards, boards and filters; label and value rows): in its repair round.
 
 Queued, in order (0 steps): nothing.
 
