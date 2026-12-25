@@ -24,8 +24,8 @@ import { folderGlobs } from '../../../src/lib/data/sources/documents/folder-glob
  * The build of the hub at `hub` with the settings `config`, its files named under `root` (the
  * folder's base name when it is not given). `folders` are the workspace's folders the walk goes
  * through beside the hub's own, which replace the config's when any is given; `checker`, `engine`
- * and `workspace` are what the server hands the primary hub's build; each defaults to none, and
- * `checker` to a new one.
+ * and `workspace` are what the server hands the primary hub's build, and `otherSettings` the merged
+ * settings of the workspace's other hubs; each defaults to none, and `checker` to a new one.
  */
 export function buildOneHub(
     hub: string,
@@ -35,11 +35,12 @@ export function buildOneHub(
     checker: Checker = createChecker(),
     engine: EngineConfigIn | null = null,
     root: string = basename(hub),
-    workspace: SettingsFile | null = null
+    workspace: SettingsFile | null = null,
+    otherSettings: readonly Record<string, unknown>[] = []
 ): HubBuild {
     const given = folders.length === 0 ? config : { ...config, workspaceFolders: folders };
     const [{ read }] = withDecks([{ read: readHubBeforeDecks(hub, given, root) }], folderGlobs());
-    return builtHub(read, { version, checker, engine, workspace, others: {} });
+    return builtHub(read, { version, checker, engine, workspace, others: {}, otherSettings });
 }
 
 /**

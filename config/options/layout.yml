@@ -134,17 +134,17 @@ options:
     boards:
         heading: boards
         section: Boards
-        help: "The project boards, by view id, each registered as a board view in this order in the group of the rail entry carrying project_boards. A project is on every board whose keys it meets, a board meeting a key only when every list it names holds; a project opened from anywhere opens on the first board that takes it, and on the first board when none does. A key that is the id of a view a module registers, or a collection's key, is a finding and is not registered. A workspace file's settings: overrides a board by its view id, adds a board, and takes one of Oculus's out with <view id>: null."
+        help: "The project boards, by view id, each registered as a board view in this order in the group of the rail entry carrying project_boards. A project is on every board whose keys it meets, a board meeting a key only when every list it names holds; a project opened from anywhere opens on the first board that takes it, and on the first board when none does. Its tiers, roles, stages, chips and forms are the words of any hub of the workspace. A key that is the id of a view a module registers, or a collection's key, is a finding and is not registered. A workspace file's settings: overrides a board by its view id, adds a board, and takes one of Oculus's out with <view id>: null."
         fields:
             key:
                 help: the view id of the board, which its tab and its row of counts name
                 control: text
             label:
-                help: the dotted key of the text-catalog word the board's view is named by; with none, or a key the catalog lacks, the board is named by its key and the config check reports it
+                help: the name of the board's view; with none, the board is named by its key and the config check reports it
                 control: text
             glyph:
-                help: the dotted key of the text-catalog word holding the glyph the board's view draws; with none, or a key the catalog lacks, it draws views.board_glyph and the config check reports it
-                control: text
+                help: the glyph the board's view draws, a glyph name of catalogs/glyphs.yml; with none, or a name the vocabulary lacks, it draws the glyph of views.board_glyph and the config check reports it
+                control: glyph
             tier:
                 help: the tier, or the list of tiers, whose projects the board takes
                 control: multi

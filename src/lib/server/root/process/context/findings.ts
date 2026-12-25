@@ -37,21 +37,25 @@ export function readerFindings(where: ConfigWhere, config: Record<string, unknow
     );
 }
 
-/** What the findings are read from: the engine, the merged configuration and the workspace. */
+/**
+ * What the findings are read from: the engine, the merged configuration, the merged settings of the
+ * workspace's other hubs and the workspace.
+ */
 export type FindingSources = {
     engine: string;
     config: Record<string, unknown>;
     from: Record<string, string>;
+    others: readonly Readonly<Record<string, unknown>>[];
     open: OpenWorkspace;
     problems: readonly MachineProblem[];
 };
 
 /** Every finding of the configuration, the machine's files and the workspace, said at start. */
 export function startFindings(sources: FindingSources): Finding[] {
-    const { engine, config, from, open, problems } = sources;
+    const { engine, config, from, others, open, problems } = sources;
     return [
         ...readerFindings(
-            { engine, hub: open.primaryDir, from, folders: workspaceFoldersOf(open) },
+            { engine, hub: open.primaryDir, from, folders: workspaceFoldersOf(open), others },
             config
         ),
         ...localFindings(config, problems),

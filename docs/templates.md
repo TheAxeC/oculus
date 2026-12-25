@@ -1039,7 +1039,8 @@ primary: my-hub
 # same key, and `removed: true` takes Oculus's entry out. A map (counts, boards, nav_groups and the others)
 # overrides by its keys, and a key set to null takes Oculus's key out. A rail entry's
 # `project_boards: true` places the project boards of `boards` in that entry's group, and a board
-# added here, with its `label` and `glyph` words, is a view of its own in that group.
+# added here is a view of its own in that group, named by its `label` (`Theses`) and drawn with
+# its `glyph`, a glyph name (`book`).
 # The six catalogs, `agents`, `patterns` (file nesting), `glyphs`, `icons`, `latex_editing` and
 # `latex_unimath`, are laid over Oculus's in Oculus's place: an entry named here replaces Oculus's
 # where it stands, a new entry comes after Oculus's, `<name>: null` takes one out, and a Unicode

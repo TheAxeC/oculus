@@ -12,7 +12,7 @@
 // `sort` and a `research_audit` value in a hub's .oculus/config.yml, a board's `tier` in Oculus's
 // layout.yml) takes one of its words alone or a list of them, and a word outside them, alone or in
 // a list, is a problem on the line that writes it, as is a text of two words, which the value rule
-// reads as one word. A theme's `joined` class in a workspace file's `settings:` takes words
+// reads as one word. A board's words are those of any hub of the workspace. A theme's `joined` class in a workspace file's `settings:` takes words
 // separated by single spaces, and a doubled space is a problem on its line. A keyed family takes
 // the one form its reader takes, in Oculus's layout.yml and behavior.yml, a hub's
 // .oculus/config.yml and a workspace file's `settings:` alike: one written as a list of rows where
@@ -218,6 +218,31 @@ describe('the schema of a multi', () => {
     it.each(MULTIS)('places the problems of %s on their lines', (_case, read, rows) => {
         const found = rows.map(([text]) => read(text).map((line) => line.split(' ')[0]));
         expect(found).toEqual(rows.map(([, lines]) => lines));
+    });
+});
+
+describe("the schema of a board's words", () => {
+    it('takes a tier another hub alone has, and no other option takes it', () => {
+        const tiers = { ...(config.tiers as object), games: { label: 'Games' } };
+        const built = buildOneHub(
+            DEMO_HUB,
+            portfolio,
+            1,
+            [],
+            checker,
+            { dir, held: [{ root: 'config', path: '' }] },
+            'hub',
+            null,
+            [{ ...config, tiers }]
+        ).schemas;
+        const linesOf = (set: typeof schemas, root: string, rel: string, text: string): string[] =>
+            problemsOf(set, root, rel, text).map((line) => line.split(' ')[0]);
+        const layout = 'defaults/layout.yml';
+        expect(linesOf(built, 'config', layout, boardWith('games'))).toEqual([]);
+        expect(linesOf(built, 'config', layout, boardWith('nonsense'))).toEqual(['4:']);
+        expect(linesOf(schemas, 'config', layout, boardWith('games'))).toEqual(['4:']);
+        const own = withOwnSchemas(built);
+        expect(linesOf(own, 'hub', HUB_FILE, auditWith('games'))).toEqual(['2:']);
     });
 });
 

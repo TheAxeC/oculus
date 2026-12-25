@@ -99,20 +99,8 @@ text:
         warn_glyph: warn
         with: with {0}
     views:
-        archive: Archive
-        archive_glyph: archived
         awaiting_board: Awaiting
         awaiting_board_glyph: waiting
         board_glyph: paper
-        coauthor: Coauthor
-        coauthor_glyph: author
-        personal: Personal
-        personal_glyph: spark
-        projects: Projects
-        projects_glyph: focus
         record_board: Projects of a record
         record_board_glyph: cards
-        software: Software
-        software_glyph: code
-        supervision: Supervision
-        supervision_glyph: teaching

@@ -6092,7 +6092,7 @@
 </g>
 <!-- lib/server/edit/writes/config/config&#45;sources.ts&#45;&gt;lib/data/sources/config/catalog/options.ts -->
 <g id="edge368" class="edge">
-<title>lib/server/edit/writes/config/config&#45;sources.ts&#45;&gt;lib/data/sources/config/catalog/options.ts: configItems, hubRecords, resolvedRecords, resourcesOfKind, slideTagClasses</title>
+<title>lib/server/edit/writes/config/config&#45;sources.ts&#45;&gt;lib/data/sources/config/catalog/options.ts: configItems, hubRecords, otherWords, resolvedRecords, resourcesOfKind, slideTagClasses, withHubWords</title>
 <path fill="none" stroke="currentColor" d="M502.31,-3404.75C516.94,-3404.75 531.58,-3404.75 546.21,-3404.75 566.83,-3404.75 587.44,-3404.75 608.06,-3404.75"/>
 <polygon fill="currentColor" stroke="currentColor" points="607.91,-3406.85 613.91,-3404.75 607.91,-3402.65 607.91,-3406.85"/>
 </g>

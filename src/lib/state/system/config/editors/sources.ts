@@ -26,9 +26,11 @@ import {
     configItems,
     hubRecords,
     hueNames,
+    otherWords,
     resolvedRecords,
     resourcesOfKind,
     slideTagClasses,
+    withHubWords,
     type Source
 } from '../../../../data/sources/config/catalog/options.ts';
 import type { FsEntry } from '../../../sources/explorer/view/place.ts';
@@ -166,6 +168,26 @@ function namedPeople(
         for (const one of more) keyed.add(one.id);
     }
     return own.map((one) => ({ id: one.id, label: labelOf(one) }));
+}
+
+/**
+ * The lists a row of the option `key` draws from: `lists`, with the words the hubs of `others` add
+ * for the boards, which show the projects of every hub.
+ */
+export function listsAt(
+    key: string,
+    lists: Lists,
+    others: readonly Readonly<Record<string, unknown>>[]
+): Lists {
+    const words = otherWords(key, others);
+    if (words.length === 0) return lists;
+    return {
+        ...lists,
+        items: (source) => {
+            const own = lists.items(source);
+            return own.state === 'ready' ? READY(withHubWords(source, own.items, words)) : own;
+        }
+    };
 }
 
 /** The lists of one render, over the inputs the page holds. */

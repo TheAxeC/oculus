@@ -297,10 +297,22 @@ function workspaceSchema(catalog: Catalog, groups: Groups, lists: OptionLists): 
     return schema;
 }
 
-/** The schemas of the config folder's files, the hub's own files and the repository settings. */
-export function engineSchemas(raw: RawPortfolio, config: PortfolioConfig): NamedSchema[] {
+/**
+ * The schemas of the config folder's files, the hub's own files and the repository settings.
+ * `others` are the merged settings of the workspace's other hubs, whose words a board may name.
+ */
+export function engineSchemas(
+    raw: RawPortfolio,
+    config: PortfolioConfig,
+    others: readonly Readonly<Record<string, unknown>>[] = []
+): NamedSchema[] {
     const merged = config.merged;
-    const lists: OptionLists = { merged, items: optionSource(raw, config), text: config.text };
+    const lists: OptionLists = {
+        merged,
+        items: optionSource(raw, config),
+        others,
+        text: config.text
+    };
     // The user's key of a `local.yml` names a person of any hub, resolved from the primary, so the
     // file's schema holds it as text and not to the people of the hub this build reads; a key no
     // hub holds is the finding of the merge (data/snapshot/hubs/self.ts).

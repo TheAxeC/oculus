@@ -2,12 +2,17 @@
 // (state/system/config/editors/sources.ts), built from the stores the page holds: over the merged
 // configuration with the records of the primary, and for a row of the Hub scope's hub other than
 // the primary over that hub's own settings with its records, once they are read; the folders of
-// the workspace a place names, with where the rows' hub lies among them, go with both. A list that
-// is not there yet is drawn as loading. Made while the view is set up, since it reads the page's
+// the workspace a place names, with where the rows' hub lies among them, go with both. The boards'
+// row draws from the words of every hub. A list that is not there yet is drawn as loading. Made while the view is set up, since it reads the page's
 // stores from the context.
 
 import { useState } from '$lib/state/client/use';
-import { listsOf, type Folder, type Lists } from '$lib/state/system/config/editors/sources';
+import {
+    listsAt,
+    listsOf,
+    type Folder,
+    type Lists
+} from '$lib/state/system/config/editors/sources';
 import type { Row } from '$lib/state/system/config/groups';
 import { themeClasses } from '$lib/ui/theme/theme';
 
@@ -40,7 +45,8 @@ export function scopeLists(deps: ListsDeps): ScopeLists {
     const {
         appShell,
         entities: { config, portfolio, usage },
-        registry
+        registry,
+        selectors: { hubVocabs }
     } = useState();
 
     /** The body classes the theme sheets hold a block for, read once from the sheets. */
@@ -77,11 +83,15 @@ export function scopeLists(deps: ListsDeps): ScopeLists {
         return hub === null ? null : listsWith(deps.hubConfig(hub) ?? deps.merged(), hub);
     });
 
+    /** The words of every hub of the workspace. */
+    const hubWords = $derived(Object.values(hubVocabs()?.lists ?? {}).map((one) => one.words));
+
     return {
         lists: () => lists,
         listsFor: (row) => {
             const hub = deps.hub();
-            if (row.kind !== 'config' || row.hub === undefined || row.hub !== hub) return lists;
+            if (row.kind !== 'config') return lists;
+            if (row.hub === undefined || row.hub !== hub) return listsAt(row.key, lists, hubWords);
             return hubLists ?? lists;
         }
     };

@@ -366,13 +366,15 @@ export function sourceFile(
  * merged (null for none) and the `from` loadConfig returned. A finding about a value names the file
  * `keyFile` gives for its key. `folders` are the workspace's folders by name and absolute
  * directory, which the places of the values name; a place naming a folder is checked on the disk
- * only where they are given.
+ * only where they are given. `others` are the merged settings of the workspace's other hubs, whose
+ * words a board may name beside those of the config; none when absent.
  */
 export type ConfigWhere = {
     engine: string;
     hub: string | null;
     from: Readonly<Partial<Record<string, string>>>;
     folders?: readonly { key: string; dir: string }[];
+    others?: readonly Readonly<Record<string, unknown>>[];
 };
 
 /** The file one key of a merged config was read from (sourceFile). */

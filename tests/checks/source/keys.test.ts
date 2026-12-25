@@ -208,18 +208,6 @@ function collectionWords(field: 'label' | 'glyph' | 'about'): string[] {
 /** The collection views' registration, which reads the label and glyph words of each entry. */
 const COLLECTION_REGISTRATION = 'lib/views/boards/collection/registration.ts';
 
-/** The module that reads the label and glyph words of each board of `boards:`. */
-const BOARD_VIEWS = 'lib/state/boards/board/presets.ts';
-
-/** The catalog keys one field of the boards of Oculus's `boards:` map names. */
-function boardWords(field: 'label' | 'glyph'): string[] {
-    const boards = loadConfig(engineDir()).config.boards as Record<string, Record<string, unknown>>;
-    return Object.values(boards).flatMap((row) => {
-        const key = row[field];
-        return typeof key === 'string' ? [key] : [];
-    });
-}
-
 /** The catalog keys one field of the rows of Oculus's `focus_clusters` names. */
 function clusterWords(field: 'label' | 'glyph'): string[] {
     const rows = loadConfig(engineDir()).config.focus_clusters as Record<string, unknown>[];
@@ -317,19 +305,6 @@ const COMPUTED_PREFIXES = [
         file: 'lib/views/system/help/keys/rows.ts',
         start: 't(row.word)',
         keys: () => [...Object.values(KEY_ROWS).map((row) => row.word), PREFIX_ROWS.command.word]
-    },
-    {
-        // A project board is named by the word its `label:` names, handed to the registry as the
-        // registration's label key.
-        file: BOARD_VIEWS,
-        start: "boardWord(row, 'label', catalog)",
-        keys: () => boardWords('label')
-    },
-    {
-        // It draws the glyph its `glyph:` names, else the word of the literal BOARD_GLYPH.
-        file: BOARD_VIEWS,
-        start: "boardWord(row, 'glyph', catalog)",
-        keys: () => [...boardWords('glyph'), ...literalConstant(BOARD_VIEWS, 'BOARD_GLYPH')]
     },
     {
         // A Focus cluster's heading is the word its row of `focus_clusters` names in `label`.

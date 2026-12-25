@@ -122,6 +122,7 @@ The projects behind one name of the Awaiting box of Focus: a name of Waiting on 
 The projects a board's rule takes, as cards or as a list: Projects, Supervision, Coauthor, Archive, Personal and Software in Oculus's `boards:`.
 
 - Each key of `boards:` in `config/defaults/layout.yml` is a board view. A project shows on every board whose keys it meets: its `tier`, your role on it, its `stages`, `chips` and `forms`, its `hub` and any `match` field.
+- A workspace file's `settings:` adds a board under `boards:`. Its `label` is the board's name (`Theses`) and its `glyph` a glyph name (`book`). Its `tier`, `role`, `stages`, `chips` and `forms` name words of any hub of the workspace, so a tier one hub adds in its `.oculus/config.yml` needs no line in another's.
 - Your role is the first row of `roles` whose field holds the person `self` names:
   - Lead: `lead:`;
   - Supervisor: `supervisors:`;
@@ -131,7 +132,7 @@ The projects a board's rule takes, as cards or as a list: Projects, Supervision,
 - A click on a value in a filter group's list includes it; the minus button at the row's end, or Shift+Enter, excludes it, and Alt-click excludes a slice of the second line.
 - Within a group a project is kept when it carries an included value and hidden when it carries an excluded one, an exclude winning; the groups combine, and the Present view, the Map and a collection page filter the same way.
 - A filter group whose one value every project of the bar holds, before any filter, is not drawn while none of its values is included or excluded: Role on a board where you lead every project, Tier on a board of one tier. The Present view, the Map and a collection page's Projects section draw their groups by the same rule.
-- New project opens the Add box of a project: the fields of the projects schema, the hub when the board takes projects of more than one, then the box "Give it a folder" and the Folder. The box is ticked at first when the tier's row of the hub's `new_entry_folders` says so, and the Folder starts at that row's place followed by the id typed. Ticked, it writes the project's `project.yml` with a README in that folder; clear, it writes the project as a row of the hub's projects file. Either way it writes the board's tier, the stage carrying `new_idea`, and you in the field of the board's role. It is on the boards whose rule takes the project it writes.
+- New project opens the Add box of a project: the fields of the projects schema, the hub when the board takes projects of more than one, then the box "Give it a folder" and the Folder. The box is ticked at first when the tier's row of the hub's `new_entry_folders` says so, and the Folder starts at that row's place followed by the id typed. Ticked, it writes the project's `project.yml` with a README in that folder; clear, it writes the project as a row of the hub's projects file. Either way it writes the board's tier, the stage carrying `new_idea`, and you in the field of the board's role. It is on the boards whose rule takes the project it writes, and offers the hubs that have the board's tier.
 - A project card's title opens the project page beside the board as a preview tab, which the next project opened from the board replaces.
 - A project no board takes, a manifest without `lead:` and a `tier` that is no word of `tiers` are findings.
 

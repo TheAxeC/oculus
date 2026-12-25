@@ -181,18 +181,18 @@ export function refusedBy(
         }
     }
     const hub = layers.hub ?? null;
-    const folders = layers.folders ?? [];
+    const { folders = [], others = [] } = layers;
     for (const find of FINDERS) {
         let seen: Set<string> | null = null;
         try {
-            const where = { engine, hub, from: before.from, folders };
+            const where = { engine, hub, from: before.from, folders, others };
             seen = new Set(find(where, before.config).map((finding) => finding.message));
         } catch {
             seen = null;
         }
         let given: Finding[];
         try {
-            given = find({ engine, hub, from: after.from, folders }, after.config);
+            given = find({ engine, hub, from: after.from, folders, others }, after.config);
         } catch (error) {
             return sentenceOf(error);
         }

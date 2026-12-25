@@ -442,6 +442,11 @@ type BuildOptions = {
     /** The keys the other hubs of the workspace hold, by source. */
     others: Readonly<Record<string, readonly string[]>>;
     /**
+     * The merged settings of the other hubs of the workspace, whose words a board may name; none
+     * when absent.
+     */
+    otherSettings?: readonly Readonly<Record<string, unknown>>[];
+    /**
      * Whether the hub is the workspace's primary, whose own `.oculus/local.yml` the index reads for
      * `self`; false when absent.
      */
@@ -501,7 +506,7 @@ export function builtHub(read: HubRead, options: BuildOptions): HubBuild {
             readersOf(config.merged)
         ),
         schemas: resolvedSchemas(
-            withSchemas(run.set, engineSchemas(raw, config)),
+            withSchemas(run.set, engineSchemas(raw, config, options.otherSettings)),
             hubAt(hub, root, config.workspaceFolders),
             engine?.held ?? []
         ),
@@ -549,7 +554,7 @@ export function buildFolderProjects(
             readersOf(config.merged)
         ),
         schemas: resolvedSchemas(
-            withSchemas(emptySchemaSet(), engineSchemas(raw, config)),
+            withSchemas(emptySchemaSet(), engineSchemas(raw, config, options.otherSettings)),
             { root: '', path: '' },
             options.engine?.held ?? []
         ),

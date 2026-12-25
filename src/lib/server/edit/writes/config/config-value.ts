@@ -262,7 +262,7 @@ export function writeConfigValue(
     if (reserved !== null) return refuse(words(text, 'server.config_value.reserved', reserved));
     if (options.stored !== true && options.own !== true) {
         const { inputs } = options;
-        const sources = inputs === undefined ? null : sourcesFor(inputs, before.config);
+        const sources = inputs === undefined ? null : sourcesFor(inputs, before.config, key);
         const unfit =
             file === SOURCES && key === NEW_ENTRY_FOLDERS
                 ? newEntryFoldersProblem(value, before.config, placesOf(inputs))

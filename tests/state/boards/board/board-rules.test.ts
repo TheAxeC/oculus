@@ -697,8 +697,8 @@ describe("the audit's placement findings", () => {
 
 describe("a board's keys", () => {
     const ECG = project('ecg', { tier: 'research', lead: [SELF], stage: 'exploring' });
-    /** The words a board's view is named by and draws, which every board names. */
-    const WORDS = { label: 'views.projects', glyph: 'views.projects_glyph' };
+    /** The name and the glyph of a board's view, which every board names. */
+    const WORDS = { label: 'Theses', glyph: 'book' };
     const KEYED = {
         hubbed: { ...WORDS, tier: 'research', hub: 'look-hub2' },
         matched: { ...WORDS, tier: 'research', match: { domain: ['ecg'] } },

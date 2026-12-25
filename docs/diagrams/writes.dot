@@ -1803,8 +1803,9 @@ pickedSources, readsOther, takesRecord", pos="e,240.60,3376.75 107.87,3389.75 12
         label="lib/server/edit/writes/config"; style=solid;
         "63. lib/server/edit/writes/config/config-sources.ts" [shape=plain, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD CELLPADDING="4">config-sources.ts</TD><TD><TABLE BORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD PORT="o0" WIDTH="1" HEIGHT="8" FIXEDSIZE="TRUE"></TD></TR></TABLE></TD></TR></TABLE>>, pos="459.01,3412.75!"];
     }
-    "63. lib/server/edit/writes/config/config-sources.ts" -> "63. lib/data/sources/config/catalog/options.ts" [tooltip="configItems, hubRecords, resolvedRecords
-resourcesOfKind, slideTagClasses", pos="e,615.42,3412.75 502.31,3412.75 516.94,3412.75 531.58,3412.75 546.21,3412.75 566.83,3412.75 587.44,3412.75 608.06,3412.75"];
+    "63. lib/server/edit/writes/config/config-sources.ts" -> "63. lib/data/sources/config/catalog/options.ts" [tooltip="configItems, hubRecords, otherWords
+resolvedRecords, resourcesOfKind, slideTagClasses
+withHubWords", pos="e,615.42,3412.75 502.31,3412.75 516.94,3412.75 531.58,3412.75 546.21,3412.75 566.83,3412.75 587.44,3412.75 608.06,3412.75"];
     subgraph "cluster_64. lib/data/shapes" {
         bb="172.66,3221.75,269.38,3317.75"; lp="221.02,3306.55";
         label="lib/data/shapes"; style=solid;

@@ -1,5 +1,6 @@
 // Layer 2, route tests. What the /api/write route does with a config-value write: the list written
-// into the open workspace file, and the undo through the same writer.
+// into the open workspace file, and the undo through the same writer; and that a board written may
+// name a word of any hub of the workspace.
 //
 // The engine is a scratch copy of the checkout's config/ folder and the workspace file is under the
 // fixture's hub (write-fixture.ts `configTarget`), so no case here writes the checkout's config or
@@ -18,6 +19,7 @@ import {
     TOKEN,
     changesOf,
     configTarget,
+    labTarget,
     request,
     undoneBack,
     workspaceFileOf
@@ -33,6 +35,28 @@ function send(
 ): Promise<Response> {
     return handleWrite(request({ kind: 'config-value', file, key, value, base }), TOKEN, into);
 }
+
+describe('a write of the boards', () => {
+    it('takes a tier another hub alone has, and refuses one no hub has', async () => {
+        const { into } = labTarget();
+        const { merged } = into.config;
+        const tiers = { ...(merged.tiers as object), games: { label: 'Games' } };
+        const hubs = (into.hubs ?? []).map((one) => ({
+            ...one,
+            config: { ...one.config, merged: { ...one.config.merged, tiers } }
+        }));
+        const base = merged.boards as Record<string, unknown>;
+        const write = (tier: string): Promise<Response> => {
+            const value = { ...base, extra: { label: 'Extra', glyph: 'book', tier } };
+            return send({ ...into, hubs }, 'boards', value, base, 'layout.yml');
+        };
+        const refused = await write('mazes');
+        expect(await refused.text()).toContain('one of the items of the list tiers');
+        const taken = await write('games');
+        expect(taken.status).toBe(200);
+        expect(await taken.json()).toMatchObject({ changed: ['layout.yml:boards'], refused: [] });
+    });
+});
 
 const ORIGINAL = ['python3', 'codex', 'claude', 'node', 'latexmk'];
 

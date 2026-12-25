@@ -50,6 +50,7 @@ import { hubAuditSetting } from '../../../content/audit/scan.ts';
 import { auditPublisher, type Audited } from './audit-publish.ts';
 import { siteFiles, websiteDir } from '../../../content/audit/website/site.ts';
 import { websiteSettings } from '../../../../data/sources/config/settings/files.ts';
+import { laidHubSlice } from '../../../../data/sources/config/settings/hub-slice.ts';
 import { auditFiles, NO_SCOPE, relevantTo, watchScope, type WatchScope } from './audited.ts';
 import { globWatch, type GlobSource } from './glob-watch.ts';
 import { inside } from '../../../core/paths.ts';
@@ -691,7 +692,10 @@ export function watchPortfolio(
                     if (other === undefined) return [];
                     const { key, dir, portfolio: held } = other;
                     const unnamed = heldUnnamed(dir, held.unnamed);
-                    return [{ key, dir, merged: held.merged, layout: held.layout, unnamed }];
+                    // The hub's own keys over the workspace's settings: a key no hub's file is read
+                    // for, as the boards, is the one the page draws the hub's records by.
+                    const merged = laidHubSlice(config, held.merged);
+                    return [{ key, dir, merged, layout: held.layout, unnamed }];
                 })
                 .map((one) => {
                     const at = workspace.hubs.find((hub) => hub.name === one.key);

@@ -202,6 +202,9 @@ export function buildHubs(
             engine: one === hubs[0] && primary !== null ? engine : null,
             workspace: one.workspace,
             others: othersOf(lists, at),
+            otherSettings: hubs
+                .filter((other) => other !== one)
+                .map((other) => other.portfolio.merged),
             local: one === hubs[0] && primary !== null
         })
     }));
@@ -212,7 +215,8 @@ export function buildHubs(
             : buildFolderProjects(folders, read.config, {
                   version,
                   engine,
-                  others: othersOf(lists, hubs.length)
+                  others: othersOf(lists, hubs.length),
+                  otherSettings: hubs.map((one) => one.portfolio.merged)
               });
     const parts = [
         ...built.map(({ one, build }) => ({

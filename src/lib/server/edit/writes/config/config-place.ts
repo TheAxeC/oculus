@@ -47,12 +47,14 @@ import type { SourceInputs } from './config-sources.ts';
  * The layers a write may land in: the folder of the hub it writes (the primary's, none without a
  * primary, or the hub the write names), and the open workspace file, none for the unsaved
  * workspace. `folders` are the workspace's folders, by name and absolute directory, which the
- * checks of a write read the places of the values in.
+ * checks of a write read the places of the values in. `others` are the merged settings of every
+ * other hub of the workspace, whose words the checks take a board's words from.
  */
 export type ConfigLayers = {
     hub?: string;
     workspace?: string;
     folders?: readonly { key: string; dir: string }[];
+    others?: readonly Readonly<Record<string, unknown>>[];
 };
 
 /**
@@ -77,13 +79,26 @@ export type ConfigKeyOutcome = {
 /** The value a file holds at one option now, and whether the option is still there. */
 export type OptionNow = { found: boolean; value: unknown };
 
+/** The hubs of a write target as the layers read them: the primary's settings and each other's. */
+type HubsOf = Partial<Pick<WriteTarget, 'config' | 'hubs'>>;
+
+/** The merged settings of every hub of a write target but the one at the key `name`. */
+function settingsBeside(into: HubsOf, name: string): Record<string, unknown>[] {
+    const others = (into.hubs ?? []).filter((one) => one.key !== name);
+    const primary = into.config === undefined ? [] : [into.config.merged];
+    return [...primary, ...others.map((one) => one.config.merged)];
+}
+
 /** The layers of a write target: its primary hub and its open workspace file. */
-export function layersOf(into: { hub: string | null; workspace?: OpenWorkspace }): ConfigLayers {
+export function layersOf(
+    into: { hub: string | null; workspace?: OpenWorkspace } & Pick<HubsOf, 'hubs'>
+): ConfigLayers {
     const file = into.workspace?.file ?? null;
     return {
         ...(into.hub === null ? {} : { hub: into.hub }),
         ...(file === null ? {} : { workspace: file }),
-        ...(into.workspace === undefined ? {} : { folders: workspaceFoldersOf(into.workspace) })
+        ...(into.workspace === undefined ? {} : { folders: workspaceFoldersOf(into.workspace) }),
+        others: (into.hubs ?? []).map((one) => one.config.merged)
     };
 }
 
@@ -218,7 +233,7 @@ function pathLike(name: string): boolean {
  * path characters, and a key no other hub of the workspace has.
  */
 function otherHubLayers(
-    into: { workspace?: OpenWorkspace; hubs?: readonly { key: string; hub: string }[] },
+    into: { workspace?: OpenWorkspace } & HubsOf,
     name: string
 ): ConfigLayers | null {
     if (pathLike(name)) return null;
@@ -228,7 +243,8 @@ function otherHubLayers(
     return {
         hub: found.hub,
         ...(file === null ? {} : { workspace: file }),
-        ...(into.workspace === undefined ? {} : { folders: workspaceFoldersOf(into.workspace) })
+        ...(into.workspace === undefined ? {} : { folders: workspaceFoldersOf(into.workspace) }),
+        others: settingsBeside(into, name)
     };
 }
 
@@ -237,11 +253,9 @@ function otherHubLayers(
  * own first, then each other hub's (`otherHubLayers`), so an undo finds the hub whose file the
  * record names among the hubs the workspace holds now.
  */
-export function everyHubLayers(into: {
-    hub: string | null;
-    workspace?: OpenWorkspace;
-    hubs?: readonly { key: string; hub: string }[];
-}): { layers: ConfigLayers; own: boolean }[] {
+export function everyHubLayers(
+    into: { hub: string | null; workspace?: OpenWorkspace } & HubsOf
+): { layers: ConfigLayers; own: boolean }[] {
     const others = (into.hubs ?? []).flatMap((one) => {
         const layers = otherHubLayers(into, one.key);
         return layers === null ? [] : [{ layers, own: false }];
@@ -267,7 +281,8 @@ function sourcesOf(into: WriteTarget): SourceInputs {
         primary: into.primary,
         projects: into.projects,
         entities: into.entities,
-        folders: into.config.workspaceFolders
+        folders: into.config.workspaceFolders,
+        others: (into.hubs ?? []).map((one) => one.config.merged)
     };
 }
 

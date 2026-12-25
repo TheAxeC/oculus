@@ -801,17 +801,55 @@ export function configItems(source: Source, config: Record<string, unknown>): st
     }
 }
 
+/** The option whose words are those of every hub, since a board shows the projects of them all. */
+const EVERY_HUB = 'boards';
+
+/** The sources a project of a hub is described by, which each hub's own settings give the words of. */
+const HUB_WORDS: readonly Source[] = [
+    'project_stages',
+    'stage_flags',
+    'project_forms',
+    'tiers',
+    'roles',
+    'status_chips',
+    'chip_flags'
+];
+
 /**
- * The items of every source a spec's `from` lists, together, from the merged config; null while
- * one of them is a source the config alone does not hold, so a word is not checked against it.
+ * The words an option is held to beside those of the config it is read in: `others`, the settings
+ * or the words of the workspace's other hubs, for the boards, and none for any other option.
+ */
+export function otherWords<T>(option: string, others: readonly T[]): readonly T[] {
+    return option === EVERY_HUB || option.startsWith(`${EVERY_HUB}.`) ? others : [];
+}
+
+/**
+ * The items `own` of a source with the words the hubs of `others` add to it, each word once: the
+ * words that describe a project (`HUB_WORDS`) are any hub's, and every other source is as it was.
+ */
+export function withHubWords(
+    source: Source,
+    own: readonly string[],
+    others: readonly Readonly<Record<string, unknown>>[]
+): string[] {
+    if (!HUB_WORDS.includes(source)) return [...own];
+    return [...new Set([...own, ...others.flatMap((one) => configItems(source, one) ?? [])])];
+}
+
+/**
+ * The items of every source a spec's `from` lists, together, from the merged config, with the
+ * words the hubs of `others` add; null while one of them is a source the config alone does not
+ * hold, so a word is not checked against it.
  */
 export function sourcedItems(
     spec: Pick<FieldSpec, 'from'>,
-    config: Record<string, unknown>
+    config: Record<string, unknown>,
+    others: readonly Readonly<Record<string, unknown>>[] = []
 ): string[] | null {
     let sourced: string[] | null = [];
     for (const source of listedSources(spec)) {
-        const items = configItems(source, config);
+        const own = configItems(source, config);
+        const items = own === null ? null : withHubWords(source, own, others);
         sourced = items === null || sourced === null ? null : [...sourced, ...items];
     }
     return sourced;

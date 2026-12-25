@@ -269,17 +269,29 @@ export function createServerContext(
     // install, so it is said once at startup rather than once per request.
     const icons: IconMemory = { set: iconSet(config) };
     let host = hostInfo(local.port);
+    // The merged settings of the hubs of the workspace other than the primary.
+    const otherSettings = (now: ReturnType<typeof open>): Record<string, unknown>[] =>
+        now.hubs
+            .filter((one) => one.name !== now.primary)
+            .map((one) => configCache.hub(one.dir).config);
     // The machine's problems, with the `downloads` rows the reader rows of the hubs cannot use.
     const problems = (): MachineProblem[] => {
         const now = open();
-        const others = now.hubs.filter((one) => one.name !== now.primary);
-        const configs = others.map((one) => configCache.hub(one.dir).config);
         return heldProblems(machine.held(), now.primaryDir, [
             configCache.quiet().config,
-            ...configs
+            ...otherSettings(now)
         ]);
     };
-    reportFindings(startFindings({ engine, config, from, open: first, problems: problems() }));
+    reportFindings(
+        startFindings({
+            engine,
+            config,
+            from,
+            others: otherSettings(first),
+            open: first,
+            problems: problems()
+        })
+    );
     // The watchers `reloadLocal` builds again. Each start function reads the machine's values and
     // the settings in force when it is called, so the same code builds a watcher at start and again
     // after a key it is built from changed.

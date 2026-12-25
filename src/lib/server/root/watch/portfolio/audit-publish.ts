@@ -33,7 +33,8 @@ import type { Hub } from '../../../core/channels.ts';
 /**
  * A hub the audit scans: its key, its folder, where that folder is in the workspace (the workspace
  * folder holding it and the path inside it, which its findings' files are named under), its merged
- * settings, what its own settings do not name (`heldUnnamed`) and its own `audit:` setting.
+ * settings (the workspace's, with the keys each hub's own file is read for as that hub sets them),
+ * what its own settings do not name (`heldUnnamed`) and its own `audit:` setting.
  */
 export type Audited = {
     key: string;

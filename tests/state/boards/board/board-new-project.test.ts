@@ -165,6 +165,19 @@ describe('New project on a board', () => {
         expect(offersNewProject(rule, context, 'hub')).toBe(true);
     });
 
+    it('is offered in the hubs alone that have the one tier a board names', () => {
+        const tiers = { ...(CONFIG.tiers as object), games: { label: 'Games' } };
+        const lab = { ...CONFIG, tiers };
+        const context = {
+            ...takeContext(CONFIG, MINE),
+            wordsOf: (hub: string) => takeContext(hub === 'lab' ? lab : CONFIG, MINE)
+        };
+        const boards = { games: { label: 'Games', glyph: 'book', tier: 'games' } };
+        const { rule } = presetFor('games', { ...CONFIG, boards });
+        expect(offersNewProject(rule, context, 'lab')).toBe(true);
+        expect(offersNewProject(rule, context, 'hub')).toBe(false);
+    });
+
     scratchIt(
         "reads the stage written and the boards that offer it in the chosen hub's words",
         () => {

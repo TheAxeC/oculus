@@ -19,7 +19,7 @@
 import { z } from 'zod';
 import type { Finding, Id, Project, Resource, Venue } from '../../../data/model/index.ts';
 import { findingText, type TextCatalog } from '../../../data/helpers/findings/finding-text.ts';
-import { boardsGroup } from '../../../data/sources/config/rail.ts';
+import { boardsGroup, glyphNames } from '../../../data/sources/config/rail.ts';
 // `str` here is the shared `text`: a config value of the wrong type reads as the empty string.
 import { text as str } from '../../../data/helpers/guards.ts';
 import { readAs, rowsShape, wordShape } from '../../../data/shapes/shapes.ts';
@@ -413,19 +413,21 @@ export function boardIds(config: Record<string, unknown>): string[] {
     return boardRows(config).map(([id]) => id);
 }
 
-/** The glyph word of a board whose `glyph:` names no word of the text catalog. */
+/** The glyph word of a board whose `glyph:` names no glyph of the vocabulary. */
 const BOARD_GLYPH = 'views.board_glyph';
 
 /**
- * One project board's view as the page registers it: its view id, the catalog key of its name or,
- * when it names none, its key as `words` beside the empty label, the catalog key of its glyph, the
- * group of the view catalogue it sits in and its place there.
+ * One project board's view as the page registers it: its view id, its name as `words` beside the
+ * empty label (the name its row writes, else the board's key), the catalog key of the glyph of a
+ * board naming none, the glyph its row names (`glyphName`, drawn in place of that key's), the group
+ * of the view catalogue it sits in and its place there.
  */
 export type BoardView = {
     id: string;
     label: string;
-    words?: string;
+    words: string;
     glyph: string;
+    glyphName?: string;
     group: string;
     order: number;
 };
@@ -433,35 +435,41 @@ export type BoardView = {
 /** The views of the project boards the page registers, and the findings of those it leaves out. */
 export type BoardViews = { views: BoardView[]; findings: Finding[] };
 
-/** The dotted key a board's field names when the text catalog holds it, else the empty text. */
-function boardWord(row: Record<string, unknown>, field: string, catalog: TextCatalog): string {
-    const key = str(row[field]);
-    return key !== '' && Object.hasOwn(catalog, key) ? key : '';
-}
-
 /**
  * What the board views are read from, which the page is handed with its data and reads out of each
  * config push: the merged config's `boards:`, the group of the rail entry carrying `project_boards`
- * (`boardsGroup`, null when no entry carries it), and the file `boards:` was read from.
+ * (`boardsGroup`, null when no entry carries it), the file `boards:` was read from, and the names
+ * of config/catalogs/glyphs.yml that the boards' `glyph:` fields write.
  */
-export type BoardsSource = { boards: unknown; group: string | null; file: string };
+export type BoardsSource = {
+    boards: unknown;
+    group: string | null;
+    file: string;
+    glyphs: string[];
+};
 
 /** The source of the board views of a merged config, `fileOf` giving the file of a key. */
 export function boardsSource(
     config: Record<string, unknown>,
     fileOf: (key: string) => string
 ): BoardsSource {
-    return { boards: config.boards, group: boardsGroup(config), file: fileOf('boards') };
+    const written = new Set(boardRows(config).map(([, row]) => row.glyph));
+    return {
+        boards: config.boards,
+        group: boardsGroup(config),
+        file: fileOf('boards'),
+        glyphs: (glyphNames(config) ?? []).filter((name) => written.has(name))
+    };
 }
 
 /**
  * The views of the project boards of a merged config's `boards:`, one per board in the map's order,
  * numbered 1, 2, ... there, in the group of the rail entry carrying `project_boards` (in no group
- * when no entry carries it). A board is named by the word its `label:` names, else by its key, and
- * draws the glyph of the word its `glyph:` names, else of BOARD_GLYPH; the config check reports a
- * board naming no such word (data/sources/config/sections/boards.ts). A board whose key is in
- * `taken`, the ids of the views the modules register and the keys of the collection views, is left
- * out and gives a finding naming it, filed in the file `boards:` was read from, so no board
+ * when no entry carries it). A board is named by its `label:`, else by its key, and draws the glyph
+ * its `glyph:` names, else the glyph of BOARD_GLYPH; the config check reports a board naming no
+ * label or no glyph of the vocabulary (data/sources/config/sections/boards.ts). A board whose key
+ * is in `taken`, the ids of the views the modules register and the keys of the collection views, is
+ * left out and gives a finding naming it, filed in the file `boards:` was read from, so no board
  * replaces another view.
  */
 export function boardViews(
@@ -481,12 +489,13 @@ export function boardViews(
     const views = rows
         .filter(([id]) => !taken.has(id))
         .map(([id, row], at): BoardView => {
-            const label = boardWord(row, 'label', catalog);
-            const glyph = boardWord(row, 'glyph', catalog);
+            const glyph = str(row.glyph);
             return {
                 id,
-                ...(label === '' ? { label: '', words: id } : { label }),
-                glyph: glyph === '' ? BOARD_GLYPH : glyph,
+                label: '',
+                words: str(row.label).trim() === '' ? id : str(row.label),
+                glyph: BOARD_GLYPH,
+                ...(source.glyphs.includes(glyph) ? { glyphName: glyph } : {}),
                 group,
                 order: at + 1
             };

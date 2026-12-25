@@ -170,7 +170,7 @@ export function writeConfigKey(
     if (place === null) return refuse(placeRefusal(text, file, key));
     const wanted = Object.is(value, -0) ? 0 : value;
     if (place.layer === 'local' && layers.hub !== undefined) {
-        const sources = inputs === undefined ? null : sourcesFor(inputs, before.config);
+        const sources = inputs === undefined ? null : sourcesFor(inputs, before.config, key);
         const unfit = leafProblem(entry, selfHeld(place.path), wanted, { text, sources });
         if (unfit !== null) return refuse(unfit);
         if (typeof wanted !== 'string') return refuse(words(text, 'server.config_key.not_text'));
@@ -187,7 +187,7 @@ export function writeConfigKey(
         return refuse(words(text, 'server.config_key.not_in_file'));
     }
     const held = found.kind === 'found' ? found.node.value : mergedAt(before.config, key);
-    const sources = inputs === undefined ? null : sourcesFor(inputs, before.config);
+    const sources = inputs === undefined ? null : sourcesFor(inputs, before.config, key);
     const unfit = leafProblem(entry, held, wanted, { text, sources });
     if (unfit !== null) return refuse(unfit);
     if (isDeepStrictEqual(held, wanted) && !(copy && adding)) return { changed: [], refused: [] };

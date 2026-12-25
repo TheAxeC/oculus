@@ -3,15 +3,14 @@
 // config/defaults/layout.yml; for `categories`, the settings file of the hub that sets them, each
 // hub's rows checked against that hub's own merged config, else config/catalogs/vocab.yml). For
 // `boards`: a map that is no map, a board row that is no map, a field a board does not take, a
-// value its entry of the options catalog refuses (a tier `tiers` does not hold, a role `roles` does
-// not hold, a word or a flag a block's vocabulary does not hold, a list of columns that is no list
-// of records, a column with no cell), and a `label:` or `glyph:` that is absent or names no word of
-// the text catalog. For `categories`: a row with no key or a key an earlier row holds, a row naming
-// no `color`, a `label` with no `other` form or a form outside the six CLDR plural forms, and a
-// block's word or flag its vocabulary does not hold, read by the same entries of the catalog as a
-// board's blocks. The page reads both itself (data/shapes/boards/) and passes over
-// what it cannot read, so each finding says what is not read. They are worded from the merged
-// catalog.
+// value its entry of the options catalog refuses (a tier no hub's `tiers` holds, a role no hub's
+// `roles` holds, a word or a flag no hub's vocabulary of a block holds, a list of columns that is no list
+// of records, a column with no cell, a `glyph:` the glyph vocabulary lacks), and a `label:` or
+// `glyph:` that is absent. For `categories`: a row with no key or a key an earlier row holds, a row
+// naming no `color`, a `label` with no `other` form or a form outside the six CLDR plural forms,
+// and a block's word or flag its vocabulary does not hold, read by the same entries of the catalog
+// as a board's blocks. The page reads both itself (data/shapes/boards/) and passes over what it
+// cannot read, so each finding says what is not read. They are worded from the merged catalog.
 
 import {
     findingText,
@@ -30,6 +29,7 @@ import {
 import { isPairs } from '../catalog/schemas/options.ts';
 import { valueProblem } from '../catalog/value-rule.ts';
 import { mustBe } from '../catalog/value-words.ts';
+import { glyphNames } from '../rail.ts';
 
 /** The top-level key of config/defaults/layout.yml the boards live under. */
 const BOARDS = 'boards';
@@ -39,9 +39,6 @@ const CATEGORIES = 'categories';
 
 /** The block fields of a category, read by the board entry's fields of the same name. */
 const CATEGORY_BLOCKS = ['stages', 'forms'];
-
-/** The fields of a board naming the text-catalog words its view is named by and draws. */
-const BOARD_WORDS = ['label', 'glyph'];
 
 /** The field of each list of records a record cannot do without; a record lacking it is dropped. */
 const NEEDS: Record<string, string> = { columns: 'cell' };
@@ -57,15 +54,22 @@ function boardSpecs(config: Record<string, unknown>): Partial<Record<string, Cat
 
 /**
  * One finding when a value is one its spec refuses, worded by the catalog; true when it was. The
- * empty choice of a spec that does not take it is no finding here.
+ * empty choice of a spec that does not take it is no finding here. A word is also any the hubs of
+ * `others` hold.
  */
 function refusedBy(
     note: Note,
     config: Record<string, unknown>,
-    catalog: TextCatalog
+    catalog: TextCatalog,
+    others: readonly Readonly<Record<string, unknown>>[] = []
 ): (key: string, spec: CatalogEntry, value: unknown) => boolean {
+    const glyphs = glyphNames(config);
     return (key, spec, value) => {
-        const problem = valueProblem(spec, value, { sourced: sourcedItems(spec, config), config });
+        const problem = valueProblem(spec, value, {
+            sourced: sourcedItems(spec, config, others),
+            glyphs,
+            config
+        });
         if (problem === null || problem.kind === 'empty') return false;
         const words = mustBe(catalog, spec, problem);
         note(key, findingText(catalog, 'findings.config.boards_value', key, words));
@@ -146,13 +150,15 @@ function recordFindings(
  * value of a field its spec refuses (the field is not read); inside a block or `match`, for each
  * key and value their specs refuse; inside `columns`, for each record that is not a map or lacks
  * its cell, each field of a record its spec does not describe, and each other field its spec
- * refuses; and for each `label:` and `glyph:` a board does not name or names a key the text catalog
- * lacks.
+ * refuses; and for each `label:` and `glyph:` a board does not name (`wordFindings`). `others` are
+ * the merged settings of the workspace's other hubs: a board shows the projects of every hub, so its
+ * tiers, roles, stages, chips and forms are the words of any of them.
  */
 export function boardsFindings(
     config: Record<string, unknown>,
     fileOf: (key: string) => string,
-    catalog: TextCatalog
+    catalog: TextCatalog,
+    others: readonly Readonly<Record<string, unknown>>[] = []
 ): Finding[] {
     const held = config[BOARDS];
     if (held === undefined) return [];
@@ -170,7 +176,7 @@ export function boardsFindings(
     const note: Note = (key, message) => {
         found.push({ file: fileOf(key), key, message });
     };
-    const refused = refusedBy(note, config, catalog);
+    const refused = refusedBy(note, config, catalog, others);
     for (const [board, row] of Object.entries(held)) {
         const key = `${BOARDS}.${board}`;
         if (!isMap(row)) {
@@ -196,9 +202,9 @@ export function boardsFindings(
 }
 
 /**
- * One finding for each of a board's `label:` and `glyph:` that is absent or empty, and one for each
- * naming a key the text catalog lacks; a value that is no text is the value check's finding. The
- * board is then drawn with its key and the glyph of a board naming none.
+ * One finding for each of a board's `label:` and `glyph:` that is absent or empty: the board is
+ * then drawn with its key or the glyph of a board naming none. A value that is no text, or no glyph
+ * of the vocabulary, is the value check's finding.
  */
 function wordFindings(
     board: string,
@@ -207,17 +213,11 @@ function wordFindings(
     note: Note,
     catalog: TextCatalog
 ): void {
-    for (const field of BOARD_WORDS) {
-        const word = row[field];
+    for (const field of ['label', 'glyph']) {
+        const value = row[field];
+        if (value !== undefined && (typeof value !== 'string' || value.trim() !== '')) continue;
         const at = `${key}.${field}`;
-        if (word === undefined || word === '') {
-            note(at, findingText(catalog, 'findings.config.boards_word_none', board, field));
-        } else if (typeof word === 'string' && !Object.hasOwn(catalog, word)) {
-            note(
-                at,
-                findingText(catalog, 'findings.config.boards_word_unknown', board, field, word)
-            );
-        }
+        note(at, findingText(catalog, 'findings.config.boards_word_none', board, field));
     }
 }
 

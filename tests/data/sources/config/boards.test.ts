@@ -1,7 +1,7 @@
 // Layer 1, data tests. The `boards` map of config/defaults/layout.yml and the `categories` list of
 // config/catalogs/vocab.yml as the config check reads them: the shipped map and list give no
 // finding, and each malformed form gives one finding naming the board, the category, the field, the
-// block or the record. The `categories` rows a hub other than the primary writes in its settings
+// block or the record. A board's words are those of any hub of the workspace. The `categories` rows a hub other than the primary writes in its settings
 // file are checked against that hub's merged config, each finding naming that file, and a hub that
 // writes none gets no category finding. A hub's `deck_order`, the primary's and another's alike, is
 // a list of keys of that hub's merged `categories:`: a key no row holds is a finding naming the
@@ -25,8 +25,8 @@ import { it, plantScratch } from '../../../fixtures/scratch.ts';
 const SHIPPED = loadConfig(engineDir()).config;
 const CATALOG = textCatalog(SHIPPED);
 
-/** The words a board's view is named by and draws, which every board names. */
-const WORDS = { label: 'views.projects', glyph: 'views.projects_glyph' };
+/** The name and the glyph of a board's view, which every board names. */
+const WORDS = { label: 'Theses', glyph: 'book' };
 
 /** The findings over the shipped config with `boards` replaced, each as its key and sentence. */
 function saidOf(boards: unknown): string[] {
@@ -51,7 +51,37 @@ function said(boards: unknown): string[] {
     return saidOf(Object.fromEntries(named));
 }
 
+/** The shipped config as another hub's settings leave it, with one word of its own in each list. */
+const LAB = {
+    ...SHIPPED,
+    tiers: { ...(SHIPPED.tiers as object), games: { label: 'Games' } },
+    roles: [...(SHIPPED.roles as unknown[]), { key: 'player', label: 'Player', field: 'players' }],
+    stages: { ...(SHIPPED.stages as object), playing: { label: 'playing', played: true } },
+    chips: { ...(SHIPPED.chips as object), coop: { label: 'co-op', shared: true } },
+    forms: { ...(SHIPPED.forms as object), board: { label: 'board' } }
+};
+
 describe('boardsFindings', () => {
+    it.each([
+        ['tier', { tier: 'games' }, 'tier', 'tiers'],
+        ['tier in a list', { tier: ['research', 'games'] }, 'tier', 'tiers'],
+        ['role', { role: 'player' }, 'role', 'roles'],
+        ['stage', { stages: { words: ['playing'] } }, 'stages.words', 'project_stages'],
+        ['stage flag', { stages: { flags: ['played'] } }, 'stages.flags', 'stage_flags'],
+        ['chip', { chips: { not_words: ['coop'] } }, 'chips.not_words', 'status_chips'],
+        ['chip flag', { chips: { not_flags: ['shared'] } }, 'chips.not_flags', 'chip_flags'],
+        ['form', { forms: { words: ['board'] } }, 'forms.words', 'project_forms']
+    ])("takes another hub's %s, and refuses one no hub has", (_, row, field, source) => {
+        const boards = { games: { ...WORDS, ...row } };
+        const found = (others: Record<string, unknown>[]): string[] =>
+            boardsFindings({ ...SHIPPED, boards }, () => 'layout.yml', CATALOG, others).map(
+                (one) => `${one.key}: ${one.message}`
+            );
+        const at = `boards.games.${field}`;
+        expect(found([LAB])).toEqual([]);
+        expect(found([SHIPPED])).toEqual([`${at}: ${at} must be an item of ${source}`]);
+    });
+
     it('reads the shipped boards with no finding', () => {
         expect(boardsFindings(SHIPPED, () => 'layout.yml', CATALOG)).toEqual([]);
     });
@@ -135,21 +165,18 @@ describe('boardsFindings', () => {
     it.each([
         [
             'case 3: a board naming no label',
-            { theses: { tier: 'research', glyph: 'views.projects_glyph' } },
+            { theses: { tier: 'research', glyph: 'book' } },
             ['boards.theses.label: board theses: no label']
         ],
         [
             'a board naming no glyph',
-            { theses: { tier: 'research', label: 'views.projects' } },
+            { theses: { tier: 'research', label: 'Theses' } },
             ['boards.theses.glyph: board theses: no glyph']
         ],
         [
-            'a board naming words the catalog lacks',
-            { theses: { tier: 'research', label: 'views.nosuch', glyph: 'views.nosuch_glyph' } },
-            [
-                'boards.theses.label: board theses label: no word views.nosuch',
-                'boards.theses.glyph: board theses glyph: no word views.nosuch_glyph'
-            ]
+            'a board naming a glyph the vocabulary lacks',
+            { theses: { tier: 'research', label: 'Theses', glyph: 'nosuch' } },
+            ['boards.theses.glyph: boards.theses.glyph must be a glyph name']
         ]
     ])('words %s', (_, boards, expected) => {
         expect(saidOf(boards)).toEqual(expected);

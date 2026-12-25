@@ -263,7 +263,6 @@ text:
             boards_value: '{0} must be {1}'
             boards_record: '{0} not a map'
             boards_word_none: 'board {0}: no {1}'
-            boards_word_unknown: 'board {0} {1}: no word {2}'
             boards_view: 'board {0}: the key of a view'
             categories_block: 'categories not a list of maps'
             categories_row: '{0}: not a map with a new key'

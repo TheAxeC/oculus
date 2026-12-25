@@ -47,7 +47,7 @@ export const READER_FINDINGS: readonly ReaderFindings[] = [
     (where, config) => schemaFindings(where.engine, config),
     themeFindings,
     (where, config) => railFindings(config, filesOf(where), textCatalog(config)),
-    (where, config) => boardsFindings(config, filesOf(where), textCatalog(config)),
+    (where, config) => boardsFindings(config, filesOf(where), textCatalog(config), where.others),
     (where, config) => categoriesFindings(config, filesOf(where), textCatalog(config)),
     (where, config) => vocabFindings(config, filesOf(where), textCatalog(config)),
     (where, config) => countsFindings(config, keyFile(where, 'counts'), textCatalog(config)),

@@ -94,7 +94,8 @@ export function configPayload(
                     engine: paths.engine,
                     hub: primaryDir,
                     from,
-                    folders: workspaceFoldersOf(workspace)
+                    folders: workspaceFoldersOf(workspace),
+                    others: others.map((one) => one.portfolio.merged)
                 },
                 config
             ),

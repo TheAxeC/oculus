@@ -236,11 +236,11 @@ floats:
     size: 0.2
 
 
-# The project boards, by view id, in the order a project opened from anywhere is placed by: it opens on the first board that takes it, and on the first board when none does. Each key is registered as a board view, in this order, in the group of the rail entry carrying `project_boards: true`; a key that is the id of a view a module registers, or a collection's key, is a finding and is not registered. `label` and `glyph` are the dotted keys of the text-catalog words the board's view is named by and draws; a board naming neither, or a key the catalog lacks, is a finding and is drawn with its key and `views.board_glyph`. A project is on every board whose keys it meets, and a board meets a key only when every list it names holds. `tier` is a word of `tiers` in config/catalogs/vocab.yml, or a list of them. `role` is a key of `roles` there, or a list: the user's role on the project, the first row whose field holds the user, the person the key `self` of the primary hub's `.oculus/local.yml` names; with no user the key is not applied. `stages`, `chips` and `forms` are blocks held against the project's `stage:`, its `status.chips` and its `form:`, each with the lists `words` (one of its words is listed), `not_words` (none is), `flags` (one of its words carries one of these flags of the vocabulary) and `not_flags` (none does); `forms` takes no flags. `hub` is the root of one hub of the workspace, whose projects alone the board takes. `match` maps a manifest field (domain, pillars, funding, datasets, venue, compute, related, lead, collaborators, supervisors, tags, year, tier, stage, form, chips) to the values one of which the field must hold, a record by its key. `columns` are the columns its list mode draws until the viewer picks others in its Columns menu, each the `cell` it draws (title, stage, venue, lane, next, with, domain, pillar or funding) under the heading `label`, the cell's name when it has none; the menu offers every cell, Project always shown. `search` is the placeholder of its search box. `label_mode` is how it names a project when it opens: `short` draws a manifest's `short:` and the full title where there is none, `full` always the full title, any other value counts as short, and the Full titles button in the board's header overrides it for the viewer; the full title is always on hover. `cards` is how the cards and the list are laid out: `sections` (the default) one section per category of `categories` in vocab.yml that holds a project, in that list's order, headed by the category's label and count in its colour, which a press folds, with the projects in no category last; `grid` one section of every project with no heading. A board draws the categories its projects are in, in its sections, the slices of its bar and its tab's counts, and names none of its own.
+# The project boards, by view id, in the order a project opened from anywhere is placed by: it opens on the first board that takes it, and on the first board when none does. Each key is registered as a board view, in this order, in the group of the rail entry carrying `project_boards: true`; a key that is the id of a view a module registers, or a collection's key, is a finding and is not registered. `label` is the name of the board's view and `glyph` the name of the glyph it draws, one of config/catalogs/glyphs.yml; a board naming no label or no glyph, or a glyph the vocabulary lacks, is a finding, and the board is drawn with its key or with the glyph of `views.board_glyph`. A project is on every board whose keys it meets, and a board meets a key only when every list it names holds. The words a board names are those of any hub of the workspace, each project read by its own hub's. `tier` is a word of `tiers` in config/catalogs/vocab.yml, or a list of them. `role` is a key of `roles` there, or a list: the user's role on the project, the first row whose field holds the user, the person the key `self` of the primary hub's `.oculus/local.yml` names; with no user the key is not applied. `stages`, `chips` and `forms` are blocks held against the project's `stage:`, its `status.chips` and its `form:`, each with the lists `words` (one of its words is listed), `not_words` (none is), `flags` (one of its words carries one of these flags of the vocabulary) and `not_flags` (none does); `forms` takes no flags. `hub` is the root of one hub of the workspace, whose projects alone the board takes. `match` maps a manifest field (domain, pillars, funding, datasets, venue, compute, related, lead, collaborators, supervisors, tags, year, tier, stage, form, chips) to the values one of which the field must hold, a record by its key. `columns` are the columns its list mode draws until the viewer picks others in its Columns menu, each the `cell` it draws (title, stage, venue, lane, next, with, domain, pillar or funding) under the heading `label`, the cell's name when it has none; the menu offers every cell, Project always shown. `search` is the placeholder of its search box. `label_mode` is how it names a project when it opens: `short` draws a manifest's `short:` and the full title where there is none, `full` always the full title, any other value counts as short, and the Full titles button in the board's header overrides it for the viewer; the full title is always on hover. `cards` is how the cards and the list are laid out: `sections` (the default) one section per category of `categories` in vocab.yml that holds a project, in that list's order, headed by the category's label and count in its colour, which a press folds, with the projects in no category last; `grid` one section of every project with no heading. A board draws the categories its projects are in, in its sections, the slices of its bar and its tab's counts, and names none of its own.
 boards:
   projects:
-    label: views.projects
-    glyph: views.projects_glyph
+    label: Projects
+    glyph: focus
     tier: research
     role: lead
     stages: { not_flags: [terminal] }
@@ -254,8 +254,8 @@ boards:
     search: "Search title | eli5 | results | ideas | doc text ..."
     label_mode: short
   supervision:
-    label: views.supervision
-    glyph: views.supervision_glyph
+    label: Supervision
+    glyph: teaching
     tier: research
     role: supervisor
     columns:
@@ -268,8 +268,8 @@ boards:
     search: "Search supervision | title | eli5 | outcome | doc text ..."
     label_mode: short
   coauthor:
-    label: views.coauthor
-    glyph: views.coauthor_glyph
+    label: Coauthor
+    glyph: author
     tier: research
     role: [collaborator, other]
     columns:
@@ -282,8 +282,8 @@ boards:
     search: "Search coauthor | title | eli5 | outcome | doc text ..."
     label_mode: short
   archive:
-    label: views.archive
-    glyph: views.archive_glyph
+    label: Archive
+    glyph: archived
     tier: research
     role: lead
     stages: { flags: [terminal] }
@@ -297,8 +297,8 @@ boards:
     search: "Search archive | title | eli5 | outcome | doc text ..."
     label_mode: short
   personal:
-    label: views.personal
-    glyph: views.personal_glyph
+    label: Personal
+    glyph: spark
     tier: personal
     columns:
       - { cell: title,   label: Project }
@@ -310,8 +310,8 @@ boards:
     search: "Search personal | title | eli5 | next | doc text ..."
     label_mode: short
   software:
-    label: views.software
-    glyph: views.software_glyph
+    label: Software
+    glyph: code
     tier: software
     columns:
       - { cell: title,   label: Software }

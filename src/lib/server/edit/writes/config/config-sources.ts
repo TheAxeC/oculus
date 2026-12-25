@@ -22,9 +22,11 @@ import { registered } from '../../../../data/prose/languages.ts';
 import {
     configItems,
     hubRecords,
+    otherWords,
     resolvedRecords,
     resourcesOfKind,
     slideTagClasses,
+    withHubWords,
     type Source
 } from '../../../../data/sources/config/catalog/options.ts';
 
@@ -45,6 +47,11 @@ export type SourceInputs = {
     entities?: (kind: 'domains' | 'resources' | 'people') => Record<string, unknown> | null;
     /** The workspace's folders, which a place a setting names must lie in; none for no check. */
     folders?: readonly RepositoryRoot[];
+    /**
+     * The merged settings of the workspace's other hubs, whose words a board may name beside the
+     * primary's; none when absent.
+     */
+    others?: readonly Readonly<Record<string, unknown>>[];
 };
 
 /** The lists of one write, over the merged configuration the write was made against. */
@@ -57,11 +64,19 @@ export type Sources = {
     folders: readonly RepositoryRoot[] | null;
 };
 
-/** The lists the server reads, over the merged configuration a write checks against. */
-export function sourcesFor(inputs: SourceInputs, config: Record<string, unknown>): Sources {
+/**
+ * The lists the server reads for a write of the option `key`, over the merged configuration the
+ * write checks against, with every hub's words for the boards.
+ */
+export function sourcesFor(
+    inputs: SourceInputs,
+    config: Record<string, unknown>,
+    key: string
+): Sources {
+    const others = otherWords(key, inputs.others ?? []);
     const items = (source: Source): string[] | null => {
         const derived = configItems(source, config);
-        if (derived !== null) return derived;
+        if (derived !== null) return withHubWords(source, derived, others);
         switch (source) {
             case 'languages':
                 return registered();

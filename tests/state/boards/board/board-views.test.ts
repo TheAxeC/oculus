@@ -1,6 +1,6 @@
 // Layer 2, client-state tests. The board views registered from the merged config's `boards:`
 // (presets.ts `boardViews`): one view per board in its order, in the group of the rail entry
-// carrying `project_boards`, each with its label and glyph words, and a board keyed as a view id a
+// carrying `project_boards`, each with its name and glyph, and a board keyed as a view id a
 // module registers or as a collection key is a finding naming it and is not registered. The config
 // is Oculus's own, with boards or rail entries laid on it.
 //
@@ -34,26 +34,35 @@ describe('the board views', () => {
         const read = viewsOf(CONFIG);
         expect(read.findings).toEqual([]);
         expect(read.views).toEqual(
-            ['projects', 'supervision', 'coauthor', 'archive', 'personal', 'software'].map(
-                (id, at) => ({
-                    id,
-                    label: `views.${id}`,
-                    glyph: `views.${id}_glyph`,
-                    group: 'projects',
-                    order: at + 1
-                })
-            )
+            [
+                ['projects', 'Projects', 'focus'],
+                ['supervision', 'Supervision', 'teaching'],
+                ['coauthor', 'Coauthor', 'author'],
+                ['archive', 'Archive', 'archived'],
+                ['personal', 'Personal', 'spark'],
+                ['software', 'Software', 'code']
+            ].map(([id, words, glyphName], at) => ({
+                id,
+                label: '',
+                words,
+                glyph: 'views.board_glyph',
+                glyphName,
+                group: 'projects',
+                order: at + 1
+            }))
         );
     });
 
     it('case 2: a seventh board in boards is a seventh view after Software in the Projects group', () => {
-        const theses = { tier: 'research', label: 'views.projects', glyph: 'views.projects_glyph' };
+        const theses = { tier: 'research', label: 'Theses', glyph: 'book' };
         const read = viewsOf(withBoards({ theses }));
         expect(read.findings).toEqual([]);
         expect(read.views.at(-1)).toEqual({
             id: 'theses',
-            label: 'views.projects',
-            glyph: 'views.projects_glyph',
+            label: '',
+            words: 'Theses',
+            glyph: 'views.board_glyph',
+            glyphName: 'book',
             group: 'projects',
             order: 7
         });
@@ -65,6 +74,20 @@ describe('the board views', () => {
             id: 'theses',
             label: '',
             words: 'theses',
+            glyph: 'views.board_glyph',
+            group: 'projects',
+            order: 7
+        });
+    });
+
+    it('draws a board naming a glyph the vocabulary lacks with the board glyph', () => {
+        const read = viewsOf(
+            withBoards({ theses: { tier: 'research', label: 'Theses', glyph: 'nosuch' } })
+        );
+        expect(read.views.at(-1)).toEqual({
+            id: 'theses',
+            label: '',
+            words: 'Theses',
             glyph: 'views.board_glyph',
             group: 'projects',
             order: 7

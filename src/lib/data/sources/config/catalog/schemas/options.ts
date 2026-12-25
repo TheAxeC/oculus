@@ -37,8 +37,10 @@ import {
     hueNames,
     isPairs,
     listedSources,
+    otherWords,
     pickedSources,
-    takesRecord
+    takesRecord,
+    withHubWords
 } from '../options.ts';
 import { findingText, type TextCatalog } from '../../../../helpers/findings/finding-text.ts';
 import { isMap } from '../../../../helpers/guards.ts';
@@ -53,6 +55,11 @@ export type OptionLists = {
     merged: Record<string, unknown>;
     /** The items of a source, or null when the build does not hold them. */
     items: (source: Source) => string[] | null;
+    /**
+     * The merged settings of the workspace's other hubs, whose words a board may name beside the
+     * items; none when absent.
+     */
+    others?: readonly Readonly<Record<string, unknown>>[];
     /**
      * True for the schema of a workspace file's `settings:`, whose keyed lists and map families
      * take the rows and keys that take Oculus's entries out.
@@ -470,13 +477,27 @@ function withOverrides(schema: JsonSchema, entry: CatalogEntry): void {
     }
 }
 
+/** The lists the option at `path` is held to: `lists`, with every hub's words for the boards. */
+function listsAt(path: string, lists: OptionLists): OptionLists {
+    const others = otherWords(path, lists.others ?? []);
+    if (others.length === 0) return lists;
+    return {
+        ...lists,
+        items: (source) => {
+            const own = lists.items(source);
+            return own === null ? null : withHubWords(source, own, others);
+        }
+    };
+}
+
 /** The schema of one option or family of a config file. */
 function entrySchema(
     path: string,
     entry: CatalogEntry,
-    lists: OptionLists,
+    given: OptionLists,
     defs: Definitions
 ): JsonSchema {
+    const lists = listsAt(path, given);
     const schema =
         entry.fields === undefined
             ? controlSchema({ ...entry, control: entry.control ?? 'text' }, lists)
