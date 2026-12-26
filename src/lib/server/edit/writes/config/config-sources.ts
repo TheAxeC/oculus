@@ -25,10 +25,10 @@ import {
     otherWords,
     resolvedRecords,
     resourcesOfKind,
-    slideTagClasses,
     withHubWords,
     type Source
 } from '../../../../data/sources/config/catalog/options.ts';
+import { slideTagClasses } from '../../../../data/sources/config/sections/palette.ts';
 
 /** What a write target holds that a list can be built from. */
 export type SourceInputs = {

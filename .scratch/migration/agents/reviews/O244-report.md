@@ -185,6 +185,110 @@ The grep of the new names (`grep -rnE "tag_board|TAG_VIEW|facet_tag|no_tag|open_
 
 Once. The 19 tests that ran out of time were run again alone, once, as the brief says. No red line called for a change after it. `.agents/scratch/` is removed, and `ps` shows no process of mine.
 
+## Repair round 1
+
+All seven rulings are built and every case C24 to C36 gives what it asks. Not done: nothing was looked at in a browser; the changes below say what to open. Two things for the orchestrator: ruling 7 takes the four red tree checks away, so the opening paragraph of this report and its "Check 2" row describe the tree before this round; and the Code lines of G8 and G9 are true but name none of the files the merge of rows now lives in (text for them under "The guarded list").
+
+### The cases, first run and last run
+
+The case program is `rows.run.ts` (C24 to C35) and `tags.run.ts` (C36) in `/private/tmp/claude-502/s/471948046643/scratchpad/o244-round1/`, outside the repository. It posts each save to the write function, compares the whole file, posts the undo and compares again; it writes to temporary hubs only. Its output is `first.log` and `first-tags.log` on the untouched tree, `last.log` and `last-tags.log` on the built one. C30 is the undo lines of C24, C27 and C29.
+
+First run: `rows: 9 as wanted, 49 not`. Last run: `rows: 58 as wanted, 0 not`. A row of the tally is one file compared, after the save or after the undo.
+
+| Case | First run, before any change | Last run |
+|---|---|---|
+| C24 | all three refused: "the edit did not verify; nothing was written" | written, only those lines differ; each undo byte for byte |
+| C25 | all three refused, the same sentence | written between the brackets, `# note` kept; each undo byte for byte |
+| C26 | all five refused, the same sentence | the block list under `meta:`, the comment on the key's line; the undo writes `[]` and `Engine` back byte for byte, and over a key with nothing under it takes the key out |
+| C27 | written, all three comments lost, values quoted | one line differs |
+| C28 | `# why A` stands on the new row | `# why A` stands on the first row |
+| C29 | written, the comments lost | the second row's line goes, the others are as they were |
+| C30 | the undo of C27 and C29 without the comments; C24 had no write to undo | byte for byte |
+| C31 | absent, a block, between braces on one line or over several: refused, "the value does not fit on one line"; rows added or changed: comments lost or moved | all six written, the comments kept, each undo that ran byte for byte |
+| C32 | `repository` written again as JSON, its comment and line lost | one word differs |
+| C33 | `title` out: `# about note` lost; `note` out: `title: T # the note`; a field added: `note: n, extra: x # the note` | each field goes with its own comment and line; the added one stands on its own line; the file reads back |
+| C34 | a field added, a first, a middle and a last one out, `tags` changed: as asked; `meta` added: written as JSON; one row of the long `meta` changed: the list written again, its comments lost | only that field's bytes differ, in all seven |
+| C35 | the save as asked, `["2025", x]`; the undo refused with 400 | the undo gives `tags: [2025]` |
+| C36 | `ECG`, Enter, Enter: `["ECG","2025"]`; Down, Enter: `["ECG"]`; `waiting-on`, empty, Enter: `["ann"]` | `["ECG"]`; `["2025"]`, the first tag in use; `["ann"]` |
+
+Beyond the cases, `fuzz.mts` in the same folder makes files of rows with comments in every layout, writes a changed list through the manifest writer, the entry writer and the career writer, and compares values, comments and the undo: seeds 1 to 4, `20000 runs 0 bad` each; `fuzz2.mts`, the fields of entries between braces, seeds 1 to 3: `bad 0` each. Both ran after the last change to the writers' code.
+
+### DONE / NOT DONE
+
+| Item | State | Proof |
+|---|---|---|
+| 1. Rows written into a `project.yml` | DONE | one merge, `src/lib/server/core/files/yaml/yaml-merge.ts`, used by `setFields`, `applyEntryField` and `setSections`; C24 to C31 |
+| 2. An entry between braces | DONE | the same merge over `flow-edit.ts`; C32 to C34 |
+| 3. The tests | DONE | 11 rows in `writes.test.ts`, 7 in `writes-collection.test.ts`, 3 in `undo.test.ts`, below |
+| 4. The comments of `merge.ts` | DONE | head comment and the comment of `applyEntryField` rewritten and read against the code |
+| 5. Enter in an empty Tags box | DONE | `wordRows` in `choices.ts`; C36 |
+| 6. The undo over `tags: [2025]` | DONE | `undo.test.ts`, 'a tag added beside a number'; C35 |
+| 7. The four tree checks | DONE | patch applied, read whole; `board-words.test.ts` stands only in `tests/state/system/config/`; `find` gives no `.orig` or `.rej`; `tests/checks/source` and `tests/checks/tree` pass whole |
+| `npm run diagrams`, `npm run docs:palette` | DONE | both ran to their end; the checks that compare the committed files with a fresh run pass (`tests/checks/diagrams`) |
+| vitest | DONE | `Test Files 10 failed / 213 passed (223)`, `Tests 39 failed / 3193 passed / 9 skipped (3241)`; all 39 are `Test timed out in 5000ms`. Those ten files again, alone, with `--testTimeout 180000 --hookTimeout 180000`: `Test Files 10 passed (10)`, `Tests 164 passed (164)` |
+| prettier | DONE | `All matched files use Prettier code style!` |
+| eslint | DONE | no output, `eslint exit 0` |
+| `npm run check` | DONE | `COMPLETED 5047 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS` |
+| The ASCII gate | DONE | printed nothing |
+| Unused exports | DONE | `322`; against the base one line differs, `entry-edit/index.ts: renderFlowMap, subtaskLines` is now `entry-edit/index.ts: subtaskLines` |
+
+The vitest paths are those of the first round, with `tests/state/system`, `tests/server/files`, `tests/server/git` and `tests/server/root/watch/audit-hubs.test.ts` added, the last three as users of the YAML writers.
+
+The new test rows on a tree without the change: the state before this round is in no commit, so they ran on a copy of the base, the tree before the whole step. There all 11 rows of `writes.test.ts` and the 3 of `undo.test.ts` fail, and 4 of the 7 of `writes-collection.test.ts` (`expected [] to deeply equal [ 'meta' ]`). For the manifest rows of `meta` that says little, since the base has no field `meta`. The other 3, one value of a map, and a field and the last field taken out, pass on the base: what they hold off is a loss the first build brought in, which `first.log` shows on the tree before this round (C32, C33).
+
+### Files changed in the round
+
+- New, in `src/lib/server/core/files/yaml/`: `draft.ts` 65 lines, a text under an edit and the places it changed; `flow-edit.ts` 188, one item in or out of braces or brackets; `yaml-merge.ts` 548, a value merged into the one the file holds.
+- Server: `yaml-edit.ts` 630, `yaml-values.ts` 234, `key-path.ts` 399, `why.ts` 65; `entry-edit/` `merge.ts` 108, `lines.ts` 272, `render.ts` 49, `index.ts` 23, `subtasks.ts` 361; `writes/` `manifest.ts` 721, `restore.ts` 96, `undo.ts` 658; `core/changes.ts` 394. In the last three only comments changed.
+- `src/lib/ui/forms/choice/choices.ts` 115; `config/text/server.yml` 717.
+- Tests: `writes.test.ts` 821, `writes-collection.test.ts` 545, `undo.test.ts` 816.
+- The patch's 17 files, as the patch gives them, with the head comment of `sections/palette.ts` widened to name the slides' colour classes it also holds.
+- Written by their commands: `docs/diagrams/` `channels`, `layer-*`, `layers`, `writes`; `docs/palette.md`.
+
+No allow list, limit, threshold or existing assertion changed. In the shared body of 'writes the changed field and nothing else' and of 'writes a manifest field back, logs the undo, and undoes the undo' the file of the case is written first where a row names one.
+
+### Judgment calls
+
+1. Rows are matched by their order and by the values they share. A row whose two values both changed is taken for the row at that place, so it keeps the comment of its line.
+2. A row and a plain value are never one item: over a text or a list of texts, rows are new rows.
+3. A comment on a line of its own stays when the row or field below it goes; only the comment after it on its own line goes with it. A row put above the first goes above the comment lines that stand over that row.
+4. A number or a flag that a held row has, posted unchanged as its text, stays a number or a flag (`12`, not `"12"`), so a save of one row does not rewrite another.
+5. A list of texts with a comment inside its brackets keeps the brackets when rows take its place, since the comment has no other line.
+6. A new row with no row beside it writes the text under `value` in double quotes, as a new field of rows does.
+7. Over `meta:` with nothing under it, with or without a comment, the undo takes the key out: the record holds "no value", which is what clearing writes. "Undo works as now" is read to cover it.
+8. A text with a comma can be written into a manifest parent between braces, in quotes; it was refused. A single value over a list is written; a single value over a map stays refused.
+9. The entry writer accepts numbers and flags in a list, which an undo needs; the form's lists are still held to texts by `coerce`.
+10. Six refusal texts no code can give any more are out of `why.ts` and `config/text/server.yml` (`block_list` and the like), and `not_a_field_value` names the lists as they are now: "a field takes a string, a number, a boolean, a list of scalars and maps of scalars, a map of scalars, lists and maps, or null".
+11. An undo of a field cleared in a collection entry puts it at the end of the entry, as the ruling says it stays.
+12. The last field of a map between braces over several lines, taken out, takes its own lines and leaves the comma that ends the line above, which YAML allows. So the undo of a field added there gives the values and comments back with one comma more than the file had: `mode: open, # the mode` for `mode: open # the mode` (C33 'a field added'; C31 over several lines, run apart with `probe3.mts` in the same folder). On one line the comma goes too, and the undo is byte for byte.
+
+### Visible changes
+
+| Where | Before | After |
+|---|---|---|
+| Editor of a project whose file has rows of Meta or Anonymize over several lines or in brackets, Save | "the edit did not verify; nothing was written" | saved |
+| The same editor, a first Anonymize row | refused, "the value does not fit on one line" | saved |
+| The project's file after a save of rows | comments gone, untouched rows in new quotes | only the changed row differs |
+| A collection's file after a save of an entry between braces | comments gone or beside another field, a map or a list as JSON on one line | only the changed field differs |
+| Tags box: `ECG`, Enter, Enter | two tags, `ECG` and the first in use | one tag, `ECG` |
+| Tags box, empty: Down, Enter | the second tag in use | the first tag in use |
+| Undo of a save over `tags: [2025]` | refused | `tags: [2025]` |
+
+### Sentences, true or rewritten
+
+- Rewritten: the head comments of `merge.ts`, `yaml-edit.ts`, `yaml-values.ts`, `render.ts`, `restore.ts`, `sections/palette.ts`; one sentence each in the heads of `manifest.ts`, `undo.ts` and `changes.ts`, that a removed row is kept for the undo as a removed field is; the doc comments of `applyEntryField`, `setFields`, `rowsValue`, `putBack`, `insertRemoved`, `RemovedText`, `wordRows`; the comment of `FIELD_ROWS` in `undo.test.ts`.
+- Read against the code and true: each sentence of the new head comment of `merge.ts`; the heads of `lines.ts`, `entries.ts`, `subtasks.ts`, `key-path.ts`, `why.ts`, `choices.ts`, the comment on `same` in `MultiSelect.svelte`, and the three test files' heads; the sentence of `docs/HELP.md` on Enter in Tags ("Enter takes the word you typed").
+- The grep of the names that left (`isMetalist`, `renderFlow`, `replaceIn`, `removeField`, the six refusals, `settings/board-words`) over `src tests config docs README.md` finds none of them; its hits are `replaceInput` in `Search.svelte` and a local `blockList` of `vocab.ts`. The grep for words that compare with an earlier state finds only the order of items, `now` as a name in tests, and "earlier value" of a record.
+
+### The guarded list
+
+- G8. Code line: true; it names `entry-edit/` (`merge.ts`, `entries.ts`) and, under `core/files/yaml/`, only `key-path.ts`. To name where rows are now written: `src/lib/server/core/files/yaml/yaml-edit.ts`, `yaml-merge.ts` and `flow-edit.ts`. Test line: true; 'writes the changed field and nothing else' and describe 'writing the fields an entry editor posts', every row, take in the new rows.
+- G9. Code line: true; it does not name `src/lib/server/edit/writes/undo.ts` and `restore.ts`, which put a removed field or row back. Test line: true; 'writes a manifest field back, logs the undo, and undoes the undo' takes in the new rows.
+
+### Runs of the last round of checks
+
+Once, after the last change. The ten files that ran out of time ran again alone, once. `ps` shows no process of mine, and nothing of the round is left in the worktree outside the files above.
+
 ## Appendix: the case-run program
 
 Put the five files in `.agents/scratch/` and run the command at the top. Two comments, an alias of `it` and three unused lines of the program that ran are left out of `cases.run.ts` here.

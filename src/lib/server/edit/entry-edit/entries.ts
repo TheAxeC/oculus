@@ -11,6 +11,7 @@ import type { Node, YAMLMap } from 'yaml';
 import { asFieldValue, sameValue } from '../../core/files/yaml/yaml-edit.ts';
 import { REFUSALS, said, why } from '../../core/files/yaml/why.ts';
 import { isBlockMap } from '../../core/files/yaml/yaml-values.ts';
+import type { FieldValue } from '../../core/files/yaml/yaml-values.ts';
 import { pairOf, rangeOf } from '../../../data/helpers/files/yaml/yaml-ranges.ts';
 import type { EditResult, Refusal } from '../../core/files/yaml/yaml-edit.ts';
 import {
@@ -36,16 +37,18 @@ import {
  * Set fields of one collection entry, each in the bytes of its own value.
  *
  * A field the entry already holds that value for is not written. A field the entry has not got is
- * appended on its own line at the entry's indentation, and `null` removes the field's lines. The
- * identity field is writable, since renaming an entry is a write of that field, but it is never
- * cleared: the entry would then be addressed by nothing.
+ * appended on its own line at the entry's indentation, and `null` removes the field's lines; in an
+ * entry written as a flow map both are done between its braces. The identity field is writable,
+ * since renaming an entry is a write of that field, but it is never cleared: the entry would then
+ * be addressed by nothing.
  */
 export function setEntryFields(
     source: string,
     ident: string,
     value: string,
     fields: Record<string, unknown>,
-    catalog: Record<string, string>
+    catalog: Record<string, string>,
+    read: (raw: unknown) => FieldValue | undefined = asFieldValue
 ): EditResult {
     const names = Object.keys(fields);
     const base = locate(source, ident, value);
@@ -59,7 +62,7 @@ export function setEntryFields(
     let ident_value = value;
 
     for (const [field, raw] of Object.entries(fields)) {
-        const parsed = asFieldValue(raw);
+        const parsed = read(raw);
         if (parsed === undefined) {
             refused.push({ field, reason: said(catalog, why(REFUSALS.notAFieldValue)) });
             continue;

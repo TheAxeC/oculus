@@ -34,7 +34,6 @@ import type { CatalogEntry, FieldSpec, Source } from '../options.ts';
 import {
     blockFlags,
     flagSources,
-    hueNames,
     isPairs,
     listedSources,
     otherWords,
@@ -42,6 +41,7 @@ import {
     takesRecord,
     withHubWords
 } from '../options.ts';
+import { hueNames } from '../../sections/palette.ts';
 import { findingText, type TextCatalog } from '../../../../helpers/findings/finding-text.ts';
 import { isMap } from '../../../../helpers/guards.ts';
 import { SETTINGS_KEY } from '../../merge/workspace-layer.ts';

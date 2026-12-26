@@ -49,9 +49,23 @@ test.beforeAll(warmConfig);
 
 type Files = ReturnType<typeof personalTarget>['files'];
 
+const ENGINE = { label: 'Engine', value: 'Godot' };
+
+/** Rows of `meta` as a manifest holds them, with the comments beside and between them. */
+const HELD_ROWS = [
+    'meta:',
+    '  - { label: Engine, value: Godot } # why the engine',
+    '  # about the pages',
+    '  - { label: Pages, value: 12 } # counted',
+    '  - { label: Venue type }',
+    ''
+].join('\n');
+
 /**
- * The manifest writes of the first table: the research project, then each personal project's snooze
- * set and woken. `now` is the value the write left and `was` the value it took the field from.
+ * The manifest writes of the first table: the research project's status line, its rows of `meta`,
+ * new and beside those the manifest holds, and its tags, then each personal project's snooze set
+ * and woken. `now` is the value the write left, `was` the value it took the field from and
+ * `original` the manifest the write is made over.
  */
 const FIELD_ROWS = [
     {
@@ -63,6 +77,90 @@ const FIELD_ROWS = [
         original: MANIFEST,
         read: (into: PrimaryTarget): string => manifestOf(into)
     },
+    {
+        name: 'a research project: rows of label and value',
+        body: {
+            kind: 'manifest',
+            id: 'hub:alpha',
+            fields: {
+                meta: [
+                    { label: 'Engine', value: 'Godot' },
+                    { label: 'Venue type', value: '' }
+                ]
+            }
+        },
+        field: 'meta',
+        now: [{ label: 'Engine', value: 'Godot' }, { label: 'Venue type' }],
+        was: null,
+        original: MANIFEST,
+        read: (into: PrimaryTarget): string => manifestOf(into)
+    },
+    ...[
+        {
+            of: 'one of the rows it holds changed',
+            field: 'meta',
+            posts: [ENGINE, { label: 'Pages', value: '14' }, { label: 'Venue type' }],
+            was: [ENGINE, { label: 'Pages', value: 12 }, { label: 'Venue type' }],
+            now: [ENGINE, { label: 'Pages', value: '14' }, { label: 'Venue type' }],
+            holds: HELD_ROWS
+        },
+        {
+            of: 'one of the rows it holds taken out',
+            field: 'meta',
+            posts: [ENGINE, { label: 'Venue type' }],
+            was: [ENGINE, { label: 'Pages', value: 12 }, { label: 'Venue type' }],
+            now: [ENGINE, { label: 'Venue type' }],
+            holds: HELD_ROWS
+        },
+        {
+            of: 'two of the rows it holds taken out',
+            field: 'meta',
+            posts: [{ label: 'Pages', value: '12' }],
+            was: [ENGINE, { label: 'Pages', value: 12 }, { label: 'Venue type' }],
+            now: [{ label: 'Pages', value: 12 }],
+            holds: HELD_ROWS
+        },
+        {
+            of: 'a first row under a key with a comment',
+            field: 'meta',
+            posts: [ENGINE],
+            was: null,
+            now: [ENGINE],
+            holds: 'meta: # none yet\n'
+        },
+        {
+            of: 'a field added between braces over several lines',
+            field: 'repository.visibility',
+            posts: 'private',
+            was: null,
+            now: 'private',
+            holds: 'repository: {\n  url: https://example.org/a # the remote\n}\n'
+        },
+        {
+            of: 'the last field between braces over several lines cleared',
+            field: 'repository.visibility',
+            posts: '',
+            was: 'private',
+            now: null,
+            holds: 'repository: {\n  url: https://example.org/a, # the remote\n  visibility: private # why\n}\n'
+        },
+        {
+            of: 'a tag added beside a number',
+            field: 'tags',
+            posts: ['2025', 'x'],
+            was: [2025],
+            now: ['2025', 'x'],
+            holds: 'tags: [2025]\n'
+        }
+    ].map(({ of, field, posts, was, now, holds }) => ({
+        name: `a research project: ${of}`,
+        body: { kind: 'manifest', id: 'hub:alpha', fields: { [field]: posts } },
+        field,
+        now,
+        was,
+        original: `${MANIFEST}${holds}`,
+        read: (into: PrimaryTarget): string => manifestOf(into)
+    })),
     ...(['idea', 'r'] as const).flatMap((id) => [
         {
             name: `${id}: a snooze set`,
@@ -228,6 +326,10 @@ describe('taking a change back', () => {
         async (row) => {
             const { into, files } = personalTarget();
             const read = (): string => row.read(into, files);
+            if (read() !== row.original) {
+                const alpha = join(into.hub, 'projects', 'manuscripts', 'alpha', 'project.yml');
+                writeFileSync(alpha, row.original);
+            }
             const change = await made(into, row.body, row.name);
             const written = read();
             expect(written, row.name).not.toBe(row.original);

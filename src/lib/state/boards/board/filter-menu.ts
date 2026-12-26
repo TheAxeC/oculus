@@ -97,6 +97,7 @@ export function facetHeading(facet: string): string {
     if (facet === 'pillar') return t('board.facet_pillar');
     if (facet === 'funding') return t('board.facet_funding');
     if (facet === 'dataset') return t('board.facet_dataset');
+    if (facet === 'tag') return t('board.facet_tag');
     if (facet === 'compute') return t('board.facet_compute');
     if (facet === 'reproduced') return t('board.facet_reproduced');
     if (facet === 'sessions') return t('board.facet_sessions');
@@ -149,6 +150,7 @@ function noneWords(facet: string): string | undefined {
     if (facet === 'pillar') return t('board.no_pillar');
     if (facet === 'funding') return t('board.no_funding');
     if (facet === 'dataset') return t('board.no_dataset');
+    if (facet === 'tag') return t('board.no_tag');
     if (facet === 'compute') return t('board.compute_none');
     if (facet === 'code') return t('board.code_none');
     if (facet === 'reproduced') return t('board.repro_no');
@@ -202,15 +204,16 @@ function choicesOf(
  * user (`named`) and the hub facet while the workspace has one hub (`hubs`, the hubs the group
  * lists, empty then), each value included or excluded by `picks`. An included or excluded value
  * the board's projects do not hold is listed at 0 after the values they hold, by the words its
- * facet gives it, which is the value itself where the config names none, so every value that
- * narrows the board can be taken out in its group's list; a facet with such a value and no other
- * draws its group with that value alone. A facet with no values draws no group, and neither does a
- * facet of `oneValued` while none of its values is included or excluded: a facet one value of
- * which every project the bar is drawn over holds before any filter, no project holding another,
- * the value for none counted as a value (state.ts `oneValueFacets`), since its one choice would
- * keep every project. The Role group, which lists every role, and the Hub group, which lists every
- * hub, are judged by the values the projects hold. While a value of such a facet is included or
- * excluded, its group is drawn, so the pick can be taken out.
+ * facet gives it, which is the value itself where the config names none and for a tag its words in
+ * `spelled` (items.ts `tagWords`), the value itself where no project of the portfolio writes it, so
+ * every value that narrows the board can be taken out in its group's list; a facet with such a
+ * value and no other draws its group with that value alone. A facet with no values draws no group,
+ * and neither does a facet of `oneValued` while none of its values is included or excluded: a
+ * facet one value of which every project the bar is drawn over holds before any filter, no project
+ * holding another, the value for none counted as a value (state.ts `oneValueFacets`), since its
+ * one choice would keep every project. The Role group, which lists every role, and the Hub group,
+ * which lists every hub, are judged by the values the projects hold. While a value of such a facet
+ * is included or excluded, its group is drawn, so the pick can be taken out.
  */
 export function filterGroups(
     counted: Facet[],
@@ -218,7 +221,8 @@ export function filterGroups(
     preset: BoardPreset,
     named: boolean,
     hubs: readonly string[],
-    oneValued: ReadonlySet<string>
+    oneValued: ReadonlySet<string>,
+    spelled: ReadonlyMap<string, string>
 ): FilterGroup[] {
     const shown = (facet: string): boolean =>
         facet !== 'slice' && (named || facet !== 'role') && (hubs.length > 0 || facet !== 'hub');
@@ -228,7 +232,11 @@ export function filterGroups(
         const picked = [...lists.included, ...lists.excluded];
         const gone = picked
             .filter((value) => !offered.some((one) => one.value === value))
-            .map((value) => ({ value, label: facetLabel(facet, value, preset), count: 0 }));
+            .map((value) => {
+                const own = facetLabel(facet, value, preset);
+                const label = facet === 'tag' ? (spelled.get(own) ?? own) : own;
+                return { value, label, count: 0 };
+            });
         const values = [...offered, ...gone];
         // No value, or one value every project holds and nothing picked: the facet draws no group.
         if (values.length === 0 || (oneValued.has(facet) && picked.length === 0)) return [];
@@ -268,14 +276,15 @@ export type BoardFilter = {
 /**
  * The filter of a project board's bar over the projects `items` of the preset `preset`, with
  * `named` whether a person is marked as the user, `hubs` the hubs the Hub group lists (none with
- * one hub), `saved` the raw state the bar's controls were saved in and `staleLag` the lag of the
- * stale toggle. The saved state is read against the facets and the slices of `items` before any
- * filter (`parseBoardState`), so a compute value no project offers and a slice no project holds are
- * dropped; Mine only is applied only where one of `items` is one it does not keep (`offersMine`);
- * the role and hub values, included or excluded, narrow only while their groups are drawn
- * (`appliedFilters`); each facet is counted over the projects the search, the toggles and the
- * other facets leave (`facets`); and the projects shown are those every control leaves
- * (`applyFilters`).
+ * one hub), `saved` the raw state the bar's controls were saved in, `staleLag` the lag of the stale
+ * toggle and `spelled` the words of each tag of the portfolio (items.ts `tagWords`), which name a
+ * picked tag none of `items` has. The saved state is read against the facets and the slices of
+ * `items` before any filter (`parseBoardState`), so a compute value no project offers and a slice
+ * no project holds are dropped; Mine only is applied only where one of `items` is one it does not
+ * keep (`offersMine`); the role and hub values, included or excluded, narrow only while their
+ * groups are drawn (`appliedFilters`); each facet is counted over the projects the search, the
+ * toggles and the other facets leave (`facets`); and the projects shown are those every control
+ * leaves (`applyFilters`).
  */
 export function boardFilter(
     items: BoardItem[],
@@ -283,7 +292,8 @@ export function boardFilter(
     named: boolean,
     hubs: readonly string[],
     saved: unknown,
-    staleLag: number | null
+    staleLag: number | null,
+    spelled: ReadonlyMap<string, string>
 ): BoardFilter {
     const mine = offersMine(items, named);
     const offered = facets(items, preset, named);
@@ -311,7 +321,7 @@ export function boardFilter(
         mine,
         slices,
         counted,
-        groups: filterGroups(counted, held, preset, named, hubs, oneValueFacets(items)),
+        groups: filterGroups(counted, held, preset, named, hubs, oneValueFacets(items), spelled),
         shown: applyFilters(items, filters, held.search, quick, excluded)
     };
 }

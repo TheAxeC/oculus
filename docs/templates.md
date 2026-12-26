@@ -1272,7 +1272,10 @@ stage: nascent          # nascent, scoping, umbrella, de-risking, exploring, in-
 # pin: true             # keep the card at the top of its board
 # venue: ""             # a venue's id from the venues registry
 # links: []
-# tags: []
+# tags: []              # words the project is found by: [ECG, python]; a press on one on the card
+                        # opens every project that has it, whatever its case
+# meta:                 # facts that have no field of their own, drawn on the project's page
+#   - { label: Engine, value: "Godot" }
 # year: 2026
 
 # --- Content

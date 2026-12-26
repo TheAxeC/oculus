@@ -3,16 +3,19 @@
 // list), `stages:`, `chips:` and `forms:` (word blocks, words.ts beside this file), `hub:` (a hub's
 // root) and `match:` (a manifest field to a list of values); a project is on the board when it
 // meets every key the board names. `role:` is applied only when a person is marked as the user,
-// since without one no project has a role. The Awaiting box's board (state/boards/board/presets.ts
-// `awaitingPreset`) is read through the same rule with one key no row of `boards:` names, `ids`,
-// the projects the pressed name of the box counts. The boards, the page's choice of the board a
-// project opens on, a board's offer of New project (state/boards/board/new-project.ts) and the
-// audit's finding of a project no board takes all read a board through this module, so a board
-// takes the same projects everywhere. A project's stage, chips, form, category and role are held to
-// the words of its own hub when the context gives them (`wordsOf`), and to the context's config
-// otherwise.
+// since without one no project has a role. A `match:` on `tags` holds to a tag by the rule of
+// model/entities/tags.ts, so it takes a project that writes the tag in another case. The boards a
+// press opens (the Awaiting box's, a record's and a tag's: state/boards/board/presets.ts
+// `awaitingPreset`, `recordPreset` and `tagPreset`) are read through the same rule with one key no
+// row of `boards:` names, `ids`, the projects the pressed thing names. The boards, the page's
+// choice of the board a project opens on, a board's offer of New project
+// (state/boards/board/new-project.ts) and the audit's finding of a project no board takes all read
+// a board through this module, so a board takes the same projects everywhere. A project's stage,
+// chips, form, category and role are held to the words of its own hub when the context gives them
+// (`wordsOf`), and to the context's config otherwise.
 
 import type { Id, Project } from '../../model/index.ts';
+import { tagKey } from '../../model/index.ts';
 import { fields, isMap } from '../../helpers/guards.ts';
 import { keyOf, rootOf } from '../../helpers/hub-names.ts';
 import { readAs } from '../shapes.ts';
@@ -29,9 +32,10 @@ export type BoardRule = {
     hub: string | null;
     match: Record<string, string[]> | null;
     /**
-     * The ids of the projects the board holds, and no other: the take of the Awaiting box's board,
-     * the projects one name of the box counts. No row of `boards:` names it, so a board read from
-     * one holds null, and a project the board's New project writes is never among them.
+     * The ids of the projects the board holds, and no other: the take of a board a press opens, the
+     * projects one name of the Awaiting box, a record's page or a tag names. No row of `boards:`
+     * names it, so a board read from one holds null, and a project the board's New project writes
+     * is never among them.
      */
     ids: string[] | null;
 };
@@ -73,7 +77,8 @@ function keysOf(ids: readonly Id[]): string[] {
 
 /**
  * The manifest fields a board's `match:` may name, each read off the project as the keys or words
- * the manifest writes: a record a field names is its key, without the hub.
+ * the manifest writes: a record a field names is its key, without the hub, and a tag is what it is
+ * compared by (`tagKey`).
  */
 const MATCH_FIELDS: Readonly<Record<string, (project: Project) => string[]>> = {
     tier: (project) => wordList(project.tier),
@@ -90,7 +95,7 @@ const MATCH_FIELDS: Readonly<Record<string, (project: Project) => string[]>> = {
     lead: (project) => keysOf(project.lead),
     collaborators: (project) => keysOf(project.collaborators),
     supervisors: (project) => keysOf(project.supervisors),
-    tags: (project) => project.tags ?? [],
+    tags: (project) => (project.tags ?? []).map(tagKey),
     year: (project) => (project.year === undefined ? [] : [String(project.year)])
 };
 
@@ -153,7 +158,8 @@ export function boardTakes(rule: BoardRule, project: Project, context: TakeConte
     if (rule.hub !== null && project.root !== rule.hub) return false;
     for (const [field, values] of Object.entries(rule.match ?? {})) {
         const read = Object.hasOwn(MATCH_FIELDS, field) ? MATCH_FIELDS[field](project) : [];
-        if (!read.some((one) => values.includes(one))) return false;
+        const wanted = field === 'tags' ? values.map(tagKey) : values;
+        if (!read.some((one) => wanted.includes(one))) return false;
     }
     return true;
 }

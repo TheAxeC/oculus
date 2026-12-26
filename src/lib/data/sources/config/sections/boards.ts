@@ -4,13 +4,14 @@
 // hub's rows checked against that hub's own merged config, else config/catalogs/vocab.yml). For
 // `boards`: a map that is no map, a board row that is no map, a field a board does not take, a
 // value its entry of the options catalog refuses (a tier no hub's `tiers` holds, a role no hub's
-// `roles` holds, a word or a flag no hub's vocabulary of a block holds, a list of columns that is no list
-// of records, a column with no cell, a `glyph:` the glyph vocabulary lacks), and a `label:` or
-// `glyph:` that is absent. For `categories`: a row with no key or a key an earlier row holds, a row
-// naming no `color`, a `label` with no `other` form or a form outside the six CLDR plural forms,
-// and a block's word or flag its vocabulary does not hold, read by the same entries of the catalog
-// as a board's blocks. The page reads both itself (data/shapes/boards/) and passes over what it
-// cannot read, so each finding says what is not read. They are worded from the merged catalog.
+// `roles` holds, a word or a flag no hub's vocabulary of a block holds, a list of columns that is
+// no list of records, a column with no cell, a `glyph:` the glyph vocabulary lacks), and a `label:`
+// or `glyph:` that is absent. For `categories`: a row with no key or a key an earlier row holds, a
+// row naming no `color`, a `label` with no `other` form or a form outside the six CLDR plural
+// forms, and a block's word or flag its vocabulary does not hold, read by the same entries of the
+// catalog as a board's blocks. The page reads both itself (data/shapes/boards/) and passes over
+// what it cannot read, so each finding says what is not read. They are worded from the merged
+// catalog.
 
 import {
     findingText,
@@ -151,8 +152,8 @@ function recordFindings(
  * key and value their specs refuse; inside `columns`, for each record that is not a map or lacks
  * its cell, each field of a record its spec does not describe, and each other field its spec
  * refuses; and for each `label:` and `glyph:` a board does not name (`wordFindings`). `others` are
- * the merged settings of the workspace's other hubs: a board shows the projects of every hub, so its
- * tiers, roles, stages, chips and forms are the words of any of them.
+ * the merged settings of the workspace's other hubs: a board shows the projects of every hub, so
+ * its tiers, roles, stages, chips and forms are the words of any of them.
  */
 export function boardsFindings(
     config: Record<string, unknown>,

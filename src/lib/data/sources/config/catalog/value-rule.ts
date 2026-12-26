@@ -16,17 +16,15 @@ import { TASK_NAME } from '../../../helpers/run/tasks.ts';
 import { BLOCK_LISTS, type WordBlock } from '../../../shapes/boards/words.ts';
 import { placeForm, readPlace } from '../../../helpers/keys/setting-place.ts';
 import {
-    classOfHex,
     familyForm,
     flagSources,
-    hueNames,
-    hueOfClass,
     listedSources,
     pickedSources,
     takesRecord,
     type CatalogEntry,
     type Form
 } from './options.ts';
+import { classOfHex, hueNames, hueOfClass } from '../sections/palette.ts';
 
 /** What is wrong with a value, and the arguments its words are filled in with. */
 export type ValueProblem =

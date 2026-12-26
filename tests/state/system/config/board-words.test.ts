@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockPool, poolOf } from '../../../../src/lib/state/system/config/editors/offers.ts';
 import { listsAt } from '../../../../src/lib/state/system/config/editors/sources.ts';
-import { bareLists, config, shipped } from './fixture.ts';
+import { bareLists, config, shipped } from '../settings/fixture.ts';
 
 const words = Object.keys(config.tiers as object);
 const lab = {

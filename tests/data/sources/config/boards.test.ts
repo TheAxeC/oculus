@@ -1,12 +1,13 @@
 // Layer 1, data tests. The `boards` map of config/defaults/layout.yml and the `categories` list of
 // config/catalogs/vocab.yml as the config check reads them: the shipped map and list give no
 // finding, and each malformed form gives one finding naming the board, the category, the field, the
-// block or the record. A board's words are those of any hub of the workspace. The `categories` rows a hub other than the primary writes in its settings
-// file are checked against that hub's merged config, each finding naming that file, and a hub that
-// writes none gets no category finding. A hub's `deck_order`, the primary's and another's alike, is
-// a list of keys of that hub's merged `categories:`: a key no row holds is a finding naming the
-// hub's file and is not read, and a list of the wrong kind or naming a key twice is a finding and
-// Oculus's list stands. Findings are compared whole, in order.
+// block or the record. A board's words are those of any hub of the workspace. The `categories` rows
+// a hub other than the primary writes in its settings file are checked against that hub's merged
+// config, each finding naming that file, and a hub that writes none gets no category finding. A
+// hub's `deck_order`, the primary's and another's alike, is a list of keys of that hub's merged
+// `categories:`: a key no row holds is a finding naming the hub's file and is not read, and a list
+// of the wrong kind or naming a key twice is a finding and Oculus's list stands. Findings are
+// compared whole, in order.
 // @module-tag slow: its slowest case takes 585 ms in a run of its own, and its cases time out under
 // the load of a full run.
 

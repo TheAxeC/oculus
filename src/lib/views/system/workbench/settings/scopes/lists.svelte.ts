@@ -3,8 +3,8 @@
 // configuration with the records of the primary, and for a row of the Hub scope's hub other than
 // the primary over that hub's own settings with its records, once they are read; the folders of
 // the workspace a place names, with where the rows' hub lies among them, go with both. The boards'
-// row draws from the words of every hub. A list that is not there yet is drawn as loading. Made while the view is set up, since it reads the page's
-// stores from the context.
+// row draws from the words of every hub. A list that is not there yet is drawn as loading. Made
+// while the view is set up, since it reads the page's stores from the context.
 
 import { useState } from '$lib/state/client/use';
 import {

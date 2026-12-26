@@ -29,22 +29,32 @@ import { waitingValue } from '../waiting.ts';
 import { toggled } from '../../shared/lists/lists.ts';
 
 /**
- * The values one item carries for one facet. Twelve facets give a project with nothing there the
+ * The Tags facet's value for the tag of the key `key`: the key itself, and with a space in front
+ * the key that reads as the value for none (`NONE`), which a key, being trimmed, never holds, so a
+ * tag of any words is a value apart from it.
+ */
+export function tagValue(key: string): string {
+    return key === NONE ? ` ${key}` : key;
+}
+
+/**
+ * The values one item carries for one facet. Thirteen facets give a project with nothing there the
  * value for none (`NONE`), so a pick of it finds such a project: Form (a project with no form),
  * Situation (`status`, no chip), Year (no year), Domain (no domain), Venue (no venue), Waiting on
  * (`waiting`, nothing waited on), Pillar (no pillar), Funding (no funding scheme), Datasets
- * (`dataset`, no dataset), Compute (no resource), Code (no deposit status) and Reproduced (no
- * reproduced status, whatever the manifest's `reproduced.date`); a domain, a venue, a pillar, a
- * funding scheme, a dataset or a resource no registry holds is dropped before the board reads it,
- * so a project naming only such a key carries the value for none too. The Code and Reproduced
- * facets give a status by its word, one their list lacks included. The other facets leave a
- * project with nothing there under no value: the slice facet a project with no stage, the Role
- * facet a project on which the user has no role, the Hub facet a project that carries no hub key
- * (`root`) and the Tier facet a project with no `tier`; the Sessions facet gives every project one
- * value. The Situation facet reads the project's own chips and the Form facet its form, apart; a
- * venue is its key, so a venue two hubs catalogue is one value; and the Waiting on facet holds
- * each value of the item's `waiting` once, by state/boards/waiting.ts `waitingValue`, a person or
- * a project by its key and a value that names neither as it is written.
+ * (`dataset`, no dataset), Tags (`tag`, no tag), Compute (no resource), Code (no deposit status)
+ * and Reproduced (no reproduced status, whatever the manifest's `reproduced.date`); a domain, a
+ * venue, a pillar, a funding scheme, a dataset or a resource no registry holds is dropped before
+ * the board reads it, so a project naming only such a key carries the value for none too. The Code
+ * and Reproduced facets give a status by its word, one their list lacks included. The other facets
+ * leave a project with nothing there under no value: the slice facet a project with no stage, the
+ * Role facet a project on which the user has no role, the Hub facet a project that carries no hub
+ * key (`root`) and the Tier facet a project with no `tier`; the Sessions facet gives every project
+ * one value. The Situation facet reads the project's own chips and the Form facet its form, apart;
+ * a venue is its key, so a venue two hubs catalogue is one value; a tag is its key (`tagValue`), so
+ * a tag two projects write in two cases is one value; and the Waiting on facet holds each value of
+ * the item's `waiting` once, by state/boards/waiting.ts `waitingValue`, a person or a project by
+ * its key and a value that names neither as it is written.
  */
 export function facetValues(item: BoardItem, facet: string): string[] {
     const ids = (tags: { id: string }[]): string[] => tags.map((tag) => keyOf(tag.id));
@@ -74,6 +84,8 @@ export function facetValues(item: BoardItem, facet: string): string[] {
             return orNone(ids(item.funding));
         case 'dataset':
             return orNone(ids(item.datasets));
+        case 'tag':
+            return orNone(item.tags.map((tag) => tagValue(tag.id)));
         case 'status':
             return orNone(item.project.chips);
         case 'compute':

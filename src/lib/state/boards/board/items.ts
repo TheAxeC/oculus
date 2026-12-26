@@ -7,12 +7,22 @@
 // the project's own hub; the cards sort pinned first, then by the stage order of every hub's words,
 // then by title (presets.ts `compareCards`, over `BOARD_SORT` and the order rule of
 // data/shapes/boards/order.ts), and a category's section orders its own cards by its row's `sort:`
-// (facets.ts `cardSections`).
+// (facets.ts `cardSections`). A project's tags carry two spellings (data/model/entities/tags.ts):
+// its own, which its card draws, and the one most projects of the portfolio write, which the Tags
+// group lists, read once per board over every project whatever the board takes.
 
 import { byKey } from '../../../data/helpers/guards.ts';
 import { keyOf, rootOf } from '../../../data/helpers/hub-names.ts';
 import { domainLabel, domainTone, stageTone } from '../../shared/words/tones.ts';
-import type { Id, Project, Snapshot, Venue } from '../../../data/model/index.ts';
+import {
+    tagKey,
+    tagSpellings,
+    tagsIn,
+    type Id,
+    type Project,
+    type Snapshot,
+    type Venue
+} from '../../../data/model/index.ts';
 import { categoryOf } from '../../../data/shapes/boards/categories.ts';
 import { titleWords, venueWords } from '../../../data/shapes/project-facts.ts';
 import { isLead, isMine } from '../../../data/shapes/boards/roles.ts';
@@ -74,10 +84,11 @@ export function relatedTags(project: Project, snapshot: Snapshot): RelatedTag[] 
 }
 
 /**
- * Everything the search reads, from the project and from what it was joined with. `team` is the
- * whole team, the user included, since a search finds a project by any of its people. The venue's
- * cost (`free`) is read beside the venue's text, which leaves it out, so a project is found by its
- * venue's cost though the card does not draw it.
+ * Everything the search reads, from the project and from what it was joined with, the labels and
+ * the values of its `meta` rows among them. `team` is the whole team, the user included, since a
+ * search finds a project by any of its people. The venue's cost (`free`) is read beside the
+ * venue's text, which leaves it out, so a project is found by its venue's cost though the card
+ * does not draw it.
  */
 function haystack(
     project: Project,
@@ -104,21 +115,25 @@ function haystack(
         ...project.results,
         ...project.ideas,
         ...(project.tags ?? []),
+        ...(project.meta ?? []).flatMap((row) => [row.label ?? '', row.value ?? '']),
         ...tags.map((tag) => tag.id),
         ...tags.map((tag) => tag.label)
     ];
     return parts.join(' ').toLowerCase();
 }
 
-/** The names of the people a board draws, and the ids of the person who is the user. */
-type People = { names: Record<Id, string>; self: Set<Id> };
+/**
+ * What every item of a board is joined over: the names of the people it draws, the ids of the
+ * person who is the user, and the words of each tag by its key (`tagWords`).
+ */
+type Joins = { names: Record<Id, string>; self: Set<Id>; spelled: ReadonlyMap<string, string> };
 
 /** One project with its joins, ready for a card, a row, a facet and a filter. */
 function itemOf(
     project: Project,
     snapshot: Snapshot,
     preset: BoardPreset,
-    people: People,
+    joins: Joins,
     sessionsOf: SessionsOf
 ): BoardItem {
     const entities = snapshot.entities;
@@ -128,10 +143,10 @@ function itemOf(
     const tag = (id: Id, label: string): BoardTag => ({ id, label });
     // A tag named by its id shows the record's key, never its internal id.
     const own = (id: Id): string => keyOf(id);
-    const person = (id: Id): BoardTag => tag(id, people.names[id] ?? own(id));
-    const team = shownTeam(project, people.self).map(person);
-    const isSelf = (id: Id): boolean => people.self.has(id);
-    const named = people.self.size > 0;
+    const person = (id: Id): BoardTag => tag(id, joins.names[id] ?? own(id));
+    const team = shownTeam(project, joins.self).map(person);
+    const isSelf = (id: Id): boolean => joins.self.has(id);
+    const named = joins.self.size > 0;
     const hub = rootOf(project);
     const words = preset.words(hub);
     const category = categoryOf(project, words.categories, words.config);
@@ -163,11 +178,13 @@ function itemOf(
         pillars: project.pillarIds.map(pillar),
         funding: project.fundingIds.map((id) => tag(id, own(id))),
         datasets: project.datasetIds.map((id) => tag(id, own(id))),
+        tags: tagsIn(project.tags).map((words) => tag(tagKey(words), words)),
+        spelled: joins.spelled,
         team,
         teamLine: teamLine(team),
         category: category?.key ?? '',
         slice: sliceValue(category?.key ?? '', sliceWord(category, project)),
-        role: named ? (projectRole(project, words.roles, people.self)?.key ?? '') : '',
+        role: named ? (projectRole(project, words.roles, joins.self)?.key ?? '') : '',
         lead: isLead(projectPeople(project), words.roles, isSelf),
         mine: !named || isMine(projectPeople(project), words.roles, isSelf),
         code: project.codeAvailability?.status ?? '',
@@ -181,15 +198,30 @@ function itemOf(
         year: project.year === undefined ? '' : String(project.year),
         sessions: sessionsOf(project),
         chips: project.form === undefined ? project.chips : [project.form, ...project.chips],
-        waiting: waitedOn(project.waitingOn, people.names, entities.projects),
+        waiting: waitedOn(project.waitingOn, joins.names, entities.projects),
         related: relatedTags(project, snapshot)
     };
     return { ...item, haystack: haystack(project, item, teamOf(project).map(person), venue) };
 }
 
-/** The names and the user of a snapshot, read once for every item of a board. */
-function peopleOf(snapshot: Snapshot): People {
-    return { names: personNames(snapshot), self: selfIds(snapshot) };
+/**
+ * The words a list over many projects shows each tag in, by the tag's key: the spelling most of
+ * the snapshot's projects write (data/model/entities/tags.ts `tagSpellings`), read over all of
+ * them, whichever a board takes, so no board, stage or filter changes it. None before the first
+ * snapshot.
+ */
+export function tagWords(snapshot: Snapshot | null): ReadonlyMap<string, string> {
+    if (snapshot === null) return new Map();
+    return tagSpellings(Object.values(snapshot.entities.projects).map((one) => one.tags));
+}
+
+/** What the items of a snapshot are joined over, read once for every item of a board. */
+function joinsOf(snapshot: Snapshot): Joins {
+    return {
+        names: personNames(snapshot),
+        self: selfIds(snapshot),
+        spelled: tagWords(snapshot)
+    };
 }
 
 /** The board's own order: pinned first, then the config's stage order, then the title. */
@@ -208,7 +240,7 @@ export function boardItemFor(
     preset: BoardPreset,
     sessionsOf: SessionsOf = () => SESSIONS_NONE
 ): BoardItem {
-    return itemOf(project, snapshot, preset, peopleOf(snapshot), sessionsOf);
+    return itemOf(project, snapshot, preset, joinsOf(snapshot), sessionsOf);
 }
 
 /**
@@ -228,11 +260,11 @@ export function boardItems(
     preset: BoardPreset,
     sessionsOf: SessionsOf = () => SESSIONS_NONE
 ): BoardItem[] {
-    const people = peopleOf(snapshot);
-    const context = takeContextOf(preset, people.self);
+    const joins = joinsOf(snapshot);
+    const context = takeContextOf(preset, joins.self);
     const items = Object.values(snapshot.entities.projects)
         .filter((project) => boardTakes(preset.rule, project, context))
-        .map((project) => itemOf(project, snapshot, preset, people, sessionsOf));
+        .map((project) => itemOf(project, snapshot, preset, joins, sessionsOf));
     return items.sort((left, right) => compare(left, right, preset.stageOrder));
 }
 

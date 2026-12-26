@@ -277,6 +277,9 @@ export type ProjectCv = {
     [key: string]: unknown;
 };
 
+/** One row of a manifest's `meta:`, each half as text and left out where the row has none. */
+export type MetaRow = { label?: string; value?: string };
+
 /**
  * The roles of the hub's `website.cv_fields`, each a key of the hub list of its own: what a word of
  * that setting names among the fields of the hub's records and of the website's CV files.
@@ -570,8 +573,17 @@ export type Project = Rooted & {
     inFolder?: { root: string; path: string };
     /** The web addresses or paths the manifest's `links:` lists. */
     links?: string[];
-    /** The words the manifest's `tags:` lists, which the board search reads. */
+    /**
+     * The tags the manifest's `tags:` lists, each once by the rule of tags.ts beside this file, in
+     * the words the manifest writes: the card's TAGS line, the boards' Tags group, a board's
+     * `match:`, the board of a tag and the board search read them.
+     */
     tags?: string[];
+    /**
+     * The rows of the manifest's `meta:`, the facts that have no field of their own, in the
+     * manifest's order: the project's page draws them and the board search reads them.
+     */
+    meta?: MetaRow[];
 };
 
 /** A venue from the venues registry. Its id field in the file is `id`, not `key`. */

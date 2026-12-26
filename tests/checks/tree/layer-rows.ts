@@ -385,6 +385,7 @@ export const ALLOWED: Record<string, string[]> = {
         'data/sources/config/catalog/value-rule',
         'data/sources/config/settings/hub-slice',
         'data/sources/config/sections/focus',
+        'data/sources/config/sections/palette',
         'data/sources/config/sections/command-center',
         'data/sources/config/sections/status-groups',
         'data/places/hub-address',

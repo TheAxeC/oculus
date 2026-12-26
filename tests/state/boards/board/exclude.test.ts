@@ -8,8 +8,8 @@
 // (structure/map-bar.ts `stageKeeps`, through `mapBar`), the Map's graph filter
 // (structure/graph.ts `filterGraph`, through `buildGraph`) and a record page's count button
 // (record-board.ts `pressedState`). The board items of the filter's table are synthetic and hold
-// only what the facets read; the other projects and the collection's entries are made by
-// board-fixture.ts with the shipped config.
+// only what the facets read; the tagged projects of that table, the other projects and the
+// collection's entries are made by board-fixture.ts with the shipped config.
 //
 // It does not cover the bar drawing an excluded value or its presses, which the look does.
 
@@ -57,6 +57,7 @@ function item(id: string, over: Record<string, unknown> = {}): BoardItem {
         pillars: [],
         funding: [],
         datasets: [],
+        tags: [],
         chips: [],
         compute: [],
         reproduced: '',
@@ -96,6 +97,11 @@ describe("the board's filter with excluded values", () => {
         item('lab:two', { domain: { id: 'lab:methods' }, project: { root: 'lab' } }),
         item('three', { domain: { id: 'other' } })
     ];
+    const written = { upper: ['ECG'], lower: ['ecg', 'python'], 'like-none': [NONE], 'no-tag': [] };
+    const tagged = boardItems(
+        snapshotOf(Object.entries(written).map(([id, tags]) => project(id, { tags }))),
+        PRESET
+    ).sort((a, b) => Object.keys(written).indexOf(a.id) - Object.keys(written).indexOf(b.id));
     const both = parseBoardState({
         filters: { status: ['paused'] },
         excluded: { status: ['paused'] }
@@ -143,6 +149,27 @@ describe("the board's filter with excluded values", () => {
             filters: {},
             excluded: { domain: ['methods'] },
             kept: ['three']
+        },
+        {
+            name: 'an include of a tag keeps the projects that write it in any case',
+            items: tagged,
+            filters: { tag: ['ecg'] },
+            excluded: {},
+            kept: ['upper', 'lower']
+        },
+        {
+            name: 'an exclude of a tag hides the projects that write it in any case',
+            items: tagged,
+            filters: {},
+            excluded: { tag: ['ecg'] },
+            kept: ['like-none', 'no-tag']
+        },
+        {
+            name: 'a pick of the value for none keeps no project with the tag __none__',
+            items: tagged,
+            filters: { tag: [NONE] },
+            excluded: {},
+            kept: ['no-tag']
         }
     ])('$name', (row) => {
         expect(ids(applyFilters(row.items, row.filters, '', {}, row.excluded))).toEqual(row.kept);
@@ -187,7 +214,7 @@ describe('a saved Role or Hub exclude through the bars', () => {
         }
     ])('$name', (row) => {
         const saved = { mine: false, excluded: row.excluded };
-        const board = boardFilter(row.items, PRESET, row.named, [], saved, null);
+        const board = boardFilter(row.items, PRESET, row.named, [], saved, null, new Map());
         expect(ids(board.shown).sort()).toEqual([...row.kept].sort());
         const map = mapBar({
             items: row.items,

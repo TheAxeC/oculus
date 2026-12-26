@@ -8,12 +8,14 @@
 // name off: on a workspace of two hubs one key of both is one value of its group, its count the sum
 // of both hubs' projects, and one filter picks the projects of both. A waited-on value that names
 // no record is its words as written. The words are the ones a project card draws for the
-// record, which items.ts gives by the key. The card view's sections, one per category, are cut here
-// too, each ordering its cards by its row's `sort:` after the pinned ones (presets.ts
-// `compareCards`, over the order rule of data/shapes/boards/order.ts that a deck's discovering
-// group reads too), and so are the slices of the bar's second line, each the projects of one
-// category at one stage or, for a category whose row has a `forms:` block, of one form: a slice is
-// the slice facet's value laid out, and a project is in one slice at most.
+// record, which items.ts gives by the key. A tag is one value in whatever case the projects write
+// it (data/model/entities/tags.ts), read by the spelling most projects of the portfolio write. The
+// card view's sections, one per category, are cut here too, each ordering its cards by its row's
+// `sort:` after the pinned ones (presets.ts `compareCards`, over the order rule of
+// data/shapes/boards/order.ts that a deck's discovering group reads too), and so are the slices of
+// the bar's second line, each the projects of one category at one stage or, for a category whose
+// row has a `forms:` block, of one form: a slice is the slice facet's value laid out, and a project
+// is in one slice at most.
 
 import { byKey } from '../../../data/helpers/guards.ts';
 import { keyOf } from '../../../data/helpers/hub-names.ts';
@@ -46,7 +48,7 @@ import {
     type Facet,
     type QuickFilters
 } from './presets.ts';
-import { applyFilters, facetValues } from './state.ts';
+import { applyFilters, facetValues, tagValue } from './state.ts';
 import { waitingValue } from '../waiting.ts';
 
 /** The words, the hue and the place of each record value, from the first item that carries it. */
@@ -75,6 +77,13 @@ const RECORDS: Record<string, (item: BoardItem) => Recorded> = {
         new Map(item.funding.map((tag) => [keyOf(tag.id), { label: tag.label, order: 0 }])),
     dataset: (item) =>
         new Map(item.datasets.map((tag) => [keyOf(tag.id), { label: tag.label, order: 0 }])),
+    tag: (item) =>
+        new Map(
+            item.tags.map((tag) => [
+                tagValue(tag.id),
+                { label: item.spelled.get(tag.id) ?? tag.label, order: 0 }
+            ])
+        ),
     waiting: (item) => {
         const recorded: Recorded = new Map();
         for (const one of item.waiting) {
@@ -102,9 +111,10 @@ function recordValues(items: BoardItem[], facet: string): Recorded {
 /**
  * The words a facet value carries, for the values that are data rather than vocabulary. A compute
  * value reads by the resource's name `recorded` holds, a venue by its short name, a pillar, a
- * funding scheme and a dataset by the words a card draws for them, and a waited-on value by the
- * words the card's WAITING ON line draws for it, each as itself without one; a tier reads by its
- * label in `tiers:` of every hub's words (data/shapes/boards/tiers.ts), as its key without one.
+ * funding scheme and a dataset by the words a card draws for them, a tag by the spelling most
+ * projects of the portfolio write, and a waited-on value by the words the card's WAITING ON line
+ * draws for it, each as itself without one; a tier reads by its label in `tiers:` of every hub's
+ * words (data/shapes/boards/tiers.ts), as its key without one.
  */
 export function facetLabel(
     facet: string,
@@ -113,6 +123,8 @@ export function facetLabel(
     recorded: Recorded = new Map()
 ): string {
     if (value === NONE) return value;
+    // The space `tagValue` may put in front of a tag's key is no part of its words.
+    if (facet === 'tag') return recorded.get(value)?.label ?? value.trim();
     if (NAMED_RECORDS.includes(facet)) return recorded.get(value)?.label ?? value;
     if (facet === 'role') return preset.roles.find((one) => one.key === value)?.label ?? value;
     if (facet === 'domain') return domainLabel(value);
@@ -180,14 +192,15 @@ function orderValues(
     if (facet === 'sessions') return SESSIONS_VALUES.filter(has);
     const values = [...counts.keys()].filter(has);
     // A year axis reads newest first; every other free facet reads by weight, and by its own value
-    // where two weigh the same, a venue by its short name and a waited-on value by its words, so
-    // the order does not depend on the order the projects were read in.
+    // where two weigh the same, a venue by its short name and a tag or a waited-on value by its
+    // words, so the order does not depend on the order the projects were read in.
     if (facet === 'year') {
         const years = values.filter((value) => value !== NONE).sort((a, b) => b.localeCompare(a));
         return values.includes(NONE) ? [...years, NONE] : years;
     }
+    const worded = facet === 'venue' || facet === 'waiting' || facet === 'tag';
     const words = (value: string): string =>
-        facet === 'venue' || facet === 'waiting' ? (recorded.get(value)?.label ?? value) : value;
+        worded ? (recorded.get(value)?.label ?? value) : value;
     const named = values.filter((value) => value !== NONE);
     named.sort(
         (a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || words(a).localeCompare(words(b))

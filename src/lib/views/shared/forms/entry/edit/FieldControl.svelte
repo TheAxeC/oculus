@@ -19,6 +19,9 @@
     // name to `onadd`, which writes the person and answers their key, and the key is picked into
     // the field. While that write is out the choice is not offered again; a field gone before it
     // answers picks nothing, and the person stays written.
+    //
+    // A free `tags` field offers the tags in use and takes any other word, two words being one tag
+    // by the rule of state/forms/schema.ts `sameWords`, which the control is handed.
 
     import Checkbox from '$lib/ui/forms/Checkbox.svelte';
     import DateInput from '$lib/ui/forms/DateInput.svelte';
@@ -43,6 +46,7 @@
         asText,
         periodRefusal,
         picksPeople,
+        sameWords,
         selectChoices,
         withPicked,
         type Choice,
@@ -207,6 +211,7 @@
         remove={t('editor.remove')}
         removeGlyph={t('editor.remove_glyph')}
         free={field.type === 'tags'}
+        same={sameWords(field)}
         none={t('editor.no_choices')}
         extra={addChoice}
     />

@@ -22,14 +22,22 @@
 // The follow-up notes and the subtasks are lists the card writes line by line; the form shows them
 // read-only, each as one text. A `rows` field of the schema (`code_availability.anonymize`) is a
 // `records` field of the form, its rows drawn as the record cards the entry forms draw, each card
-// the text fields its `fields:` names, and its value is edited, compared and posted as the entry
-// forms do it (record-values.ts).
+// the text fields its `fields:` names. Its value and that of a `metalist` field (`meta`), a list of
+// label and value rows, are edited, compared and posted as the entry forms do it
+// (record-values.ts).
+//
+// The free `tags` field of a project's and of an entry's form offers the tags in use, those of the
+// projects of every hub and those of every collection's entries, by the rule of what a tag is
+// (data/model/entities/tags.ts).
 
 import { z } from 'zod';
 import {
+    freeTags,
     optionKey,
     optionLabel,
     primaryKeyOf,
+    sameTag,
+    tagsInUse,
     type Collection,
     type Id,
     type Project,
@@ -77,7 +85,10 @@ export type FormField = {
     field: string;
     label: string;
     help?: string;
-    /** The widget: readonly, select, text, tags, chips, textarea, lines, date, checkbox, keymap. */
+    /**
+     * The widget: readonly, select, text, tags, chips, textarea, lines, date, period, checkbox,
+     * keymap, metalist, records.
+     */
     type: string;
     /** One of the sections of the project form's `sections`. */
     section: string;
@@ -373,11 +384,32 @@ export function projectDisplay(
     };
 }
 
+/** The types whose control picks several values of a list. */
+const SEVERAL = ['tags', 'chips'];
+
 /**
- * What a field of choices may be set to, for a record of the hub named `root`. A `foreign_key`
- * that names nothing, and a snapshot that has not arrived, both give no choices, which the widget
- * shows as a list with nothing in it rather than as an error: the page is a moment ahead of its
- * data at first load.
+ * The tags in use as choices, in alphabetical order (`tagsInUse`): those of the projects of every
+ * hub and those of the entries of every collection whose schema has a free `tags` field. Each
+ * writes and shows the spelling the tag is in use by.
+ */
+function tagChoices(snapshot: Snapshot | null): Choice[] {
+    if (snapshot === null) return [];
+    const { projects, collections } = snapshot.entities;
+    const entries = Object.values(collections)
+        .filter((one) => (one.schema ?? []).some(freeTags))
+        .flatMap((one) => one.entries.map((entry) => entry.fields.tags));
+    return tagsInUse(
+        Object.values(projects).map((project) => project.tags),
+        entries
+    ).map((tag) => ({ id: tag, label: tag }));
+}
+
+/**
+ * What a field of choices may be set to, for a record of the hub named `root`: the tags in use for
+ * a free `tags` field (`freeTags`), else its options and the records its `foreign_key` names. A
+ * `foreign_key` that names nothing, and a snapshot that has not arrived, both give no choices,
+ * which the widget shows as a list with nothing in it rather than as an error: the page is a
+ * moment ahead of its data at first load.
  */
 export function choicesFor(
     field: FormField,
@@ -389,6 +421,7 @@ export function choicesFor(
         const id = optionKey(one);
         return { id, label: optionLabel(field, id) };
     });
+    if (SEVERAL.includes(field.type) && freeTags(field)) return tagChoices(snapshot);
     if (field.foreign_key === undefined) return own;
     const targets = Array.isArray(field.foreign_key) ? field.foreign_key : [field.foreign_key];
     return [...own, ...targets.flatMap((one) => targetChoices(one, snapshot, config, root))];
@@ -503,6 +536,7 @@ export function fieldValues(
         title: project.title,
         links: project.links,
         tags: project.tags,
+        meta: project.meta,
         'status.chips': project.chips,
         'status.line': project.statusLine,
         'waiting-on': project.waitingOn.map((one) => (waitedOn(one) ? keyOf(one) : one)),
@@ -597,6 +631,16 @@ export function withPicked(field: Pick<FormField, 'type'>, value: unknown, key: 
 export { asList, asText };
 
 /**
+ * When two words of a field of several are the same: by the rule of what a tag is for a free
+ * `tags` field, and undefined for every other field, whose words are the same only as written.
+ */
+export function sameWords(
+    field: FormField
+): ((left: string, right: string) => boolean) | undefined {
+    return freeTags(field) ? sameTag : undefined;
+}
+
+/**
  * Why the text typed into a `period` field is no period, in the catalog's words, or undefined for
  * a period and for an empty text, which clears the field.
  */
@@ -605,11 +649,19 @@ export function periodRefusal(text: string): string | undefined {
     return typed === '' || readPeriod(typed) !== null ? undefined : t('editor.period_refused');
 }
 
+/** The types whose value is rows, which the form edits, compares and posts row by row. */
+const ROW_TYPES = ['records', 'metalist'];
+
+/** Whether a field's value is rows. */
+function ofRows(field: FormField | undefined): field is FormField {
+    return field !== undefined && ROW_TYPES.includes(field.type);
+}
+
 /**
  * What a save posts, and what the draft drops once the server took it: the fields of `dirty` the
- * form writes, the primary key of the form's fields `fields` left out. A `records` field posts the
- * rows its cards hold (record-values.ts, `payloadOf`, over the project's value `values` holds);
- * every other field posts its edit, which the server reads as the form's.
+ * form writes, the primary key of the form's fields `fields` left out. A field of rows (`ofRows`)
+ * posts the rows its control holds (record-values.ts, `payloadOf`, over the project's value
+ * `values` holds); every other field posts its edit, which the server reads as the form's.
  */
 export function manifestPayload(
     edits: Record<string, unknown>,
@@ -621,8 +673,7 @@ export function manifestPayload(
     const taken: Record<string, unknown> = {};
     for (const name of dirty.filter((one) => writableField(one, fields))) {
         const field = fields.find((one) => one.field === name);
-        const records = field?.type === 'records';
-        body[name] = records ? payloadOf(field, edits[name], values[name]) : edits[name];
+        body[name] = ofRows(field) ? payloadOf(field, edits[name], values[name]) : edits[name];
         taken[name] = edits[name];
     }
     return { body, taken };
@@ -638,20 +689,20 @@ function editDiffers(edit: unknown, value: unknown): boolean {
 }
 
 /**
- * What a field's control shows of a value: a `records` field the cards its value makes
+ * What a field's control shows of a value: a field of rows the cards or the lines its value makes
  * (record-values.ts, `toEdit`), every other field the value itself.
  */
 export function formValue(field: FormField, value: unknown): unknown {
-    return field.type === 'records' ? toEdit(field, value) : value;
+    return ofRows(field) ? toEdit(field, value) : value;
 }
 
 /**
- * Whether an edit of a field says something other than the project's value: for a `records` field
+ * Whether an edit of a field says something other than the project's value: for a field of rows
  * whether the rows it posts differ from the rows the value holds (`fieldDiffers`), for every other
  * field the trimmed comparison of `editDiffers`.
  */
 export function formDiffers(field: FormField | undefined, edit: unknown, value: unknown): boolean {
-    if (field?.type === 'records') return fieldDiffers(field, edit, value);
+    if (ofRows(field)) return fieldDiffers(field, edit, value);
     return editDiffers(edit, value);
 }
 

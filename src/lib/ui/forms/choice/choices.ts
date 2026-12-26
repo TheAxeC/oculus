@@ -1,9 +1,10 @@
 // Layer 3, primitive helper. The rule the choice fields share: a value the choices do not hold is
 // still shown, so a manifest is never silently retyped by a field that could not name its value.
 // The icon dropdown's items are built here too, so its trigger's type-ahead and its open list read
-// one list in one order, and so are the groups a plain pick draws its grouped choices under. A
-// glyph is listed by words made from its name, as VS Code's Change Icon lists each icon by its name
-// in words, and its name is kept beside the words, since the name is what a manifest holds.
+// one list in one order, and so are the groups a plain pick draws its grouped choices under, and
+// the rows a field of several lists for what is typed (`matchesOf`, `wordRows`). A glyph is listed
+// by words made from its name, as VS Code's Change Icon lists each icon by its name in words, and
+// its name is kept beside the words, since the name is what a manifest holds.
 
 /**
  * One entry of the icon dropdown: the value a pick hands on, its words, and whether it has an icon.
@@ -44,6 +45,44 @@ export function glyphItems(value: string, empty: string, choices: string[]): Gly
         ...head,
         ...names.map((name) => ({ value: name, label: glyphWords(name), icon: true }))
     ];
+}
+
+/** One choice of a field of several: the value it hands on and its words. */
+type WordChoice = { id: string; label: string };
+
+/** The choices a filter box holding `typed` leaves, by their value or their words, in any case. */
+export function matchesOf<T extends WordChoice>(choices: T[], typed: string): T[] {
+    const needle = typed.trim().toLowerCase();
+    if (needle === '') return choices;
+    return choices.filter(
+        (choice) =>
+            choice.id.toLowerCase().includes(needle) || choice.label.toLowerCase().includes(needle)
+    );
+}
+
+/**
+ * The rows of a field of free words whose caller says when two words are the same (`same`), and
+ * the row the cursor starts on, which Enter takes. A choice that is the same as a word the field
+ * holds (`values`) is left out. The choice that is the same as what is typed comes first; with
+ * none, what is typed is a row of its own before the matches, so it can be taken while other
+ * choices match it. With nothing typed, and when the field holds what is typed already, the cursor
+ * starts on no row, -1, so Enter takes no word the reader neither typed nor moved to.
+ */
+export function wordRows<T extends WordChoice>(
+    choices: T[],
+    values: readonly string[],
+    typed: string,
+    same: (left: string, right: string) => boolean
+): { rows: (T | WordChoice)[]; start: number } {
+    const holds = (word: string): boolean => values.some((held) => same(held, word));
+    const word = typed.trim();
+    const matches = matchesOf(
+        choices.filter((choice) => !holds(choice.id)),
+        typed
+    );
+    if (word === '' || holds(word)) return { rows: matches, start: -1 };
+    const first = matches.find((choice) => same(choice.id, word)) ?? { id: word, label: word };
+    return { rows: [first, ...matches.filter((choice) => choice !== first)], start: 0 };
 }
 
 /** One choice of a plain pick: the value it hands on, its words, and the group it is drawn in. */

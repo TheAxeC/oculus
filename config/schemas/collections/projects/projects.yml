@@ -12,6 +12,7 @@
 #   date      an ISO date | period a date or a span, EDTF, such as 2025 or 2025-09/2026-09
 #   checkbox  a flag | keymap a map the form does not write
 #   rows      a list of rows of the text fields its `fields:` names, each drawn as a card
+#   metalist  a list of label and value rows, each drawn as one line
 # `primary_key: true` marks the field a project is addressed by, its id: no write sets it, and a
 # reference to a project stores it. `display:` ranks the fields a reference to a project shows,
 # the filled field of the lowest rank first (`short`, else `title`), the id when neither is filled.
@@ -50,7 +51,8 @@ projects:
     - { field: pin,           label: "Pin to top", type: checkbox, section: Core, help: "Tick to keep the card at the top of its board. Search and filters still hide it when it does not match." }
     - { field: venue,         label: "Venue", type: select, foreign_key: venues, section: Core, help: "The venue the project is aimed at or published in, picked from the venues list by its id." }
     - { field: links,         label: "Links", type: tags, section: Core, help: "Web addresses or paths that belong to the project, one per entry." }
-    - { field: tags,          label: "Tags", type: tags, section: Core, help: "Words the project is found by, one per entry, such as the language of a software project. The board search reads them." }
+    - { field: tags,          label: "Tags", type: tags, section: Core, help: "Words the project is found by, one per entry, such as the language of a software project. The card shows them, a press on one opens every project of every hub that has it, and the Tags filter and the board search read them. The case makes no difference: ECG and ecg are one tag." }
+    - { field: meta,          label: "Meta", type: metalist, section: Core, help: "Facts about the project that have no field of their own, as label and value rows, shown on the project's page and found by the board search. A fact that has a field, such as the venue or the year, goes in that field." }
     - { field: year,          label: "Year", type: period, section: Core, help: "The year the paper appeared, or of the project." }
     - { field: eli5,          label: "ELI5", type: textarea, section: Content, help: "The project in two plain sentences for a reader outside the field." }
     - { field: next,          label: "Next", type: textarea, section: Content, help: "The next action on the project, the first thing to do when it is picked up again." }

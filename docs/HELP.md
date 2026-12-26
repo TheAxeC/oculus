@@ -132,6 +132,9 @@ The projects a board's rule takes, as cards or as a list: Projects, Supervision,
 - A click on a value in a filter group's list includes it; the minus button at the row's end, or Shift+Enter, excludes it, and Alt-click excludes a slice of the second line.
 - Within a group a project is kept when it carries an included value and hidden when it carries an excluded one, an exclude winning; the groups combine, and the Present view, the Map and a collection page filter the same way.
 - A filter group whose one value every project of the bar holds, before any filter, is not drawn while none of its values is included or excluded: Role on a board where you lead every project, Tier on a board of one tier. The Present view, the Map and a collection page's Projects section draw their groups by the same rule.
+- A card's TAGS line shows the words of the project's `tags:`, the first few and then "+n", which draws the rest. A press on a tag opens a board titled with it in the same pane, holding every project of every hub that has the tag, the finished ones included. It has the bar of a project board and no New project. One tab stands for one tag.
+- Case and the spaces around a tag make no difference: `ECG` and `ecg` are one tag to the card, the tag's board, the Tags group and a board's `match`. A card shows the words its project writes, and a filter group and the form's list the spelling most projects write.
+- Tags, in More after Datasets, filters by tag, and "No tag" stands for the projects without one. The Present view, the Map and Deposits have the group too.
 - New project opens the Add box of a project: the fields of the projects schema, the hub when the board takes projects of more than one, then the box "Give it a folder" and the Folder. The box is ticked at first when the tier's row of the hub's `new_entry_folders` says so, and the Folder starts at that row's place followed by the id typed. Ticked, it writes the project's `project.yml` with a README in that folder; clear, it writes the project as a row of the hub's projects file. Either way it writes the board's tier, the stage carrying `new_idea`, and you in the field of the board's role. It is on the boards whose rule takes the project it writes, and offers the hubs that have the board's tier.
 - A project card's title opens the project page beside the board as a preview tab, which the next project opened from the board replaces.
 - A project no board takes, a manifest without `lead:` and a `tier` that is no word of `tiers` are findings.
@@ -140,6 +143,7 @@ The projects a board's rule takes, as cards or as a list: Projects, Supervision,
 
 One project's page, in the layout every record page shares: the card with its fields in two columns (one in a narrow pane), a row of count buttons, one per row of `categories` and then the total, then the record's blocks under small labels. A count button opens the record's board, "Projects of <name>", with that row's projects picked, and the total opens it with all of them. A project's row counts the projects it is related to by `related:`, either way, and its blocks are its files, its subtasks and its follow-ups.
 
+- Each row of the project's `meta:` is a field of its own at the top of the right column, its label over its value, and a row without a label stands under META. A card shows none of them, and a board's search finds their words.
 - The FILES block lists every file of the extensions in `file_index.ext`, newest first.
 - A follow-up's `after:` keeps it off Focus until that date, and Done keeps it on the card, struck through.
 
@@ -148,6 +152,7 @@ One project's page, in the layout every record page shares: the card with its fi
 The form of one record: a project, an entry, a person, a lead, a Lit Watch paper or the career file. Edit, on a card's menu and on a record's page, opens it.
 
 - It has one control per field of the record's schema: the fields Oculus ships for its collection with the fields the `schema:` of its file adds (for a project, the projects schema Oculus ships with the rows of the hub's projects file), grouped by the `section:` of each field.
+- Tags lists the tags in use, those of the projects of every hub and of the entries of every collection, and narrows them as you type. Enter takes the word you typed, in the spelling in use when it is a tag already, and an arrow key to a tag of the list then Enter takes that one. A `tags` field whose schema line has `options` or a `foreign_key` lists those instead.
 - F2 on the primary key in the file renames it everywhere it is named.
 - Save writes only the changed fields and keeps the file's other lines and comments. A refused field keeps what you typed, and unsaved edits survive a tab switch and a reload.
 - A field that picks people offers Add person with the typed name when no person matches, and writes the person to the people file of the record's hub.
@@ -421,6 +426,7 @@ The career file of the primary hub, drawn as record cards: the strategy, and the
 
 The page of one entry, a lead or a Lit Watch paper, laid out as a project's page. An entry's row counts the projects that name it, and the people, funding schemes and settings that name it are a line of tags on its card. When its `link` is a folder of the hub, that folder's documents, files and sessions are its blocks. A lead or a paper draws its feed's card with no row. The title of an entry card opens the page.
 
+- A press on one of the entry's `tags`, on its card or its page, opens the board of the projects with that tag, as on a project's card. With none it says "No project has the tag <tag>." A `tags` field whose schema line has `options` or a `foreign_key` is not pressed.
 - Delete asks first, naming the records that refer to the entry, and Undo in History brings it back.
 
 ### Pillars

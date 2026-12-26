@@ -6,8 +6,9 @@
     // tags of CardLinks.svelte, the DISSEMINATED IN tags of CardDetails.svelte, the compute
     // resources and the folder of CardFacts.svelte, the domain tag of ProjectCard.svelte, the venue
     // of a Focus lane card (views/boards/focus/lanes/LaneCard.svelte), the records a field names
-    // (views/shared/forms/entry/card/EntryFields.svelte) and the records that name an entry
-    // (NamedBy.svelte beside it), so the look is one rule.
+    // (views/shared/forms/entry/card/EntryFields.svelte), and beside it the entry's own tags
+    // (EntryTags.svelte), the collections of a hub (HubLines.svelte) and the records that name an
+    // entry (NamedBy.svelte), so the look is one rule.
     //
     // The box is as wide as what it holds, up to the line it sits on, or up to `width` where the
     // caller gives one, as the lane card's venue is cut at its own width. What it holds gives way

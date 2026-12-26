@@ -3,14 +3,18 @@
     // under its closed card, in the two columns of every record card's page
     // (views/shared/card/record/page/RecordDetails.svelte), each field under its small label
     // (RecordField.svelte beside it): on the left STATUS, LATEST, NEXT (the whole next action),
-    // RESULTS, OUTCOME and IDEAS / AVENUES; on the right REPRODUCED, DISSEMINATED IN, FILES, then
-    // whatever the card puts after them (its subtasks and follow-up blocks). LATEST, NEXT, OUTCOME
-    // and REPRODUCED are written line by line and are drawn as their Markdown
-    // (../text/FieldMarkdown.svelte); STATUS, RESULTS and IDEAS / AVENUES are one value each and
-    // are drawn through CodeText, so a backticked word is code and a web address in the other words
-    // is a link. REPRODUCED is drawn for a project with a reproduced status: the run's date and its
-    // note for a word that carries `dated`, the word's label and the note for any other
-    // (`reproducedWords`).
+    // RESULTS, OUTCOME and IDEAS / AVENUES; on the right the rows of the project's `meta`,
+    // REPRODUCED, DISSEMINATED IN, FILES, then whatever the card puts after them (its subtasks and
+    // follow-up blocks). LATEST, NEXT, OUTCOME and REPRODUCED are written line by line and are
+    // drawn as their Markdown (../text/FieldMarkdown.svelte); STATUS, RESULTS and IDEAS / AVENUES
+    // are one value each and are drawn through CodeText, so a backticked word is code and a web
+    // address in the other words is a link. REPRODUCED is drawn for a project with a reproduced
+    // status: the run's date and its note for a word that carries `dated`, the word's label and the
+    // note for any other (`reproducedWords`).
+    //
+    // Each row of `meta` is a field of its own under its label, its words with a web address in
+    // them a link, as an entry's page draws its pairs, and read by the same rule
+    // (state/boards/collection's `metaPairs`); a row with no label is under META.
     //
     // DISSEMINATED IN lists the entries of the collections flagged `dissemination` that name the
     // project, each a press that opens that entry's page in the current pane
@@ -22,7 +26,9 @@
     import Tag from '$lib/ui/controls/Tag.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import CodeText from '$lib/ui/display/text/CodeText.svelte';
+    import LinkedText from '$lib/ui/display/text/LinkedText.svelte';
     import type { BoardItem, Dissemination } from '$lib/state/boards/board';
+    import { metaPairs } from '$lib/state/boards/collection';
     import { pageView } from '$lib/state/forms/page-entry';
     import { t } from '$lib/state/shared/words/text';
     import { datedRun, reproducedLabel } from '$lib/state/shared/words/tones';
@@ -132,6 +138,11 @@
 {/snippet}
 
 {#snippet right()}
+    {#each metaPairs(item.project.meta ?? []) as pair, at (`${at}:${pair.label}`)}
+        <RecordField label={pair.label === '' ? t('project.card.meta') : pair.label}>
+            <p class="value"><LinkedText text={pair.words} /></p>
+        </RecordField>
+    {/each}
     {#if item.reproduced !== ''}
         <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
         {@render longField(

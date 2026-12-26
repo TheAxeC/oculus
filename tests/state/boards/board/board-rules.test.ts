@@ -114,9 +114,25 @@ describe('the boards a project is on', () => {
             id: 'c12',
             self: NOBODY,
             boards: ['projects', 'supervision', 'coauthor']
+        },
+        {
+            name: 'a board of a tag, a project writing it in another case',
+            id: 'c1',
+            self: MINE,
+            tags: [' ecg '],
+            boards: ['projects', 'tagged']
+        },
+        {
+            name: 'a board of a tag, a project with another tag',
+            id: 'c1',
+            self: MINE,
+            tags: ['ecg-fm'],
+            boards: ['projects']
         }
     ])('$name', (row) => {
-        expect(boardsTaking(project(row.id), takeContext(CONFIG, row.self))).toEqual(row.boards);
+        const one = project(row.id, { ...CASES[row.id], tags: row.tags });
+        const config = withBoards({ tagged: { label: 'Tagged', match: { tags: ['ECG'] } } });
+        expect(boardsTaking(one, takeContext(config, row.self))).toEqual(row.boards);
     });
 });
 

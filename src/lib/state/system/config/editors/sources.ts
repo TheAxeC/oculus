@@ -25,14 +25,13 @@ import { codeThemeInfo, CODE_TOKENS } from '../../../../data/helpers/editor/code
 import {
     configItems,
     hubRecords,
-    hueNames,
     otherWords,
     resolvedRecords,
     resourcesOfKind,
-    slideTagClasses,
     withHubWords,
     type Source
 } from '../../../../data/sources/config/catalog/options.ts';
+import { hueNames, slideTagClasses } from '../../../../data/sources/config/sections/palette.ts';
 import type { FsEntry } from '../../../sources/explorer/view/place.ts';
 import { glyphNames } from '../../../../data/sources/config/rail.ts';
 import type { AppOffers } from '../../../../data/helpers/files/apps/choices.ts';

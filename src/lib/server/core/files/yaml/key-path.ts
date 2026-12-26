@@ -33,7 +33,7 @@ import {
     valueEnd
 } from '../../../../data/helpers/files/yaml/yaml-ranges.ts';
 import { asFieldValue, removeFlowChild, removePair, replaceValue, splice } from './yaml-edit.ts';
-import type { Written } from './yaml-edit.ts';
+import type { Written } from './draft.ts';
 import { isBlockMap } from './yaml-values.ts';
 import type { BlockMap, BlockValue } from './yaml-values.ts';
 

@@ -22,7 +22,9 @@
     // draws each key it holds as a press that opens that record by its name, in the box the
     // project page's DISSEMINATED IN draws (PressBox.svelte); a key no record has is drawn as
     // itself in the muted colour, its tip saying no record has it, and opens nothing. A
-    // Literature entry's `venue` that names a venue record opens that venue.
+    // Literature entry's `venue` that names a venue record opens that venue. Each word of a free
+    // `tags` field is a press that opens the board of the projects with that tag
+    // (EntryTags.svelte).
     //
     // Every field is drawn as its words, the deadline as a tag with the deadline glyph and the
     // countdown and tone of a project's due (dueBadge of views/shared/card/card.ts); the card's
@@ -54,6 +56,7 @@
     import FieldMarkdown from '../../../card/text/FieldMarkdown.svelte';
     import PressBox from '../../../card/project/PressBox.svelte';
     import EntryLink from './EntryLink.svelte';
+    import EntryTags from './EntryTags.svelte';
     import RecordField from '../../../card/record/RecordField.svelte';
     import {
         drawnFields,
@@ -262,11 +265,7 @@
             {/each}
         </div>
     {:else if drawn.kind === 'chips'}
-        <div class="row">
-            {#each drawn.values as one, at (`${at}:${one}`)}
-                <Tag label={one} titled />
-            {/each}
-        </div>
+        <EntryTags {drawn} />
     {:else if drawn.kind === 'records'}
         <div class="row">
             <span class="label">{drawn.label}</span>
@@ -347,11 +346,7 @@
             {#if drawn.kind === 'sub'}
                 <p class="sub"><LinkedText text={drawn.values[0]} /></p>
             {:else if drawn.kind === 'pairs' || drawn.kind === 'chips'}
-                <div class="row">
-                    {#each drawn.values as one, at (`${at}:${one}`)}
-                        <Tag label={one} titled />
-                    {/each}
-                </div>
+                <EntryTags {drawn} />
             {:else if drawn.kind === 'records'}
                 <div class="row">
                     <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->

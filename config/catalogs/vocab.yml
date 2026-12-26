@@ -245,6 +245,7 @@ facet_tones:
   role: blue
   sessions: cyan
   status: purple
+  tag: cyan
   tier: indigo
   venue: amber
   waiting: red

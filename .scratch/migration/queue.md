@@ -1,5 +1,4 @@
-In flight (1 of 6 slots in use):
-- O244 (tags on cards, boards and filters; label and value rows): in its repair round.
+In flight (0 of 6 slots in use): nothing.
 
 Queued, in order (0 steps): nothing.
 
@@ -8,6 +7,7 @@ Owed looks: none.
 Release: 2.0.0 published, 2026-12-24, 5724e6182.
 
 Landed, newest first:
+- O244 (tags on cards, boards and filters; label and value rows), 2026-12-26.
 - Fixes of an added board (one form for a board, its words from any hub, the audit of a second hub), 2026-12-25, 39f63d3cd.
 - O242 (a repository's remotes in the Repositories view), 2026-12-25, aa8c71539.
 - O243 (the sessions cache written by the entry), 2026-12-25, 5d805d252.

@@ -238,7 +238,7 @@ options:
                                 year
                             ]
                     value:
-                        help: the values one of which the field must hold
+                        help: the values one of which the field must hold, a tag in whatever case it is written
                         control: list
             columns:
                 help: the columns the board's list mode draws, in order, until the viewer picks others in its Columns menu, which offers every cell and always shows Project. Each section of the list is a table of its own, its rows one line high, and the columns that do not fit in the list's width are left out from the right

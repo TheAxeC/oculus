@@ -1,13 +1,13 @@
-// Layer 2, server. Putting back the text a manifest write took out: the text a cleared field
-// removed, at the first place where the document is what the earlier value says it was.
+// Layer 2, server. Putting back the text a manifest write took out: the text of a cleared field or
+// a removed row, at the first place where the document is what the earlier value says it was.
 //
-// setFields (../yaml/yaml-edit.ts) reports the characters each clear removed, the index they stood
-// at in the text the write left and the rest of that line. insertRemoved tries the places of that
-// line in order and keeps the first at which the text parses to the source with the field set to
-// its earlier value, which is the check setFields makes of its own result. For whole lines, when no
-// place of that line passes, every other line start is tried, nearest first; text taken from inside
-// a line tries only the places of that line. That is how an undo gives a cleared field back as it
-// was written, comments, quoting and block style included.
+// setFields (../../core/files/yaml/yaml-edit.ts) reports the characters such an edit removed, the
+// index they stood at in the text the write left and the rest of that line. insertRemoved tries the
+// places of that line in order and keeps the first at which the text parses to the source with the
+// field set to its earlier value, which is the check setFields makes of its own result. For whole
+// lines, when no place of that line passes, every other line start is tried, nearest first; text
+// taken from inside a line tries only the places of that line. That is how an undo gives a cleared
+// field or a removed row back as it was written, comments, quoting and block style included.
 //
 // Nothing is thrown. A field that cannot be written, a manifest that does not parse and text that
 // fits nowhere are refusals with a reason.
@@ -64,7 +64,7 @@ function placesOf(text: string, removed: RemovedText): number[] {
 }
 
 /**
- * Put text that a clear removed back into a manifest, as the value the field held. It goes at the
+ * Put text that a write removed back into a manifest, as the value the field held. It goes at the
  * first place (`placesOf`) where the new text parses to the source with the field set to `before`,
  * which is the check `setFields` makes of its own result. When no place passes, the source comes
  * back unchanged with the field refused.

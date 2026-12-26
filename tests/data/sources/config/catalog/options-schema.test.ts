@@ -12,16 +12,17 @@
 // `sort` and a `research_audit` value in a hub's .oculus/config.yml, a board's `tier` in Oculus's
 // layout.yml) takes one of its words alone or a list of them, and a word outside them, alone or in
 // a list, is a problem on the line that writes it, as is a text of two words, which the value rule
-// reads as one word. A board's words are those of any hub of the workspace. A theme's `joined` class in a workspace file's `settings:` takes words
-// separated by single spaces, and a doubled space is a problem on its line. A keyed family takes
-// the one form its reader takes, in Oculus's layout.yml and behavior.yml, a hub's
-// .oculus/config.yml and a workspace file's `settings:` alike: one written as a list of rows where
-// the file takes a map, or as a map where it takes a list, a reader row's `params` among them, is
-// one problem on the line of its first row or key, whose message names the form. A family written
-// in the form its reader takes, a hub's word set to null and a hub's row marked `removed: true`
-// give no problem. A key/value family with no default (`leads_fit`, `text`) is held to a map: a
-// value of it written as a list gives the problem of its value, a text where a list is written, and
-// no form problem, and the family written as a list gives the form problem.
+// reads as one word. A board's words are those of any hub of the workspace. A theme's `joined`
+// class in a workspace file's `settings:` takes words separated by single spaces, and a doubled
+// space is a problem on its line. A keyed family takes the one form its reader takes, in Oculus's
+// layout.yml and behavior.yml, a hub's .oculus/config.yml and a workspace file's `settings:` alike:
+// one written as a list of rows where the file takes a map, or as a map where it takes a list, a
+// reader row's `params` among them, is one problem on the line of its first row or key, whose
+// message names the form. A family written in the form its reader takes, a hub's word set to null
+// and a hub's row marked `removed: true` give no problem. A key/value family with no default
+// (`leads_fit`, `text`) is held to a map: a value of it written as a list gives the problem of its
+// value, a text where a list is written, and no form problem, and the family written as a list
+// gives the form problem.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

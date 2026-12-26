@@ -6,10 +6,10 @@
 // The record is made where the write is made. Every writer holds the value the file had and the
 // value it wrote at the point of the edit, and hands both back on its outcome, so nothing here
 // reads a file a second time and nothing compares one version of a file with another. A manifest
-// write that removed a field also hands back the text it removed, where it stood and the text that
-// followed it (`RemovedText`), which the record of that field keeps for the undo. An add or a
-// delete of a collection entry hands back the text it replaced (`ReplacedText`), which the undo
-// puts back while the file still holds the lines the write left.
+// write that removed a field or a row also hands back the text it removed, where it stood and the
+// text that followed it (`RemovedText`), which the record of that field keeps for the undo. An add
+// or a delete of a collection entry hands back the text it replaced (`ReplacedText`), which the
+// undo puts back while the file still holds the lines the write left.
 //
 // The log is this machine's and not the researcher's data: git already holds the hub's history, and
 // what this answers is what Oculus did here. It lives beside the other files under ~/.oculus, or
@@ -59,8 +59,8 @@ import type { ChangesPayload } from '../../data/model/index.ts';
 export type UndoKind = 'field' | 'create' | 'delete' | 'reorder' | 'file' | 'none';
 
 /**
- * The text a manifest write took out of the file when it cleared a field, and where it stood, which
- * is what an undo puts back.
+ * The text a manifest write took out of the file when it cleared a field or removed a row, and
+ * where it stood, which is what an undo puts back.
  */
 export type RemovedText = {
     /**
@@ -122,8 +122,9 @@ export type ChangeRecord = {
      * The text a write replaced: on the record of a `config-value` write, on the record of a config
      * write that added a key (the added text, with an empty `before`), on the record of a Lit Watch
      * append and of a Save to Literature, on the record of an add or a delete of a collection entry
-     * (`new-entry`, `delete-entry`) and of the delete of a feed entry (`feed-delete`), and on the
-     * record of an undo that put text back; on no other record.
+     * (`new-entry`, `delete-entry`) and of the delete of a feed entry (`feed-delete`), on the
+     * record of a manifest write that changed rows or took a field out in several pieces, and on
+     * the record of an undo that put text back; on no other record.
      */
     replaced?: ReplacedText;
     /**

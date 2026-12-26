@@ -8,12 +8,13 @@
     // carrying `rail: true`, in the colour `rail_color` of vocab.yml gives, and 0 when none is in
     // such a row.
     //
-    // The Awaiting box's board and a record's board are the component's own views, registered once
-    // like any module's: a name of the Focus board's Awaiting box opens the first for that name, a
-    // count button of a record's page the second for that record, so neither is listed in the view
-    // catalogue or has count hooks, and the page keeps both registered through every push of
-    // `boards:` (routes/views.ts `registerBoards`).
-    import { AWAITING_VIEW, RECORD_VIEW, type BoardView } from '$lib/state/boards/board';
+    // The Awaiting box's board, a record's board and a tag's board are the component's own views,
+    // registered once like any module's: a name of the Focus board's Awaiting box opens the first
+    // for that name, a count button of a record's page the second for that record and a press on a
+    // tag of a card the third for that tag, so none is listed in the view catalogue or has count
+    // hooks, and the page keeps the three registered through every push of `boards:`
+    // (routes/views.ts `registerBoards`).
+    import { AWAITING_VIEW, RECORD_VIEW, TAG_VIEW, type BoardView } from '$lib/state/boards/board';
     import type { ViewRegistration } from '$lib/state/workbench/navigation/registry';
 
     export const registration: ViewRegistration[] = [
@@ -29,6 +30,14 @@
             id: RECORD_VIEW,
             label: 'views.record_board',
             glyph: 'views.record_board_glyph',
+            group: '',
+            order: 0,
+            listed: false
+        },
+        {
+            id: TAG_VIEW,
+            label: 'views.tag_board',
+            glyph: 'views.tag_board_glyph',
             group: '',
             order: 0,
             listed: false
@@ -67,6 +76,12 @@
     // person's projects waiting on them, worked out from the live portfolio each time it is drawn
     // (`recordIds`, `recordPreset`). It offers no New project, and a tab opened with no record, or
     // for a record that is gone, says the record is gone.
+    //
+    // A tag's board is the same component under a view of its own: one tab per tag, its state the
+    // tag and the title (`label`, state/boards/structure/tag-board.ts `TagTab`), holding every
+    // project of every hub that has the tag, finished ones included, worked out from the live
+    // portfolio each time it is drawn (`tagIds`, `tagPreset`). It offers no New project. A tag no
+    // project has is said by its title, and a tab opened with no tag says how one is opened.
     //
     // The header holds New project, Cards and List (views/shared/forms/bar/ModeButtons.svelte), the
     // one in force pressed, Full titles, pressed while the board draws full titles, and, in list
@@ -135,12 +150,14 @@
         newProjectTier,
         pickCell,
         searchWords,
+        tagWords,
         type BoardItem,
         type BoardMode,
         type BoardState
     } from '$lib/state/boards/board';
     import { awaitingTabOf, awaitingTake } from '$lib/state/boards/focus/filter';
     import { recordIds, recordTabOf } from '$lib/state/boards/record-board';
+    import { tagIds, tagTabOf } from '$lib/state/boards/structure/tag-board';
     import { stateFolds } from '$lib/state/shared/page/folds';
     import { cardCursor, storedState } from '$lib/state/workbench/layout/instance';
     import { hubList } from '$lib/state/shared/page/hubs';
@@ -198,18 +215,28 @@
         const snapshot = portfolio();
         return record === null || snapshot === null ? null : recordIds(snapshot, record);
     });
+    /** Whether this tab is a tag's board, and the tag it was opened for, if any. */
+    const tagView = $derived(instance.view === TAG_VIEW);
+    const tag = $derived(tagView ? tagTabOf(instance.state) : null);
+    /** The projects that have the tab's tag now, null for no tag or with no portfolio yet. */
+    const tagged = $derived.by(() => {
+        const snapshot = portfolio();
+        return tag === null || snapshot === null ? null : tagIds(snapshot, tag);
+    });
     const preset = $derived.by(() => {
         if (transient) return idsBoardPreset(AWAITING_VIEW, awaited);
         if (recordView) return idsBoardPreset(RECORD_VIEW, recorded ?? []);
+        if (tagView) return idsBoardPreset(TAG_VIEW, tagged ?? []);
         return boardPreset(instance.view);
     });
     const cursor = $derived(cardCursor(instance.state));
     const items = $derived(board(preset));
     const lag = $derived(staleLag());
     /** The bar's filter over the board's projects, read from the saved state. */
-    const filter = $derived(
-        boardFilter(items, preset, selfNamed(), hubs, instanceState(instance.id), lag)
-    );
+    const filter = $derived.by(() => {
+        const saved = instanceState(instance.id);
+        return boardFilter(items, preset, selfNamed(), hubs, saved, lag, tagWords(portfolio()));
+    });
     const held = $derived(filter.held);
     const shown = $derived(filter.shown);
     const grid = $derived(preset.cards === 'grid');
@@ -276,12 +303,13 @@
     }
 
     /**
-     * The board's own name, the one its registration carries, read from its `label:`; an Awaiting
-     * box's board's is the title its state carries.
+     * The board's own name, the one its registration carries, read from its `label:`; the name of
+     * an Awaiting box's, a record's or a tag's board is the title its state carries.
      */
     function title(): string {
         if (awaiting !== null) return awaiting.label;
         if (record !== null) return record.label;
+        if (tag !== null) return tag.label;
         const registered = registry.viewFor(instance.view);
         return registered === undefined ? instance.view : registrationLabel(registered);
     }
@@ -305,11 +333,14 @@
 
     /**
      * What an empty board says: an Awaiting tab opened for no name, a record's tab for no record or
-     * one that is gone, and every other board that it holds no project.
+     * one that is gone, a tag's tab for no tag or one no project has, and every other board, a
+     * filter that leaves none among them, that it holds no project.
      */
     function emptyWords(): string {
         if (transient && awaiting === null) return t('board.awaiting_none');
         if (recordView && recorded === null) return t('board.record_gone');
+        if (tagView && tag === null) return t('board.tag_none');
+        if (tag !== null && tagged?.length === 0) return t('board.tag_empty', tag.label);
         return t('board.empty');
     }
 

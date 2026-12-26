@@ -19,6 +19,8 @@ export {
     RECORD_VIEW,
     recordPreset,
     shortWords,
+    TAG_VIEW,
+    tagPreset,
     venueText
 } from './presets.ts';
 export type {
@@ -45,6 +47,7 @@ export {
     boardItems,
     markdownDocNames,
     newestDocDate,
+    tagWords,
     takeContextOf
 } from './items.ts';
 export { cardSections, facets, sliceGroups } from './facets.ts';

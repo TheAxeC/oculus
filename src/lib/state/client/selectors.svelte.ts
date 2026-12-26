@@ -26,6 +26,7 @@
 import {
     AWAITING_VIEW,
     RECORD_VIEW,
+    TAG_VIEW,
     awaitingPreset,
     boardIds,
     SESSIONS_LIVE,
@@ -37,6 +38,7 @@ import {
     presetFor,
     recordPreset,
     stats,
+    tagPreset,
     takeContextOf
 } from '../boards/board/index.ts';
 import { selfIds } from '../boards/board/team.ts';
@@ -194,7 +196,12 @@ const IDS_PRESET_READ = 'ids board preset';
 const ITEMS_READ = 'board items';
 
 /** The boards that hold the projects of a list of ids rather than those of a row of `boards:`. */
-type IdsBoardView = typeof AWAITING_VIEW | typeof RECORD_VIEW;
+const IDS_PRESETS = {
+    [AWAITING_VIEW]: awaitingPreset,
+    [RECORD_VIEW]: recordPreset,
+    [TAG_VIEW]: tagPreset
+};
+type IdsBoardView = keyof typeof IDS_PRESETS;
 
 /** The joins over what the socket delivered, for one client. */
 export type SelectorsStore = FileSettings & {
@@ -206,8 +213,8 @@ export type SelectorsStore = FileSettings & {
     appSourceCount: () => number;
     boardPreset: (view: string) => BoardPreset;
     /**
-     * The preset of the Awaiting box's board or a record's board that holds exactly the projects
-     * of `ids` (presets.ts `awaitingPreset`, `recordPreset`).
+     * The preset of the Awaiting box's board, a record's board or a tag's board that holds exactly
+     * the projects of `ids` (presets.ts `awaitingPreset`, `recordPreset`, `tagPreset`).
      */
     idsBoardPreset: (view: IdsBoardView, ids: readonly Id[]) => BoardPreset;
     board: (preset: BoardPreset) => BoardItem[];
@@ -353,9 +360,8 @@ export function createSelectors(
     }
 
     function idsBoardPreset(view: IdsBoardView, ids: readonly Id[]): BoardPreset {
-        const made = view === AWAITING_VIEW ? awaitingPreset : recordPreset;
         const name = `${IDS_PRESET_READ} ${view} ${JSON.stringify(ids)}`;
-        return heldPreset(name, () => made(ids, configMap(), vocabOf));
+        return heldPreset(name, () => IDS_PRESETS[view](ids, configMap(), vocabOf));
     }
 
     /**

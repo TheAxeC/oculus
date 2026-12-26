@@ -7,14 +7,13 @@
 import { byKey } from '../../../../data/helpers/guards.ts';
 import type { BlockList } from '../../../../data/shapes/boards/words.ts';
 import {
-    classOfHex,
     flagSources,
-    hueOfClass,
     listedSources,
     pickedSources,
     type CatalogEntry,
     type Source
 } from '../../../../data/sources/config/catalog/options.ts';
+import { classOfHex, hueOfClass } from '../../../../data/sources/config/sections/palette.ts';
 import { controlOf, type FieldValue } from './fields.ts';
 import type { Lists } from './sources.ts';
 

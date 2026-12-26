@@ -31,6 +31,7 @@ import type {
     Finding,
     Funding,
     Id,
+    MetaRow,
     Organisation,
     Person,
     Pillar,
@@ -52,7 +53,7 @@ import type {
     ListedCollection,
     Venue
 } from '../model/index.ts';
-import { domainColorOf, entryIdOf, entryTitleOf, primaryKeyOf } from '../model/index.ts';
+import { domainColorOf, entryIdOf, entryTitleOf, primaryKeyOf, tagsIn } from '../model/index.ts';
 import { keyFaultOf } from '../model/model-collections.ts';
 import { periodYear } from '../helpers/dates.ts';
 import { compact, isMap, scalar, str, strings } from '../helpers/guards.ts';
@@ -186,6 +187,32 @@ function anonymizeRows(value: unknown): AnonymizeRow[] | undefined {
     return value
         .filter(isMap)
         .map((row) => compact<AnonymizeRow>({ term: str(row.term) ?? '', as: str(row.as) }));
+}
+
+/** One half of a row of `meta`: a text or a number as its trimmed text, none for anything else. */
+function metaHalf(value: unknown): string | undefined {
+    if (typeof value !== 'string' && typeof value !== 'number') return undefined;
+    const words = String(value).trim();
+    return words === '' ? undefined : words;
+}
+
+/**
+ * The rows of a manifest's `meta`, each with the halves it holds, or undefined for a manifest with
+ * none. A row with neither half is left out. A text or a number that is no row, in the list or in
+ * place of it, is a row of that value, as an entry's page draws it (state/boards/collection's
+ * `metaPairs`); the schema check names it in a finding.
+ */
+function metaRows(value: unknown): MetaRow[] | undefined {
+    if (value == null) return undefined;
+    return (Array.isArray(value) ? (value as unknown[]) : [value])
+        .map((item) =>
+            compact<MetaRow>(
+                isMap(item)
+                    ? { label: metaHalf(item.label), value: metaHalf(item.value) }
+                    : { value: metaHalf(item) }
+            )
+        )
+        .filter((row) => Object.keys(row).length > 0);
 }
 
 /** The code deposit, from the manifest's `code_availability` map. */
@@ -329,7 +356,8 @@ export function manifestProject(
         workspaceFolder: manifest.workspaceFolder,
         inFolder: manifest.inFolder,
         links: Array.isArray(manifest.links) ? strings(manifest.links) : undefined,
-        tags: Array.isArray(manifest.tags) ? strings(manifest.tags) : undefined
+        tags: manifest.tags == null ? undefined : tagsIn(manifest.tags),
+        meta: metaRows(manifest.meta)
     });
 }
 

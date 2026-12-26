@@ -416,7 +416,8 @@ The keys of a project's `project.yml` are the fields of the projects schema Ocul
 | `status.chips`, `status.line` | the chips on the card, words of `chips`, and one line read at a glance |
 | `pin` | `true` keeps the card at the top of its board |
 | `venue` | the venue aimed at or published in, a `venues` id |
-| `links`, `tags`, `year` | web addresses or paths, search words, and the year |
+| `links`, `tags`, `year` | web addresses or paths; the words the project is found by, shown on its card, pressed to open every project with the word, and filtered by, `ECG` and `ecg` being one tag; and the year |
+| `meta` | facts that have no field of their own, a list of `{ label, value }`, either key left out where a row has none, shown on the project's page and found by the board search |
 | `eli5`, `next`, `latest`, `results`, `ideas` | the plain summary, the next action, the latest change, one result per line and one avenue per line |
 | `domain`, `pillars`, `funding`, `datasets`, `compute` | the domain, research lines, grants, datasets and resources the project names |
 | `lead`, `collaborators`, `supervisors` | people keys; a project naming no lead is a finding |

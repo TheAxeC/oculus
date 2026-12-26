@@ -228,9 +228,10 @@ export function replacedText(source: string, edited: string): ReplacedText | nul
 /**
  * The text that differs between a file and its edit (replacedText) widened to whole lines, and by
  * one more line on each side where there is one, so that `after` holds the lines around a removal
- * and an undo finds it again only where the edit left it. Null for two equal texts.
+ * and an undo finds it again only where the edit left it. Null for two equal texts. With `around`
+ * false the lines on each side are added only to an edit that left no text of its own.
  */
-export function replacedLines(source: string, edited: string): ReplacedText | null {
+export function replacedLines(source: string, edited: string, around = true): ReplacedText | null {
     const found = replacedText(source, edited);
     if (found === null) return null;
     const lineStart = (at: number): number => (at === 0 ? 0 : source.lastIndexOf('\n', at - 1) + 1);
@@ -239,11 +240,13 @@ export function replacedLines(source: string, edited: string): ReplacedText | nu
         return next < 0 ? source.length : next + 1;
     };
     let start = lineStart(found.offset);
-    if (start > 0) start = lineStart(start - 1);
     const changedEnd = found.offset + found.before.length;
     let end =
         changedEnd === 0 || source[changedEnd - 1] === '\n' ? changedEnd : lineEndAt(changedEnd);
-    if (end < source.length) end = lineEndAt(end);
+    if (around || edited.slice(start, edited.length - (source.length - end)).trim() === '') {
+        if (start > 0) start = lineStart(start - 1);
+        if (end < source.length) end = lineEndAt(end);
+    }
     const keptAfter = source.length - end;
     return {
         offset: start,

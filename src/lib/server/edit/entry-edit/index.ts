@@ -1,7 +1,7 @@
 // Layer 2, server. The entry-edit facade owns the stable public import surface so internal writer
 // modules can change independently of callers.
 
-export { renderEntry, renderFlowMap } from './render.ts';
+export { renderEntry } from './render.ts';
 export {
     appendEntry,
     deleteEntry,

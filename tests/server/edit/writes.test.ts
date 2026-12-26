@@ -51,6 +51,8 @@ type FieldRow = {
     name: string;
     id: string;
     fields: Record<string, unknown>;
+    /** The lines the subject's manifest ends with besides those of the fixture. */
+    holds?: string;
     /** The one file the write changes and the text it then holds; null when nothing is written. */
     changes: { subject: Subject; after: (before: string) => string } | null;
     /** What the write answers, given the file the write lands on. */
@@ -134,6 +136,160 @@ const PERSONAL_ROWS = (['idea', 'r'] as const).flatMap((id): FieldRow[] => [
     }
 ]);
 
+/** Rows of `meta` over the comments beside and between them. */
+const COMMENTED = [
+    'meta: # what it is',
+    '  - { label: Engine, value: Godot } # why the engine',
+    '  - label: Pages',
+    '    value: 12 # counted',
+    '  # about the venue',
+    "  - { label: Venue type, value: 'journal' } # why the venue",
+    'domain: heart',
+    ''
+].join('\n');
+
+const ENGINE = { label: 'Engine', value: 'Godot' };
+const PAGES = { label: 'Pages', value: 12 };
+const VENUE = { label: 'Venue type', value: 'journal' };
+
+/**
+ * Lists of rows written over what a manifest holds: `holds` its lines, `left` those lines after the
+ * write, `was` and `now` the two values of the record, and `cut` the lines of one row taken out,
+ * which its record holds; every other record holds the text the write replaced.
+ */
+const HELD_ROWS: FieldRow[] = [
+    {
+        of: 'one value of a row changed',
+        holds: COMMENTED,
+        posts: [ENGINE, { label: 'Pages', value: '12' }, { ...VENUE, value: 'magazine' }],
+        left: COMMENTED.replace("'journal'", "'magazine'"),
+        was: [ENGINE, PAGES, VENUE],
+        now: [ENGINE, PAGES, { ...VENUE, value: 'magazine' }]
+    },
+    {
+        of: 'a row of several lines taken out',
+        holds: COMMENTED,
+        posts: [ENGINE, VENUE],
+        left: COMMENTED.replace('  - label: Pages\n    value: 12 # counted\n', ''),
+        was: [ENGINE, PAGES, VENUE],
+        now: [ENGINE, VENUE],
+        cut: '  - label: Pages\n    value: 12 # counted\n'
+    },
+    {
+        of: 'two rows taken out',
+        holds: COMMENTED,
+        posts: [PAGES],
+        left: COMMENTED.replace(
+            '  - { label: Engine, value: Godot } # why the engine\n',
+            ''
+        ).replace("  - { label: Venue type, value: 'journal' } # why the venue\n", ''),
+        was: [ENGINE, PAGES, VENUE],
+        now: [PAGES]
+    },
+    {
+        of: 'one moved to the front',
+        holds: COMMENTED,
+        posts: [VENUE, ENGINE, PAGES],
+        left: COMMENTED.replace(
+            "  - { label: Venue type, value: 'journal' } # why the venue\n",
+            ''
+        ).replace(
+            'it is\n',
+            "it is\n  - { label: Venue type, value: 'journal' } # why the venue\n"
+        ),
+        was: [ENGINE, PAGES, VENUE],
+        now: [VENUE, ENGINE, PAGES]
+    },
+    {
+        of: 'a row added after one of one line',
+        holds: COMMENTED,
+        posts: [ENGINE, PAGES, VENUE, { label: 'Size' }],
+        left: COMMENTED.replace('\ndomain', '\n  - { label: Size }\ndomain'),
+        was: [ENGINE, PAGES, VENUE],
+        now: [ENGINE, PAGES, VENUE, { label: 'Size' }]
+    },
+    {
+        of: 'a row added after one of several lines',
+        holds: 'meta:\n  - label: Pages\n    value: 12 # counted\ndomain: heart\n',
+        posts: [PAGES, ENGINE],
+        left: 'meta:\n  - label: Pages\n    value: 12 # counted\n  - label: Engine\n    value: Godot\ndomain: heart\n',
+        was: [PAGES],
+        now: [PAGES, ENGINE]
+    },
+    {
+        of: 'one changed and one added in a list between brackets',
+        holds: 'meta: [{ label: Engine, value: Godot }] # one\n',
+        posts: [{ ...ENGINE, value: 'Unity' }, VENUE],
+        left: 'meta: [{ label: Engine, value: Unity }, { label: Venue type, value: journal }] # one\n',
+        was: [ENGINE],
+        now: [{ ...ENGINE, value: 'Unity' }, VENUE]
+    },
+    {
+        of: 'over an empty list',
+        holds: 'meta: [] # none yet\ndomain: heart\n',
+        posts: [ENGINE],
+        left: 'meta: # none yet\n  - { label: Engine, value: "Godot" }\ndomain: heart\n',
+        was: [],
+        now: [ENGINE]
+    },
+    {
+        of: 'over a key with nothing under it',
+        holds: 'meta: # none yet\ndomain: heart\n',
+        posts: [ENGINE],
+        left: 'meta: # none yet\n  - { label: Engine, value: "Godot" }\ndomain: heart\n',
+        was: null,
+        now: [ENGINE]
+    },
+    {
+        of: 'over a text',
+        holds: 'meta: Engine # old\ndomain: heart\n',
+        posts: [ENGINE],
+        left: 'meta: # old\n  - { label: Engine, value: "Godot" }\ndomain: heart\n',
+        was: 'Engine',
+        now: [ENGINE]
+    },
+    ...[
+        {
+            of: 'under a parent that is not there',
+            holds: '',
+            left: 'code_availability:\n  anonymize:\n    - { term: Ward }\n'
+        },
+        {
+            of: 'under a parent on lines of its own',
+            holds: 'code_availability:\n  mode: open # why\n',
+            left: 'code_availability:\n  mode: open # why\n  anonymize:\n    - { term: Ward }\n'
+        },
+        {
+            of: 'under a parent between braces',
+            holds: 'code_availability: { mode: open } # why\n',
+            left: 'code_availability: { mode: open, anonymize: [{ term: Ward }] } # why\n'
+        }
+    ].map((row) => ({
+        ...row,
+        field: 'code_availability.anonymize',
+        posts: [{ term: 'Ward', as: '' }],
+        was: null,
+        now: [{ term: 'Ward' }]
+    }))
+].map(({ of, holds, posts, left, was, now, ...rest }): FieldRow => {
+    const { field = 'meta', cut } = rest as { field?: string; cut?: string };
+    return {
+        name: `a research project: rows, ${of}`,
+        id: 'alpha',
+        holds,
+        fields: { [field]: posts },
+        changes: { subject: 'alpha', after: () => `${MANIFEST}${left}` },
+        answer: (file) => {
+            const made = record(file, 'alpha', field, was, now) as object;
+            const offset = `${MANIFEST}${holds}`.indexOf(cut ?? '');
+            const removed = { offset, text: cut, next: '  # about the venue' };
+            const replaced = expect.any(Object) as unknown;
+            const records = [{ ...made, ...(cut === undefined ? { replaced } : { removed }) }];
+            return { found: true, changed: [field], refused: [], records };
+        }
+    };
+});
+
 const FIELD_ROWS: FieldRow[] = [
     {
         name: 'a research project: a status line',
@@ -147,6 +303,80 @@ const FIELD_ROWS: FieldRow[] = [
             records: [record(file, 'alpha', 'status.line', 'the line', 'a new line')]
         })
     },
+    {
+        name: 'a research project: a web address between braces, plain as it stood',
+        id: 'alpha',
+        holds: 'repository: { url: https://example.org/a, visibility: private }\n',
+        fields: { 'repository.url': 'https://example.org/b' },
+        changes: {
+            subject: 'alpha',
+            after: (text) => text.replace('example.org/a', 'example.org/b')
+        },
+        answer: (file) => ({
+            found: true,
+            changed: ['repository.url'],
+            refused: [],
+            records: [
+                record(
+                    file,
+                    'alpha',
+                    'repository.url',
+                    'https://example.org/a',
+                    'https://example.org/b'
+                )
+            ]
+        })
+    },
+    {
+        name: 'a research project: rows of label and value, trimmed, an empty one dropped',
+        id: 'alpha',
+        fields: {
+            meta: [
+                { label: ' Engine', value: 'Godot ' },
+                { label: ' ', value: '' },
+                { label: 'Pages', value: 12 },
+                { label: 'Venue type', value: '' }
+            ]
+        },
+        changes: {
+            subject: 'alpha',
+            after: (text) =>
+                `${text}meta:\n  - { label: Engine, value: "Godot" }\n  - { label: Pages, value: "12" }\n  - { label: Venue type }\n`
+        },
+        answer: (file) => ({
+            found: true,
+            changed: ['meta'],
+            refused: [],
+            records: [
+                {
+                    ...(record(file, 'alpha', 'meta', null, [
+                        { label: 'Engine', value: 'Godot' },
+                        { label: 'Pages', value: '12' },
+                        { label: 'Venue type' }
+                    ]) as object),
+                    replaced: expect.any(Object) as unknown
+                }
+            ]
+        })
+    },
+    ...[
+        { of: 'a list for a value', row: { label: 'Engine', value: ['Godot'] } },
+        { of: 'a third key', row: { label: 'Engine', value: 'Godot', note: 'four' } }
+    ].map(({ of, row }): FieldRow => ({
+        name: `a research project: a row of label and value with ${of}`,
+        id: 'alpha',
+        fields: { meta: [row] },
+        changes: null,
+        answer: () => ({
+            found: true,
+            changed: [],
+            refused: [
+                { field: 'meta', reason: 'each row holds a label and a value alone, each a text' }
+            ],
+            records: []
+        })
+    })),
+    ...HELD_ROWS,
     ...PERSONAL_ROWS,
     ...['gone'].map((id): FieldRow => ({
         name: `${id}: an id the published portfolio does not hold`,
@@ -160,10 +390,13 @@ const FIELD_ROWS: FieldRow[] = [
 describe('the file itself', () => {
     it.each(FIELD_ROWS)('writes the changed field and nothing else', (row) => {
         const world = personalWorld();
+        const file = row.changes === null ? '' : fileOf(world, row.changes.subject);
+        if (row.holds !== undefined) {
+            writeFileSync(file, `${readFileSync(file, 'utf8')}${row.holds}`);
+        }
         const before = Object.fromEntries(
             SUBJECTS.map((one) => [one, readFileSync(fileOf(world, one), 'utf8')])
         );
-        const file = row.changes === null ? '' : fileOf(world, row.changes.subject);
         const out = writeManifest(world.root, world.config, row.id, row.fields);
         expect(out, row.name).toEqual(row.answer(file));
         for (const one of SUBJECTS) {

@@ -1,11 +1,20 @@
 // Layer 3, view helpers. Project-card path, label and deadline calculations, the words of the day a
 // paper was submitted, the glyph each fact of the card's top row is drawn with, what a session
-// press on the card opens, the page a press on a tag or a fact that names an entry opens, the
-// Deposits tab a project's Deposit item shows, and the shape of a card's control, live here
-// because pure display rules change independently of Svelte markup.
+// press on the card opens, the page a press on a tag or a fact that names an entry opens, the board
+// a press on a word of `tags:` opens, the Deposits tab a project's Deposit item shows, and the
+// shape of a card's control, live here because pure display rules change independently of Svelte
+// markup.
 
-import { DEADLINE_SOON, daysUntil, type BoardItem, type BoardTag } from '$lib/state/boards/board';
+import {
+    DEADLINE_SOON,
+    TAG_VIEW,
+    daysUntil,
+    type BoardItem,
+    type BoardTag
+} from '$lib/state/boards/board';
 import { pausesCountdown, type Submitted } from '$lib/state/boards/focus';
+import { pressedState } from '$lib/state/boards/record-board';
+import { tagTab } from '$lib/state/boards/structure/tag-board';
 import type { ClientState } from '$lib/state/client/context';
 import {
     isInstanceOf,
@@ -120,6 +129,22 @@ export function venueOpener(
     id: string
 ): Opener {
     return opener(client, venuePage(id, pageLookup(client)));
+}
+
+/**
+ * What a press on a tag of a card does, on a project's and on an entry's alike: it opens the board
+ * of the tag written `words` (state/boards/structure/tag-board.ts `tagTab`) in the current pane,
+ * one tab per tag, and takes out every filter that tab was left with (`pressedState`), so the board
+ * shows every project that has the tag. Null for a tag of no words, which then has no press.
+ */
+export function tagOpener(client: Pick<ClientState, 'layout' | 'ui'>, words: string): Opener {
+    const tab = tagTab(words);
+    if (tab === null) return null;
+    return () => {
+        const { instanceState, setInstanceState } = client.ui;
+        const id = client.layout.openView(TAG_VIEW, tab);
+        if (id !== '') setInstanceState(id, pressedState(instanceState(id), []));
+    };
 }
 
 /** The last segment of a path. */

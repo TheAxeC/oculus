@@ -3,9 +3,9 @@
     // navigation changes independently of the project-card frame.
     //
     // Each kind that has entries is its own labelled line, in the order Waiting on, Blocked,
-    // Funding, Pillar, Datasets, Team, Related and Venue, so a card with many tags is read by kind
-    // rather than as one wrapping run; a kind longer than SHOWN draws that many and a control that
-    // draws the rest in place. A tag that is a press is a plain ToolButton in the box
+    // Funding, Pillar, Datasets, Tags, Team, Related and Venue, so a card with many tags is read by
+    // kind rather than as one wrapping run; a kind longer than SHOWN draws that many and a control
+    // that draws the rest in place. A tag that is a press is a plain ToolButton in the box
     // PressBox.svelte draws. A tag longer than the room on its line goes onto a line of its own
     // under its kind's label, where its words are cut with an ellipsis at the card's edge, and its
     // whole words are given on hover: a press's tip has them on its first line and what the press
@@ -27,6 +27,10 @@
     // names (card.ts `entryOpener`): a funding scheme's, a pillar's or a dataset's, found in the
     // collection that the id's own hub gives the registry `funding`, `pillars` or `datasets`. A tag
     // whose entry that collection does not hold is drawn as its tag with no press.
+    //
+    // The tags kind is the project's `tags:`, each in the words the project writes, once however
+    // many times and in whatever case it is written. A press on one opens, in the current pane, the
+    // board of every project that has the tag (card.ts `tagOpener`).
     //
     // The related kind is the link between two projects, read both ways: the projects a project's
     // `related:` names and those whose `related:` names it, so a paper lists the software that
@@ -52,7 +56,7 @@
     import type { BoardTag, LinkedItem } from '$lib/state/boards/board';
     import type { WaitedOn } from '$lib/state/boards/waiting';
     import { t } from '$lib/state/shared/words/text';
-    import { entryOpener, shownTags, venueOpener } from '../card';
+    import { entryOpener, shownTags, tagOpener, venueOpener } from '../card';
     import { useState } from '$lib/state/client/use';
     import { recordState } from '$lib/state/shared/page/records';
     import type { RegistryWord } from '$lib/state/shared/page/hubs';
@@ -70,6 +74,9 @@
 
     /** The kind of the project's `waiting-on:`, whose entries open what they name. */
     const WAITING = 'waiting';
+
+    /** The kind of the project's `tags:`, each opening the board of the projects that have it. */
+    const TAGS = 'tags';
 
     type Props = {
         /** The joined board item whose cross-links are shown. */
@@ -140,6 +147,12 @@
             registry: 'datasets'
         },
         {
+            key: TAGS,
+            label: t('board.facet_tag'),
+            glyph: t('project.card.tag_glyph'),
+            tags: item.tags
+        },
+        {
             key: TEAM,
             label: t('project.card.team'),
             glyph: t('project.card.team_glyph'),
@@ -190,6 +203,7 @@
         if (kind.key === RELATED && 'held' in tag && tag.held === false) return null;
         if (kind.key === RELATED) return () => openView('project', recordState(tag.id, tag.label));
         if (kind.key === TEAM) return () => openView('person', recordState(tag.id, tag.label));
+        if (kind.key === TAGS) return tagOpener(client, tag.label);
         if (kind.key === VENUE) return venueOpener(client, tag.id);
         return kind.registry === undefined ? null : entryOpener(client, kind.registry, tag.id);
     }
@@ -205,7 +219,10 @@
      * alone.
      */
     function tipOf(kind: Kind, tag: BoardTag): string {
-        const opens = t('project.card.open_in', kind.label);
+        const opens =
+            kind.key === TAGS
+                ? t('project.card.open_projects_of_tag')
+                : t('project.card.open_in', kind.label);
         return kind.wrap === true ? opens : t('project.card.tag_tip', tag.label, opens);
     }
 </script>

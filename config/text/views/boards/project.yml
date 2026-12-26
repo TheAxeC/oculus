@@ -102,6 +102,7 @@ text:
             line_people_join: ', '
             machine_glyph: host
             menu_glyph: more
+            meta: Meta
             more_actions: More
             more_glyph: disclosure
             more_tags: '+{0}'
@@ -111,6 +112,7 @@ text:
             open_in: open in {0}
             open_page: Open project page
             open_page_tip: open the project page beside the board
+            open_projects_of_tag: open the projects with this tag
             open_record_page: Open page
             open_record_page_tip: open the page of this record
             outcome: Outcome
@@ -154,6 +156,7 @@ text:
             stage_tip: 'Stage: {0}'
             strip_head_line: '{0}: {1}'
             strip_join: ', '
+            tag_glyph: tag
             tag_tip: "{0}\n{1}"
             unpin: Unpin
             venue: Venue

@@ -19,7 +19,7 @@
 // each key's path and written with the value the file held as their base.
 
 import { isEqual } from 'lodash-es';
-import { hueNames } from '../../data/sources/config/catalog/options.ts';
+import { hueNames } from '../../data/sources/config/sections/palette.ts';
 import { fields, isMap, strings } from '../../data/helpers/guards.ts';
 import { t } from '../shared/words/text.ts';
 import { deckWords } from './present.ts';

@@ -220,7 +220,8 @@ export function mapBar(input: MapBarInput): MapBar {
                 preset,
                 input.named,
                 input.hubs,
-                oneValueFacets(shownBefore(items, stages, config, wordsOf))
+                oneValueFacets(shownBefore(items, stages, config, wordsOf)),
+                items.at(0)?.spelled ?? new Map<string, string>()
             )
         ],
         slices: sliceGroups(items, preset),

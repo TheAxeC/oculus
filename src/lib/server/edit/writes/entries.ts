@@ -57,7 +57,7 @@ import {
     type Collection
 } from '../../files/fs/collections.ts';
 import { putBack, replacedLines, replacedShape } from './config/config-checks.ts';
-import { asFieldValue } from '../../core/files/yaml/yaml-edit.ts';
+import { asFieldValue, asHeldValue } from '../../core/files/yaml/yaml-edit.ts';
 import type { ChangeRecord } from '../../core/changes.ts';
 import type { EditResult, Refusal } from '../../core/files/yaml/yaml-edit.ts';
 import type { FieldValue } from '../../core/files/yaml/yaml-values.ts';
@@ -363,7 +363,8 @@ function hubOwnValues(
 /**
  * Set fields of one collection entry, found by the key the hub's file gives it. `hubKey` is the
  * key of the hub the file belongs to: a value of a field that names an entry may come with that
- * name in front, and is written without it. A file with no primary key is refused.
+ * name in front, and is written without it. A file with no primary key is refused. `recorded` says
+ * that the values are a change record's, which may hold a list a file held and no form posts.
  */
 export function writeEntry(
     hub: string,
@@ -372,7 +373,8 @@ export function writeEntry(
     id: string,
     given: Record<string, unknown>,
     own?: string,
-    hubKey?: string
+    hubKey?: string,
+    recorded = false
 ): WriteOutcome {
     const held = readCollection(hub, config, collection, own);
     if (held === null) return { found: false, changed: [], refused: [] };
@@ -410,7 +412,14 @@ export function writeEntry(
     const out = saved(
         held.file,
         held.source,
-        setEntryFields(held.source, ident, value, writing, config.text)
+        setEntryFields(
+            held.source,
+            ident,
+            value,
+            writing,
+            config.text,
+            recorded ? asHeldValue : asFieldValue
+        )
     );
     // The entry the edit was computed against is the value before it, and `writing` is the value
     // the edit put there, so the record is made where both halves are in hand rather than by

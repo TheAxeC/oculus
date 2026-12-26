@@ -11,12 +11,10 @@ import { words } from '../../words.ts';
 
 /** The refusals of the editors, each the catalog key of its sentence. */
 export const REFUSALS = {
-    blockList: 'server.edit.block_list',
     blockOwn: 'server.edit.block_own',
     entryNoPlace: 'server.edit.entry_no_place',
     entryNotInFile: 'server.edit.entry_not_in_file',
     fieldNoPlace: 'server.edit.field_no_place',
-    fieldNoValue: 'server.edit.field_no_value',
     fieldNotThere: 'server.edit.field_not_there',
     fileHasKey: 'server.edit.file_has_key',
     fileNoKey: 'server.edit.file_no_key',
@@ -29,7 +27,6 @@ export const REFUSALS = {
     keyNoPlace: 'server.edit.key_no_place',
     keyNoValue: 'server.edit.key_no_value',
     keyNotThere: 'server.edit.key_not_there',
-    listEmpty: 'server.edit.list_empty',
     manifestNoParse: 'server.edit.manifest_no_parse',
     manifestNotMap: 'server.edit.manifest_not_map',
     mapNoPlace: 'server.edit.map_no_place',
@@ -45,16 +42,13 @@ export const REFUSALS = {
     parentNotMap: 'server.edit.parent_not_map',
     primaryKey: 'server.edit.primary_key',
     removedNoFit: 'server.edit.removed_no_fit',
-    rowNoKey: 'server.edit.row_no_key',
     subtaskBlockIsMap: 'server.edit.subtask_block_is_map',
     subtaskNeedsDo: 'server.edit.subtask_needs_do',
     subtaskNoDo: 'server.edit.subtask_no_do',
     subtaskNotFlow: 'server.edit.subtask_not_flow',
     unverified: 'server.edit.unverified',
-    valueCannotHere: 'server.edit.value_cannot_here',
     valueNoPlace: 'server.edit.value_no_place',
-    valueOneLine: 'server.edit.value_one_line',
-    valueShape: 'server.edit.value_shape'
+    valueOneLine: 'server.edit.value_one_line'
 } as const;
 
 /** One refusal an editor found: which one it is and the values its sentence is filled with. */

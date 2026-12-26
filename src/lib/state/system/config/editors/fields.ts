@@ -34,7 +34,6 @@ import {
 } from '../../../../data/shapes/boards/words.ts';
 import {
     familyForm,
-    hueHex,
     readsOther,
     takesRecord,
     type CatalogEntry,
@@ -42,6 +41,7 @@ import {
     type FieldSpec,
     type Form
 } from '../../../../data/sources/config/catalog/options.ts';
+import { hueHex } from '../../../../data/sources/config/sections/palette.ts';
 import {
     hasForm,
     itemProblem,

@@ -4,8 +4,9 @@
 // the board's own bar). The filter is the board's function (state/boards/board/filter-menu.ts
 // `boardFilter`) given the same arguments as on the board: the members as board items of the Map's
 // preset, which takes every project, whether a person is marked as the user, the hubs of the Hub
-// group, the pane's saved state and the stale lag. Its controls are saved in the pane's state under
-// the board's keys (state/life/present.ts `PresentBar`); no control writes a file.
+// group, the pane's saved state, the stale lag and the words of each tag. Its controls are saved in
+// the pane's state under the board's keys (state/life/present.ts `PresentBar`); no control writes a
+// file.
 //
 // The members are read from the deck's whole answer, which the Present store holds for as long as
 // the page does (state/life/present.svelte.ts `asking` never drops it), so the kept list is one
@@ -29,6 +30,7 @@ import {
     boardFilter,
     mapPreset,
     searchWords,
+    tagWords,
     type BoardFilter,
     type BoardItem,
     type BoardPreset,
@@ -102,12 +104,14 @@ export function createFilter(reads: Reads): PaneFilter {
         const whole = deckOf(ref, null);
         if (whole.deck === null) return whole.loading ? undefined : null;
         if (!filterable(whole.deck)) return null;
-        if (portfolio() === null) return undefined;
+        const snapshot = portfolio();
+        if (snapshot === null) return undefined;
         const preset = mapped;
         const members = memberItems(whole.deck, board(preset));
         const hubs = hubList(hubPlaces(), primary());
         const saved = instanceState(instance);
-        const filter = boardFilter(members, preset, selfNamed(), hubs, saved, staleLag());
+        const tags = tagWords(snapshot);
+        const filter = boardFilter(members, preset, selfNamed(), hubs, saved, staleLag(), tags);
         return { members, preset, filter };
     }
 

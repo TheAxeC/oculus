@@ -398,4 +398,40 @@ describe('normalise, the field mapping', () => {
         const built = normalise({ ...raw, manifests }, [], {});
         expect(built.entities.projects.gamma.year).toBe(year);
     });
+
+    it.each<[string, Record<string, unknown>, Record<string, unknown>]>([
+        ['one text as one tag', { tags: 'python' }, { tags: ['python'] }],
+        ['a number as its text', { tags: [2025] }, { tags: ['2025'] }],
+        ['a tag written twice once', { tags: ['ECG', 'ecg', ' ecg '] }, { tags: ['ECG'] }],
+        ['a tag of no words as none', { tags: ['', ' '] }, { tags: [] }],
+        [
+            'the rows of meta, a half the row lacks left out',
+            {
+                meta: [
+                    { label: 'Engine', value: 'Godot' },
+                    { label: 'Pages', value: 12 },
+                    { value: 'https://example.org' },
+                    { label: 'Venue type' }
+                ]
+            },
+            {
+                meta: [
+                    { label: 'Engine', value: 'Godot' },
+                    { label: 'Pages', value: '12' },
+                    { value: 'https://example.org' },
+                    { label: 'Venue type' }
+                ]
+            }
+        ],
+        [
+            'a row of meta whose label is a map as none',
+            { meta: [{ label: { a: 1 } }] },
+            { meta: [] }
+        ]
+    ])("reads a manifest's tags and meta: %s", (_name, given, held) => {
+        const raw = portfolio();
+        const manifests = [manifest({ title: 'Gamma', ...given }, 'gamma')];
+        const built = normalise({ ...raw, manifests }, [], {});
+        expect(built.entities.projects.gamma).toMatchObject(held);
+    });
 });

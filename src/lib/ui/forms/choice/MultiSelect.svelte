@@ -4,7 +4,13 @@
     // relation fields need, where the list is a registry of a hundred keys the filter narrows.
     //
     // `free` is what tells a field of names from a field of keys: with it, what is typed is a
-    // choice of its own, which is how `waiting-on` takes a person the registries do not hold.
+    // choice of its own, which is how `waiting-on` takes a person the registries do not hold. It is
+    // offered while nothing matches.
+    //
+    // `same` is the caller's rule for a field of free words offered the words in use: when two
+    // words are one. With it, what is typed is offered whatever matches, first among the choices
+    // and in the words of the choice it is the same as, so Enter takes it unless the arrow keys
+    // moved, and a word the field holds is neither offered nor taken again (choices.ts `wordRows`).
     //
     // `extra` is one more choice the caller makes of what is typed, drawn after the matches and
     // taken with Enter when no match is at the cursor: a person picker's Add person. What it does
@@ -32,6 +38,7 @@
     import Chip from '../../controls/Chip.svelte';
     import Tag from '../../controls/Tag.svelte';
     import ToolButton from '../../controls/tool-button/ToolButton.svelte';
+    import { matchesOf, wordRows } from './choices';
 
     type Choice = { id: string; label: string; glyph?: string; hub?: string };
 
@@ -52,6 +59,8 @@
         removeGlyph: string;
         /** Take what is typed as a value of its own, for a field of free text. */
         free?: boolean;
+        /** When two words are the same, for a field of free words offered the words in use. */
+        same?: (left: string, right: string) => boolean;
         /** What to say when the filter matches nothing. Already translated. */
         none: string;
         /** The choice the caller makes of the typed text, or null for none. */
@@ -67,31 +76,35 @@
         remove,
         removeGlyph,
         free = false,
+        same,
         none,
         extra
     }: Props = $props();
 
     let typed = $state('');
-    let at = $state(0);
+    /** The row the arrow keys moved the cursor to, or null while they have not moved it. */
+    let moved = $state<number | null>(null);
     /** Whether the filter box has focus. */
     let focused = $state(false);
     let box: HTMLInputElement | null = $state(null);
     /** The box the matches are drawn in. */
     let list: HTMLElement | null = $state(null);
 
-    const matches = $derived(filtered(typed));
+    /** The choices drawn for what is typed, and the one the cursor starts on. */
+    const listed = $derived.by((): { rows: Choice[]; start: number } => {
+        if (same !== undefined) return wordRows(choices, values, typed, same);
+        const left = choices.filter((choice) => !values.includes(choice.id));
+        return { rows: matchesOf(left, typed), start: 0 };
+    });
+    const matches = $derived(listed.rows);
+    /** The place of the choice at the cursor, -1 for none. */
+    const at = $derived(moved ?? listed.start);
     /** The caller's choice for what is typed now. */
     const offered = $derived(extra?.(typed) ?? null);
 
-    function filtered(term: string): Choice[] {
-        const needle = term.trim().toLowerCase();
-        const left = choices.filter((choice) => !values.includes(choice.id));
-        if (needle === '') return left;
-        return left.filter(
-            (choice) =>
-                choice.id.toLowerCase().includes(needle) ||
-                choice.label.toLowerCase().includes(needle)
-        );
+    /** Whether the field holds a word, by the caller's rule where it gives one. */
+    function holds(word: string): boolean {
+        return values.some((held) => held === word || same?.(held, word) === true);
     }
 
     /** Scroll the least that shows the choice at the cursor, once its matches are drawn. */
@@ -101,16 +114,16 @@
     }
 
     function add(id: string): void {
-        if (id === '' || values.includes(id)) return;
+        if (id === '' || holds(id)) return;
         typed = '';
-        at = 0;
+        moved = null;
         onchange([...values, id]);
     }
 
     /** Run the caller's choice with the box emptied. */
     function take(choice: Extra): void {
         typed = '';
-        at = 0;
+        moved = null;
         choice.run();
     }
 
@@ -136,15 +149,17 @@
     function keys(event: KeyboardEvent): void {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
-            const step = event.key === 'ArrowDown' ? 1 : -1;
-            if (matches.length === 0) return;
-            at = (at + step + matches.length) % matches.length;
+            const count = matches.length;
+            if (count === 0) return;
+            // From no choice, down goes to the first and up to the last.
+            if (event.key === 'ArrowDown') moved = (at + 1) % count;
+            else moved = (Math.max(at, 0) - 1 + count) % count;
             void follow();
             return;
         }
         if (event.key === 'Enter') {
             event.preventDefault();
-            const choice = matches.at(at);
+            const choice = at < 0 ? undefined : matches.at(at);
             if (choice !== undefined) add(choice.id);
             else if (offered !== null) take(offered);
             else if (free) add(typed.trim());
@@ -154,7 +169,7 @@
         if (event.key === 'Escape') {
             event.preventDefault();
             typed = '';
-            at = 0;
+            moved = null;
             void follow();
         }
     }
@@ -163,7 +178,7 @@
         const field = event.currentTarget;
         if (field instanceof HTMLInputElement) {
             typed = field.value;
-            at = 0;
+            moved = null;
             void follow();
         }
     }
@@ -252,7 +267,7 @@
             />
         {/if}
         {#if matches.length === 0 && offered === null}
-            {#if free && typed.trim() !== ''}
+            {#if free && same === undefined && typed.trim() !== ''}
                 <ToolButton
                     label={typed.trim()}
                     active={focused}

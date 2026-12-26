@@ -37,6 +37,7 @@ text:
         facet_reproduced: Reproduced
         facet_sessions: Sessions
         facet_status: Situation
+        facet_tag: Tags
         facet_tier: Tier
         facet_venue: Venue
         facet_waiting: Waiting on
@@ -60,6 +61,7 @@ text:
         no_funding: No funding
         no_pillar: No pillar
         no_situation: No situation
+        no_tag: No tag
         no_venue: No venue
         no_waiting: Not waiting
         no_year: No year
@@ -89,6 +91,8 @@ text:
         slices_more: +{0}
         slices_more_picked: '+{0}, {1} picked'
         stale_glyph: stale
+        tag_empty: 'No project has the tag {0}.'
+        tag_none: Press a tag on a card to open the projects that have it.
         toolbar: Board controls
         venue_warn:
             one: '{0}: {1} live project, the warning is {2}'
@@ -104,3 +108,5 @@ text:
         board_glyph: paper
         record_board: Projects of a record
         record_board_glyph: cards
+        tag_board: Projects of a tag
+        tag_board_glyph: tag

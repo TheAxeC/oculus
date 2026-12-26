@@ -369,7 +369,8 @@ function projectGroups(
                 }))
             };
         });
-    const board = filterGroups(merged, picks, preset, named, [], oneValueFacets(whole));
+    // None of the facets shown is the Tags one, so no words of tags are needed.
+    const board = filterGroups(merged, picks, preset, named, [], oneValueFacets(whole), new Map());
     const own = shown.flatMap((facet) =>
         board
             .filter((group) => group.id === facet)

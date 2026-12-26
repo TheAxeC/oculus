@@ -25,9 +25,8 @@
 // form the page and the server writes share; an entry it cannot read is read as a text option
 // (or under the `unheaded` heading), and readCatalog hands back what was wrong with it, which
 // option-findings.ts words as findings. The lists that the merged config alone holds (the models,
-// the rail's pages, the entry statuses) and the palette rule behind the hue and colour controls
-// are here too, since the page and the server must agree on them and this is the one data module
-// both may import.
+// the rail's pages, the entry statuses) are here too, since the page and the server must agree on
+// them.
 
 import { byKey, isMap, str, strings } from '../../../helpers/guards.ts';
 import { holdersOf, keyOf, resolvedId } from '../../../helpers/hub-names.ts';
@@ -804,7 +803,7 @@ export function configItems(source: Source, config: Record<string, unknown>): st
 /** The option whose words are those of every hub, since a board shows the projects of them all. */
 const EVERY_HUB = 'boards';
 
-/** The sources a project of a hub is described by, which each hub's own settings give the words of. */
+/** The sources whose words describe a project, which each hub's own settings give. */
 const HUB_WORDS: readonly Source[] = [
     'project_stages',
     'stage_flags',
@@ -864,51 +863,4 @@ export function flaggedItems(
     config: Record<string, unknown>
 ): string[] | null {
     return blockFlags(spec, (source) => configItems(source, config));
-}
-
-/**
- * The hue a palette class names: the class with its `c-` taken off, unless it is a shade (`-s`,
- * `-bg`, `-t`) or not a `c-` class at all (`muted` has no colour token of its own).
- */
-export function hueOfClass(name: string): string | undefined {
-    if (!name.startsWith('c-')) return undefined;
-    const hue = name.slice(2);
-    return /-(s|bg|t)$/.test(hue) ? undefined : hue;
-}
-
-/** The palette map of the merged config, hex to class, as it is held. */
-function paletteOf(config: Record<string, unknown>): [string, string][] {
-    const palette = isMap(config.palette) ? config.palette : {};
-    return Object.entries(palette).flatMap(([hex, name]) =>
-        typeof name === 'string' ? [[hex.toLowerCase(), name] as [string, string]] : []
-    );
-}
-
-/** The hue names of the palette, each once, in the order the palette first names them. */
-export function hueNames(config: Record<string, unknown>): string[] {
-    const names = new Set<string>();
-    for (const [, name] of paletteOf(config)) {
-        const hue = hueOfClass(name);
-        if (hue !== undefined) names.add(hue);
-    }
-    return [...names];
-}
-
-/** The first hex the palette gives a hue, or nothing when the palette has no such hue. */
-export function hueHex(config: Record<string, unknown>, hue: string): string | undefined {
-    return paletteOf(config).find(([, name]) => hueOfClass(name) === hue)?.[0];
-}
-
-/**
- * The palette class of a hex, read in lower case, or nothing for a hex the palette does not hold.
- * The class may be a shade or `muted`; hueOfClass says whether it is a hue.
- */
-export function classOfHex(config: Record<string, unknown>, hex: string): string | undefined {
-    const lower = hex.toLowerCase();
-    return paletteOf(config).find(([key]) => key === lower)?.[1];
-}
-
-/** The `tag.class` of every project slide the projects' decks hold, each once, in the order met. */
-export function slideTagClasses(projects: { deckTags?: string[] }[]): string[] {
-    return [...new Set(projects.flatMap((project) => project.deckTags ?? []))];
 }

@@ -439,6 +439,7 @@ export type {
     Id,
     DocPart,
     LinePeople,
+    MetaRow,
     NamedLink,
     RenderedHeading,
     Organisation,
@@ -625,6 +626,7 @@ export { queueIsCurrent } from './machine/model-hpc.ts';
 export { DECK_GAP, FACT_FIELDS, SLIDE_PAGE_PT, SLIDE_SHAPE, slideHeight } from './model-deck.ts';
 export { AGENT_IDS, confirmValues } from './model-agents.ts';
 export { CV_FIELD_ROLES, domainColorOf, statedKind } from './entities/model-entities.ts';
+export { freeTags, sameTag, tagKey, tagSpellings, tagsIn, tagsInUse } from './entities/tags.ts';
 export {
     COLLECTION_FLAGS,
     FILTERED_TYPES,

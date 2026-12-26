@@ -10,13 +10,13 @@
 // The check is why an undo is safe to offer: the value the record says the write left is compared
 // with the value the file holds now, and a field edited since is refused rather than written over.
 //
-// A manifest change that removed a field carries the removed text. The manifest writer puts it
-// back where it stood, and writes the value as any value is written only when it fits nowhere: on
-// a new line, or inside its line for text removed from a flow map. An add and a delete of a
-// collection entry, and the delete of a lead or a Lit Watch entry, carry the text they replaced,
-// which goes back in place, so the file is what it was byte for byte; a file changed there
-// since is put right by the writer the other way. A deleted subtask line or follow-up note goes
-// back at the place it held (`lineIndex`), written from its recorded fields.
+// A manifest change that removed a field or a row carries the removed text. The manifest writer
+// puts it back where it stood, and writes the value as any value is written only when it fits
+// nowhere: on a new line, or inside its line for text removed from a flow map. An add and a delete
+// of a collection entry, and the delete of a lead or a Lit Watch entry, carry the text they
+// replaced, which goes back in place, so the file is what it was byte for byte; a file changed
+// there since is put right by the writer the other way. A deleted subtask line or follow-up note
+// goes back at the place it held (`lineIndex`), written from its recorded fields.
 
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -502,16 +502,17 @@ function apply(into: WriteTarget, change: Change): WriteOutcome | { error: 'unwr
     const own = primaryOf(into);
     if (change.kind === 'manifest') {
         if (own === null) return null;
-        // The record holds the value the file had, so it is written as that value and not read as
-        // a form, which would take an empty list, an empty text or `false` out of the file. A field
-        // the write removed also holds the lines it removed, which go back where they stood.
+        // The record holds the value the file had, so it is written as that value and not read as a
+        // form, which would take an empty list, an empty text or `false` out of the file. A field
+        // the write removed or took a row out of also holds those lines, and one whose rows changed
+        // the text it replaced, which go back where they stood.
         return writeManifest(
             own.hub,
             own.config,
             change.key,
             { [change.field]: change.before },
             'record',
-            change.removed
+            change
         );
     }
     if (change.kind === 'session') {
@@ -628,7 +629,9 @@ function collectionUndo(into: PrimaryTarget, change: Change): WriteOutcome | nul
         key,
         entryIdOf(entry, held.ident),
         { [change.field]: change.before },
-        bookmarks
+        bookmarks,
+        undefined,
+        true
     );
 }
 

@@ -28,6 +28,7 @@ Every registered view is listed by its words.
 | Project | project |
 | Awaiting | awaiting_board |
 | Projects of a record | record_board |
+| Projects of a tag | tag_board |
 | Inbox | inbox |
 | Position Leads | leads |
 | LinkedIn | linkedin |

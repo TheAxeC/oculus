@@ -10,13 +10,13 @@
 // the Projects board's filter (state/boards/board/filter-menu.ts `boardFilter`) given what the
 // board is given: the board items of the Map's preset, which takes every project, of the projects
 // of the rows the status ticks keep, so the counts on both lines count those deposits; whether a
-// person is marked as the user; the hubs of the Hub group; and the tab's saved filter (`filter` of
-// the tab's state, state/system/deposit.svelte.ts `DepositsView`), Mine only off where it saves
-// none. A press of the bar saves its controls there. The bar narrows the rows whether it is shown
-// or hidden, and whether any of its controls is set (filter-menu.ts `filterSet`) is the dot
-// Toggle Filters carries. While the bar is hidden the list's box carries the mark the `/` key
-// looks for (ui/controls/text/search-reveal.ts); the key's event on it shows the bar, as Toggle
-// Filters does, and puts the cursor in the bar's search box once it is drawn.
+// person is marked as the user; the hubs of the Hub group; the words of each tag; and the tab's
+// saved filter (`filter` of the tab's state, state/system/deposit.svelte.ts `DepositsView`), Mine
+// only off where it saves none. A press of the bar saves its controls there. The bar narrows the
+// rows whether it is shown or hidden, and whether any of its controls is set (filter-menu.ts
+// `filterSet`) is the dot Toggle Filters carries. While the bar is hidden the list's box carries
+// the mark the `/` key looks for (ui/controls/text/search-reveal.ts); the key's event on it shows
+// the bar, as Toggle Filters does, and puts the cursor in the bar's search box once it is drawn.
 //
 // While the bar drops none of the board items of the rows the status ticks keep, every such row is
 // drawn, a row with no board item among them; while it drops one, a row is drawn when the bar keeps
@@ -28,6 +28,7 @@ import {
     filterSet,
     mapPreset,
     searchWords,
+    tagWords,
     type BoardFilter,
     type BoardState,
     type BoardStats
@@ -87,6 +88,7 @@ const ATTENTION = 'attention';
 export function createShow(reads: Reads): DepositShow {
     const {
         deposit: { mark },
+        entities: { portfolio },
         fs: { primary, hubs: hubPlaces },
         selectors: { board, boardStats, configMap, selfNamed, staleLag }
     } = useState();
@@ -109,7 +111,8 @@ export function createShow(reads: Reads): DepositShow {
 
     const filter = $derived.by((): BoardFilter => {
         const saved = { mine: false, ...reads.view().filter };
-        return boardFilter(items, mapped, selfNamed(), hubs, saved, staleLag());
+        const tags = tagWords(portfolio());
+        return boardFilter(items, mapped, selfNamed(), hubs, saved, staleLag(), tags);
     });
 
     /** Whether the bar drops a board item of the rows the status ticks keep. */

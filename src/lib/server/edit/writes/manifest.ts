@@ -17,15 +17,16 @@
 // `fieldTypes` and `writeManifest`); the undo imports `manifestValue` from this file to read a
 // manifest's value back before it writes.
 //
-// A write that clears a field puts the text it removed on that field's change record. The undo
-// hands it back to `writeManifest`, which puts it where it stood when it fits the file; otherwise
-// the value is written as any value is, on a new line, or inside its line for text removed from a
-// flow map.
+// A write that clears a field, or takes a row out of a list of rows, puts the text it removed on
+// that field's change record, and any other write of rows the text it replaced. The undo hands it
+// back to `writeManifest`, which puts it where it stood when it fits the file; otherwise the value
+// is written as any value is, on a new line, or inside its line for text removed from a flow map.
 //
 // Whether a path lies in a folder is read from server/core/paths.ts (`below`).
 
 import { readFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { readPeriod } from '../../../data/helpers/dates.ts';
 import { byKey, isMap } from '../../../data/helpers/guards.ts';
@@ -39,11 +40,20 @@ import { writeTextAtomic } from '../../core/json.ts';
 import { words } from '../../core/words.ts';
 import { mapShape, readAs } from '../../../data/shapes/shapes.ts';
 import { oneWordWith, vocabKeys } from '../../../data/shapes/vocab-keys.ts';
-import { sameValue, setFields } from '../../core/files/yaml/yaml-edit.ts';
+import {
+    expect as expectValue,
+    safeParse,
+    sameValue,
+    setFields,
+    settable
+} from '../../core/files/yaml/yaml-edit.ts';
 import { insertRemoved } from './restore.ts';
-import type { ChangeRecord, RemovedText } from '../../core/changes.ts';
+import { putBack, replacedLines, replacedShape, replacedText } from './config/config-checks.ts';
+import type { ChangeRecord, RemovedText, ReplacedText } from '../../core/changes.ts';
 import type { Refusal, SetFieldsResult } from '../../core/files/yaml/yaml-edit.ts';
+import { isBlockScalar } from '../../core/files/yaml/yaml-values.ts';
 import type { FieldValue, ScalarMap } from '../../core/files/yaml/yaml-values.ts';
+import type { ScalarFieldValue } from '../../../data/helpers/files/yaml/collection-text.ts';
 import type { PortfolioConfig, RawManifest, SchemaField } from '../../../data/model/index.ts';
 import type { WriteOutcome } from '../writes.ts';
 import { below } from '../../core/paths.ts';
@@ -149,8 +159,14 @@ const LISTS = ['tags', 'chips', 'lines'];
 /** The type whose value is a list of rows of text fields (`code_availability.anonymize`). */
 const ROWS = 'rows';
 
+/** The type whose value is a list of rows of a label and a value (`meta`). */
+const METALIST = 'metalist';
+
+/** The keys a row of a `metalist` holds, and no other. */
+const METALIST_KEYS = ['label', 'value'];
+
 /** The types a form control of the manifest has, which `coerce` reads a value of. */
-const WRITABLE = ['checkbox', ROWS, ...LISTS, ...TEXTS];
+const WRITABLE = ['checkbox', ROWS, METALIST, ...LISTS, ...TEXTS];
 
 /** A refusal reason, or the value to write. The two are told apart by the shape. */
 type Coerced = { value: FieldValue } | { reason: string };
@@ -198,7 +214,14 @@ export function coerce(
     if (type === 'checkbox') {
         return { value: TRUE.includes(raw as string | number | boolean) ? true : null };
     }
-    if (type === ROWS) return rowsValue(raw, catalog);
+    if (type === ROWS) {
+        const wrong = words(catalog, 'server.manifest_write.rows_not_records');
+        return rowsValue(raw, current, catalog, wrong);
+    }
+    if (type === METALIST) {
+        const wrong = words(catalog, 'server.manifest_write.rows_not_labelled');
+        return rowsValue(raw, current, catalog, wrong, METALIST_KEYS);
+    }
     if (LISTS.includes(type)) {
         const items =
             typeof raw === 'string'
@@ -234,31 +257,66 @@ function notPeriod(raw: unknown): boolean {
     return value !== '' && readPeriod(value) === null;
 }
 
+/** A row as the form shows it: each value as its trimmed text, one without a text left out. */
+function shownRow(row: Record<string, unknown>): Record<string, string> {
+    const shown: Record<string, string> = {};
+    for (const [name, held] of Object.entries(row)) {
+        const text = isBlockScalar(held) && held !== null ? String(held).trim() : '';
+        if (text !== '') shown[name] = text;
+    }
+    return shown;
+}
+
+/**
+ * The rows a form posts with the values the manifest holds. A row that shows what a held row shows
+ * is that held row, and in any other row a text that a held row shows as a number or a flag under
+ * the same key is that number or flag, so the rows the reader left alone are written as they are.
+ */
+function heldRows(rows: Record<string, string>[], current: unknown): ScalarMap[] {
+    const held = Array.isArray(current) ? current.filter(isMap) : [];
+    const free = held.map((row) => ({ row, shown: shownRow(row) }));
+    const valueOf = (name: string, text: string): ScalarFieldValue => {
+        const found = held
+            .map((row) => row[name])
+            .find((one) => typeof one !== 'string' && isBlockScalar(one) && String(one) === text);
+        return isBlockScalar(found) ? found : text;
+    };
+    return rows.map((row) => {
+        const at = free.findIndex((one) => isDeepStrictEqual(one.shown, row));
+        if (at >= 0) return free.splice(at, 1)[0].row as ScalarMap;
+        return Object.fromEntries(
+            Object.entries(row).map(([name, text]) => [name, valueOf(name, text)])
+        );
+    });
+}
+
 /**
  * A list of rows as the manifest holds it: each row a map of its text fields, trimmed, a field left
  * empty dropped and a row left empty dropped; no row left clears the field. A number or a flag in a
- * row is written as the text it prints as.
+ * row is written as the text it prints as, unless the manifest holds that number or flag there
+ * (`heldRows`). An item that is no row, a field that holds a map or a list and, where `keys` names
+ * the keys a row may hold, any other key are refused with `wrong`.
  */
-function rowsValue(raw: unknown, catalog: Record<string, string>): Coerced {
+function rowsValue(
+    raw: unknown,
+    current: unknown,
+    catalog: Record<string, string>,
+    wrong: string,
+    keys?: readonly string[]
+): Coerced {
     if (raw === null || raw === undefined) return { value: null };
     if (!Array.isArray(raw)) return { reason: words(catalog, 'server.manifest_write.not_list') };
-    const rows: ScalarMap[] = [];
+    const rows: Record<string, string>[] = [];
     for (const item of raw) {
-        if (!isMap(item)) {
-            return { reason: words(catalog, 'server.manifest_write.rows_not_records') };
-        }
-        const row: ScalarMap = {};
+        if (!isMap(item)) return { reason: wrong };
         for (const [name, held] of Object.entries(item)) {
-            if (held === null || held === undefined) continue;
-            if (typeof held !== 'string' && typeof held !== 'number' && typeof held !== 'boolean') {
-                return { reason: words(catalog, 'server.manifest_write.rows_not_records') };
-            }
-            const text = String(held).trim();
-            if (text !== '') row[name] = text;
+            if (keys !== undefined && !keys.includes(name)) return { reason: wrong };
+            if (held !== undefined && !isBlockScalar(held)) return { reason: wrong };
         }
+        const row = shownRow(item);
         if (Object.keys(row).length > 0) rows.push(row);
     }
-    return { value: rows.length === 0 ? null : rows };
+    return { value: rows.length === 0 ? null : heldRows(rows, current) };
 }
 
 /** One value read the way the write says, as `coerce` does for a form and as it is for a record. */
@@ -394,21 +452,88 @@ function removedOf(raw: unknown): RemovedText | null {
 }
 
 /**
- * The lines of a removed field put back, when the write is that one field with a value to give
- * back and the lines fit the file; null when the value is to be written instead.
+ * The lines a write removed put back, when the write is that one field with a value to give back
+ * and the lines fit the file; null when the value is to be written instead.
  */
-function putBack(
+function removedBack(
     source: string,
     wanted: Record<string, unknown>,
     back: RemovedText | null,
     catalog: Record<string, string>
-): SetFieldsResult | null {
+): Restored | null {
     const entries = Object.entries(wanted);
     if (back === null || entries.length !== 1) return null;
     const [[field, value]] = entries;
     if (value === null) return null;
     const out = insertRemoved(source, field, value, back, catalog);
-    return out.changed.length > 0 ? { ...out, removed: {} } : null;
+    return out.changed.length > 0 ? { ...out, removed: {}, steps: [] } : null;
+}
+
+/** What a write that put text back answers, with the text it replaced where it knows it. */
+type Restored = SetFieldsResult & { replaced?: ReplacedText | null };
+
+/** The places of the lines `held` in a text, the one nearest `offset` first. */
+function placesOf(source: string, held: string, offset: number): number[] {
+    const places: number[] = [];
+    for (let at = source.indexOf(held); at >= 0; at = source.indexOf(held, at + 1)) {
+        if (at === 0 || source[at - 1] === '\n') places.push(at);
+    }
+    return places.sort((one, other) => Math.abs(one - offset) - Math.abs(other - offset));
+}
+
+/**
+ * The text a write replaced put back over the text it left, when the write is that one field: at
+ * the place nearest the recorded one where the file holds that text and reads, with the earlier
+ * text back, as itself with the field set to the value given back. Null when no place does, and
+ * the value is to be written instead.
+ */
+function textBack(
+    source: string,
+    wanted: Record<string, unknown>,
+    replaced: unknown
+): Restored | null {
+    const put = readAs(replacedShape, replaced);
+    const entries = Object.entries(wanted);
+    if (put === null || put.after === '' || entries.length !== 1) return null;
+    const [[field, value]] = entries;
+    const allowed = settable(field);
+    const now = safeParse(source);
+    if ('why' in allowed || now === null) return null;
+    // Without the field the two files read the same, whether its key stands there or not.
+    expectValue(now, allowed.path, null);
+    for (const offset of placesOf(source, put.after, put.offset)) {
+        const text = putBack(source, { ...put, offset });
+        const then = text === null ? null : safeParse(text);
+        if (text === null || then === null || !sameValue(value, currentOf(then, field))) continue;
+        expectValue(then, allowed.path, null);
+        if (!isDeepStrictEqual(now, then)) continue;
+        const back = { text, changed: [field], refused: [], removed: {}, steps: [] };
+        return { ...back, replaced: replacedLines(source, text, false) };
+    }
+    return null;
+}
+
+/** Whether a value is a list that holds a row. */
+function holdsRow(value: unknown): boolean {
+    return Array.isArray(value) && value.some(isMap);
+}
+
+/**
+ * The text the edit of one field replaced, at the place it has in the file the whole write left:
+ * the edits after it move that place by what they add or take above it. Null when a later edit
+ * changed that text.
+ */
+function replacedOf(edit: SetFieldsResult, field: string): ReplacedText | null {
+    const at = edit.steps.findIndex((step) => step.field === field);
+    if (at < 0) return null;
+    const own = replacedLines(edit.steps[at].before, edit.steps[at].after, false);
+    if (own === null) return null;
+    for (const step of edit.steps.slice(at + 1)) {
+        const later = replacedText(step.before, step.after);
+        if (later === null || later.offset >= own.offset) continue;
+        own.offset += later.after.length - later.before.length;
+    }
+    return own.offset >= 0 && edit.text.startsWith(own.after, own.offset) ? own : null;
 }
 
 /**
@@ -416,11 +541,11 @@ function putBack(
  * so a form saved with nothing altered leaves the file's mtime alone. The values are read as a form
  * unless `reading` says they are a change record's (`ValueReading`).
  *
- * `removed` is the lines a change record kept of the one field being given back. It is used only
- * for a record's value, and when it is well formed and fits the file the lines are put back where
- * they stood instead of the value being written; a record's group name is given a value only that
- * way. Every check of the write is made first, so a record that fails one is refused as any
- * other.
+ * `kept` is the text a change record kept of the one field being given back: the lines the write
+ * removed, or the text it replaced. It is used only for a record's value, and when it is well
+ * formed and fits the file the text is put back where it stood instead of the value being written;
+ * a record's group name is given a value only by its removed lines. Every check of the write is
+ * made first, so a record that fails one is refused as any other.
  *
  * `hubKey` is the key of the hub the manifest belongs to: a value of a field that names a record
  * may come with that name in front, and is written without it.
@@ -434,7 +559,7 @@ export function writeManifest(
     id: string,
     given: Record<string, unknown>,
     reading: ValueReading = 'form',
-    removed?: unknown,
+    kept: { removed?: unknown; replaced?: unknown } = {},
     hubKey?: string,
     quoted: readonly string[] = []
 ): WriteOutcome {
@@ -444,7 +569,16 @@ export function writeManifest(
         const projects = projectsEntry(config.collections);
         const row = hubManifests(hub, config).some((one) => one.id === id && one.row !== undefined);
         return row && projects !== undefined
-            ? writeEntry(hub, config, projects.key, id, given, undefined, hubKey)
+            ? writeEntry(
+                  hub,
+                  config,
+                  projects.key,
+                  id,
+                  given,
+                  undefined,
+                  hubKey,
+                  reading === 'record'
+              )
             : { found: false, changed: [], refused: [] };
     }
     if (manifest.refusal !== null) {
@@ -465,7 +599,7 @@ export function writeManifest(
     );
     const types = fieldTypes(manifest.schema);
     const single = reading === 'record' && Object.keys(fields).length === 1;
-    const back = single ? removedOf(removed) : null;
+    const back = single ? removedOf(kept.removed) : null;
     const refused: Refusal[] = [];
     const wanted: Record<string, unknown> = {};
     // A group given a value, which only its removed lines can write.
@@ -526,7 +660,9 @@ export function writeManifest(
         };
     }
 
-    const restored = putBack(source, wanted, back, config.text);
+    const restored: Restored | null =
+        removedBack(source, wanted, back, config.text) ??
+        (single ? textBack(source, wanted, kept.replaced) : null);
     if (restored === null) {
         for (const field of offered) {
             refused.push({ field, reason: words(config.text, 'server.manifest_write.group') });
@@ -560,7 +696,12 @@ export function writeManifest(
             undo: 'field'
         };
         const cut = byKey(edit.removed, field);
-        return cut === undefined ? record : { ...record, removed: cut };
+        if (cut !== undefined) return { ...record, removed: cut };
+        // A value written back does not bring back the comments, the quoting and the places of
+        // rows, nor those of a key taken out in several pieces, so their record holds the text.
+        const texts = holdsRow(record.before) || holdsRow(record.after) || record.after === null;
+        const replaced = restored === null ? texts && replacedOf(edit, field) : restored.replaced;
+        return replaced ? { ...record, replaced } : record;
     });
     return {
         found: true,

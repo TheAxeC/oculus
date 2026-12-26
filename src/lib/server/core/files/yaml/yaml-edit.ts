@@ -2,21 +2,23 @@
 //
 // The manifests are hand-written YAML with comments, alignment and a style per file, so the file is
 // never serialised whole: parseDocument gives every node its byte range in the source, and the edit
-// rewrites the bytes of the one value, inserts one line for a key that is not there, or removes the
-// lines of a key that is being cleared. Everything else is copied through untouched.
+// rewrites the bytes of the one value, inserts the lines of a key that is not there, or removes the
+// lines of a key that is being cleared. A list of rows is merged row by row (yaml-merge.ts), so a
+// row that stays the same keeps its bytes. Everything else is copied through untouched.
 //
 // The result is verified here, before anything reaches disk: the new text must parse, and parsed it
 // must equal the old document with exactly the requested fields applied. When it does not, the
 // source comes back unchanged with every field refused, so a bad edit is a refusal rather than a
 // damaged manifest.
 //
-// A field that is cleared leaves its lines behind in the answer: setFields reports the characters
-// each clear removed, the index they stood at in the text the write left and the rest of that line,
-// and insertRemoved (writes/restore.ts) puts them back at the place of that line which keeps the
-// document what the earlier value says it was, under the same check. For whole lines, when no place
-// of that line passes, every other line start is tried, nearest first; text taken from inside a
-// line tries only the places of that line. That is how an undo gives a cleared field back as it was
-// written, comments, quoting and block style included.
+// An edit that takes one piece of text out and puts none in, a field cleared or a row removed,
+// leaves that text behind in the answer: setFields reports the characters removed, the index they
+// stood at in the text the write left and the rest of that line, and insertRemoved
+// (writes/restore.ts) puts them back at the place of that line which keeps the document what the
+// earlier value says it was, under the same check. For whole lines, when no place of that line
+// passes, every other line start is tried, nearest first; text taken from inside a line tries only
+// the places of that line. That is how an undo gives a cleared field or a removed row back as it
+// was written, comments, quoting and block style included.
 //
 // The values a write may carry and how they are written as text are yaml-values.ts, and where a
 // node stands in its text is data/helpers/files/yaml/yaml-ranges.ts.
@@ -37,15 +39,21 @@ import { unchanged } from '../../../../data/shapes/shapes.ts';
 import {
     isBlockMap,
     isBlockScalar,
-    isMetalist,
+    PLAIN,
+    isPlainList,
     itemStyles,
     renderBlock,
     renderBlockMap,
-    renderFlow,
+    renderFlowList,
+    renderFlowValue,
     renderMetalist
 } from './yaml-values.ts';
-import type { BlockMap, FieldValue, ScalarMap } from './yaml-values.ts';
+import type { BlockMap, FieldValue, RowList, ScalarMap } from './yaml-values.ts';
 import { renderScalar } from '../../../../data/helpers/files/yaml/collection-text.ts';
+import { draftOf, put, writtenOf } from './draft.ts';
+import type { Splice, Written } from './draft.ts';
+import { cutItem, insertItem } from './flow-edit.ts';
+import { fillKey, mergeValue } from './yaml-merge.ts';
 import { REFUSALS, said, why } from './why.ts';
 import type { Why } from './why.ts';
 import {
@@ -72,11 +80,18 @@ export type EditResult = {
 };
 
 /**
- * What `setFields` answers: an `EditResult`, and for each changed field whose edit took text out
- * and put none in the text it took out (`removed`). A field that was replaced or added has no entry
+ * What `setFields` answers: an `EditResult`, and for each changed field whose edit took one piece
+ * of text out and put none in, the text it took out (`removed`). Any other field has no entry
  * in `removed`, and nothing is reported when the write is refused.
  */
-export type SetFieldsResult = EditResult & { removed: Record<string, RemovedText> };
+export type SetFieldsResult = EditResult & {
+    removed: Record<string, RemovedText>;
+    /** The edits in the order they were made, each with the text before it and after it. */
+    steps: FieldStep[];
+};
+
+/** The edit of one field in a write of several: the whole text before it and after it. */
+type FieldStep = { field: string; before: string; after: string };
 
 /** The lists the tree writes in the block style; every other list is written flow. */
 export const BLOCK_LISTS = ['results', 'ideas'];
@@ -88,18 +103,6 @@ export const BLOCK_LISTS = ['results', 'ideas'];
 const QUOTE_DOUBLE = 'QUOTE_DOUBLE';
 
 type Parsed = Record<string, unknown>;
-
-/**
- * One splice of a text: the span `from` to `to` of the old text was replaced by `length`
- * characters. A span with nothing put in its place is a removal.
- */
-type Splice = { from: number; to: number; length: number };
-
-/**
- * Either the new text with the splice that made it, or the reason there is none; every edit step
- * answers with one of the two.
- */
-export type Written = { text: string; splice: Splice } | { why: Why };
 
 /** One edit that was made, kept so the verification can apply it to the parsed source. */
 type Applied = { path: string[]; value: FieldValue };
@@ -152,29 +155,54 @@ export function sameValue(next: unknown, current: unknown): boolean {
     return isDeepStrictEqual(next, current);
 }
 
-/** One row of a metalist, tested as given: a map whose values are all scalars. */
-const metalistRowShape = z.custom<ScalarMap>(
+/** One row of a list, tested as given: a map whose values are all plain. */
+const rowShape = z.custom<ScalarMap>(
     (row) => isMap(row) && Object.values(row).every(isBlockScalar)
 );
 
 /**
+ * One item of a list a file may hold: a plain value (a text, a number, a flag or null), or a row.
+ */
+const heldItemShape = z.custom<RowList[number]>(
+    (item) => isBlockScalar(item) || rowShape.safeParse(item).success
+);
+
+/** The shapes of a value that is no list and no map. */
+const PLAIN_SHAPES = [z.null(), z.string(), z.boolean(), z.number()] as const;
+
+/** Any map whose values are block values, a `Date` and a `Map` included, answered as given. */
+const mapShape = z.custom<BlockMap>(isBlockMap);
+
+/**
  * The shapes a write may carry, tried in this order: null, text, a boolean, a finite number, a list
- * of strings, a list of metalist rows, and a block map, which is any map whose values are block
- * values, a `Date` and a `Map` included. A list and a map are answered as given.
+ * of strings, a list of rows, and a block map. A list and a map are answered as given.
  */
 const fieldValueShape = z.union([
-    z.null(),
-    z.string(),
-    z.boolean(),
-    z.number(),
+    ...PLAIN_SHAPES,
     unchanged(z.array(z.string())),
-    unchanged(z.array(metalistRowShape)),
-    z.custom<BlockMap>(isBlockMap)
+    unchanged(z.array(rowShape)),
+    mapShape
+]) satisfies z.ZodType<FieldValue>;
+
+/**
+ * The shapes a file may hold and an undo may put back: those of a write, and a list of any plain
+ * values and rows.
+ */
+const heldValueShape = z.union([
+    ...PLAIN_SHAPES,
+    unchanged(z.array(heldItemShape)),
+    mapShape
 ]) satisfies z.ZodType<FieldValue>;
 
 /** The value as one of the shapes a write may carry, or undefined when it is none of them. */
 export function asFieldValue(raw: unknown): FieldValue | undefined {
     const parsed = fieldValueShape.safeParse(raw);
+    return parsed.success ? parsed.data : undefined;
+}
+
+/** The value as one a file may hold, or undefined when it is none: what an undo puts back. */
+export function asHeldValue(raw: unknown): FieldValue | undefined {
+    const parsed = heldValueShape.safeParse(raw);
     return parsed.success ? parsed.data : undefined;
 }
 
@@ -185,7 +213,9 @@ export function splice(text: string, from: number, to: number, insert: string): 
 
 /** A slice of the text replaced, with the splice that was made. */
 function spliced(text: string, from: number, to: number, insert: string): Written {
-    return { text: splice(text, from, to, insert), splice: { from, to, length: insert.length } };
+    const draft = draftOf(text);
+    put(draft, from, to, insert);
+    return writtenOf(draft, null);
 }
 
 /**
@@ -215,14 +245,13 @@ export function replaceValue(
               text.slice(lineStart(text, start), start).trimStart().length +
               DEFAULT_INDENT;
         rendered = `${block ? '' : `\n${' '.repeat(indent)}`}${renderBlockMap(value, indent)}`;
-    } else if (isMetalist(value)) {
-        rendered = renderMetalist(value, columnOf(text, start));
-    } else if (Array.isArray(value)) {
+    } else if (isPlainList(value)) {
         const styles = itemStyles(node);
         rendered = block
             ? renderBlock(value, columnOf(text, start), styles)
-            : renderFlow(value, styles);
-        if (value.length === 0) rendered = '[]';
+            : renderFlowList(value, styles);
+    } else if (Array.isArray(value)) {
+        rendered = renderMetalist(value, columnOf(text, start));
     } else {
         rendered = renderScalar(value, style ?? (isScalar(node) ? node.type : undefined));
         if (rendered.includes('\n')) return fail(REFUSALS.valueOneLine);
@@ -242,41 +271,17 @@ export function removePair(text: string, pair: Pair<Scalar, Node>): Written {
     return spliced(text, lineStart(text, key[0]), to, '');
 }
 
-/** Remove one key of a flow map, with the comma that joined it to its neighbour. */
+/** Remove one key of a flow map, with its comma and the comment after it (flow-edit.ts). */
 export function removeFlowChild(text: string, map: YAMLMap, index: number): Written {
-    const items = map.items as Pair<Scalar, Node>[];
-    const own = rangeOf(items[index].key);
-    const ownEnd = pairEnd(items[index]);
-    if (own === null || ownEnd === null) return fail(REFUSALS.keyNoPlace);
-    if (index > 0) {
-        const from = pairEnd(items[index - 1]);
-        if (from === null) return fail(REFUSALS.keyNoPlace);
-        return spliced(text, from, ownEnd, '');
-    }
-    const next = rangeOf(items[index + 1].key);
-    if (next === null) return fail(REFUSALS.keyNoPlace);
-    return spliced(text, own[0], next[0], '');
+    const draft = draftOf(text);
+    return writtenOf(draft, cutItem(draft, map, index));
 }
 
-/** Add one key to a flow map, after its last key, keeping the padding the file writes. */
-function insertFlowChild(
-    text: string,
-    map: YAMLMap,
-    name: string,
-    value: Exclude<FieldValue, null>,
-    style?: string
-): Written {
-    const rendered = renderOneLine(value, style);
-    if (rendered === null) return fail(REFUSALS.valueOneLine);
-    const items = map.items as Pair<Scalar, Node>[];
-    if (items.length === 0) {
-        const range = rangeOf(map);
-        if (range === null) return fail(REFUSALS.mapNoPlace);
-        return spliced(text, range[0], range[1], `{ ${name}: ${rendered} }`);
-    }
-    const at = pairEnd(items[items.length - 1]);
-    if (at === null) return fail(REFUSALS.mapNoPlace);
-    return spliced(text, at, at, `, ${name}: ${rendered}`);
+/** Add one key after the last of a flow map, its value given as `renderFlowValue` writes it. */
+function insertFlowChild(text: string, map: YAMLMap, name: string, rendered: string): Written {
+    const draft = draftOf(text);
+    const found = insertItem(draft, map, map.items.length - 1, `${name}: ${rendered}`);
+    return writtenOf(draft, found);
 }
 
 /** Add one key to a block map, on a new line at the map's own indentation. */
@@ -285,15 +290,15 @@ function insertBlockChild(
     map: YAMLMap,
     name: string,
     value: Exclude<FieldValue, null>,
+    step: number,
     style?: string
 ): Written {
     const range = rangeOf(map);
     if (range === null || map.items.length === 0) return fail(REFUSALS.mapNoPlace);
-    const rendered = renderOneLine(value, style);
-    if (rendered === null) return fail(REFUSALS.valueOneLine);
-    const indent = ' '.repeat(columnOf(text, range[0]));
+    const lines = keyLines(name, value, columnOf(text, range[0]), step, style);
+    if (lines === null) return fail(REFUSALS.valueOneLine);
     const at = lineEndAfter(text, valueEnd(map));
-    return spliced(text, at, at, `\n${indent}${name}: ${rendered}`);
+    return spliced(text, at, at, `\n${lines}`);
 }
 
 /**
@@ -301,9 +306,30 @@ function insertBlockChild(
  * quoting a string is written in when the write names one (`setFields`'s `quoted`).
  */
 function renderOneLine(value: Exclude<FieldValue, null>, style?: string): string | null {
-    if (isMetalist(value) || isBlockMap(value)) return null;
-    const rendered = Array.isArray(value) ? renderFlow(value) : renderScalar(value, style);
+    if (isBlockMap(value) || (Array.isArray(value) && !isPlainList(value))) return null;
+    const rendered = isPlainList(value) ? renderFlowList(value) : renderScalar(value, style);
     return rendered.includes('\n') ? null : rendered;
+}
+
+/**
+ * A key and its value as the lines a block map holds them in, the key at `column`: a list of rows
+ * as a block list a step further in, every other value on the key's line; null for a value that
+ * does not fit there.
+ */
+function keyLines(
+    name: string,
+    value: Exclude<FieldValue, null>,
+    column: number,
+    step: number,
+    style?: string
+): string | null {
+    const key = `${' '.repeat(column)}${name}:`;
+    if (Array.isArray(value) && !isPlainList(value)) {
+        const inner = column + step;
+        return `${key}\n${' '.repeat(inner)}${renderMetalist(value, inner)}`;
+    }
+    const rendered = renderOneLine(value, style);
+    return rendered === null ? null : `${key} ${rendered}`;
 }
 
 /** Insert one already-rendered block of lines after the last top-level key. */
@@ -331,27 +357,56 @@ function appendTop(
         const pad = ' '.repeat(indent);
         return appendLines(text, root, `${name}:\n${pad}${renderBlockMap(value, indent)}`);
     }
-    if (isMetalist(value)) {
-        const pad = ' '.repeat(indent);
-        return appendLines(text, root, `${name}:\n${pad}${renderMetalist(value, indent)}`);
-    }
-    if (Array.isArray(value) && value.length > 0 && BLOCK_LISTS.includes(name)) {
+    if (isPlainList(value) && value.length > 0 && BLOCK_LISTS.includes(name)) {
         // Every `results` and `ideas` item on the tree is a double-quoted string, so a list written
         // where there was none is written the way the ones beside it are.
         const pad = ' '.repeat(indent);
         const items = renderBlock(value, indent, [QUOTE_DOUBLE]);
         return appendLines(text, root, `${name}:\n${pad}${items}`);
     }
-    const rendered = renderOneLine(value, style);
-    if (rendered === null) return fail(REFUSALS.valueOneLine);
-    return appendLines(text, root, `${name}: ${rendered}`);
+    const lines = keyLines(name, value, 0, indent, style);
+    return lines === null ? fail(REFUSALS.valueOneLine) : appendLines(text, root, lines);
+}
+
+/** Whether a value to write, or the value the file holds in its place, is a list with a row. */
+function isRowEdit(value: FieldValue, held: Node | null): boolean {
+    return (
+        (Array.isArray(value) && value.some(isMap)) || (isSeq(held) && held.items.some(isYamlMap))
+    );
+}
+
+/**
+ * A value written over the one a key of `map` holds. A list of rows, and between braces any value
+ * whose quoting the write does not name, goes through the merge, which writes a text there so that
+ * a comma or a brace in it does not end it.
+ */
+function writeOver(
+    text: string,
+    path: string[],
+    map: YAMLMap,
+    held: Node | null,
+    value: Exclude<FieldValue, null>,
+    style?: string
+): Written {
+    if (isRowEdit(value, held) || (map.flow === true && style === undefined)) {
+        return mergeValue(text, path, value);
+    }
+    return held === null ? fail(REFUSALS.keyNoValue) : replaceValue(text, held, value, style);
+}
+
+/** A pair of a map taken out: its item between braces, else the lines it takes. */
+function removeChild(text: string, map: YAMLMap, pair: Pair<Scalar, Node>): Written {
+    return map.flow === true
+        ? removeFlowChild(text, map, map.items.indexOf(pair))
+        : removePair(text, pair);
 }
 
 /**
  * One field written into the text, or the reason it was not. Every case of the write rule is here:
- * an existing scalar, an existing list in its own style, a nested key, a key that is not there, a
- * map that is not there, and a clear. `style` is the quoting a string value is written in, new or
- * held, when the write names one; with none, a held scalar keeps its own and a new one is plain.
+ * an existing scalar, an existing list in its own style, a list of rows, which is merged row by row
+ * (yaml-merge.ts), a nested key, a key that is not there, a map that is not there or holds nothing,
+ * and a clear. `style` is the quoting a string value is written in, new or held, when the write
+ * names one; with none, a held scalar keeps its own and a new one is plain.
  */
 function applyOne(text: string, path: string[], value: FieldValue, style?: string): Written {
     const doc = parseDocument(text);
@@ -363,25 +418,38 @@ function applyOne(text: string, path: string[], value: FieldValue, style?: strin
 
     if (path.length === 1) {
         if (value === null) {
-            return top === undefined ? fail(REFUSALS.keyNotThere) : removePair(text, top);
+            return top === undefined ? fail(REFUSALS.keyNotThere) : removeChild(text, root, top);
         }
-        if (top === undefined) return appendTop(text, root, path[0], value, style);
-        if (top.value === null) return fail(REFUSALS.keyNoValue);
-        return replaceValue(text, top.value, value, style);
+        if (top === undefined) {
+            return root.flow === true
+                ? insertFlowChild(text, root, path[0], renderFlowValue(value, style ?? PLAIN))
+                : appendTop(text, root, path[0], value, style);
+        }
+        return writeOver(text, path, root, top.value, value, style);
     }
 
     const [parent, child] = path;
     const indent = mapIndent(root, text);
-    const pad = ' '.repeat(indent);
 
     if (top === undefined) {
         if (value === null) return fail(REFUSALS.keyNotThere);
-        const rendered = renderOneLine(value, style);
-        if (rendered === null) return fail(REFUSALS.valueOneLine);
-        return appendLines(text, root, `${parent}:\n${pad}${child}: ${rendered}`);
+        if (root.flow === true) {
+            const map = `{ ${child}: ${renderFlowValue(value, style ?? PLAIN)} }`;
+            return insertFlowChild(text, root, parent, map);
+        }
+        const lines = keyLines(child, value, indent, indent, style);
+        if (lines === null) return fail(REFUSALS.valueOneLine);
+        return appendLines(text, root, `${parent}:\n${lines}`);
     }
     const holder = top.value;
     if (holder === null) return fail(REFUSALS.keyNoValue);
+
+    if (isScalar(holder) && holder.value === null && value !== null) {
+        if (root.flow === true) return mergeValue(text, [parent], { [child]: value });
+        if (keyLines(child, value, 0, indent, style) === null) return fail(REFUSALS.valueOneLine);
+        const linesAt = (at: number): string => keyLines(child, value, at, indent, style) ?? '';
+        return fillKey(text, [parent], linesAt);
+    }
 
     if (isYamlMap(holder)) {
         const pair = pairOf(holder, child);
@@ -389,19 +457,15 @@ function applyOne(text: string, path: string[], value: FieldValue, style?: strin
             if (pair === undefined) return fail(REFUSALS.keyNotThere);
             // A map with nothing left in it is not a map, so the parent goes with its last key
             // rather than being left behind as an empty one.
-            if (holder.items.length === 1) return removePair(text, top);
-            if (holder.flow === true) {
-                return removeFlowChild(text, holder, holder.items.indexOf(pair));
-            }
-            return removePair(text, pair);
+            if (holder.items.length === 1) return removeChild(text, root, top);
+            return removeChild(text, holder, pair);
         }
         if (pair === undefined) {
             return holder.flow === true
-                ? insertFlowChild(text, holder, child, value, style)
-                : insertBlockChild(text, holder, child, value, style);
+                ? insertFlowChild(text, holder, child, renderFlowValue(value, style ?? PLAIN))
+                : insertBlockChild(text, holder, child, value, indent, style);
         }
-        if (pair.value === null) return fail(REFUSALS.keyNoValue);
-        return replaceValue(text, pair.value, value, style);
+        return writeOver(text, path, holder, pair.value, value, style);
     }
 
     return fail(REFUSALS.parentNotMap, parent);
@@ -478,7 +542,7 @@ export function renameKey(
 }
 
 /**
- * Where the point at which a field's lines were removed stands after a later splice of the same
+ * Where the point at which a field's text was removed stands after a later splice of the same
  * write: a splice that ends at or before the point moves it by the change in length, one whose span
  * holds the point moves it to the span's start, and one after it leaves it.
  */
@@ -508,9 +572,9 @@ export function settable(field: string): { path: string[] } | { why: Why } {
  * to parse, or parses to anything but the source with exactly these fields applied, nothing is
  * written at all: the source comes back with every field refused.
  *
- * The text each clear removed is taken where the splice is made, and its index is carried through
- * the edits that follow it in the same write, so `removed` names the place in the text that is
- * answered.
+ * The text of a field whose edit is one removal is taken where the splice is made, and its index is
+ * carried through the edits that follow it in the same write, so `removed` names the place in the
+ * text that is answered.
  *
  * A text value of a field `quoted` names is written in double quotes, whether its key is new or
  * held, so a value such as a commit hash is read back as text whatever its characters; a held
@@ -526,13 +590,14 @@ export function setFields(
     const refused: Refusal[] = [];
     const applied: Applied[] = [];
     const points = new Map<string, { offset: number; text: string }>();
+    const steps: FieldStep[] = [];
 
     const base = safeParse(source);
     if (base === null) {
         for (const field of Object.keys(fields)) {
             refused.push({ field, reason: said(catalog, why(REFUSALS.manifestNoParse)) });
         }
-        return { text: source, changed, refused, removed: {} };
+        return { text: source, changed, refused, removed: {}, steps: [] };
     }
 
     let text = source;
@@ -543,21 +608,13 @@ export function setFields(
             continue;
         }
         const { path } = allowed;
-        const parsed = asFieldValue(raw);
+        const parsed = asHeldValue(raw);
         if (parsed === undefined) {
             refused.push({ field, reason: said(catalog, why(REFUSALS.notAFieldValue)) });
             continue;
         }
         const current = currentValue(base, path);
-        const value =
-            Array.isArray(parsed) &&
-            parsed.length === 0 &&
-            Array.isArray(current) &&
-            current.some(isMap)
-                ? null
-                : isBlockMap(parsed) && Object.keys(parsed).length === 0
-                  ? null
-                  : parsed;
+        const value = isBlockMap(parsed) && Object.keys(parsed).length === 0 ? null : parsed;
         const style = quoted.includes(field) ? QUOTE_DOUBLE : undefined;
         if (sameValue(value, current) && !restyled(text, path, value, style)) continue;
         const out = applyOne(text, path, value, style);
@@ -565,16 +622,20 @@ export function setFields(
             refused.push({ field, reason: said(catalog, out.why) });
             continue;
         }
-        for (const point of points.values()) point.offset = moved(point.offset, out.splice);
-        const { from, to, length } = out.splice;
-        if (length === 0 && to > from)
-            points.set(field, { offset: from, text: text.slice(from, to) });
+        for (const point of points.values()) {
+            for (const one of out.splices) point.offset = moved(point.offset, one);
+        }
+        const [first] = out.splices;
+        if (out.splices.length === 1 && first.length === 0 && first.to > first.from) {
+            points.set(field, { offset: first.from, text: text.slice(first.from, first.to) });
+        }
+        steps.push({ field, before: text, after: out.text });
         text = out.text;
         changed.push(field);
         applied.push({ path, value });
     }
 
-    if (changed.length === 0) return { text: source, changed, refused, removed: {} };
+    if (changed.length === 0) return { text: source, changed, refused, removed: {}, steps: [] };
 
     const after = safeParse(text);
     const wanted = safeParse(source);
@@ -587,7 +648,7 @@ export function setFields(
                     { ...point, next: lineFrom(text, point.offset) }
                 ])
             );
-            return { text, changed, refused, removed };
+            return { text, changed, refused, removed, steps };
         }
     }
     return {
@@ -597,6 +658,7 @@ export function setFields(
             field,
             reason: said(catalog, why(REFUSALS.unverified))
         })),
-        removed: {}
+        removed: {},
+        steps: []
     };
 }

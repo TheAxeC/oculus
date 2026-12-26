@@ -6,10 +6,11 @@
 // data/shapes/boards/. A board over the records of several hubs reads each project under the words
 // of its own hub, and draws its sections, slices, facets and stage order from the union of every
 // hub's words. This module holds no table of boards: the board views the page registers are read
-// from the same rows (`boardViews`), each named and drawn by the words its row names. Three presets
+// from the same rows (`boardViews`), each named and drawn by the words its row names. Four presets
 // no row names: the Awaiting box's board (`awaitingPreset`), which a name of the Focus board's
-// Awaiting box opens for the projects it counts, and a record's board (`recordPreset`), which a
-// count button of a record's page opens for the record's projects, both one preset over a list of
+// Awaiting box opens for the projects it counts, a record's board (`recordPreset`), which a count
+// button of a record's page opens for the record's projects, and a tag's board (`tagPreset`),
+// which a press on a tag opens for the projects that have it, all three one preset over a list of
 // ids (`idsPreset`); and the Map's (`mapPreset`), which takes every project of every hub for the
 // Map's bar. Two cards are compared here (`compareCards`): pinned first, then by the words of the
 // order rule of data/shapes/boards/order.ts, which the decks read too, by stage and title on the
@@ -43,8 +44,9 @@ import type { WaitedOn } from '../waiting.ts';
 
 /**
  * The value a facet gives what has none: no form, no chip, no year, no domain, no venue, nothing
- * waited on, no pillar, no funding, no dataset, no compute, no code deposit; and the Category group
- * of a collection page's Projects section gives it a project in no row of `categories:`.
+ * waited on, no pillar, no funding, no dataset, no tag, no compute, no code deposit; and the
+ * Category group of a collection page's Projects section gives it a project in no row of
+ * `categories:`.
  */
 export const NONE = '__none__';
 
@@ -126,7 +128,7 @@ export type RelatedTag = BoardTag & { held: boolean };
  */
 export type LinkedItem = Pick<
     BoardItem,
-    'id' | 'pillars' | 'funding' | 'datasets' | 'team' | 'venue'
+    'id' | 'pillars' | 'funding' | 'datasets' | 'tags' | 'team' | 'venue'
 > & {
     /** The projects a project's `related:` names, and those whose `related:` names it. */
     related?: RelatedTag[];
@@ -148,6 +150,16 @@ export type BoardItem = {
     pillars: BoardTag[];
     funding: BoardTag[];
     datasets: BoardTag[];
+    /**
+     * The words of the project's `tags:` in the manifest's order, each once: a tag's id is its key
+     * (data/model/entities/tags.ts `tagKey`) and its label the words the project writes.
+     */
+    tags: BoardTag[];
+    /**
+     * The words a list over many projects shows each tag in, by the tag's key (items.ts
+     * `tagWords`). Every item of a board holds the one map.
+     */
+    spelled: ReadonlyMap<string, string>;
     /**
      * The project's team as the views show it, each person by their name: the people of its
      * `lead:`, then those of its `collaborators:`, then those of its `supervisors:`, each once,
@@ -319,6 +331,7 @@ export const FACETS = [
     'pillar',
     'funding',
     'dataset',
+    'tag',
     'compute',
     'reproduced',
     'code',
@@ -575,6 +588,12 @@ export const AWAITING_VIEW = 'awaiting_board';
 export const RECORD_VIEW = 'record_board';
 
 /**
+ * The view id of a tag's board, the one tab a press on a tag of a card opens for that tag
+ * (views/shared/card/card.ts `tagOpener`).
+ */
+export const TAG_VIEW = 'tag_board';
+
+/**
  * The preset of a board of the view `view` that holds exactly the projects of `ids`, whatever
  * boards exist; no project the board's New project would write is among them, so it offers none.
  * Its sections are the rows of `categories:` of every hub's words, as a board of `boards:` draws
@@ -637,6 +656,19 @@ export function recordPreset(
     vocab: WordsOf = () => config
 ): BoardPreset {
     return idsPreset(RECORD_VIEW, ids, config, vocab);
+}
+
+/**
+ * The preset of a tag's board: exactly the projects of `ids`, the projects that have the tag
+ * (state/boards/structure/tag-board.ts `tagIds`), drawn as `idsPreset` draws them. An empty `ids`,
+ * a tab opened for no tag or for one no project has, takes no project.
+ */
+export function tagPreset(
+    ids: readonly Id[],
+    config: Record<string, unknown> = {},
+    vocab: WordsOf = () => config
+): BoardPreset {
+    return idsPreset(TAG_VIEW, ids, config, vocab);
 }
 
 /** The id of the Map's preset, which no row of `boards:` names. */

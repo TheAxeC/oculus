@@ -12,8 +12,10 @@
 // hub files agree on the names (`status`, `tags`, `meta`, `note`) and share one list of types. A
 // `records` field whose rows name a person is decided by its schema: it draws the people. A field
 // whose `foreign_key:` names records, the projects or a collection, draws the keys it holds as
-// those records (`records`), which the view opens by their names. The entry's key is no field of
-// its own: the heading names the entry, and neither a card nor a page draws the key again.
+// those records (`records`), which the view opens by their names. The words of a free `tags` field
+// are the tags a project has too (data/model/entities/tags.ts), and the view opens the board of the
+// projects that have one. The entry's key is no field of its own: the heading names the entry, and
+// neither a card nor a page draws the key again.
 //
 // The rows of the schema section `website.schema_section` names feed the website and are changed
 // in the entry's editor, so neither a card nor the entry's page draws them; with no section named,
@@ -40,6 +42,7 @@ import {
 } from '../../../data/shapes/shapes.ts';
 import {
     displayFields,
+    freeTags,
     primaryKeyOf,
     type Entry,
     type Followup,
@@ -124,6 +127,8 @@ export type Drawn = {
     pairs?: MetaPair[];
     /** On a `records` field: the `foreign_key:` targets its keys name records of. */
     targets?: string[];
+    /** On a free `tags` field (`freeTags`): each word is a press that opens the tag's board. */
+    pressed?: true;
 };
 
 /** How the view draws its entries: as cards, or as one table. */
@@ -364,11 +369,11 @@ function pairsOf(value: unknown): string[] {
 }
 
 /**
- * The `{ label, value }` pairs of a metalist with their label and words apart: a pair with only a
- * label is its words, an item that is no pair is words with no label, and a pair with neither is
- * none.
+ * The `{ label, value }` pairs of a metalist with their label and words apart, as an entry's page
+ * and a project's draw them: a pair with only a label is its words, an item that is no pair is
+ * words with no label, and a pair with neither is none.
  */
-function metaPairs(value: unknown): MetaPair[] {
+export function metaPairs(value: unknown): MetaPair[] {
     const list = readAs(itemsShape, value);
     if (list === null) return listWords(value).map((words) => ({ label: '', words }));
     const pairs: MetaPair[] = [];
@@ -477,9 +482,9 @@ function peopleRows(
 /**
  * One schema row of an entry as it draws, or null when it holds nothing to draw. A list of records
  * that names a person draws the people and nothing else, so a value that gives no person draws
- * nothing. A `meta` field carries its pairs with their labels apart, and a `records` field the
- * targets its keys name. `person` answers whether a `foreign_key:` target names the collection
- * that carries the people registry.
+ * nothing. A `meta` field carries its pairs with their labels apart, a `records` field the targets
+ * its keys name, and a free `tags` field that its words are pressed. `person` answers whether a
+ * `foreign_key:` target names the collection that carries the people registry.
  */
 function drawnRow(
     field: SchemaField,
@@ -501,6 +506,9 @@ function drawnRow(
     }
     if (values.length > 0 && kind === 'records') {
         return { field: field.field, label, kind, values, targets };
+    }
+    if (values.length > 0 && kind === 'chips' && freeTags(field)) {
+        return { field: field.field, label, kind, values, pressed: true };
     }
     if (values.length > 0) return { field: field.field, label, kind, values };
     // A map has no line of its own, so it draws its keys and their values rather than nothing.

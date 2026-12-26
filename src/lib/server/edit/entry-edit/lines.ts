@@ -4,21 +4,21 @@
 // A parsed value is taken for a map by data/helpers/guards.ts's `isMap`, and the yaml library's own
 // node test is imported as `isYamlMap`.
 import { isDeepStrictEqual } from 'node:util';
-import { isMap as isYamlMap, isScalar, isSeq, parseDocument } from 'yaml';
+import { isMap as isYamlMap, isScalar, parseDocument } from 'yaml';
 import type { Document, Node, Pair, Scalar, YAMLMap } from 'yaml';
 import type { EditResult } from '../../core/files/yaml/yaml-edit.ts';
 import { REFUSALS, said, why } from '../../core/files/yaml/why.ts';
 import type { Why } from '../../core/files/yaml/why.ts';
 import {
     isBlockMap,
-    isMetalist,
+    isPlainList,
     renderBlockMap,
+    renderFlowList,
     renderMetalist
 } from '../../core/files/yaml/yaml-values.ts';
 import type { FieldValue } from '../../core/files/yaml/yaml-values.ts';
 import { lineAt, listOf, renderScalar } from '../../../data/helpers/files/yaml/collection-text.ts';
 import {
-    lineStart,
     pairEnd,
     pairOf,
     rangeOf,
@@ -133,47 +133,6 @@ export function indentOf(line: string): number {
     return line.length - line.trimStart().length;
 }
 
-export function splice(text: string, from: number, to: number, insert: string): string {
-    return text.slice(0, from) + insert + text.slice(to);
-}
-
-/**
- * One scalar as it is written inside a flow map. A plain scalar is not safe there, since a comma or
- * a brace ends the value, so anything holding one is written double quoted; everything else keeps
- * the rendering the rest of the tree uses.
- */
-export function flowScalar(value: FieldValue): string {
-    if (value === null) return 'null';
-    if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-    // A list or a map inside a flow map is written as JSON, which is YAML flow with every
-    // separator quoted, so a comma or a brace inside it cannot end the value.
-    if (typeof value !== 'string') return JSON.stringify(value);
-    if (value === '' || /[,{}[\]:#]|^\s|\s$/.test(value)) return JSON.stringify(value);
-    return renderScalar(value);
-}
-
-/**
- * A list as the tree writes it inline: `[one, two]`, each item quoted as the old one was. An item
- * the plain style would write with a comma, a bracket or a brace in it is written double quoted,
- * since inside the brackets that character would end the item or open another.
- */
-export function renderFlowList(values: string[], styles: (string | undefined)[]): string {
-    const items = values.map((item, at) => {
-        const written = renderScalar(
-            item,
-            at < styles.length ? styles[at] : styles[styles.length - 1]
-        );
-        const quoted = written.startsWith('"') || written.startsWith("'");
-        return !quoted && /[,{}[\]]/.test(written) ? JSON.stringify(item) : written;
-    });
-    return `[${items.join(', ')}]`;
-}
-
-function itemStyles(node: Node): (string | undefined)[] {
-    if (!isSeq(node)) return [];
-    return node.items.map((item) => (isScalar(item) ? item.type : undefined));
-}
-
 /** The lines a block map occupies: its first key's line to its last value's, blanks excluded. */
 export function linesOf(source: string, node: YAMLMap): LineRange | null {
     const own = rangeOf(node);
@@ -264,70 +223,6 @@ function applyChange(root: unknown, change: Change): boolean {
     return true;
 }
 
-/** Whether a scalar is written as a folded (`>`) or a literal (`|`) block. */
-function isBlockScalar(node: Scalar): boolean {
-    return node.type === 'BLOCK_FOLDED' || node.type === 'BLOCK_LITERAL';
-}
-
-/**
- * A text written as the block scalar the old one was. A folded block keeps a text of one line
- * folded, and a text with line breaks of its own is written literal, since folding would turn a
- * break into a space. The clip, strip and keep marks follow the text's trailing line breaks, and
- * the lines of the range the old block swallowed after its text are written back.
- */
-function renderBlockScalar(text: string, node: Scalar, value: string): string {
-    const range = rangeOf(node);
-    const start = range === null ? 0 : range[0];
-    const end = range === null ? 0 : valueEnd(node);
-    const swallowed = /\n*$/.exec(text.slice(start, end))?.[0].length ?? 0;
-    const head = text.slice(lineStart(text, start), start);
-    const held = /\n( +)\S/.exec(text.slice(start, end));
-    const pad = ' '.repeat(
-        held === null ? head.length - head.trimStart().length + 2 : held[1].length
-    );
-    const trailing = /\n*$/.exec(value)?.[0].length ?? 0;
-    const body = value.slice(0, value.length - trailing);
-    const chomp = trailing === 0 ? '-' : trailing === 1 ? '' : '+';
-    const folded = node.type === 'BLOCK_FOLDED' && !body.includes('\n');
-    const lines = body.split('\n').map((line) => (line === '' ? '' : `${pad}${line}`));
-    const kept = '\n'.repeat(Math.max(trailing - 1, 0));
-    return `${folded ? '>' : '|'}${chomp}\n${lines.join('\n')}${kept}${'\n'.repeat(Math.max(swallowed, 1))}`;
-}
-
-/** Write a value over the bytes of an existing one, the quoting the file had kept. */
-export function replaceIn(text: string, node: Node, value: Exclude<FieldValue, null>): Written {
-    const range = rangeOf(node);
-    if (range === null) return fail(REFUSALS.valueNoPlace);
-    const start = range[0];
-    const end = valueEnd(node);
-    let rendered: string;
-    if (isBlockMap(value)) {
-        const block = isYamlMap(node) && node.flow !== true;
-        const indent = block
-            ? columnAt(text, start)
-            : indentOf(text.split('\n')[lineAt(text, start)]) + 2;
-        rendered = `${block ? '' : `\n${' '.repeat(indent)}`}${renderBlockMap(value, indent)}`;
-    } else if (isMetalist(value)) {
-        rendered = renderMetalist(value, columnAt(text, start));
-    } else if (Array.isArray(value)) {
-        if (isSeq(node) && node.flow !== true && node.items.length > 0) {
-            return fail(REFUSALS.blockList);
-        }
-        rendered = renderFlowList(value, itemStyles(node));
-    } else {
-        if (isYamlMap(node) || isSeq(node)) return fail(REFUSALS.blockOwn);
-        if (isScalar(node) && isBlockScalar(node) && typeof value === 'string') {
-            return { text: splice(text, start, end, renderBlockScalar(text, node, value)) };
-        }
-        rendered = renderScalar(value, isScalar(node) ? node.type : undefined);
-        if (rendered.includes('\n')) return fail(REFUSALS.valueOneLine);
-    }
-    if (start === end && text[start - 1] !== ' ' && text[start - 1] !== '\n') {
-        rendered = ` ${rendered}`;
-    }
-    return { text: splice(text, start, end, rendered) };
-}
-
 /** A field the entry has not got, written on its own line at the entry's own indentation. */
 export function appendField(
     text: string,
@@ -348,7 +243,7 @@ export function appendField(
         );
         return { text: lines.join('\n') };
     }
-    if (isMetalist(value)) {
+    if (Array.isArray(value) && !isPlainList(value)) {
         lines.splice(
             found.range.end,
             0,
@@ -357,21 +252,9 @@ export function appendField(
         );
         return { text: lines.join('\n') };
     }
-    const rendered = Array.isArray(value) ? renderFlowList(value, []) : renderScalar(value);
+    const rendered = isPlainList(value) ? renderFlowList(value) : renderScalar(value);
     if (rendered.includes('\n')) return fail(REFUSALS.valueOneLine);
     lines.splice(found.range.end, 0, `${pad}${field}: ${rendered}`);
-    return { text: lines.join('\n') };
-}
-
-/** The whole lines a field occupies, removed. */
-export function removeField(text: string, pair: Pair<Scalar, Node>): Written {
-    const key = rangeOf(pair.key);
-    const end = pairEnd(pair);
-    if (key === null || end === null) return fail(REFUSALS.fieldNoPlace);
-    const from = lineAt(text, key[0]);
-    const to = lineAt(text, Math.max(end - 1, key[0]));
-    const lines = text.split('\n');
-    lines.splice(from, to - from + 1);
     return { text: lines.join('\n') };
 }
 

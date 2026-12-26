@@ -133,7 +133,119 @@ const VENUES = [
     ''
 ].join('\n');
 
+/** A file of the collection `sets` whose entries `body` gives, each line after the list's key. */
+const setsWith = (body: string[]): string =>
+    [
+        'title: Sets',
+        'schema:',
+        '  - { field: key, type: text, primary_key: true }',
+        '  - { field: title, type: text }',
+        '  - { field: note, type: text }',
+        '  - { field: extra, type: text }',
+        '  - { field: meta, type: metalist }',
+        '  - { field: source, type: records, fields: [{ field: visibility, type: text }] }',
+        'datasets:',
+        ...body,
+        ''
+    ].join('\n');
+
+/** An entry between braces over several lines, a comment beside each field. */
+const LINED = setsWith([
+    '  - {',
+    '      key: a, # the key',
+    '      title: T, # the title',
+    '      # about the note',
+    '      note: n # the note',
+    '    }'
+]);
+
+/** An entry between braces with a map and a list of rows inside, both over several lines. */
+const NESTED = setsWith([
+    '  - { key: a, source: { url: "https://x.org/a", # the remote',
+    '        visibility: private, order: "a, b" }, meta: [',
+    '      { label: Where, value: Leuven }, # why there',
+    '      { label: Who, value: me } # why me',
+    '    ] } # the entry'
+]);
+
+/** Fields written into an entry between braces: the file, the fields, and the text then held. */
+const BRACED_ROWS = [
+    {
+        name: 'one value of a map',
+        holds: NESTED,
+        fields: { source: { url: 'https://x.org/a', visibility: 'public', order: 'a, b' } },
+        left: NESTED.replace('private', 'public')
+    },
+    {
+        name: 'one value of a list of rows',
+        holds: NESTED,
+        fields: {
+            meta: [
+                { label: 'Where', value: 'Ghent' },
+                { label: 'Who', value: 'me' }
+            ]
+        },
+        left: NESTED.replace('Leuven', 'Ghent')
+    },
+    {
+        name: 'a row taken out of a list of rows',
+        holds: NESTED,
+        fields: { meta: [{ label: 'Where', value: 'Leuven' }] },
+        left: NESTED.replace('      { label: Who, value: me } # why me\n', '').replace(
+            'Leuven },',
+            'Leuven }'
+        )
+    },
+    {
+        name: 'a field on lines of its own taken out',
+        holds: LINED,
+        fields: { title: null },
+        left: LINED.replace('      title: T, # the title\n', '')
+    },
+    {
+        name: 'the last field taken out',
+        holds: LINED,
+        fields: { note: null },
+        left: LINED.replace('      note: n # the note\n', '').replace('title: T,', 'title: T')
+    },
+    {
+        name: 'a field added over several lines',
+        holds: LINED,
+        fields: { extra: 'x' },
+        left: LINED.replace('note: n # the note\n', 'note: n, # the note\n      extra: x\n')
+    },
+    {
+        name: 'rows added on one line',
+        holds: setsWith(['  - { key: a, title: T } # the entry']),
+        fields: { meta: [{ label: 'Where', value: 'Leuven' }] },
+        left: setsWith([
+            '  - { key: a, title: T, meta: [{ label: Where, value: "Leuven" }] } # the entry'
+        ])
+    }
+];
+
 describe('writing the fields an entry editor posts', () => {
+    it('refuses a number in a list of texts', () => {
+        const root = wider();
+        const file = plant(root, SETS_FILE, LINED);
+        const out = writeEntry(root, unshipped('sets', SETS_FILE), 'sets', 'a', { extra: [2025] });
+        expect(out.changed).toEqual([]);
+        expect(out.refused.map((one) => one.field)).toEqual(['extra']);
+        expect(readFileSync(file, 'utf8')).toBe(LINED);
+    });
+
+    it.each(BRACED_ROWS)(
+        'changes what differs of an entry between braces and nothing else',
+        (row) => {
+            const root = wider();
+            const file = plant(root, SETS_FILE, row.holds);
+            const out = writeEntry(root, unshipped('sets', SETS_FILE), 'sets', 'a', row.fields);
+            expect(out.changed, row.name).toEqual(Object.keys(row.fields));
+            expect(out.refused, row.name).toEqual([]);
+            expect(readFileSync(file, 'utf8'), row.name).toBe(row.left);
+        }
+    );
+
     it('adds one row of a metalist and writes that field alone', () => {
         const root = wider();
         const file = plant(root, '.oculus/data/academic/events.yml', EVENTS);

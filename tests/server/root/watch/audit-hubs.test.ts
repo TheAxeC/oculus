@@ -3,7 +3,8 @@
 // sets them. A project of the second hub, of a tier both hubs' settings add, is on the board the
 // workspace file adds for the tier, so the audit raises no finding for it; one of a tier no board
 // takes keeps its finding, and the second hub's `research_audit` is the one its projects are held
-// to. A board may name a tier that hub alone sets, which is no finding of the settings. What a finding of each rule says is read in tests/state/boards/board/board-rules.test.ts.
+// to. A board may name a tier that hub alone sets, which is no finding of the settings. What a
+// finding of each rule says is read in tests/state/boards/board/board-rules.test.ts.
 // @module-tag slow: the watcher builds the portfolio of two hubs over the real folders.
 //
 // The hubs and the workspace file are planted under the system temporary directory, and the watcher

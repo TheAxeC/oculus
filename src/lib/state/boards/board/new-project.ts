@@ -2,13 +2,13 @@
 // every collection, `collectionAsk` of views/shared/forms/entry/entry-add.ts): the person the new
 // project names, the user in the field of the first of the board's roles that has one, or of the
 // first row of `roles:` that has one on a board naming no `role:`, and the tier it is written in:
-// the board's one tier when the hub has it, else the default tier of `tiers` when the board names none or names it
-// among several. A board offers New project only when it has that tier and the project that write
-// makes is one the board's rule takes (data/shapes/boards/takes.ts), so a new project is on the
-// board it was made on. The tiers, the stages and the roles read are those of the hub the project
-// is written to. The user is named only where their key, written into that hub's manifest,
-// resolves there to them: a hub that holds a person of the user's key of its own names that person
-// by it, so it is offered no New project.
+// the board's one tier when the hub has it, else the default tier of `tiers` when the board names
+// none or names it among several. A board offers New project only when it has that tier and the
+// project that write makes is one the board's rule takes (data/shapes/boards/takes.ts), so a new
+// project is on the board it was made on. The tiers, the stages and the roles read are those of the
+// hub the project is written to. The user is named only where their key, written into that hub's
+// manifest, resolves there to them: a hub that holds a person of the user's key of its own names
+// that person by it, so it is offered no New project.
 
 import type { Id, Project } from '../../../data/model/index.ts';
 import { keyOf, resolvedId, type Holders } from '../../../data/helpers/hub-names.ts';
@@ -60,9 +60,9 @@ export function newProjectPerson(
 
 /**
  * The tier a board's new project is written in, read by the words `config` of the hub it is written
- * to: the one tier of a board naming one, when that hub has it; the default tier, the one word of `tiers` carrying
- * `default`, for a board naming several when it is among them and for a board naming none; and none
- * otherwise, so the board offers no New project.
+ * to: the one tier of a board naming one, when that hub has it; the default tier, the one word of
+ * `tiers` carrying `default`, for a board naming several when it is among them and for a board
+ * naming none; and none otherwise, so the board offers no New project.
  */
 export function newProjectTier(
     rule: BoardRule,
