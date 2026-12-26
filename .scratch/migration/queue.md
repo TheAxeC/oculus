@@ -7,7 +7,7 @@ Owed looks: none.
 Release: 2.0.0 published, 2026-12-24, 5724e6182.
 
 Landed, newest first:
-- O244 (tags on cards, boards and filters; label and value rows), 2026-12-26.
+- O244 (tags on cards, boards and filters; label and value rows), 2026-12-26, e2ee53abf.
 - Fixes of an added board (one form for a board, its words from any hub, the audit of a second hub), 2026-12-25, 39f63d3cd.
 - O242 (a repository's remotes in the Repositories view), 2026-12-25, aa8c71539.
 - O243 (the sessions cache written by the entry), 2026-12-25, 5d805d252.

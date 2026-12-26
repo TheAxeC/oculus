@@ -63,4 +63,4 @@ Builder a6e4a6869c916d917 (claude-opus-5-6): 530205 tokens, 706 tool uses, 5745 
 
 ## Next
 
-No step is queued. `~/Applications/oculus.app` is replaced by a build of the landed source, by Axel's word of 2026-12-25.
+No step is queued. `~/Applications/oculus.app` is the build of e2ee53abf since 2026-12-26, by Axel's word of 2026-12-25.
