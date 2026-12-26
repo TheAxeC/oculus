@@ -22,7 +22,11 @@
     //
     // A free `tags` field offers the tags in use and takes any other word, two words being one tag
     // by the rule of state/forms/schema.ts `sameWords`, which the control is handed.
+    //
+    // The control that adds a card puts the cursor in the new card's first control, so what is
+    // typed next goes into the card and not to the workbench's keys.
 
+    import { tick } from 'svelte';
     import Checkbox from '$lib/ui/forms/Checkbox.svelte';
     import DateInput from '$lib/ui/forms/DateInput.svelte';
     import Field from '$lib/ui/forms/Field.svelte';
@@ -115,6 +119,9 @@
     /** The name being typed into a named record's box, by its place, until the box is left. */
     let typing = $state<Record<number, string>>({});
 
+    /** The cards of a list of records, by the record's place. */
+    let cards = $state<(HTMLElement | null)[]>([]);
+
     const records = $derived(field.type === 'records' ? (value as RecordsEdit) : null);
 
     /** One record with a field of it changed. */
@@ -125,6 +132,13 @@
     /** The list of cards with the card at `at` replaced. */
     function replaceItem<T>(items: T[], at: number, next: T): T[] {
         return items.map((one, place) => (place === at ? next : one));
+    }
+
+    /** Hand out the list with a new record at its end, and put the cursor in the record's card. */
+    async function addCard(at: number, next: RecordsEdit): Promise<void> {
+        onchange(next);
+        await tick();
+        cards[at]?.querySelector<HTMLElement>('input, select, textarea, button')?.focus();
     }
 
     function removeItem<T>(items: T[], at: number): T[] {
@@ -265,7 +279,7 @@
 {:else if records !== null && records.shape === 'list'}
     {@const items = records.items}
     {#each items as item, at (at)}
-        <div class="card">
+        <div class="card" bind:this={cards[at]}>
             <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
             {@render record(
                 item,
@@ -289,13 +303,16 @@
         label={t('entry_form.record_add', field.label)}
         glyph={t('entry_form.row_add_glyph')}
         onclick={() => {
-            onchange({ shape: 'list', items: [...items, blankRecord(field)] });
+            void addCard(items.length, {
+                shape: 'list',
+                items: [...items, blankRecord(field)]
+            });
         }}
     />
 {:else if records !== null && records.shape === 'named'}
     {@const items = records.items}
     {#each items as item, at (at)}
-        <div class="card">
+        <div class="card" bind:this={cards[at]}>
             <TextInput
                 value={at in typing ? typing[at] : item.label}
                 label={t('entry_form.record_name', field.label)}
@@ -330,7 +347,7 @@
         label={t('entry_form.record_add', field.label)}
         glyph={t('entry_form.row_add_glyph')}
         onclick={() => {
-            onchange({
+            void addCard(items.length, {
                 shape: 'named',
                 items: [...items, { label: '', record: blankRecord(field) }]
             });

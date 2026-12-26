@@ -9,7 +9,11 @@
     // the box (Enter, or the focus leaving) and only if it is not empty and no other row has it; a
     // label that fails is marked while it is typed and put back when the box is left. Without it
     // the label is free text and every keystroke goes out.
+    //
+    // The control that adds a row puts the cursor in the new row's label, so what is typed next
+    // goes into the row and not to the workbench's keys.
 
+    import { tick } from 'svelte';
     import TextInput from '$lib/ui/forms/TextInput.svelte';
     import ToolButton from '$lib/ui/controls/tool-button/ToolButton.svelte';
     import { blankRow, type Row } from '$lib/state/forms/record-values';
@@ -28,6 +32,8 @@
 
     /** The label being typed into a row's box, by the row's place, until the box is left. */
     let typing = $state<Record<number, string>>({});
+    /** The element of each row, by the row's place. */
+    let drawn = $state<(HTMLElement | null)[]>([]);
 
     function replace(at: number, row: Row): void {
         onchange(rows.map((one, place) => (place === at ? row : one)));
@@ -59,6 +65,14 @@
         );
     }
 
+    /** Hand out the rows with an empty one at the end, and put the cursor in its label. */
+    async function add(): Promise<void> {
+        const at = rows.length;
+        onchange([...rows, blankRow()]);
+        await tick();
+        drawn[at]?.querySelector('input')?.focus();
+    }
+
     function remove(at: number): void {
         typing = {};
         onchange(rows.filter((_, place) => place !== at));
@@ -67,7 +81,7 @@
 
 <div class="rows" role="group" aria-label={name}>
     {#each rows as row, at (at)}
-        <div class="row">
+        <div class="row" bind:this={drawn[at]}>
             <span class="label">
                 <TextInput
                     value={typing[at] ?? row.label}
@@ -101,7 +115,7 @@
             small
             label={t('entry_form.row_add')}
             glyph={t('entry_form.row_add_glyph')}
-            onclick={() => onchange([...rows, blankRow()])}
+            onclick={() => void add()}
         />
     </div>
 </div>
