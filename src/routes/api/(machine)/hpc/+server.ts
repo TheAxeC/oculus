@@ -36,7 +36,10 @@ export const POST: RequestHandler = ({ request, locals }) => {
         refresh: async (resource) => {
             await server.hpc.watcher(resource)?.refresh();
         },
-        refreshAll: () => server.hpc.refresh(),
+        refreshNow: async (resource) => {
+            await server.hpc.watcher(resource)?.refreshNow();
+        },
+        refreshAll: () => server.hpc.refreshNow(),
         log: (connection, id) =>
             log(
                 connection,

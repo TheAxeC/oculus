@@ -132,7 +132,7 @@ export function contextFixture(overrides: Partial<ServerContext> = {}): ServerCo
         hpc: {
             watcher: () => undefined,
             resources: () => [],
-            refresh: () => Promise.resolve(),
+            refreshNow: () => Promise.resolve(),
             set: noop,
             close: noop
         },

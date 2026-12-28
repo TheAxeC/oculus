@@ -143,10 +143,11 @@ export type HpcPayload = {
      * poll whose `squeue` answered and whose `sacct` or `sinfo` did not, and every later failed
      * poll while a table kept so is still older than the queue. It names each such table with the
      * time (ISO) of the poll its rows came from, or `null` when no poll has answered for that table
-     * since the server started (its rows then empty). A payload of a good poll, of `starting`, and
-     * of a failed poll whose tables are as old as its queue carries none.
+     * since the server started (its rows then empty). `quota` is present on any payload while the
+     * last quota read failed, with the time of the last one that answered, or `null` when none has.
+     * A payload with nothing to name carries no `stale`.
      */
-    stale?: { recent?: string | null; sinfo?: string | null };
+    stale?: { recent?: string | null; sinfo?: string | null; quota?: string | null };
     pollMin: number;
     /** Minutes between attempts while the cluster is not answering. */
     retryMin: number;

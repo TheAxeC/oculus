@@ -17,7 +17,9 @@ import type { ClusterConnection } from './clusters/connections.ts';
 import { planSubmit, runSubmit, submitChoices, type SubmitDeps } from './submit.ts';
 
 export type HpcTarget = SubmitDeps & {
-    /** Poll every cluster now. */
+    /** Poll one cluster and read its quota now. */
+    refreshNow: (resource: string) => Promise<void>;
+    /** Poll every cluster and read its quota now. */
     refreshAll: () => Promise<void>;
     token: string;
     cancel?: typeof cancel;
@@ -38,7 +40,7 @@ export async function handleHpc(request: Request, target: HpcTarget): Promise<Re
     if (action === 'refresh') {
         const resource = body.resource;
         if (resource === undefined) await target.refreshAll();
-        else if (typeof resource === 'string') await target.refresh(resource);
+        else if (typeof resource === 'string') await target.refreshNow(resource);
         else return badAction();
         return json({ status: 'ok' });
     }

@@ -14,13 +14,13 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, vi } from 'vitest';
-import type { HpcPayload } from '../../../../src/lib/data/model/index.ts';
-import { watchHpc } from '../../../../src/lib/server/machine/hpc/poll.ts';
+import type { HpcPayload } from '../../../../../src/lib/data/model/index.ts';
+import { watchHpc } from '../../../../../src/lib/server/machine/hpc/poll.ts';
 import {
     gpuCommand,
     heldGpus,
     parseGpuAnswer
-} from '../../../../src/lib/server/machine/hpc/poll/gpu.ts';
+} from '../../../../../src/lib/server/machine/hpc/poll/gpu.ts';
 import {
     parseSacct,
     SEC_CONNECTED,
@@ -29,10 +29,10 @@ import {
     SEC_SACCT_RC,
     SEC_SINFO,
     SEC_SINFO_RC
-} from '../../../../src/lib/server/machine/hpc/poll/parse.ts';
-import type { Connection, Runner } from '../../../../src/lib/server/machine/hpc/ssh.ts';
-import { it, scratchDir } from '../../../fixtures/scratch.ts';
-import { clusterOptions } from './watch-options.ts';
+} from '../../../../../src/lib/server/machine/hpc/poll/parse.ts';
+import type { Connection, Runner } from '../../../../../src/lib/server/machine/hpc/ssh.ts';
+import { it, scratchDir } from '../../../../fixtures/scratch.ts';
+import { clusterOptions } from '../watch-options.ts';
 
 /** A finished job's line of `sacct -P`, its fields in the order the poll asks for them. */
 function sacctLine(id: string, allocTres: string, ave: string, max: string): string {

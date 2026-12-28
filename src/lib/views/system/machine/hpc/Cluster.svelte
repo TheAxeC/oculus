@@ -28,10 +28,11 @@
     // the queue and Slurm did not for a table, that the tables marked stale are older than the
     // queue. While the queue is this poll's the queue's controls, the log and the Login node
     // section stay live. While the queue is not this poll's, Cluster capacity, disk, Pending,
-    // Running and Finished are each drawn only when they hold kept rows or, for Cluster capacity
-    // and Finished, when the payload names them in `stale`, so no empty queue is shown for a
+    // Running and Finished are each drawn only when they hold kept rows or, for Cluster capacity,
+    // disk and Finished, when the payload names them in `stale`, so no empty queue is shown for a
     // cluster that did not answer. A table the payload names in `stale` carries its mark on its
-    // heading, and with no rows it draws its heading and mark alone, whatever the status. Every
+    // heading, and with no rows it draws its heading and mark alone, whatever the status; disk
+    // carries it while the last read of the disk usage failed. Every
     // press names this cluster, so a cancel or a log reaches the job on the cluster its row came
     // from.
     //
@@ -302,6 +303,10 @@
     <Capacity cluster={data.resource} rows={data.sinfo} {held} {onheld} />
 {/snippet}
 
+{#snippet diskEnd()}
+    <StaleMark stale={data.stale?.quota} />
+{/snippet}
+
 {#snippet diskRows()}
     <Quota rows={data.quota} />
 {/snippet}
@@ -392,9 +397,9 @@
                 </Empty>
             {/if}
         </li>
-        {#if data.quota.length > 0}
+        {#if data.quota.length > 0 || data.stale?.quota !== undefined}
             <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->
-            {@render part('disk', t('hpc.disk'), data.quota.length, diskRows)}
+            {@render part('disk', t('hpc.disk'), data.quota.length, diskRows, diskEnd)}
         {/if}
         {#if showQueue || showFinished || data.status !== 'starting'}
             <!-- eslint-disable-next-line @typescript-eslint/no-confusing-void-expression -- a render tag has no statement position -->

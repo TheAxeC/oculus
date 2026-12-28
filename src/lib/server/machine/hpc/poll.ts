@@ -1,19 +1,20 @@
 // Layer 2, server. The Live HPC watcher of one cluster hands one complete state message of that
 // cluster to its output (clusters/watch.ts gathers every cluster's into the `hpc` channel), with
-// quota refreshed on its slower independent cadence. Its one ssh command per poll, on the
-// cluster's connection, also carries Recover's section of that cluster (the sessions on the socket
-// `oculus-recover`, their folders' bytes and the logs Recover follows), which it hands back to
-// Recover's watcher; Recover asks for that section alone, with the queue, once a minute while a run
-// on the cluster is followed (`recover`). A failed poll is published as one of three: ssh did not
-// connect (`unreachable`), ssh connected and one of `squeue`, `sacct` and `sinfo` did not answer
-// (`slurm_down`), or anything else (`error`), each over the rows earlier polls left, and with the
-// failure its hint is told apart as by the hub's `connections.failures` when a row matches it. A
-// poll in which `squeue` answered and only `sacct` or `sinfo` did not is `slurm_down` with this
-// poll's queue and every table whose command answered, so the queue and Recover's reading stay
+// quota refreshed on its slower independent cadence and on every press of Refresh now
+// (`refreshNow`), its last read named in `stale` while it failed. Its one ssh command per poll, on
+// the cluster's connection, also carries Recover's section of that cluster (the sessions on the
+// socket `oculus-recover`, their folders' bytes and the logs Recover follows), which it hands back
+// to Recover's watcher; Recover asks for that section alone, with the queue, once a minute while a
+// run on the cluster is followed (`recover`). A failed poll is published as one of three: ssh did
+// not connect (`unreachable`), ssh connected and one of `squeue`, `sacct` and `sinfo` did not
+// answer (`slurm_down`), or anything else (`error`), each over the rows earlier polls left, and
+// with the failure its hint is told apart as by the hub's `connections.failures` when a row matches
+// it. A poll in which `squeue` answered and only `sacct` or `sinfo` did not is `slurm_down` with
+// this poll's queue and every table whose command answered, so the queue and Recover's reading stay
 // live; the table whose command failed keeps the rows of the last poll in which that command
 // answered, and the payload names it in `stale` with the time they came from. A poll that read the
-// queue then reads the GPUs of its running jobs that ask for one, each on its own node, in a run
-// of its own behind the page, and hands its payload out again with the readings.
+// queue then reads the GPUs of its running jobs that ask for one, each on its own node, in a run of
+// its own behind the page, and hands its payload out again with the readings.
 import {
     queueIsCurrent,
     type HpcGpuReading,
@@ -101,7 +102,13 @@ export type HpcOptions = HpcSettings & {
     timeoutMs?: number;
 };
 export type HpcWatcher = {
+    /** Poll now, the quota left to its own cadence. */
     refresh(): Promise<void>;
+    /**
+     * Poll and read the quota now, which is what a press of Refresh now asks for; resolves when
+     * both have answered. The next quota read of the cadence is a full period from the press.
+     */
+    refreshNow(): Promise<void>;
     /**
      * Run Recover's section alone, with the queue, on the host the polls ask, and hand the answer
      * to Recover as a poll does. It runs only while the last poll had the cluster's answer for the
@@ -372,6 +379,10 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
     const runner = options.runner ?? run;
     const timeout = options.timeoutMs ?? POLL_TIMEOUT_MS;
     let quota: HpcPayload['quota'] = [];
+    /** The time (ISO) of the last quota read that answered, or null while none has. */
+    let quotaOk: string | null = null;
+    /** Whether the last quota read failed, so the meters are those of `quotaOk`. */
+    let quotaFailed = false;
     let rows: Rows = NO_ROWS;
     let times: Times = NO_TIMES;
     /**
@@ -415,20 +426,21 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
      */
     const stopped = (): boolean => closed;
     /**
-     * Each table whose rows are older than the queue, with the time they came from, or undefined
-     * when every table is as old as the queue.
+     * Each table whose rows are older than the queue, and the quota when its last read failed, with
+     * the time they came from, or undefined when there is none.
      */
     const staleTables = (): HpcPayload['stale'] => {
         const queue = lastOk === '' ? null : lastOk;
         const stale: NonNullable<HpcPayload['stale']> = {};
         if (times.recent !== queue) stale.recent = times.recent;
         if (times.sinfo !== queue) stale.sinfo = times.sinfo;
-        return stale.recent === undefined && stale.sinfo === undefined ? undefined : stale;
+        if (quotaFailed) stale.quota = quotaOk;
+        return Object.keys(stale).length === 0 ? undefined : stale;
     };
     /**
      * A publish of a poll that failed: the state word and its hint over the rows as they stand and
      * the time the queue came from, so a page shows what the queue was rather than an empty one,
-     * with each table older than the queue named in `stale`. `updated` is the time of a partial
+     * with what is stale named in `stale` (`staleTables`). `updated` is the time of a partial
      * poll (`partialAnswer`), which is its `lastOk` too, and the time of the publish otherwise, a
      * poll in which `squeue` answered but whose ssh exit says the cluster was not reached included.
      */
@@ -457,21 +469,50 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
     };
     out.publish(degraded('starting'));
 
-    const publishQuota = async (): Promise<void> => {
+    /** Hand the last payload out again with the quota as it now stands. */
+    const publishQuota = (): void => {
+        const held = out.latest();
+        if (held === undefined) return;
+        const next = { ...held, quota };
+        const stale = staleTables();
+        if (stale === undefined) delete next.stale;
+        else next.stale = stale;
+        out.publish(next);
+    };
+    /** Read the quota once. A read that fails keeps the last good meters and marks them stale. */
+    const quotaStep = async (): Promise<void> => {
         if (stopped() || current.host === '') return;
         const began = hosts;
         try {
             const result = await runner(connectionOf(current), quotaCommand, 25000);
             if (stopped() || began !== hosts) return;
             const next = parseQuota(result.stdout);
-            if (result.code === 0 && next.length) {
+            quotaFailed = result.code !== 0 || next.length === 0;
+            if (!quotaFailed) {
                 quota = next;
-                const held = out.latest();
-                if (held !== undefined) out.publish({ ...held, quota });
+                quotaOk = new Date().toISOString();
             }
         } catch {
-            // A failed quota read preserves the last good meters.
+            if (stopped() || began !== hosts) return;
+            quotaFailed = true;
         }
+        publishQuota();
+    };
+    /**
+     * The quota read in flight, if there is one, and the one read after it that every ask meanwhile
+     * shares, so an older answer never replaces a newer one and a press gets a read that starts
+     * after it.
+     */
+    let quotaReading: Promise<void> | null = null;
+    let quotaQueued: Promise<void> | null = null;
+    const readQuota = (): Promise<void> => {
+        if (stopped()) return Promise.resolve();
+        if (quotaReading === null) {
+            quotaReading = quotaStep().finally(() => (quotaReading = null));
+            return quotaReading;
+        }
+        quotaQueued ??= quotaReading.then(() => readQuota()).finally(() => (quotaQueued = null));
+        return quotaQueued;
     };
     /**
      * One pending attempt at a time, at the cadence the last outcome earned: the regular one while
@@ -542,6 +583,7 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
             lastOk = now;
             good = failure === null;
             prewarmDue = current.prewarm && recentRead;
+            const stale = staleTables();
             publish(
                 failure === null
                     ? {
@@ -552,6 +594,7 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
                           quota,
                           updated: now,
                           lastOk,
+                          ...(stale === undefined ? {} : { stale }),
                           pollMin: current.pollMin,
                           retryMin: RETRY_MIN,
                           host: current.host
@@ -685,14 +728,19 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
         quotaTimer = setTimeout(
             () => {
                 armQuota(Date.now() + current.quotaMin * 60000);
-                void publishQuota();
+                void readQuota();
             },
             Math.max(0, at - Date.now())
         );
     };
-    void publishQuota();
+    void readQuota();
     void refresh();
     armQuota(Date.now() + current.quotaMin * 60000);
+    const refreshNow = async (): Promise<void> => {
+        if (stopped()) return;
+        armQuota(Date.now() + current.quotaMin * 60000);
+        await Promise.all([refresh(), readQuota()]);
+    };
     const recover = async (): Promise<void> => {
         const section = options.recover;
         if (stopped() || section === undefined || current.host === '') return;
@@ -715,6 +763,7 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
     };
     return {
         refresh,
+        refreshNow,
         recover,
         set(next): void {
             if (stopped()) return;
@@ -739,12 +788,14 @@ export function watchHpc(out: ClusterOut, options: HpcOptions): HpcWatcher {
                 times = NO_TIMES;
                 lastOk = '';
                 quota = [];
+                quotaOk = null;
+                quotaFailed = false;
                 prewarmDue = false;
                 gpuReadings = new Map();
                 asked.clear();
                 options.logPaths?.clear();
                 out.publish(degraded('starting'));
-                void publishQuota();
+                void readQuota();
                 void refresh();
             } else if (next.days !== before.days) {
                 asking += 1;

@@ -168,8 +168,8 @@ export function failureWords(
 }
 
 /**
- * The mark of a table older than its queue: the time its rows came from, or that no poll has read
- * it since the server started (`null`).
+ * The mark of a table older than its queue, or of a disk usage whose last read failed: the time its
+ * rows came from, or that nothing has read it since the server started (`null`).
  */
 export function staleWords(time: string | null): string {
     return time === null ? t('hpc.stale_never') : t('hpc.stale_from', clock(time));

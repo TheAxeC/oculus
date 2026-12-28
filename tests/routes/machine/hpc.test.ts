@@ -25,8 +25,9 @@ const target = (over: Partial<HpcTarget> = {}): HpcTarget => {
         clusters: () => [{ resource: 'fixture', name: 'Fixture', id: null }],
         scratchRoot: () => '',
         token: server.token,
-        refresh: vi.fn(() => server.hpc.refresh()),
-        refreshAll: vi.fn(() => server.hpc.refresh()),
+        refresh: vi.fn(() => Promise.resolve()),
+        refreshNow: vi.fn(() => server.hpc.refreshNow()),
+        refreshAll: vi.fn(() => server.hpc.refreshNow()),
         cancel: vi.fn(() => Promise.resolve({ status: 'ok' })),
         log: vi.fn(() => Promise.resolve({ status: 'ok', log: 'x', path: '/x' })),
         roots: () => [],
@@ -61,6 +62,18 @@ describe('HPC route', () => {
             { action: 'log', resource: 'fixture', id: '42' }
         ])
             expect((await handleHpc(request(body), target())).status).toBe(200);
+    });
+
+    it('reads the quota too on a refresh, and polls alone after a cancel', async () => {
+        const answered = target();
+        await handleHpc(request({ action: 'refresh', resource: 'fixture' }), answered);
+        expect(answered.refreshNow).toHaveBeenCalledExactlyOnceWith('fixture');
+        expect(answered.refresh).not.toHaveBeenCalled();
+        await handleHpc(request({ action: 'refresh' }), answered);
+        expect(answered.refreshAll).toHaveBeenCalledOnce();
+        await handleHpc(request({ action: 'cancel', resource: 'fixture', id: '42' }), answered);
+        expect(answered.refresh).toHaveBeenCalledExactlyOnceWith('fixture');
+        expect(answered.refreshNow).toHaveBeenCalledOnce();
     });
 
     it('refuses a cancel and a log that name no cluster before any runner', async () => {

@@ -1,16 +1,16 @@
 <script lang="ts">
     // Layer 3, view partial. The mark at the right end of a Live HPC group's heading whose rows are
-    // older than the queue (Capacity.svelte, Recent.svelte): the time they came from, or that no
-    // poll has read them since the server started, in the failure tone. Nothing is drawn while the
-    // rows are the queue's.
+    // older than the queue (Cluster capacity, Finished) or whose last read failed (disk): the time
+    // they came from, or that nothing has read them since the server started, in the failure tone.
+    // Nothing is drawn otherwise.
     import { staleWords } from '$lib/state/system/machine/hpc/hpc';
 
     let {
         stale
     }: {
         /**
-         * The time the rows came from when they are older than the queue, null when no poll has
-         * read them since the server started, and undefined when they are the queue's.
+         * The time the stale rows came from, null when nothing has read them since the server
+         * started, and undefined when they are not stale.
          */
         stale?: string | null;
     } = $props();

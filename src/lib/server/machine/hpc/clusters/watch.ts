@@ -27,8 +27,8 @@ export type HpcClusters = {
     watcher: (resource: string) => HpcWatcher | undefined;
     /** The keys of the clusters watched, in `slurm.resource`'s order. */
     resources: () => string[];
-    /** Poll every cluster now; resolves when every poll has. */
-    refresh: () => Promise<void>;
+    /** Poll every cluster and read its quota now; resolves when every one has answered. */
+    refreshNow: () => Promise<void>;
     /** Take the clusters as they now stand, in order, and the sentence for having none. */
     set: (clusters: readonly HpcSettings[], hint: string) => void;
     close: () => void;
@@ -161,10 +161,10 @@ export function watchClusters(
     return {
         watcher: (resource) => held.get(resource)?.watcher ?? undefined,
         resources: () => [...order],
-        refresh: async () => {
+        refreshNow: async () => {
             await Promise.all(
                 [...held.values()].flatMap((one) =>
-                    one.watcher === null ? [] : [one.watcher.refresh()]
+                    one.watcher === null ? [] : [one.watcher.refreshNow()]
                 )
             );
         },
