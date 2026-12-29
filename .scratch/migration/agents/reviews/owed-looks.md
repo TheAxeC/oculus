@@ -8,6 +8,7 @@ Found with `grep -n -i "not seen in the look\|not seen at the look\|not looked a
 
 Every look below is owed from a landed step and taken while O37 builds, on TEST or on a scratch oculus with a scratch hub, and recorded under "Taken" with what was seen (plan.md, O37, Step 0, the looks). Found by the triage of 2026-10-16 over every landing report, plan.md, the state file and the history, each checked against "Taken".
 
+- Marks of waiting sessions (113077b19), on the real hub: a session that finished marked in the Sessions list and in the Terminal tab's list, and both marks gone once its terminal is shown.
 
 ## Cannot be taken on this hub (each held by its test, named in its landing report)
 
