@@ -4,7 +4,8 @@
     // row per terminal the tab owns, in the tab's own order, with its icon and one name (state/
     // sessions/folds.ts `terminalChoices`; a task's or an app's description muted after it), the
     // word for what runs in it in its tooltip and accessible name, the rows the tab shows marked
-    // (every terminal of the row the tab draws side by side), and a bell mark while one rings.
+    // (every terminal of the row the tab draws side by side), a bell mark while one rings, and a
+    // dot while the session in one waits on the reader (the terminals store's `terminalWait`).
     //
     // A press on a row shows that terminal in this tab, alone, unless it is one of the terminals of
     // the row the tab draws, whose grid the press focuses
@@ -66,6 +67,7 @@
     import RenameField from '../RenameField.svelte';
     import { terminalAppMenus } from '../app-menus';
     import { armKept } from './kill-arm.svelte';
+    import { markedLabel } from '$lib/views/shared/sessions/wait/wait-words';
     import RowFace from './RowFace.svelte';
     import {
         MENU_NEW,
@@ -108,7 +110,7 @@
     const client = useState();
     const {
         layout: { restateInstance },
-        terminals: { attachTerminal, moveTerminal, startInTab, terminalById }
+        terminals: { attachTerminal, moveTerminal, startInTab, terminalById, terminalWait }
     } = client;
     const appMenus = terminalAppMenus(client);
 
@@ -303,6 +305,7 @@
                             <RowFace
                                 {row}
                                 ringing={false}
+                                wait={null}
                                 narrow={false}
                                 onrename={() => undefined}
                             >
@@ -316,7 +319,7 @@
                         {:else}
                             <ToolButton
                                 cell
-                                label={rowLabel(row)}
+                                label={markedLabel(rowLabel(row), terminalWait(row.terminal))}
                                 title={tip(row)}
                                 tabindex={row.terminal === stop ? 0 : -1}
                                 stop={row.terminal}
@@ -326,6 +329,7 @@
                                 <RowFace
                                     {row}
                                     ringing={ringing === row.terminal}
+                                    wait={terminalWait(row.terminal)}
                                     {narrow}
                                     onrename={() => handlers.rename(row.terminal)}
                                 />

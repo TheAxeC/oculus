@@ -1,5 +1,9 @@
-// Layer 2, client state. The count of Claude sessions waiting on the reader that the browser tab's
-// heading shows, in its title and on its icon (shell/Workbench.svelte, shell/window/tab-icon.ts).
+// Layer 2, client state. The Claude sessions waiting on the reader: how many there are, which the
+// browser tab's heading shows in its title and on its icon (shell/Workbench.svelte,
+// shell/window/tab-icon.ts), and what each waits for, which the Sessions list marks on its rows and
+// a Terminal tab's list on the rows of the terminals the sessions run in
+// (views/shared/sessions/wait/WaitDot.svelte). The count and the marks are read from one list, so
+// they agree.
 //
 // A session that runs in an Oculus terminal (data/model/machine/session-link.ts `sessionTerminal`),
 // or that the server marks as one that ran in an Oculus terminal (`ranInTerminal`, server/sessions/
@@ -43,6 +47,12 @@ type Counted = Pick<
 /** What the count reads of a terminal. */
 type Shown = Pick<Terminal, 'id' | 'foreign' | 'resumes' | 'pid' | 'cwd' | 'agent'>;
 
+/** What a session waits for: an answer to its permission prompt, or a look at its ended turn. */
+export type SessionWait = 'input' | 'finished';
+
+/** A session waiting on the reader, the Oculus terminal it runs in, and what it waits for. */
+type Waiting = { session: string; terminal: string | null; wait: SessionWait };
+
 /**
  * The sessions waiting on the reader: the grouped sessions of the payload, each a session of an
  * Oculus terminal, or one that ran in one, counted while it is `waiting`, live, its terminal listed
@@ -54,13 +64,15 @@ function waitingSessions(
     records: readonly Counted[],
     terminals: readonly Shown[],
     seen: (terminal: string) => boolean
-): Counted[] {
-    return grouped.filter((session) => {
-        const terminal = sessionTerminal(terminals, session, records);
-        if (terminal === null && session.ranInTerminal !== true) {
-            return waitsOnReader(session.hook);
-        }
-        return session.waiting === true && session.live && terminal !== null && !seen(terminal.id);
+): Waiting[] {
+    return grouped.flatMap((session) => {
+        const terminal = sessionTerminal(terminals, session, records)?.id ?? null;
+        const asks = waitsOnReader(session.hook);
+        const waits =
+            terminal === null
+                ? session.ranInTerminal !== true && asks
+                : session.waiting === true && session.live && !seen(terminal);
+        return waits ? [{ session: session.id, terminal, wait: asks ? 'input' : 'finished' }] : [];
     });
 }
 
@@ -98,10 +110,11 @@ export type HeadingDeps = {
 type Hold = { terminal: string; shown: () => boolean };
 
 /**
- * The heading's count for one page: `count` the sessions waiting, `showing` marks a grid of a
- * terminal mounted while `shown` says its tab is in front (the call returned unmarks it). The
- * page's focus is followed from the window's own focus and blur, and whether the document can be
- * seen from its visibility changes.
+ * The heading's count for one page: `count` the sessions waiting, `sessionWait` and `terminalWait`
+ * what one session, or the session in one terminal, waits for, null for nothing. `showing` marks a
+ * grid of a terminal mounted while `shown` says its tab is in front (the call returned unmarks it).
+ * The page's focus is followed from the window's own focus and blur, and whether the document can
+ * be seen from its visibility changes.
  */
 export function createHeading(deps: HeadingDeps) {
     const holds = new SvelteMap<symbol, Hold>();
@@ -115,6 +128,9 @@ export function createHeading(deps: HeadingDeps) {
         visible &&
         [...holds.values()].some((hold) => hold.terminal === terminal && hold.shown());
     const records = (): SessionRecord[] => deps.sessions()?.records ?? [];
+    const waiting = $derived(
+        waitingSessions(groupedOf(deps.sessions()), records(), deps.terminals(), seen)
+    );
 
     $effect.root(() => {
         if (typeof window === 'undefined') return;
@@ -145,8 +161,11 @@ export function createHeading(deps: HeadingDeps) {
     });
 
     return {
-        count: (): number =>
-            waitingSessions(groupedOf(deps.sessions()), records(), deps.terminals(), seen).length,
+        count: (): number => waiting.length,
+        sessionWait: (session: string): SessionWait | null =>
+            waiting.find((one) => one.session === session)?.wait ?? null,
+        terminalWait: (terminal: string): SessionWait | null =>
+            waiting.find((one) => one.terminal === terminal)?.wait ?? null,
         showing(terminal: string, shown: () => boolean): () => void {
             const key = Symbol(terminal);
             holds.set(key, { terminal, shown });

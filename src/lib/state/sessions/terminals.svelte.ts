@@ -39,7 +39,7 @@
 
 import type { LastRun, UpdateTask } from '../../data/model/index.ts';
 import type { EntitiesStore, SocketStore, WritesStore } from '../shared/stores/shapes.ts';
-import { createHeading } from './terminal/session/heading.svelte.ts';
+import { createHeading, type SessionWait } from './terminal/session/heading.svelte.ts';
 import { t } from '../shared/words/text.ts';
 import type { ComposeStart, Terminal, StartKind, TerminalKind } from '../../data/model/index.ts';
 import { isOwnTerminal } from '../../data/model/index.ts';
@@ -170,6 +170,10 @@ export type TerminalsStore = HeldCalls & {
     subscribed: (id: string) => boolean;
     /** The Claude sessions the browser tab's heading counts (session/heading.svelte.ts). */
     waitingCount: () => number;
+    /** What a session of that count waits for; null for a session not in it. */
+    sessionWait: (session: string) => SessionWait | null;
+    /** What the session running in a terminal waits for, by the same count; null for nothing. */
+    terminalWait: (terminal: string) => SessionWait | null;
     /** Where each path a reader typed is, a relative one read from the home folder. */
     locate: (paths: readonly string[]) => Promise<Located[] | null>;
     /**
@@ -727,6 +731,8 @@ export function createTerminals(
         subscribePty,
         subscribed: wire.subscribed,
         waitingCount: heading.count,
+        sessionWait: heading.sessionWait,
+        terminalWait: heading.terminalWait,
         locate: (paths) => locatePaths(writes, undefined, paths),
         showTerminal,
         focusAsked: () => focus.id,

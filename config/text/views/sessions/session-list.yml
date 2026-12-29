@@ -88,3 +88,4 @@ text:
         unarchive: Bring back from the archive
         unpin_pane: Unlock from this session
         unpin_top: Unpin from the top
+        wait_finished: finished, not looked at yet

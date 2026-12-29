@@ -13,7 +13,10 @@
     // A row is one line of the tree's row height, in the look of the Files tree: the session's
     // state as a dot, the pin mark of a session pinned to the top of its group, the title, and how
     // long ago it last moved at the right. What else there is to say of a session is the row's
-    // hover words (`sessionRowWords`). A session needing input keeps its amber left edge. A second
+    // hover words (`sessionRowWords`). A session needing input keeps its amber left edge. A session
+    // whose turn ended and whose terminal the reader has not shown since has its name in bold and a
+    // dot before its time (views/shared/sessions/wait/WaitDot.svelte), and a folded group with a
+    // row marked either way has the dot before its count, amber where one needs input. A second
     // press on a row, or the row's menu, opens the title's field in place of the title. The field
     // holds what was typed in `typed`, so a title arriving on the channel leaves the words alone.
     // It answers as the Details section's does (views/shared/sessions/sections/title-field.ts):
@@ -39,11 +42,14 @@
         TASKS_FOLD
     } from './session-list';
     import { usePaneFold } from '$lib/views/shared/card/pane-fold';
+    import WaitDot from '$lib/views/shared/sessions/wait/WaitDot.svelte';
+    import { markedLabel } from '$lib/views/shared/sessions/wait/wait-words';
     import { escapeCloses } from '$lib/views/shared/sessions/sections/title-field';
     import { useState } from '$lib/state/client/use';
 
     const {
-        selection: { selected }
+        selection: { selected },
+        terminals: { sessionWait }
     } = useState();
     const fold = usePaneFold();
 
@@ -119,7 +125,19 @@
         nav.focus(sessionRowId(entry.id));
     }
 
+    /** Whether a row's turn ended with its terminal not shown since. */
+    function finished(row: GroupedSession): boolean {
+        return sessionWait(row.id) === 'finished';
+    }
+
     const open = $derived(groupOpen(fold.open, group.key));
+    const groupName = $derived(group.name === '' ? t('sessions.no_workspace') : group.name);
+    /** What the rows a folded group hides wait for, input first; null for nothing. */
+    const hidden = $derived.by(() => {
+        if (open) return null;
+        if (group.rows.some((row) => rowState(row, isArchived(row)) === 'input')) return 'input';
+        return group.rows.some(finished) ? 'finished' : null;
+    });
 </script>
 
 {#snippet row(entry: GroupedSession)}
@@ -127,6 +145,7 @@
     {@const state = rowState(entry, archived)}
     {@const top = topOf(entry)}
     {@const on = entry.id === selected()}
+    {@const ended = finished(entry)}
     <div
         class="row"
         class:input={state === 'input'}
@@ -160,6 +179,8 @@
         {:else}
             <TreeItem
                 label={nameOf(entry)}
+                name={markedLabel(nameOf(entry), ended ? 'finished' : null)}
+                strong={ended}
                 id={sessionRowId(entry.id)}
                 {nav}
                 level={3}
@@ -199,6 +220,9 @@
                     />
                 {/snippet}
                 {#snippet end()}
+                    {#if ended}
+                        <span class="wait"><WaitDot wait="finished" /></span>
+                    {/if}
                     {since(entry)}
                 {/snippet}
             </TreeItem>
@@ -206,9 +230,16 @@
     </div>
 {/snippet}
 
+{#snippet hiddenMark()}
+    {#if hidden !== null}
+        <WaitDot wait={hidden} />
+    {/if}
+{/snippet}
+
 <div class="rows" data-session-group={group.key}>
     <TreeItem
-        label={group.name === '' ? t('sessions.no_workspace') : group.name}
+        label={groupName}
+        name={markedLabel(groupName, hidden)}
         id={groupRow(group.key)}
         {nav}
         level={2}
@@ -216,6 +247,8 @@
         expanded={open}
         count={group.rows.length}
         badge
+        trailing
+        end={hidden === null ? undefined : hiddenMark}
         title={group.key === '' || group.key === TASKS_FOLD ? undefined : group.key}
         onclick={() => fold.toggle(group.key)}
     />
@@ -267,6 +300,10 @@
         display: inline-flex;
         margin-right: 4px;
         font-size: var(--fs-xs);
+    }
+
+    .wait {
+        margin-right: 4px;
     }
 
     .dot {

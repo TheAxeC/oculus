@@ -7,6 +7,7 @@ Owed looks: none.
 Release: 2.0.0 published, 2026-12-24, 5724e6182.
 
 Landed, newest first:
+- Marks of waiting sessions (bold name and dot in the Sessions list and the terminal list), 2026-12-29.
 - Fix of Live HPC's Refresh now (it reads the disk usage; a failed read is marked stale), 2026-12-28, 255da42cc.
 - Fix of the forms' add controls (the cursor goes into the new row or card), 2026-12-26, 7bc5edb12.
 - O244 (tags on cards, boards and filters; label and value rows), 2026-12-26, e2ee53abf.
